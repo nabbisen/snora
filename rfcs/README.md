@@ -205,6 +205,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
+| 144 | [Selectable and customizable appearance, for older and visually impaired people and for everyone](./proposed/144-selectable-and-customizable-appearance.md) | **0.69 / 0.70 / 0.71** — the owner's 2026-11-26 question and 2026-11-27 ruling: an `Appearance` (scheme × contrast: `Soft`, `Standard`, `Enhanced`, `High`) resolved into the `Tokens` before `view`, so no widget changes; two low-glare palettes; a public check for a custom palette; high contrast without shadows; a text scale in steps and large targets; following the system through an opt-in feature that only adds an API; a settings recipe, not a widget |
 
 ## Archive
 

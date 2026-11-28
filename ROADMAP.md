@@ -253,7 +253,7 @@ on `main`. **Scoped by the owner on 2026-11-28** from the four reviews:
   - [RFC-143](rfcs/accepted/143-a-toasts-intent-is-shown-by-colour-alone.md): a toast's intent and a notice's tone
     carry a mark that differs by shape (WCAG 1.4.1, request A). RFC-093 Q-1's reopening sign fired: the book itself
     said the toast carried it.
-- **The themes RFC is written** (the owner's 2026-11-27 ruling), for building from 0.69.
+- **The themes RFC is written:** [RFC-144](rfcs/proposed/144-selectable-and-customizable-appearance.md), proposed (the owner's 2026-11-27 ruling), for building from 0.69.
 - **Small changes:** `ShortcutRoute` and `TargetRole` re-exported from `snora::keyboard`; `build-cost.yaml`'s 30 s
   warning removed (it fired on 55 of 56 rows).
 - **Nine guards,** each shown failing:
