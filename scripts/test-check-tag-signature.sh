@@ -6,7 +6,7 @@ set -euo pipefail
 # script are proven on the real runner image **before** a release depends on them. The release's own refusal publishes nothing,
 # but it would also publish nothing on the day it is needed.
 #
-# (a) a checkout of a tag push carries the annotated tag object: `actions/checkout@d23441a` fetches
+# (a) a checkout of a tag push carries the annotated tag object: `actions/checkout@3d3c42e` (v7.0.1; v6.1.0 fetched the same) fetches
 #     `git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/tags/T:refs/tags/T`
 #     (`src/git-command-manager.ts`, `src/ref-helper.ts` `getRefSpec`), replayed here;
 # (b) the script passes a tag signed by the key it is given, and refuses every other shape.
