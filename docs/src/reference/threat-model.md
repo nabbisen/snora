@@ -123,8 +123,9 @@ RFC-140; found by the 0.67 audit). Each guard names what checks it:
   verifies the annotated tag against the public key in `.github/release-signing-key.asc`, before
   anything is installed. Its self-test runs in Workflow lint on every push, so `gpg` is proven on the
   runner before a release depends on it.
-- **The pins are kept current** by Dependabot, for Actions only. Each update is a pull request that the
-  maintainer reviews and merges.
+- **The pins are kept current** by Dependabot, for Actions only: one grouped pull request a month. Each new SHA is
+  checked against its release tag in the action's own repository, and the pull request is merged only after that
+  review and a green CI run. Nothing merges automatically.
 
 **What these do not stop.** The checks run from the tagged commit's own files. So someone who can push
 to this repository could weaken a check in a commit, then tag that commit, and they would still need

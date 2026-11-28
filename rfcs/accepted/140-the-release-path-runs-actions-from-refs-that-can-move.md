@@ -109,7 +109,13 @@ ruling it could land before 0.67.0 is cut, and the cut would carry it.
 "Authorized." The owner first asked for the purpose and the reasoning, and accepted them. Every question is ruled as
 suggested:
 - **Q-1:** Dependabot keeps the pins current, for `github-actions` only, weekly. The owner reviews and merges its
-  proposals.
+  proposals. **Revised by the owner, 2026-11-29, after the first round (five pull requests in one week): monthly,
+  grouped into one pull request, and the architect reviews and merges it.**
+  - **The review:** each new SHA is checked against its release tag in the action's own repository (`git ls-remote`),
+    CI is green, and the release notes of any major-version bump are read, with the dev team where the change touches
+    the release path.
+  - The architect merges with `gh pr merge` and tells the owner in one line what went in.
+  - Auto-merge was considered and rejected: it would run unreviewed third-party code in the jobs that publish.
 - **Q-2:** the publish job verifies the tag's signature against a public key in the repository, with the limit
   stated.
 - **Q-3:** the owner switches on the repository's "require SHA pinning" setting after R-1 lands. **Revised by the
