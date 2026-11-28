@@ -1,7 +1,8 @@
 # Chips
 
-Chips are compact toggle controls for filtering or categorizing content.
-The application owns selection state.
+Chips are compact toggle controls for filtering or categorizing content, and
+`chip::tag` is their read-only relative, for information. The application owns
+selection state.
 
 ## Variants
 
@@ -13,7 +14,27 @@ A simple toggle chip. Shows a solid accent background with `accent_text` foregro
 {{#include ../../../examples/book_snippets/src/design_pages.rs:chips_filter}}
 ```
 
-Pass `None` (or `Option::<Message>::None`) to render a disabled chip.
+Pass `None` (or `Option::<Message>::None`) to render a disabled chip. **A disabled
+chip is not a read-only tag:** it is drawn faded, because nobody needs to read a
+control that cannot be used. For a label that is information, use `chip::tag`.
+
+### `chip::tag` (0.67)
+
+A read-only tag: a file's type, a result's status, a category. **It is not a control:**
+Tab does not stop on it, a click does nothing, and it has no hover or pressed state.
+
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/design_pages.rs:chips_tag}}
+```
+
+- **It looks like a resting `filter` chip, never a selected one,** in the same colours
+  and padding, so a row that mixes tags and filter chips lines up.
+- **Its label is held at the preset's text level** (4.5:1, or 7:1 on the AAA and
+  high-contrast presets) and its outline at 3:1, measured as drawn in every preset.
+- **It does not grow to `Tokens::targets.min`,** as a filter chip does, because nothing
+  presses it. In a touch design the tags are therefore shorter than the chips, which
+  tells the reader what can be tapped.
+- It takes no direction: a single label has nothing to order.
 
 ### `chip::removable`
 
@@ -38,7 +59,8 @@ Chips never store selection state internally. Drive them from your app:
 
 ## Accessibility
 
-- Both variants are snora controls (RFC-116; iced buttons before 0.55): from 0.55, Tab reaches the chip, and a removable chip's remove button, once the application routes it with `snora::keyboard::traverse`. Enter and Space press them, and a chip keeps its focus when pressing it toggles it.
+- `chip::tag` is not a control, so none of the next three points apply to it.
+- Both `filter` and `removable` are snora controls (RFC-116; iced buttons before 0.55): from 0.55, Tab reaches the chip, and a removable chip's remove button, once the application routes it with `snora::keyboard::traverse`. Enter and Space press them, and a chip keeps its focus when pressing it toggles it.
 - Selected state is communicated via solid accent background + contrast-tested `accent_text` foreground (WCAG AA ≥4.5:1 across all presets, verified by automated tests).
   If color-alone would be a barrier in your application context, add a
   checkmark glyph to the label.

@@ -148,6 +148,16 @@ chip::filter(&tokens, "Draft",   self.show_drafts, Message::ToggleDrafts);
 chip::filter(&tokens, "Active",  self.show_active, Message::ToggleActive);
 // ANCHOR_END: chips_filter
 }
+
+    #[rustfmt::skip]
+    fn chips_tag(&self) -> iced::widget::Row<'_, Message> {
+let tokens = &self.tokens;
+// ANCHOR: chips_tag
+use snora::design::chip;
+
+iced::widget::row![chip::tag(tokens, "PDF"), chip::tag(tokens, "Shared")].spacing(tokens.spacing.xs)
+// ANCHOR_END: chips_tag
+    }
 }
 
 impl App {

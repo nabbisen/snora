@@ -126,46 +126,49 @@ them.
 | **Use `design::button::link`** for anything that takes the reader somewhere | It is underlined under every line, so it does not depend on colour (RFC-117) |
 | **Route Tab** with `snora::keyboard::traverse` | Every control snora draws is reachable and pressable from the keyboard, with a focus ring of at least 3:1 (RFC-116) |
 
+## Intent and status, by shape as well as colour (0.67)
+
+**A toast's intent and a notice's status tone carry a mark that differs by shape, not
+only by colour** (0.67, RFC-143). WCAG 1.4.1 (Use of Colour) is the reason: about one man
+in twelve cannot tell red from green, an ageing lens dims blue, and in greyscale Success
+and Error can look alike. The mark sits at the start edge, level with the first line, and
+mirrors under right-to-left. It is drawn by snora from shapes, never from a font, so it
+cannot go missing on a system without a glyph.
+
+| Intent (toast) | Tone (notice) | Mark | Outline and fill |
+|---|---|---|---|
+| `Error` | `Danger` | a disc with a bar cut out ("no entry") | circle, filled |
+| `Warning` | `Warning` | a rounded square with a "!" cut out | square, filled |
+| `Info` | `Info` | a ring with an "i" inside | circle, hollow |
+| `Success` | `Success` | a ring with a filled centre | circle, hollow |
+| `Debug` | — | a small dot | dot |
+
+**The rule a reader can learn: filled means "needs attention", hollow means "calm".** Each
+mark has its own silhouette, so the five stay apart when blur takes the inner details. A
+notice's `Neutral` and `Accent` tones say no status, and take no mark.
+
+- **On by default.** One switch each, `AppLayout::toast_marks(false)` and
+  `Notice::mark(false)`, **for an application that already supplies its own non-colour
+  channel**, so that it does not show two. A toast is 360 px wide with its mark and 340 px
+  without.
+- **Asserted, not only stated.** The channel registers
+  (`crates/snora/src/toast/channel_register.rs`,
+  `crates/snora-widgets/src/design/channel_register.rs`) fail if the mark stops depending on
+  the intent or tone. `status_marks.rs` compares each drawn mark with the expected shape,
+  and the drawn sweeps hold every mark at 3:1.
+- **Still say what happened in words.** The mark carries the intent; the title and message
+  carry what it was about ("Could not save").
+- **A progress bar's tone is still colour only.** Its value is also printed as a
+  percentage, which carries the meaning.
+
+*(Changed in 0.67: until then the prefabs distinguished these variants by colour alone, and
+this page said a consumer must supply the non-colour channel. RFC-093 had ruled against a
+cue in 2026-09, to reopen if someone expected one. The book itself did, and the owner's
+2026-11-27 ruling on serving older and visually impaired people changed who the default is
+for.)*
+
 ## What snora does not provide
 
-- **snora's prefab surfaces distinguish semantic variants by colour
-  alone.** A consumer relying on them for WCAG 1.4.1 (Use of Colour)
-  must supply a non-colour channel themselves — typically per-variant
-  text, which most applications already do: a notice or a toast
-  written with its own distinct title and body carries the distinction
-  in words no matter what colour it renders in, which is a legitimate
-  division of labour, not a workaround. snora contributes colour; the
-  consumer supplies the words.
-
-  This is asserted by test, not just stated — the same shape
-  [Law 8](../reference/overlay-interaction-semantics.md#law-8--the-keyboard-reaches-only-what-the-pointer-can-press)
-  uses for its own boundary. Three surfaces are covered, each exhaustive
-  over its variant enum so a new variant fails to compile without an
-  entry:
-
-  | Surface | Varies by | Register |
-  |---|---|---|
-  | `snora::toast` (`toast_style`, `close_button_style`) | `ToastIntent` (5) | `crates/snora/src/toast/channel_register.rs` |
-  | `snora_widgets::design::notice` | `Tone` (6) | `crates/snora-widgets/src/design/channel_register.rs` |
-  | `snora_widgets::design::progress` | `Tone` (6), via `snora-style` | `crates/snora-widgets/src/design/channel_register.rs` |
-
-  The register does not, and cannot, prove 1.4.1 conformance — that
-  depends on text the application supplies, not on anything snora
-  renders. Its job is narrower: to fail the day a prefab's colour-only
-  claim and its code diverge, in either direction.
-
-  Adding a non-colour cue (an icon, a textual prefix) to these prefabs
-  was **ruled against on 2026-09-12, not left open** — see RFC-093's
-  Q-1 ruling for the reasoning. In short: the division of labour above
-  is the answer, it is asserted by test rather than merely stated, and
-  every adopting team that has checked is already safe without a cue.
-  Adding one later stays additive if a requirement ever arrives, so
-  nothing here is foreclosed.
-
-  **If you expected these prefabs to carry a non-colour channel, tell
-  us.** That is the one report that would reopen the decision, and it
-  would mean this page failed to reach you in time — which is worth
-  more to us than the feature request.
 - **States snora draws itself each carry an asserted non-colour cue
   (RFC-103, RFC-106).** Variants are the caller's to put into words (above).
   States are different: the caller's words do not change when a tab becomes

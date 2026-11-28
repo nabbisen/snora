@@ -48,6 +48,11 @@ the view based on application state:
   container, or else before it (RFC-120).
   *(Corrected 2026-11-07: up to 0.54 they were iced buttons, which take no
   keyboard input; this page had said "keyboard-reachable".)*
+- **A status tone carries a mark that differs by shape** (0.67, RFC-143): `Info`, `Success`,
+  `Warning` and `Danger` (which takes Error's mark), at the start edge, level with the first
+  line, in the notice's text colour. `Neutral` and `Accent` take none. `Notice::mark(false)` is
+  for an application that already supplies its own cue. The marks are in
+  [Accessibility](../guides/accessibility.md#intent-and-status-by-shape-as-well-as-colour-067).
 - **Every text a notice draws clears its preset's text floor:** 4.5:1, or 7:1 on `light_aaa` and
   `dark_aaa`. The title and body are declared pairs, and the palette's suite tests them. The action's
   label is measured as drawn, in every tone of every preset (`text_floor.rs`, 0.62). The bar and border,

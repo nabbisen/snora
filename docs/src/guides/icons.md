@@ -123,11 +123,11 @@ widgets.
 *(Corrected 2026-11-07: this said a tooltip served keyboard and
 screen-reader users.)*
 
-**A toast's intent (information, success, warning, error) is shown by
-colour alone.** Nothing else in the toast changes with it, and snora's own
-tests assert exactly that. So say what happened in the toast's title and
-message ("Could not save", not only a red toast). Whether snora should carry
-intent by more than colour is a question for 0.67.
+**A toast's intent carries a mark that differs by shape, from 0.67**
+(RFC-143): drawn by snora, never from a font, so it is not an icon you choose
+and does not depend on `lucide-icons`. The marks and their rule are in
+[Accessibility](accessibility.md#intent-and-status-by-shape-as-well-as-colour-067). Still say what
+happened in the toast's title and message ("Could not save").
 
 *(Corrected 2026-11-27, from the 0.67 audit: this said the toast encodes
 intent by both its background colour and the surrounding text.)*

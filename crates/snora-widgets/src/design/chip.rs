@@ -176,6 +176,9 @@ pub(super) fn with_close_tooltip<'a, Message: 'a>(
 /// `selected`; the label is held at the palette's `text_contrast` in every
 /// state but disabled (see the module's *Contrast design*). Emits
 /// `on_toggle` when pressed. Pass `None` to disable.
+///
+/// For a label that is information rather than a choice, use [`tag`]: a disabled
+/// filter chip is drawn faded, not read-only.
 #[must_use]
 pub fn filter<'a, Message: Clone + 'a>(
     tokens: &Tokens,

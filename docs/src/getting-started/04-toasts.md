@@ -72,7 +72,12 @@ exports, failures. Errors are persistent by default.
 ## Intent → color
 
 `ToastIntent` is one of `Debug`, `Info`, `Success`, `Warning`, `Error`.
-The engine resolves intents to theme-aware colors automatically.
+The engine resolves intents to theme-aware colors automatically, and from 0.67
+each intent also carries a mark that differs by shape, so the intent does not
+depend on colour (RFC-143; the five marks are in
+[Accessibility](../guides/accessibility.md#intent-and-status-by-shape-as-well-as-colour-067)). An
+application that already shows its own non-colour cue turns the marks off with
+`AppLayout::toast_marks(false)`.
 
 ## Position
 

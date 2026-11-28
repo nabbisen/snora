@@ -39,12 +39,10 @@ primary action.
 
 - `snora::design::card::surface` — default (unselected) card.
 - `snora::design::card::selected` — selected state.
-- `snora::design::style::container::card_surface` — read-only tags: the label in
-  `text_primary` on `surface`, a pair the contrast suite holds in every preset.
-  **Not `chip::filter` with no handler:** `None` disables a chip, and a disabled chip
-  is drawn faded, at 1.5 to 2.0:1, because nobody needs to read a disabled control.
-  A tag is information. `snora::design::chip::tag` arrives in 0.67 (RFC-141), and this
-  recipe will move to it.
+- `snora::design::chip::tag` — read-only tags (0.67, RFC-141): information, not a
+  control, with the label held at the preset's text level. **Not `chip::filter` with no
+  handler:** `None` disables a chip, and a disabled chip is drawn faded, at 1.5 to 2.0:1,
+  because nobody needs to read a disabled control.
 - `snora::design::button::primary` or `ghost` — optional explicit action.
 - `snora::design::style::text::{label_size, body_size}`.
 
@@ -60,8 +58,8 @@ primary action.
   `button::primary`, `ghost` or `link`: snora controls, reachable from the
   keyboard from 0.55 once the application routes Tab with
   `snora::keyboard::traverse`.
-- The read-only tags are containers, not controls, so they are not in the tab
-  order, and their label reads at the preset's text level.
+- The read-only tags are not controls, so they are not in the tab order, and their
+  label reads at the preset's text level.
 - Selected state is communicated via `card::selected`'s border color — not
   color-only, because the border width also changes.
 
@@ -79,8 +77,8 @@ primary action.
   you want elevation rather than a heavier border.
 - Add a secondary `button::ghost` ("Open", "Archive") to the bottom of the
   content column for explicit actions.
-- Distinguish tag categories by their words, not by colour alone. `chip::filter`
-  takes no tone, and a coloured tag would carry its meaning by colour.
+- Distinguish tag categories by their words, not by colour alone. `chip::tag` takes
+  no tone (RFC-141 Q-2), and a coloured tag would carry its meaning by colour.
 
 ## 9. Promotion status
 
