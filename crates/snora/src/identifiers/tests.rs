@@ -145,6 +145,72 @@ fn documented_identifiers_match_emitted_set() {
     );
 }
 
+/// 0.67 follow-up, Unit 2 (guard 4): the identifiers are **pinned by literals typed here**, independent of the constants and
+/// of the page.
+///
+/// [`documented_identifiers_match_emitted_set`] compares the page with the code, so a rename that edits both passes it, and
+/// the identifiers are what an application's tests find widgets by (`Simulator::find`, an end-to-end driver): a rename is a
+/// break for them. This test fails on that rename and names it. Renaming an identifier on purpose is then three edits (the
+/// constant, the page, and the literal below) in a change whose review sees all three, and a CHANGELOG line.
+///
+/// The literals are the 0.66 identifiers, copied from the page as published, not derived from [`all_static`].
+#[test]
+fn identifiers_are_pinned_by_literal_strings() {
+    let pinned: [(&str, &str); 10] = [
+        ("MENU_BACKDROP", "snora-menu-backdrop"),
+        ("MODAL_DIM", "snora-modal-dim"),
+        ("DIALOG", "snora-dialog"),
+        ("DIALOG_CARD", "snora-dialog-card"),
+        ("SHEET_PANEL", "snora-sheet-panel"),
+        ("TOAST_STACK", "snora-toast-stack"),
+        ("HEADER_REGION", "snora-header"),
+        ("SIDEBAR_REGION", "snora-sidebar"),
+        ("BODY_REGION", "snora-body"),
+        ("FOOTER_REGION", "snora-footer"),
+    ];
+    let constants = [
+        MENU_BACKDROP,
+        MODAL_DIM,
+        DIALOG,
+        DIALOG_CARD,
+        SHEET_PANEL,
+        TOAST_STACK,
+        HEADER_REGION,
+        SIDEBAR_REGION,
+        BODY_REGION,
+        FOOTER_REGION,
+    ];
+    for ((name, literal), actual) in pinned.iter().zip(constants) {
+        assert_eq!(
+            actual, *literal,
+            "{name} was renamed: applications find the widget by this identifier, so a rename is a breaking change"
+        );
+    }
+
+    let mut literals: Vec<&str> = pinned.iter().map(|(_, l)| *l).collect();
+    literals.sort_unstable();
+
+    let mut emitted = all_static();
+    emitted.sort_unstable();
+    assert_eq!(
+        emitted, literals,
+        "an identifier was added to (or removed from) the emitted set: pin it here, with the page and the CHANGELOG"
+    );
+
+    let mut documented = documented_identifiers();
+    documented.sort();
+    documented.dedup();
+    assert_eq!(
+        documented, literals,
+        "the page lists a different set from the pinned literals"
+    );
+
+    // The dynamic one: `snora-toast-{id}`, with the number in decimal.
+    assert_eq!(toast_id(0), "snora-toast-0");
+    assert_eq!(toast_id(7), "snora-toast-7");
+    assert_eq!(toast_id(u64::MAX), "snora-toast-18446744073709551615");
+}
+
 // ---------------------------------------------------------------------------
 // Toast identifier stability.
 // ---------------------------------------------------------------------------
