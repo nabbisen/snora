@@ -108,15 +108,31 @@ Before any upload the workflow refuses if the tag disagrees with
 `[workspace.package].version`, or if the tagged commit has no completed,
 successful CI run. Both refusals have been demonstrated firing.
 
-**Not yet guarded: the release path's own dependencies** (found by the 0.67
-audit, 2026-11-28; RFC-140 in the [RFC index](https://github.com/nabbisen/snora/blob/main/rfcs/README.md)).
-The workflows run GitHub Actions by tag or branch, not by commit, including
-third-party actions inside the job that publishes. Whoever controls one of
-those refs controls code that runs with that job's authority. The workflow
-also matches the tag's *name*: it does not verify the tag's signature. Neither
-affects the crates you build; both concern how they are published. RFC-140
-pins every action to a commit, adds a gate for it, and verifies the
-signature. This paragraph is replaced by the guards once they ship.
+**The release path's own dependencies are pinned, and the tag's signature is checked** (0.67,
+RFC-140; found by the 0.67 audit). Each guard names what checks it:
+
+- **Every GitHub Action is pinned to a full commit SHA,** with its release in a comment. A tag or a
+  branch can be moved to other code; a commit cannot. `scripts/check-action-pins.sh` refuses any
+  `uses:` that is not a 40-hex SHA with a comment, in the Workflow lint workflow, on every push.
+- **No third-party action installs Rust.** `scripts/install-rust-toolchain.sh` runs `rustup`, which
+  GitHub's runners ship, so the job that publishes runs one third-party action only: crates.io's own
+  login step, pinned.
+- **Every workflow declares its permissions,** read-only unless a job states more. The same script
+  checks that each workflow declares them.
+- **The publish job refuses a tag that the release key did not sign.** `scripts/check-tag-signature.sh`
+  verifies the annotated tag against the public key in `.github/release-signing-key.asc`, before
+  anything is installed. Its self-test runs in Workflow lint on every push, so `gpg` is proven on the
+  runner before a release depends on it.
+- **The pins are kept current** by Dependabot, for Actions only. Each update is a pull request that the
+  maintainer reviews and merges.
+
+**What these do not stop.** The checks run from the tagged commit's own files. So someone who can push
+to this repository could weaken a check in a commit, then tag that commit, and they would still need
+the signing key. Today one account has write access, the maintainer's. GitHub's "require SHA pinning"
+and "Immutable releases" settings would add a platform-level lock. **They are deferred, with their
+triggers** (a second account with write access, a release tag moved or deleted, or files attached to a
+release), in `release-process.md`'s "Deferrals waiting on a condition". The crates themselves need no
+setting: crates.io never lets a published version be replaced.
 
 **Advisory scanning:** the `supply-chain` workflow runs `cargo-deny`
 weekly over the resolved `--all-features` graph — the same graph the

@@ -112,7 +112,10 @@ suggested:
   proposals.
 - **Q-2:** the publish job verifies the tag's signature against a public key in the repository, with the limit
   stated.
-- **Q-3:** the owner switches on the repository's "require SHA pinning" setting after R-1 lands.
+- **Q-3:** the owner switches on the repository's "require SHA pinning" setting after R-1 lands. **Revised by the
+  owner, 2026-11-28, after R-1 landed: not required now.** CI's pin gate already refuses an unpinned action on every
+  push, and the owner is the only account with write access. It is deferred, with its triggers, in
+  `release-process.md`'s "Deferrals waiting on a condition".
 - **Q-4:** 0.67.0. CI and the book only.
 
 ## Review against snora's principles
