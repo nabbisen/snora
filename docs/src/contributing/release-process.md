@@ -632,9 +632,10 @@ restate the guide's content.
     `git show main:docs/src/reference/build-cost-budget/compile-time.csv | tail -1`
     and check its `version` column equals the tag just pushed. Same
     failure-mode note as above: verify the row, not just workflow status.
-    If no new row exists, treat it as a release blocker. If
-    build_widgets_ms exceeds 30 000, follow up per
-    feature-gating-criteria.md indicator 1.
+    If no new row exists, treat it as a release blocker. (No ceiling
+    applies to build_widgets_ms: the 30 000 ms one was retired in 0.67,
+    since a cold build exceeds it on every row; build-cost-budget.md,
+    "No absolute ceiling". Read design_overhead_ratio instead, below.)
 [ ] CONTENT-check that same compile-time row (RFC-044, same rationale as
     the binary-size content-check above):
     `git show main:docs/src/reference/build-cost-budget/compile-time.csv | tail -1 | cut -d, -f9`
