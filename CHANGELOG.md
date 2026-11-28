@@ -45,6 +45,13 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Changed
 
+- **Breaking: `snora::Icon` is `#[non_exhaustive]`** (RFC-142). **What breaks:** a `match` on an `Icon` that has no `_` arm no longer
+  compiles (E0004). **Why:** `Icon::Lucide` and `Icon::Svg` exist only under the features `lucide-icons` and `svg-icons`, and Cargo
+  unifies features across the dependency graph, so *another crate* turning on `snora/svg-icons` added a variant to your enum and broke
+  a match you had not touched (RFC-139's class of failure, in the type system). **The fix is one line:** add `_ => ...` to the match;
+  it stays correct whichever features the graph turns on. `snora-widgets` has the same arm in both of its renderers, drawing nothing
+  (never an `unreachable!`, which would take the window down), and a test, `tests/icon_variants.rs`, fails if any variant reaches it.
+  A `compile_fail` doctest on `Icon` keeps the attribute from being removed.
 - **Every toast and every status notice now carries a mark that says what kind of message it is, by shape** (RFC-143,
   WCAG 1.4.1, Use of Colour, Level A). A toast's intent and a notice's tone were said by colour alone: a reader who cannot
   tell the colours apart could not tell an error from a success. **A visible change on every default toast and every

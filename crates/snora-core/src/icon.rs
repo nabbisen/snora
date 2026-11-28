@@ -14,6 +14,13 @@
 //! all — the compiler will refuse code that references it, so there are no
 //! runtime "unimplemented!" paths.
 //!
+//! # Matching on an `Icon`
+//!
+//! **`Icon` is `#[non_exhaustive]` (RFC-142): match it with a `_` arm.** A feature
+//! turned on by *another crate* in your dependency graph adds a variant (Cargo
+//! unifies features), and a match without a `_` arm then stops compiling although
+//! you changed nothing. With the arm it is correct whichever features the graph turns on.
+//!
 //! # Fallback ergonomics
 //!
 //! `Icon` accepts `&str` / `String` conversions directly so that icon fields
@@ -27,6 +34,34 @@
 
 /// An icon, with feature-gated source variants.
 ///
+/// **`#[non_exhaustive]`: match it with a `_` arm** (RFC-142). A feature turned on by another crate in the
+/// graph adds a variant, so a match that names only the variants your build has stops compiling when that
+/// happens, though you changed nothing:
+///
+/// ```rust
+/// # use snora_core::Icon;
+/// fn is_text(icon: &Icon) -> bool {
+///     match icon {
+///         Icon::Text(_) => true,
+///         _ => false, // Lucide, Svg, and whatever a feature adds
+///     }
+/// }
+/// # assert!(is_text(&Icon::Text("★".into())));
+/// ```
+///
+/// And without the arm it does not compile, **whichever features are on** (this is what keeps the attribute
+/// from being removed: a build with no icon features has only `Text`, and would accept the match if `Icon` were
+/// exhaustive):
+///
+/// ```rust,compile_fail,E0004
+/// # use snora_core::Icon;
+/// fn is_text(icon: &Icon) -> bool {
+///     match icon {
+///         Icon::Text(_) => true,
+///     }
+/// }
+/// ```
+///
 /// See the crate-level documentation and the
 /// [Icons guide](https://github.com/nabbisen/snora/blob/main/docs/guides/icons.md)
 /// for the full discussion of when to use each variant.
@@ -38,6 +73,7 @@
 /// enum discriminant only for the `Lucide` variant.
 #[derive(Debug, Clone)]
 #[cfg_attr(not(feature = "lucide-icons"), derive(PartialEq))]
+#[non_exhaustive]
 pub enum Icon {
     /// Renders the given string as text. The engine may choose its font
     /// and size; a single-glyph string acts as a tiny glyph icon.

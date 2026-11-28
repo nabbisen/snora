@@ -56,6 +56,14 @@ where
             em,
         )
         .into(),
+
+        // **Unreachable in a build whose features agree, and it draws nothing.** `Icon` is `#[non_exhaustive]`
+        // (RFC-142), so this crate no longer gets a compile error for a variant it has no arm for. Through snora's
+        // own features every `Icon` variant has an arm above (`snora/svg-icons` turns on `snora-core/svg-icons` and
+        // this crate's together); the arm is reached only if some crate turns on a variant's feature on
+        // `snora-core` alone. It draws nothing, and does not panic, because an icon that cannot be drawn must not
+        // take the window down. `tests/icon_variants.rs` fails if any variant lands here.
+        _ => iced::widget::space().into(),
     }
 }
 
@@ -115,5 +123,13 @@ where
             .height(iced::Length::Fixed(size))
             .width(iced::Length::Fixed(size))
             .into(),
+
+        // **Unreachable in a build whose features agree, and it draws nothing.** `Icon` is `#[non_exhaustive]`
+        // (RFC-142), so this crate no longer gets a compile error for a variant it has no arm for. Through snora's
+        // own features every `Icon` variant has an arm above (`snora/svg-icons` turns on `snora-core/svg-icons` and
+        // this crate's together); the arm is reached only if some crate turns on a variant's feature on
+        // `snora-core` alone. It draws nothing, and does not panic, because an icon that cannot be drawn must not
+        // take the window down. `tests/icon_variants.rs` fails if any variant lands here.
+        _ => iced::widget::space().into(),
     }
 }

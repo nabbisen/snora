@@ -245,6 +245,9 @@ fn icon_to_listed(x: snora::Icon) -> (l_icon::Icon, l_icon_guide::Icon) {
         snora::Icon::Lucide(i) => (l_icon::Icon::Lucide(i), l_icon_guide::Icon::Lucide(i)),
         #[cfg(feature = "svg-icons")]
         snora::Icon::Svg(p) => (l_icon::Icon::Svg(p.clone()), l_icon_guide::Icon::Svg(p)),
+        // `snora::Icon` is `#[non_exhaustive]` (RFC-142), so this match no longer fails to compile when a variant is
+        // added: `tests/icon_variants.rs` (`the_books_listings_name_every_variant`) compares the listings with the enum.
+        _ => unreachable!("a new snora::Icon variant needs a listing: see tests/icon_variants.rs"),
     }
 }
 
