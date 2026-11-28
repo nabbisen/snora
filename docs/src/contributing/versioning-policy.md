@@ -15,13 +15,21 @@ feature bridge), not a gate on whether a guide is written at all.
 | Change type | Version level | Migration requirement |
 |---|---|---|
 | Bug fix, no API change | patch | Changelog note if behavior is visible |
-| Additive API (new type, method, or variant) | minor or patch | Migration guide required when minor (RFC-079 — every minor ships one, even to say nothing is required); changelog note if patch |
+| Additive API (new type, method, or a variant **on a `#[non_exhaustive]` enum**) | minor or patch | Migration guide required when minor (RFC-079 — every minor ships one, even to say nothing is required); changelog note if patch |
+| New variant on an **exhaustive** enum | minor (pre-1.0 only) | **Breaking:** a downstream exhaustive `match` stops compiling. Ships only in a release that may break, and its migration guide names it |
 | Rename public type or method | minor | Migration guide required; deprecation alias for ≥2 minors when practical |
 | Remove public type or method | minor (pre-1.0 only) | Migration guide required |
 | Feature flag rename | minor | Migration guide required; old feature name bridge if feasible |
 | Behavior semantics change (fixes doc invariant) | patch or minor | Migration guide required when minor; explicit changelog note always — see rule below |
 | Behavior semantics change (changes doc invariant) | minor | Migration guide required; changelog note under **Changed** |
 | 1.0+ breaking change | major | Full migration guide |
+
+**Which enums are exhaustive.** On `main`, 12 of `snora-core`'s 17 public enums are exhaustive (the five
+`#[non_exhaustive]` ones are `Platform`, `Digits`, `ShortcutAction`, `TargetRole` and `ToastAttention`).
+`snora-design`'s `Tone`, `Density` and `TextContrast` are exhaustive too. `Icon` becomes `#[non_exhaustive]` in
+0.67 (RFC-142), because a feature turned on elsewhere adds a variant. Whether the others stay exhaustive is part of
+the owner's 1.0 review (`api-freeze-review.md`). No variant has been added to an exhaustive `snora-core` enum since
+0.40. *(Corrected 2026-11-28, from the 0.67 audit: the table called any new variant additive.)*
 
 ## Rendered surface identifiers
 
@@ -132,7 +140,9 @@ When a public name is renamed:
    removed in 0.57; one deprecated in 0.56, in 0.59.
 3. **The removal version is stated from the start:** in the `#[deprecated]`
    note ("removed in 0.59.0") and in the CHANGELOG's Deprecated entry. A
-   rule is only predictable if the reader is told the date.
+   rule is only predictable if the reader is told the date. *(Kept since 0.57. 0.56.0's notes and its frozen
+   CHANGELOG entry said only "a later release"; 0.57.0 repaired the notes to "removed in 0.59.0". Noted
+   2026-11-28, from the 0.67 audit.)*
 4. The removing release's CHANGELOG cites the minor that deprecated the
    item, and the migration guide gives the one-line replacement.
 
@@ -141,16 +151,21 @@ which gives a downstream project that moves slowly one whole release cycle
 to migrate. *(Changed 2026-11-08: this said "at least two", which told no
 one when an item would actually go.)*
 
-## Questions any PR must answer when touching public API
+## Questions any change to public API must answer
 
-1. Is this a change to public API (`snora-core/src/lib.rs`,
-   `snora/src/lib.rs`, or any `pub` item in those trees)?
+1. Is this a change to public API: any `pub` item of the six published crates (`snora`, `snora-core`,
+   `snora-design`, `snora-style`, `snora-widgets`, `snora-interaction`)? `snora-interaction` is published but
+   internal: its items are for `snora` and `snora-widgets`, and its own docs say so.
 2. Is this additive, a rename, a removal, or a semantic change?
 3. Does it need a deprecation bridge?
 4. Does it need a migration guide?
 
-Add the answers in the PR description. Leave them blank only for
-documentation-only or internal changes.
+**Where they are answered:** in the RFC that makes the change, and again in the release checklist at the cut
+(`release-process.md`, "Answer the four versioning-policy questions"). Changes land by direct push to `main`
+(the one-`main` route), so there is no pull-request description to put them in.
+
+*(Corrected 2026-11-28, from the 0.67 audit: this named two crates, and asked for the answers in a pull-request
+description that this project's way of landing does not have.)*
 
 ## Public API diff (deferred)
 

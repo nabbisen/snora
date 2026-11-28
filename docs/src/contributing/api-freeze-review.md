@@ -110,6 +110,23 @@ covenant) and is not audited here. For the record at 0.47.0 it is ten types —
 `Tokens`, `Tone`, `Typography` — with `Emphasis` and `Size` confirmed gone from
 every crate (0.45.0, RFC-095). `snora-style` exposes no public struct or enum.
 
+### For the 1.0 review: which enums are exhaustive (recorded 2026-11-28)
+
+**A new variant on an exhaustive enum is a breaking change** (a downstream exhaustive `match` stops compiling), so
+whether each public enum stays exhaustive is part of what 1.0 freezes. On `main` on 2026-11-28, from the 0.67 audit
+(request D), `snora-core`'s public enums are:
+
+| Exhaustive (12) | `#[non_exhaustive]` (5) |
+|---|---|
+| `BreadcrumbAction`, `Cycle`, `Edge`, `Icon`, `LayoutDirection`, `MenuAction`, `SheetEdge`, `SheetSize`, `TabAction`, `ToastIntent`, `ToastLifetime`, `ToastPosition` | `Digits`, `Platform`, `ShortcutAction`, `TargetRole`, `ToastAttention` |
+
+- **`Icon` becomes `#[non_exhaustive]` in 0.67** (RFC-142, accepted 2026-11-28). Two of its variants exist only
+  under a feature, so a feature turned on by another crate breaks an exhaustive match on it.
+- `snora-design`'s `Tone`, `Density` and `TextContrast` are exhaustive too.
+- **Whether the others stay exhaustive is the owner's 1.0 judgment.** Recorded here as evidence, not decided. Some
+  are closed by nature (`LayoutDirection`, `Edge`, `SheetEdge`, `Cycle`), where exhaustiveness serves the matcher;
+  others are open-ended (`ToastIntent`, `ToastPosition`, `MenuAction` and the like).
+
 ## Builder method review
 
 | Item | Status |

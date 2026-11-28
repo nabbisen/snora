@@ -902,13 +902,15 @@ here so the answer is visible.
   `field` / `section`). iced's primitives do this; snora wrapping
   them adds layers without value. Form-heavy apps stay viable on
   snora — the AppLayout slots accept any iced element — but snora
-  does not provide form shortcuts.
+  does not provide form shortcuts. (The five form controls the keyboard
+  can reach are the exception, shipped in 0.65, because iced 0.14's cannot be.)
 - **Data display widgets** (`data_table`, `chart`, `card_grid`).
   Out of snora's "framework" scope — these are UI library territory.
   Use iced canvas or a dedicated data-viz crate.
-- **Decorative widgets** (`avatar`, `badge`, `chip`). Trivial enough
+- **Decorative widgets** (`avatar`, `badge`). Trivial enough
   to write in a few lines; absorbing them into snora would expand
-  the surface without commensurate value.
+  the surface without commensurate value. (Chips are not on this list: they ship on the
+  design path, `snora::design::chip`. *Corrected 2026-11-28, from the 0.67 audit.*)
 - **A `snora-test` crate.** The
   [testing guide](docs/src/guides/testing.md) covers what `pub` fields
   on the vocabulary types already enable. A dedicated test-helper

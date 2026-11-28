@@ -34,7 +34,7 @@ empirical re-check.
 | No `snora-test` crate | Firm boundary | A test need the `pub` fields + pure `update` pattern cannot serve | 2026-08-20 |
 | Six crates (`-core`, `-design`, `-style`, `-control`, `-widgets`, engine) | Accepted | A layer gains a second consumer that does not fit its crate, as the style bridge did (RFC-055) and the focusable control did (RFC-116: the engine's toast close and the widgets' rail both stand on it) | 2026-08-20 |
 | `Tab` and `Crumb` are separate vocabulary | Accepted | A combined type that handles both cleanly | 2026-08-20 |
-| Coarse `widgets` feature gate | Accepted — trigger checked, not fired (RFC-062) | Two of the five feature-gating indicators are met; at most one is | 2026-08-20 — matches [feature-gating-criteria.md's own re-derivation](feature-gating-criteria.md#current-status-snora-0391-re-derived-2026-08-20-rfc-062), same date |
+| Coarse `widgets` feature gate | Accepted — trigger checked, not fired (RFC-062) | Two of the five feature-gating indicators are met; at most one is | 2026-08-20 — matches [feature-gating-criteria.md's own re-derivation](feature-gating-criteria.md#current-status), same date |
 | `AppLayout` has both fields and builder | Firm boundary | — (the `#[non_exhaustive]` decision below) | 2026-08-20 |
 | `AppLayout` is `#[non_exhaustive]` | Firm boundary | 1.0 freeze; no new overlays needed | 2026-08-20 |
 | No `mod.rs` | Firm boundary | Rust edition change | 2026-08-20 |

@@ -1,22 +1,24 @@
 ## Supported feature combinations (CI matrix)
 
-The following combinations of `snora` features are explicitly supported and
-verified by CI on every PR and push to `main`:
+**The supported combinations are the rows of `ci.yaml`'s `feature-matrix` job.** It runs `cargo check` on each, on
+every push to `main` and every pull request. This page does not copy the list, because a copy has drifted twice.
+What the rows cover, in summary:
 
-| Combination | What it builds |
-|---|---|
-| default (no flags) | Engine + `widgets`. |
-| `--no-default-features` | Engine only. No widget re-exports. |
-| `--no-default-features --features widgets` | Engine + `widgets`. |
-| `--no-default-features --features widgets,lucide-icons` | Engine + widgets + Lucide icon constants. |
-| `--no-default-features --features widgets,svg-icons` | Engine + widgets + SVG icon support. |
-| `--all-features` | All public optional features. |
+- `snora` by default, with `--all-features`, and engine-only (`--no-default-features --features iced-default`);
+- `widgets` alone, and with each icon feature;
+- `design` alone, with `widgets`, and with `widgets` and each icon feature;
+- `snora-interaction` with and without its default features.
 
-`lucide-icons` and `svg-icons` are **subordinate** to `widgets`: they gate
-widget-side rendering that requires `snora-widgets` and have no meaningful
-effect without it. The CI matrix therefore does not test `lucide-icons` or
-`svg-icons` in isolation. This policy is recorded here so it is visible when
-the matrix is read (see RFC-014-D for the planned v2 icon-gating policy).
+**Every `--no-default-features` row also turns on `iced-default`** (RFC-112). Without it the build has no renderer
+and no windowing, and winit refuses to compile; an application's own `iced` line normally supplies them.
+
+**`lucide-icons` and `svg-icons` are mostly about `widgets`, not only about it.** Without `widgets` they still add
+the `Icon::Lucide` and `Icon::Svg` variants to `snora-core` (reachable as `snora::Icon`), and `svg-icons` still turns
+on iced's `svg`. Drawing those variants is `snora-widgets`' job, so the matrix tests each icon feature with
+`widgets`, not alone (see RFC-014-D for the planned v2 icon-gating policy).
+
+*(Corrected 2026-11-28, from the 0.67 audit: this table listed six of CI's twelve rows, gave the engine-only commands
+without `iced-default`, left out `design`, and said the icon features have no effect without `widgets`.)*
 
 ## When to introduce per-widget feature gates
 
@@ -27,8 +29,9 @@ Snora's current widget feature gating is **coarse**: a single
 
 This page records the criteria that would justify revisiting that
 decision and introducing per-widget feature gates. **Do not split
-the `widgets` feature into multiple features unless at least one of
-the indicators below applies.**
+the `widgets` feature into multiple features unless two or more of the
+indicators below apply, or indicator 3 alone does** (the rule the status table below uses). *(Corrected
+2026-11-28, from the 0.67 audit: this said "at least one", against the next section's "two or more".)*
 
 ## Background
 
@@ -164,8 +167,8 @@ absolute saving".
 `snora-example-hello` builds.** That description predates RFC-041/043;
 since RFC-041 the actual method is three probe crates
 (`size_probe_engine`, `size_probe_widgets`, `size_probe_design`) sharing
-a common baseline application, each adding exactly one minimal,
-representative call to the feature it measures — see
+a common baseline application, each adding a small fixed set of
+representative calls to the feature it measures (the engine probe none; the widgets and design probes two each) — see
 [`binary-size-budget.md`](../reference/binary-size-budget.md) for why a
 naive feature-on/feature-off diff undercounts (RFC-041 found the
 original two-binary approach measured **0** bytes, because the
@@ -174,7 +177,7 @@ the whole unused feature). `widgets_diff_bytes` is recorded per release
 in
 [`reference/binary-size-budget/binary-size.csv`](../reference/binary-size-budget/binary-size.csv),
 appended by the `binary-size` GitHub Actions workflow. **The measured
-value lives in [the status table](#current-status-snora-0470-re-derived-2026-09-12-rfc-062)
+value lives in [the status table](#current-status)
 at the end of this page and is not repeated here** — it was repeated
 here once, and the copy went five minors stale (`49,280 B ... as of
 0.41.0`) while the table said `50,944 B` as of 0.46.0. One document
@@ -232,8 +235,9 @@ If the criteria justify per-widget gates, the work is:
    `#[cfg(feature = "widget-X")]`.
 3. Make the existing `widgets` feature on `snora` enable all of
    them, so the *default* user experience is unchanged.
-4. Document the new features in `docs/getting-started/01-install.md`
-   and `docs/guides/feature-gating.md`.
+4. Document the new features in `docs/src/getting-started/01-install.md`'s feature table
+   and `docs/src/design/feature-flags.md`. *(Corrected 2026-11-28, from the 0.67 audit: the second page was named
+   `docs/guides/feature-gating.md`, which does not exist.)*
 5. Bump the minor version (these are additive features).
 
 The `widgets` umbrella feature should remain. We never want users
@@ -270,8 +274,8 @@ announcing a correction is not the same as prompting the action a
 consumer who relied on the withdrawn claim needs to take (RFC-067).**
 snora's 0.34.0 release withdrew two consumer-facing claims and
 explained each withdrawal thoroughly — the `text_muted` entry runs to a
-paragraph including "that exemption was ours, invented, and it is
-withdrawn." Neither explanation named what a consumer who had **already
+paragraph including "That invented exemption is why the role went untested, and it is
+withdrawn" (`changelog/0.3x.md`; quoted wrongly here until 2026-11-28). Neither explanation named what a consumer who had **already
 acted on the claim** should now do. The same release proves we already
 know the difference: its *rendered* change (a border-color repair)
 carries "re-check any screenshot tests or visual regression baselines
@@ -356,7 +360,10 @@ they are the person who knows: *did this release withdraw, narrow, or
 correct anything we previously told consumers? If so, does the note say
 what a consumer who acted on it should now do?*
 
-## Current status (snora 0.66.0, re-derived 2026-11-27, RFC-062)
+## Current status
+
+*Snora 0.66.0, re-derived 2026-11-27 (RFC-062).* *(The heading no longer carries the version, so links to it do not
+break at each release; corrected 2026-11-28, from the 0.67 audit, which found the link dead.)*
 
 **Every row states a measured value against its threshold and whether
 the threshold is met — a prose verdict alone is what let "Within
@@ -389,7 +396,8 @@ criteria above. It is documented in `docs/src/guides/icons.md` (the
 "Why icons are feature-gated" section). Key rules:
 
 - `Icon::Text` is always available (no feature flag).
-- `lucide-icons` and `svg-icons` are optional and subordinate to `widgets`.
+- `lucide-icons` and `svg-icons` are optional. Without `widgets` they add only the `Icon` variants (and, for
+  `svg-icons`, iced's `svg`); drawing them is `snora-widgets`' job.
 - Adding a new icon ecosystem (a third icon pack) requires an RFC and
   evidence of repeated demand.
 - Raster asset helpers are application responsibility.

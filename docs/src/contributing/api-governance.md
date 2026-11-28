@@ -8,14 +8,16 @@ keeps the design system from becoming a broad component catalog.
 
 ## API states
 
-Every Snora Design API is in exactly one state at any time:
+Every Snora Design API is in one of these states. **Nothing in the code records which:** no item is marked
+experimental today (`git grep -i experimental -- crates` finds none), so every public design item is a stable
+primitive, a deprecated one, or gone. The state is this page's classification, not a marker a tool can read.
 
 | State | Meaning |
 |---|---|
 | **Recipe** | A copy-paste doc pattern in `docs/src/design/recipes/`. Not a public API; no stability guarantee. |
 | **Experimental helper** | A public function in `snora::design::*` marked `#[doc(alias = "experimental")]` or noted as experimental in its doc comment. Breaking changes allowed with a migration note. |
 | **Stable primitive** | A public function in `snora::design::*` covered by snora's versioning policy (no breaking change without a minor bump + migration guide). |
-| **Deprecated** | Marked `#[deprecated]` with a migration note. Present for at least one minor release before removal. |
+| **Deprecated** | Marked `#[deprecated]` with a migration note that names the release removing it. Removed in the **third** minor after the one that deprecated it ([versioning policy](versioning-policy.md)). |
 | **Removed** | Gone. The removal is in the CHANGELOG and any migration guide for the corresponding minor release. |
 
 ---
@@ -77,13 +79,16 @@ releases, but must be intentional, announced, and bridged where practical.
 
 Recommended deprecation process:
 
-1. Add `#[deprecated(since = "0.X.0", note = "Use Y instead.")]`.
-2. Add a migration note in `CHANGELOG.md` and the relevant guide page.
-3. Keep the deprecated item for **one or two minor releases** if the
-   migration cost is low. Remove earlier only if the item is harmful to
-   keep (e.g. incorrect accessibility behavior).
-4. Remove in a minor release; record in the release's "Removed APIs"
-   section.
+1. Add `#[deprecated(since = "0.X.0", note = "Use Y instead. Removed in 0.(X+3).0.")]`.
+2. Add a migration note in `CHANGELOG.md` (under *Deprecated*, with the removal release) and the relevant guide page.
+3. Keep the deprecated item until the **third** minor after the one that deprecated it, as the
+   [versioning policy](versioning-policy.md) rules (owner, 2026-11-08). Remove earlier only if the item is harmful
+   to keep (e.g. incorrect accessibility behavior).
+4. Remove it in that minor; record it in the release's CHANGELOG under *Removed*.
+
+*(Corrected 2026-11-28, from the 0.67 audit: this said "one or two minor releases" and a "Removed APIs" section,
+which contradicted the versioning policy. The four removals since the rule (0.57, 0.59, 0.60, 0.64) each came
+exactly three minors after their deprecation.)*
 
 Do not deprecate an API that has no stable replacement yet. Mark it
 experimental instead and keep it until the replacement is ready.
@@ -92,31 +97,19 @@ experimental instead and keep it until the replacement is ready.
 
 ## Release review section
 
-Include this section in the CHANGELOG entry for every design-track minor
-release (v0.20, v0.21, …):
+A design API change is recorded under the CHANGELOG's own headings: *Added* (a new primitive, helper or style-bridge
+function), *Changed*, *Deprecated* (with the release that removes it) and *Removed* (with the release that
+deprecated it). Those are the only headings `scripts/check-changelog.sh` allows, from 0.53.0 (RFC-107).
 
-```text
-### Design API changes
-
-New APIs:        (list new stable primitives, helpers, or style bridge additions)
-Experimental:    (list items introduced as experimental)
-Promoted:        (list items promoted from recipe/experimental to stable)
-Deprecated:      (list items newly marked deprecated, with migration target)
-Removed:         (list items removed, with version they were deprecated in)
-Recipes added:   (list new recipe doc pages)
-Recipes promoted:(list recipes that moved to experimental/stable)
-Scope concerns:  (note any out-of-scope requests received and disposition)
-```
-
-For releases with no design API changes (e.g. a patch release), omit this
-section from the CHANGELOG.
+*(Corrected 2026-11-28, from the 0.67 audit: this required a `### Design API changes` block in every design-track
+minor. It was written once, in 0.23.0, and the changelog check has refused any other heading since 0.53.0.)*
 
 ---
 
 ## Future 1.0 design-system gates
 
 The design-system track has its own 1.0 gates, separate from snora core's
-ten 1.0 gates. Before declaring Snora Design APIs stable at a 1.0 level:
+eleven 1.0 gates (`api-freeze-review.md`; gate 11, the keyboard, was added on 2026-11-04). Before declaring Snora Design APIs stable at a 1.0 level:
 
 | Gate | Condition |
 |---|---|
@@ -173,18 +166,22 @@ it.
   `api-freeze-review.md`'s D-3/D-4 rows for the reset this triggered.)
 - The `contrast` module's three functions: `relative_luminance`,
   `contrast_ratio`, `composite_over`.
+- The `surfaces` module: `DIM_ALPHA` and `modal_dim` (RFC-065), the home of every composited surface (below).
+  *(Added 2026-11-28, from the 0.67 audit: the heading says "all public items of `snora-design`", and this module
+  was missing.)*
 
 **Style-bridge surface** — all public functions of `snora_style`
 (RFC-055; formerly `snora_widgets::design::style`, removed in RFC-056):
-the `color`, `button`, `chip` (0.62), `container`, `progress`, `tab` (0.63), `text`, and
-`theme` modules. See the crate's own rustdoc for the current function list —
+the `color`, `button`, `chip` (0.62), `container`, `form` (0.65), `progress`, `tab` (0.63), `text`, and
+`theme` modules, nine in all. *(Corrected 2026-11-28, from the 0.67 audit: `form` was missing.)* See the crate's own rustdoc for the current function list —
 that sentence defines the surface completely; a hand-listed
 enumeration adds no governance and can only go stale, which it has
 twice (RFC-075: missing the `text::*_line_height` helpers shipped in
 RFC-068, and `theme::theme`, missing since RFC-055).
 
-**Not frozen.** The design **primitives** — `button`, `card`, `notice`,
-`chip`, `progress` helper modules — are deliberately excluded from the
+**Not frozen.** The design **primitives** — the `button`, `card`, `notice`,
+`chip`, `progress` and `form` helper modules and the `widget` module of `snora-widgets`' design layer — are
+deliberately excluded from the
 frozen surface. They remain governed by the promotion lifecycle above
 (Recipe → Experimental helper → Stable primitive → Deprecated → Removed),
 which is a different and more permissive regime than this covenant.
@@ -217,7 +214,7 @@ was bought: a thirteen-minor jump that cost its consumer nothing structural.
 ### Permitted without reopening the gate
 
 - Adding new items to `snora-design` (new token types, new fields on
-  `#[non_exhaustive]` types, new presets, new contrast helpers).
+  `#[non_exhaustive]` types **other than a `Palette` colour role**, new presets, new contrast helpers).
 - Adding new functions to the style bridge.
 - Adding new modules, entry points, and primitives elsewhere in the design
   layer.
@@ -244,12 +241,13 @@ CHANGELOG entry under Fixed** — every permitted preset-value change
 requires one, per the bullet above — **and where the change is
 visible, an explicit appearance-change statement and a migration
 guide**, as 0.34.0's `border` repair carried — its CHANGELOG entry
-states plainly *"This is an appearance change, not a silent fix"*
-(`CHANGELOG.md`), and [the paired migration
+states plainly *"**This is an appearance change**, not a silent fix"*
+(`changelog/0.3x.md`), and [the paired migration
 guide](../guides/migration-0.33-to-0.34.md) names the affected
-rendering regions and tells readers what to re-check — that is the
-only precedent of this kind, and it is the bar future repairs are held
-to, not a best-effort courtesy. None of that makes it
+rendering regions and tells readers what to re-check. 0.62.0's repair of 17 hovered and pressed colours is the
+second precedent (its lead says "Appearance: changed", and the 0.61 → 0.62 guide says what to re-check). That is
+the bar future repairs are held to, not a best-effort courtesy. *(Corrected 2026-11-28, from the 0.67 audit: this
+cited `CHANGELOG.md` and called 0.34.0 the only precedent.)* None of that makes it
 a breaking change by this covenant's own definition, because nothing
 frozen changed shape or meaning — but it is not a silent one either. If
 a decision in your own application depends on a colour being illegible
@@ -276,9 +274,11 @@ mention field ...`) — this is what closed the class of defect RFC-058
 found twice (`border`, `text_muted`: values existed, contrast was never
 asserted, because nothing forced anyone to add them to the old
 hand-written pair list). The declaration is crate-private and
-`#[cfg(test)]`, matching this covenant's own framing that role additions
-are otherwise unconstrained — the enforcement is about *measuring* a new
-role, not about permission to add one.
+`#[cfg(test)]`: the enforcement is about *measuring* a new role, not about permission to add one. **Permission is
+the rule below: a new colour role is not a breaking change (`Palette` is `#[non_exhaustive]`), but it reopens D-3
+and D-4.** *(Corrected 2026-11-28, from the 0.67 audit: the page said a new field on a `#[non_exhaustive]` type was
+permitted, that role additions were "otherwise unconstrained", and that adding a role was forbidden without
+reopening. The record kept the last: the role count has been 18 since 0.25.)*
 
 **The enforcement is crate-local by construction, and consumers do not need it.** `#[non_exhaustive]` permits exhaustive destructuring only *inside* the crate that defines the type. From a consuming crate the compiler requires `..` in the pattern (`E0638: `..` required with struct marked as non-exhaustive`) — and `..` is exactly what defeats the mechanism. A downstream team hit this trying to copy the pattern onto snora's `Palette` and reported that `E0638` alone reads like a mistake rather than a boundary (orbok, 2026-08-18).
 
@@ -327,8 +327,11 @@ from RFC-020 is permanent:
 
 - Helpers ship only if they are **layout-direction-aware** and
   **semantics-light** (they do not encode app logic).
-- Forms, data grids, charts, routing, workflow engines, and
-  domain-specific cards are outside scope forever.
+- Form validation and form layout, data grids, charts, routing, workflow engines, and
+  domain-specific cards are outside scope. **The five form controls the keyboard can reach** (checkbox, toggle,
+  radio group, select, slider) **are in scope and shipped in 0.65** (RFC-134), because iced 0.14's cannot be
+  reached by the keyboard. *(Corrected 2026-11-28, from the 0.67 audit: this said forms were outside scope
+  forever.)*
 - When in doubt, write a recipe first.
 
 See [Feedback and scope](feedback-and-scope.md) for the full reasoning.

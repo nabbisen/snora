@@ -23,12 +23,12 @@ freezes two surfaces by name:
   `high_contrast_dark`) and `presets()`, `Palette` and its 18 role fields
   and `text_contrast`, `TextContrast`, `Color`, `Spacing`,
   `Typography`/`TextRole`, `Radius`, `FocusTokens`, `TargetTokens`,
-  `Tone`/`Density`, and — named
+  `Tone`/`Density`, the `surfaces` module (`DIM_ALPHA`, `modal_dim`), and — named
   individually — the `contrast` module's `relative_luminance`,
   `contrast_ratio`, `composite_over`.
 - **The style-bridge surface** — every public function of `snora_style`
-  (the `color`, `button`, `chip`, `container`, `progress`, `tab`, `text`, and
-  `theme` modules) — see [API governance § Additive-only
+  (the `color`, `button`, `chip`, `container`, `form`, `progress`, `tab`, `text`, and
+  `theme` modules; corrected 2026-11-28 from the 0.67 audit, `form` and `surfaces` were missing) — see [API governance § Additive-only
   covenant](../contributing/api-governance.md#additive-only-covenant-design-surface)
   for the current function list rather than a second, hand-maintained
   copy here; a per-function list on this page went stale once already
