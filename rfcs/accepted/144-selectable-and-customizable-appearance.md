@@ -1,6 +1,6 @@
 # RFC-144 — Selectable and customizable appearance, for older and visually impaired people and for everyone
 
-**Status.** Proposed, 2026-11-28.
+**Status.** Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** The owner, 2026-11-26: "Is it possible to introduce color palettes and themes, which are selectable and
 customizable, for elder people and the visually impaired as well as others?" Studied in
 `.git-exclude/tasks/architect/study-accessible-themes-2026-11-26.md` (outside research, every claim sourced) and
@@ -170,6 +170,17 @@ that).
 **Q-5. CI cost.** Eight palettes in the sweeps grow the wgpu job, which is the critical path (RFC-138 round 4: about
 260 s of sweeps). **Suggest: Unit 0 of step 1 measures it, and the sweeps run every palette on tiny-skia and a ruled
 subset on wgpu,** with renderer parity covering the rest. Ruled at Unit 0's review.
+
+## Rulings, 2026-11-28 (owner)
+
+"Accepted." Every question as suggested:
+- **Q-1:** the contrast levels are `Soft`, `Standard`, `Enhanced`, `High`.
+- **Q-2:** the text scale is in steps: 100, 125, 150, 175 and 200 %.
+- **Q-3:** no "adjust to pass" in step 1. The report (R-3) only.
+- **Q-4:** the high-contrast presets draw no shadows, in step 1.
+- **Q-5:** step 1's Unit 0 measures the CI cost of eight palettes, and its review rules the wgpu subset.
+
+Handoffs are written per step, before each step's release cycle begins (step 1 for 0.69).
 
 ## Review against snora's principles
 
