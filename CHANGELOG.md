@@ -28,6 +28,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Added
 
+- **`ShortcutRoute` and `TargetRole` are re-exported from `snora::keyboard`**, beside `Shortcuts`, `Digits`, `Escape`, `Platform` and
+  `ShortcutAction`. `Shortcuts::routes()` returns `ShortcutRoute`s, and each carries a `TargetRole`, but neither could be named
+  through `snora` (only through `snora_core`, which an application that depends on `snora` alone does not have). Additive; a doc-test
+  on the module names both.
 - **`snora::design::chip::tag(tokens, label)`: a read-only tag** (RFC-141). A label that is **information, not a control**:
   a file's type, a result's status, a category. **It is not a Tab stop, takes no press, and has no hover or pressed
   state**, and it is **drawn at full contrast** (its label held at the palette's `text_contrast`, its boundary at 3:1), as an

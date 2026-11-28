@@ -10,6 +10,33 @@
 //! **The macOS bindings follow Apple's conventions but have not been checked on
 //! a Mac.**
 //!
+//! **Reading the routes.** [`Shortcuts::routes`](crate::keyboard::Shortcuts::routes) returns
+//! [`ShortcutRoute`](crate::keyboard::ShortcutRoute)s, each with the
+//! [`TargetRole`](crate::keyboard::TargetRole) of the control it answers for; both are named here,
+//! beside the router that returns them:
+//!
+//! ```rust
+//! use snora::keyboard::{Digits, ShortcutRoute, Shortcuts, TargetRole};
+//! use snora::{Tab, TabAction, TabBar};
+//!
+//! #[derive(Clone, PartialEq, Debug)]
+//! enum View { Library, Editor }
+//! #[derive(Clone, Debug, PartialEq)]
+//! enum Message { Tab(TabAction<View>) }
+//!
+//! let bar = TabBar {
+//!     tabs: vec![
+//!         Tab { id: View::Library, label: "Library".into(), icon: None },
+//!         Tab { id: View::Editor, label: "Editor".into(), icon: None },
+//!     ],
+//!     active: View::Library,
+//! };
+//! let shortcuts = Shortcuts::new().tabs(&bar, &Message::Tab).digits(Digits::Tabs);
+//! let routes: Vec<ShortcutRoute<Message>> = shortcuts.routes();
+//! // `TargetRole` is `#[non_exhaustive]`: compare it, or match it with a `_` arm.
+//! assert!(routes.iter().any(|r| r.role == TargetRole::Tab));
+//! ```
+//!
 //! Beyond those, Snora does not own application shortcut routing, but it provides
 //! small helpers for the patterns every multi-region application
 //! needs: cycling between frame-level zones, and Tab. Escape on an overlay is
@@ -21,7 +48,9 @@
 use iced::keyboard::{Key, Modifiers, key::Named};
 use snora_core::focus::Cycle;
 
-pub use snora_core::{Digits, Escape, Platform, ShortcutAction, Shortcuts};
+pub use snora_core::{
+    Digits, Escape, Platform, ShortcutAction, ShortcutRoute, Shortcuts, TargetRole,
+};
 
 /// Returns the [`Cycle`] direction for `F6` / `Shift+F6`, snora's recommended binding for
 /// frame-level zone navigation. Pass it to [`focus_zone`], which moves focus.

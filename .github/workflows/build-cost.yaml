@@ -96,12 +96,9 @@ jobs:
             echo "| build design workbench (release-baseline) | $wb_ms |"
             echo
             echo "Rustc: \`$rustc\` · OS: $os · Date: $date"
-            echo
-            echo "Watch point: widgets cold build > 30 000 ms → review feature-gating-criteria.md indicator 1. (Absolute ceiling, not a trend — unaffected by runner noise concerns.)"
-            if (( wid_ms > 30000 )); then
-              echo
-              echo ":warning: **Widgets build exceeds 30 s watch point.** Investigate before publishing."
-            fi
+            # There is no warning on `wid_ms` here. A `wid_ms > 30000` block stood in this place: RFC-062 moved indicator 1 to
+            # its own measurement and retired this number as its proxy, and the block fired on 55 of the 56 rows that carry
+            # the number (every release), so it told nobody anything (build-cost-budget.md, "No absolute ceiling").
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload measurement artifact
