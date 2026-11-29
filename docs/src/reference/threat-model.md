@@ -83,7 +83,7 @@ SVG stack contribute most of it.
 
 We do not audit those by hand, and a page claiming we did would be worth
 nothing. What we do is stated in
-[the supply-chain section](#supply-chain-and-release) below.
+[the supply-chain section](#4-supply-chain-and-release) below.
 
 **Zero `unsafe`.** snora's own six crates contain no `unsafe` code, and
 every one of them carries `#![forbid(unsafe_code)]` — so this holds

@@ -437,11 +437,21 @@ restate the guide's content.
 [ ] Read the new `design_overhead_ratio` row against
     build-cost-budget.md's watch points. Gate 9b closed at 0.37.0 on four
     rows, so this is ongoing monitoring, not a closure check — and it is
-    monitoring with a stated floor: the ratio moved -4.44% across a release
-    that changed no executable code, so treat a move under ~10% as noise
-    and investigate above it, by first re-measuring the two tags locally,
-    interleaved and cold (build-cost-budget.md § Watch points). The absolute millisecond columns are raw
-    record, never a trend (RFC-050).
+    monitoring with a stated floor: zero-code releases have moved the ratio
+    by up to 6.35%, so treat a move under ~10% as noise and investigate
+    above it, by first re-measuring the two tags locally, interleaved and
+    cold (build-cost-budget.md § Watch points). The absolute millisecond
+    columns are raw record, never a trend (RFC-050).
+    # Corrected 2026-11-29: this cited a -4.44% move "across a release that
+    # changed no executable code"; that release changed 16 files under
+    # crates/ (the 0.67 audit, request C).
+[ ] Update the budget numbers in the FIRST commit after the bot's two
+    rows, before any other push: indicator 2's cell in
+    feature-gating-criteria.md, and the newest ratio in
+    build-cost-budget.md's "The next row" paragraph.
+    # scripts/check-budget-prose.py (the Docs job, 0.67) compares them
+    # with the CSVs' last rows, so the next push is red until they match.
+    # The bot's own commits carry [skip ci], so that next push is this one.
 [ ] Update ROADMAP.md (move shipped items off; rewrite "Near-term"
     if priorities changed)
 [ ] Move v0.NN RFCs from rfcs/accepted/ to rfcs/done/ (five-folder
