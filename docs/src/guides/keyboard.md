@@ -180,8 +180,11 @@ no stop" are the ones every snora control has.
 - **A radio group in a row** (`.horizontal(true)`, 0.66, RFC-138) wraps when the options do not fit,
   keeps their order line by line, and mirrors each line under right-to-left. The column is the
   default, and the argument is a `bool`, so a layout that changes with the window's width can pass
-  its own condition. **One limit, shared with the column:** a line breaks between options, never
-  inside one, so an option that alone is wider than the room is laid out as the column lays it out.
+  its own condition. A line breaks between options, never inside one, so an option that alone is
+  wider than the room is laid out as the column lays it out: its label wraps.
+- **Every form control's label wraps** to the room it has, and breaks inside a word only when the
+  word cannot fit on a line of its own (0.67; RFC-105's rule for caller text). Before 0.67 such a
+  word ran past the control and was cut at the window's edge.
 - **The select's open state is yours,** as a header menu's is. Choosing publishes `on_select`
   only: close it there. **Its arrows, its cover and its click-outside-to-close work inside
   `snora::render`**, through the one `on_close_menus` your application sets for every open menu.
