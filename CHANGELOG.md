@@ -100,6 +100,8 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   word that does not fit on a line of its own is broken.
   **A horizontal radio group's limit changes with it** (0.66's "an option that alone is wider than the room is laid out as the column lays it
   out"): that option is still laid out as the column lays it out, and its label now wraps inside a word instead of being cut.
+- **`responsive_body`'s two unit tests run in CI** (they are the check for RFC-051's right-to-left bug in that example, and no CI command ran
+  them). No change to any crate.
 
 ## [0.66.0] — 2026-11-27
 

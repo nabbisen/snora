@@ -123,6 +123,11 @@ jobs:
         # `examples/book_snippets` is what the book's `{{#include}}`s compile (the build and the clippy steps above compile
         # it); this runs its tests, which are the testing guide's own (`guides/testing.md` shows them, and they pass).
         run: cargo test -p snora-book-snippets --all-features
+      - name: Test the responsive_body example's unit tests (0.67 follow-up, Unit 5a)
+        # Its two tests are the check `examples/responsive_body/src/main.rs` names for RFC-051's right-to-left bug (a vertical stack
+        # mirrored under RTL). No CI command named that package: clippy compiled the tests and nothing ran them (Unit 4, measured by
+        # `cargo test --workspace -- --list` finding them and none of the jobs' commands doing so).
+        run: cargo test -p snora-example-responsive-body
       - name: Test widgets, all features (RFC-087)
         # snora-widgets had no test step in CI at all before this — not a
         # feature gap, an entire crate. 28 unit tests + 6 doc-tests
