@@ -438,6 +438,11 @@ jobs:
         run: python3 scripts/check-book-defaults.py
       - name: The consumer-requirements register has one current status per entry, first (0.67 follow-up)
         run: python3 scripts/check-consumer-requirements.py
+      - name: The budget pages' prose numbers match the last rows of their CSVs (0.67 follow-up)
+        # The release bot appends a row per tag; the pages are written by hand. This goes red between the bot's row and the
+        # page's update, on purpose: a page that quotes the previous release as the latest is a stale record. It checks
+        # named numbers only (the header of the script lists them).
+        run: python3 scripts/check-budget-prose.py
       - name: Changelog is well-formed (RFC-107)
         # Seven rules, including that a released entry still says what
         # it said at its own tag. That one compares against `git show
