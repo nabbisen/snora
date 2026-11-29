@@ -32,6 +32,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   `ShortcutAction`. `Shortcuts::routes()` returns `ShortcutRoute`s, and each carries a `TargetRole`, but neither could be named
   through `snora` (only through `snora_core`, which an application that depends on `snora` alone does not have). Additive; a doc-test
   on the module names both.
+- **`TextContrast` is re-exported from `snora::design`**, beside `Palette`. It is the type of `Palette`'s public field `text_contrast`,
+  and the palette's own documentation tells an application to write `palette.text_contrast = TextContrast::Aa`, which could not be
+  written through `snora` (only through `snora_design`). Found by the new guard that every type in a public signature is
+  nameable through `snora`. Additive; a doc-test on `snora::design` names it.
 - **`snora::design::chip::tag(tokens, label)`: a read-only tag** (RFC-141). A label that is **information, not a control**:
   a file's type, a result's status, a category. **It is not a Tab stop, takes no press, and has no hover or pressed
   state**, and it is **drawn at full contrast** (its label held at the palette's `text_contrast`, its boundary at 3:1), as an

@@ -254,5 +254,19 @@ pub use snora_widgets::lucide;
 /// is not a button status. iced binds no Tab: route it with
 /// [`keyboard::traverse`]. See RFC-025 and
 /// `docs/src/contributing/semantic-accessibility.md` for detail.
+///
+/// # The palette's contrast level is named through here
+///
+/// [`design::Palette`]'s public field `text_contrast` is a [`design::TextContrast`], and lowering it is an explicit act, so an
+/// application that depends on `snora` alone can write it:
+///
+/// ```
+/// use snora::design::{TextContrast, Tokens};
+///
+/// let mut tokens = Tokens::light_aaa();
+/// assert_eq!(tokens.palette.text_contrast, TextContrast::Aaa);
+/// tokens.palette.text_contrast = TextContrast::Aa;
+/// assert_eq!(tokens.palette.text_contrast.ratio(), 4.5);
+/// ```
 #[cfg(feature = "design")]
 pub mod design;
