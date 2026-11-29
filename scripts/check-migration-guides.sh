@@ -65,6 +65,43 @@ if [[ -n "$PENDING" ]] && ! [[ "$PENDING" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
+# The "Jumping several minors" table of docs/src/guides/migrations.md (0.67 follow-up, Unit 3): every row names a release, links
+# the guide for it, and that guide's file exists. A row whose link points at no file, or at the wrong release's guide, sends a
+# reader who is jumping several minors to a 404 on exactly the page that says which guides matter. Read from the page, not from
+# a list here: a new row is checked the day it is written. Independent of the tags, so it runs before them.
+JUMP_PAGE="docs/src/guides/migrations.md"
+table_bad=0
+check_jump_table() {
+  local rows row ver link minor expected n=0
+  if [[ ! -f "$JUMP_PAGE" ]]; then
+    echo "FAIL: $JUMP_PAGE not found" >&2; table_bad=1; return
+  fi
+  # the rows of the table under the heading, up to the next heading
+  rows=$(awk '/^## Jumping several minors/{on=1; next} on && /^## /{on=0} on && /^\| \[[0-9]+\.[0-9]+\]\(/{print}' "$JUMP_PAGE")
+  while IFS= read -r row; do
+    [[ -z "$row" ]] && continue
+    n=$((n + 1))
+    ver=$(sed -E 's/^\| \[([0-9]+\.[0-9]+)\]\(([^)]*)\).*/\1/' <<<"$row")
+    link=$(sed -E 's/^\| \[([0-9]+\.[0-9]+)\]\(([^)]*)\).*/\2/' <<<"$row")
+    minor="${ver#*.}"
+    expected="migration-${ver%%.*}.$((minor - 1))-to-${ver}.md"
+    if [[ "$link" != "$expected" ]]; then
+      echo "FAIL (jump table): row $ver links '$link', expected '$expected'" >&2; table_bad=1
+    fi
+    if [[ ! -f "docs/src/guides/$link" ]]; then
+      echo "FAIL (jump table): row $ver links docs/src/guides/$link, which does not exist" >&2; table_bad=1
+    fi
+  done <<<"$rows"
+  # the premise: the table was found. Nine rows on main when this was written; a table that parses to none checks nothing.
+  if [[ $n -lt 9 ]]; then
+    echo "FAIL (jump table): found $n row(s) under '## Jumping several minors' in $JUMP_PAGE; expected at least 9" >&2
+    table_bad=1
+  else
+    echo "Jump table: $n row(s), each links its guide and the file exists."
+  fi
+}
+check_jump_table
+
 minors=$( { git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; \
             [[ -n "$PENDING" ]] && echo "$PENDING"; } \
   | awk -F. '{print $1"."$2}' | sort -t. -k1,1n -k2,2n -u || true)
@@ -115,4 +152,8 @@ if [[ $gaps_post_adoption -gt 0 ]]; then
   echo "FAIL: post-adoption gap(s) — every minor from 0.$ADOPTION_MINOR onward must ship a guide." >&2
   exit 1
 fi
-echo "OK — no gaps at or after 0.$ADOPTION_MINOR (the rule's adoption version)."
+if [[ $table_bad -ne 0 ]]; then
+  echo "FAIL: the 'Jumping several minors' table of $JUMP_PAGE has a row without its guide." >&2
+  exit 1
+fi
+echo "OK — no gaps at or after 0.$ADOPTION_MINOR (the rule's adoption version), and every row of the jump table has its guide."

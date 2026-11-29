@@ -430,8 +430,14 @@ jobs:
         run: python3 scripts/check-built-links.py
       - name: Version snippets match workspace version (RFC-074 / RFC-087)
         run: scripts/check-version-snippets.sh
-      - name: Migration guide exists for every adopted minor pair (RFC-079 / RFC-087)
+      - name: Migration guide exists for every adopted minor pair, and for every row of the jump table (RFC-079 / RFC-087, 0.67 follow-up)
         run: scripts/check-migration-guides.sh
+      - name: The book states the default features as Cargo.toml has them (0.67 follow-up)
+        # `default = [...]` and "the default is `[...]`" in every page under docs/src (migration guides, which record the
+        # past, excepted) against crates/snora/Cargo.toml. The pages are found by a walk, not from a list.
+        run: python3 scripts/check-book-defaults.py
+      - name: The consumer-requirements register has one current status per entry, first (0.67 follow-up)
+        run: python3 scripts/check-consumer-requirements.py
       - name: Changelog is well-formed (RFC-107)
         # Seven rules, including that a released entry still says what
         # it said at its own tag. That one compares against `git show
