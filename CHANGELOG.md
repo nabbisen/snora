@@ -89,6 +89,18 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   - **A notice's text has less room by the mark and its gap** (a body line and 8 px at the stock tokens), because a
     notice takes its width from its parent. `Notice::mark(false)` gives the room back.
 
+### Fixed
+
+- **A form control's label breaks inside a word when the word cannot fit,** rather than spilling past the control and being cut at the
+  window's edge (RFC-105's rule, now on the form controls too). The checkbox, the toggle, the radio group and the select wrapped their
+  label with iced's default, which breaks between words and never inside one, so a word wider than the room (a long word in a narrow
+  window, a path, an identifier) was drawn past the control's own focus target and cut by the window: on both paths and both renderers, in
+  windows of 100 to 150 px (by control) and narrower, for a 108-character label. The accessibility
+  guide's promise that caller text "wraps and is never clipped" now holds for them. A line still breaks between words wherever it can; only a
+  word that does not fit on a line of its own is broken.
+  **A horizontal radio group's limit changes with it** (0.66's "an option that alone is wider than the room is laid out as the column lays it
+  out"): that option is still laid out as the column lays it out, and its label now wraps inside a word instead of being cut.
+
 ## [0.66.0] — 2026-11-27
 
 **Upgrading from 0.65:** read the [0.65 → 0.66 migration guide](docs/src/guides/migration-0.65-to-0.66.md).

@@ -39,6 +39,7 @@
 use std::rc::Rc;
 
 use iced::keyboard::{Key, key::Named};
+use iced::widget::text::Wrapping;
 use iced::widget::{Id, button, column, container, mouse_area, scrollable, space, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Theme};
 use snora_core::{Icon, LayoutDirection};
@@ -217,10 +218,14 @@ impl Skin {
         .padding(self.padding)
     }
 
+    /// A control's label. **`WordOrGlyph`** (RFC-105): a label is the caller's text, and a word wider than the room is broken
+    /// inside rather than drawn past the control's own bounds and cut by the window's edge, which `Word` (iced's default) does
+    /// (0.67 follow-up, Unit 5b). A line still breaks between words wherever it can.
     fn label<'a, Message: 'a>(&self, label: String) -> Element<'a, Message> {
+        let t = text(label).wrapping(Wrapping::WordOrGlyph);
         match self.label_size {
-            Some(px) => text(label).size(px).into(),
-            None => text(label).into(),
+            Some(px) => t.size(px).into(),
+            None => t.into(),
         }
     }
 
@@ -739,7 +744,10 @@ where
     ///   ↑ and ← to the previous one, wrapping at the ends, with ← → following the screen. **There is
     ///   no two-dimensional movement in a wrapped row: ↓ is "next", not "the option below".**
     /// - **One limit, shared with the column:** a line breaks between options, never inside one. An
-    ///   option that alone is wider than the room is laid out as the column lays it out.
+    ///   option that alone is wider than the room is laid out as the column lays it out: its label
+    ///   wraps inside the room, **and breaks inside a word when the word cannot fit** (a form
+    ///   control's label does, since 0.67), so no part of it is drawn past the option or cut by the
+    ///   window's edge.
     pub fn horizontal(mut self, horizontal: bool) -> Self {
         self.horizontal = horizontal;
         self
