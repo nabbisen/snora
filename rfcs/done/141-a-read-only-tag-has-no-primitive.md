@@ -1,6 +1,6 @@
 # RFC-141 — A read-only tag has no primitive, and the recipe's is drawn disabled
 
-**Status.** Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
+**Status.** Done — shipped v0.67.0. Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** 2026-11-27, the 0.67 audit's request B (row B3-043, measured), reviewed by the architect
 (`.git-exclude/reviewed/audit-0-67-b/review-result.md`). The owner asked for this RFC for 0.67 on 2026-11-28.
 **Release target.** 0.67.0, as an addition.

@@ -1,6 +1,6 @@
 # RFC-143 — A toast's intent, and a notice's tone, are shown by colour alone
 
-**Status.** Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
+**Status.** Done — shipped v0.67.0. Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** 2026-11-27, the 0.67 audit's request A (row A2-096): the icons guide said a toast shows its intent by its
 background colour *and* the text around it. Two tests assert that only colour changes. The owner asked for this RFC
 for 0.67 on 2026-11-28.

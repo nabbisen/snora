@@ -236,40 +236,18 @@ has no contrast assertion of any kind. Every containment test is positive, so a
 dialog that dismissed itself passed all of them. **The suites' reach ends one
 crate short of the pixels**, and that is RFC-085's real subject.
 
-## Next — 0.67.0: the third audit's follow-up
+## Next — 0.68.0: the coverage release
 
-**The audit is done** (2026-11-28): four requests, 950 claim rows across 37 pages, 125 false. The book corrections are
-on `main`. **Scoped by the owner on 2026-11-28** from the four reviews:
+**What the three audits found true but not fully guarded, guarded** (scoped by the owner on 2026-11-26, and kept in
+place by the 0.67 scope on 2026-11-28):
+- every row "guarded in part" or "unguarded, true": 0.62's 106, and 0.67's 253 and 320. Each ends with a test shown able
+  to fail, or with a stated reason why none can exist;
+- **carried in from 0.67's reviews:** a raised card's shadow asserted present (request B); `cargo-semver-checks` measured
+  against 0.66.0, with its findings and false positives counted before anyone rules (request D).
 
-- **Accepted RFCs:**
-  - [RFC-140](rfcs/accepted/140-the-release-path-runs-actions-from-refs-that-can-move.md), the release path's own
-    supply chain: every action pinned by commit or replaced by `rustup`, a pin gate, explicit permissions, Dependabot
-    for actions, and the tag's signature verified before publishing (request C). In progress.
-  - [RFC-141](rfcs/accepted/141-a-read-only-tag-has-no-primitive.md), `chip::tag`, a read-only tag, because the
-    recipe's was a disabled chip at under 2:1 (request B).
-- **Accepted 2026-11-28, for 0.67:**
-  - [RFC-142](rfcs/accepted/142-a-feature-turned-on-elsewhere-breaks-an-exhaustive-match-on-icon.md): `Icon` becomes
-    `#[non_exhaustive]`, because a feature turned on by another crate breaks an exhaustive match (request D). Breaking.
-  - [RFC-143](rfcs/accepted/143-a-toasts-intent-is-shown-by-colour-alone.md): a toast's intent and a notice's tone
-    carry a mark that differs by shape (WCAG 1.4.1, request A). RFC-093 Q-1's reopening sign fired: the book itself
-    said the toast carried it.
-- **The themes RFC is written:** [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md), accepted 2026-11-28 (the owner's 2026-11-27 ruling), for building from 0.69.
-- **Small changes:** `ShortcutRoute` and `TargetRole` re-exported from `snora::keyboard`; `build-cost.yaml`'s 30 s
-  warning removed (it fired on 55 of 56 rows).
-- **Nine guards,** each shown failing:
-  - every `pub enum` of `snora-core` on the vocabulary page;
-  - every type in a public signature nameable through `snora`;
-  - the migration index's table read by `check-migration-guides.sh`;
-  - the book's `default = [...]` lines;
-  - the budget pages' numbers against their CSVs;
-  - the identifiers pinned by literal strings;
-  - `#![forbid(unsafe_code)]` in every crate;
-  - the register's current status first;
-  - fragments in the link check.
-- **To measure first:** whether `responsive_body`'s unit tests run in CI, and what a form control does when one label
-  alone is wider than the room.
+No themes code (RFC-144 starts in 0.69).
 
-## After 0.67
+## After 0.68
 
 **Ruled by the owner on 2026-11-27: selectable and customizable themes, for older and visually impaired people and for
 everyone.** The shape:
@@ -287,9 +265,9 @@ everyone.** The shape:
     widget.
 
 **The schedule:**
-- **0.67:** the architect writes the themes RFC after the audit's request B is reviewed (B reads the design pages the
-  themes build on). The owner rules on it before 0.67 is cut. No themes code.
-- **0.68:** the coverage release below. No themes code.
+- **0.67 (done):** the themes RFC written and accepted as
+  [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
+- **0.68:** the coverage release above. No themes code.
 - **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
   rustdoc audit runs alongside, read-only.
 - **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
@@ -298,9 +276,6 @@ everyone.** The shape:
   getting-started pages.
 - **Letters to every team at 0.69 and at 0.71 only.**
 
-- **0.68, a coverage release, the one after 0.67's follow-up.** It takes every row "guarded in part" or "unguarded, true" from
-  the three audits: 0.62's 106, plus 0.67's. Each row ends with a test shown able to fail, or with a stated reason why
-  none can exist.
 - **The next audit: the public rustdoc** outside keyboard and overlays (0.62 read those), alongside 0.69. It is what
   developers read on docs.rs, about 9,000 doc lines.
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's
@@ -323,6 +298,20 @@ everyone.** The shape:
   `design::control` with the same style takes one.
 
 ## Recently shipped
+
+- **0.67.0** — the third audit and what it found. One compile-time break.
+  - **The audit** read 37 pages an adopter relies on (950 claims) and corrected 125. **Nine new guards** keep the
+    book's lists, numbers, links and register true, and keep every public type nameable and every crate free of
+    `unsafe`.
+  - **A mark by shape on every toast and status notice** (RFC-143, WCAG 1.4.1), on by default, reversing RFC-093.
+  - **`chip::tag`**, a read-only tag (RFC-141), because the recipe's was a disabled chip at under 2:1.
+  - **`Icon` is `#[non_exhaustive]`** (RFC-142): a feature turned on by another crate had added a variant to it.
+  - **The release path's own supply chain** (RFC-140): every GitHub Action pinned by commit, Rust installed by
+    `rustup`, the tag's signature verified before publishing, and Dependabot's grouped monthly update reviewed and
+    merged by the architect.
+  - A form control's label breaks inside a word instead of being cut. `ShortcutRoute`, `TargetRole` and
+    `TextContrast` are nameable through `snora`.
+  - **RFC-144** (selectable and customizable appearance) is accepted, to build from 0.69.
 
 - **0.66.0** — nothing breaks at compile time.
   - **`keeps_focus(id)`** (RFC-137): a control that shows or hides others after it (a disclosure, a tree node) keeps

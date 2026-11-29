@@ -1,6 +1,6 @@
 # Implementation handoff — RFC-143: a mark for each intent, by shape, on by default
 
-**RFC.** `rfcs/accepted/143-a-toasts-intent-is-shown-by-colour-alone.md`. Read the finding, R-1 to R-4 and the
+**RFC.** `rfcs/done/143-a-toasts-intent-is-shown-by-colour-alone.md`. Read the finding, R-1 to R-4 and the
 Rulings: on by default (reversing RFC-093's opt-in), glyphs or shapes decided by Unit 0, and no textual prefix.
 **Release target.** 0.67.0.
 **Order.** **Unit 0 may start alongside RFC-141 or RFC-142,** since it is measurement only. Unit 1 starts after Unit

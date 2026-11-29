@@ -1,6 +1,6 @@
 # Implementation handoff — RFC-141: `chip::tag`, a read-only tag
 
-**RFC.** `rfcs/accepted/141-a-read-only-tag-has-no-primitive.md`. Read the finding, R-1 to R-3 and the Rulings (every
+**RFC.** `rfcs/done/141-a-read-only-tag-has-no-primitive.md`. Read the finding, R-1 to R-3 and the Rulings (every
 question as suggested).
 **Release target.** 0.67.0, as an addition.
 **Starts** after RFC-140's Unit 1 has been reviewed.

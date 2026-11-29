@@ -1,6 +1,6 @@
 # RFC-140 — The release path runs third-party actions from refs that can move
 
-**Status.** Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
+**Status.** Done — shipped v0.67.0. Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** 2026-11-28, the 0.67 audit's request C (row C3-T-45, reported first and as its class only), verified by
 the architect (`.git-exclude/reviewed/audit-0-67-c/review-result.md`). The owner asked for this RFC for 0.67 on
 2026-11-28.

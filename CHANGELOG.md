@@ -26,6 +26,27 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.67.0] — 2026-11-30
+
+**Upgrading from 0.66:** read the [0.66 → 0.67 migration guide](docs/src/guides/migration-0.66-to-0.67.md).
+
+> **In short:** **every toast and status notice carries a mark that says its kind by shape, not only by colour**
+> (RFC-143, WCAG 1.4.1); **`chip::tag`**, a read-only tag (RFC-141); **`Icon` is `#[non_exhaustive]`**, because a
+> feature turned on by another crate added a variant to it (RFC-142); a form control's label no longer runs past the
+> window's edge; and the third audit of the book corrected 125 claims.
+>
+> **Code:** one break: a `match` on `Icon` needs a `_` arm. Additions: `chip::tag`, `AppLayout::toast_marks`,
+> `Notice::mark`, and `ShortcutRoute`, `TargetRole` and `TextContrast` nameable through `snora`.
+>
+> **Appearance:** every default toast and every `Info`, `Success`, `Warning` and `Danger` notice gains a mark at its
+> start edge; a toast is 360 px wide with it (340 without). A form control's long word now breaks inside the word.
+>
+> **Security:** no third-party crate changed since 0.66.0, and the advisory gate is clean, with the same accepted
+> advisories. How snora is published was hardened (RFC-140): every GitHub Action is pinned by commit, and the release
+> workflow refuses a tag the release key did not sign.
+
 ### Added
 
 - **`ShortcutRoute` and `TargetRole` are re-exported from `snora::keyboard`**, beside `Shortcuts`, `Digits`, `Escape`, `Platform` and
@@ -692,7 +713,8 @@ deprecated it.
 - **A wheel over a context menu's or an application `header_menu`'s backdrop scrolled the
   page beneath it.** It no longer does.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.66.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.67.0...HEAD
+[0.67.0]: https://github.com/nabbisen/snora/compare/0.66.0...0.67.0
 [0.66.0]: https://github.com/nabbisen/snora/compare/0.65.0...0.66.0
 [0.65.0]: https://github.com/nabbisen/snora/compare/0.64.0...0.65.0
 [0.64.0]: https://github.com/nabbisen/snora/compare/0.63.0...0.64.0

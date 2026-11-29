@@ -1,6 +1,6 @@
 # RFC-142 — A feature turned on elsewhere breaks an exhaustive `match` on `Icon`
 
-**Status.** Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
+**Status.** Done — shipped v0.67.0. Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** 2026-11-28, the architect, while checking the 0.67 audit's request D (item 5, the exhaustive enums;
 `.git-exclude/reviewed/audit-0-67-d/review-result.md`). The owner asked for this RFC for 0.67 on 2026-11-28.
 **Release target.** 0.67.0. **A breaking change**, small and stated.

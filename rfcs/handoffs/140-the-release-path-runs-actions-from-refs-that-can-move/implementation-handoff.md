@@ -1,6 +1,6 @@
 # Implementation handoff — RFC-140: the release path's actions pinned, and the tag's signature verified
 
-**RFC.** `rfcs/accepted/140-the-release-path-runs-actions-from-refs-that-can-move.md`. Read the finding, R-1 to R-6 and
+**RFC.** `rfcs/done/140-the-release-path-runs-actions-from-refs-that-can-move.md`. Read the finding, R-1 to R-6 and
 the Rulings (every question as suggested).
 **Release target.** 0.67.0. CI, a script and the book; no crate changes.
 **Starts** now (owner, 2026-11-28). **Order:** before RFC-141. The audit's request D, which is read-only, may go on

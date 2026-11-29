@@ -130,19 +130,21 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.66.0**, re-counted at the cut (`cargo test --workspace --all-features
---doc`). Against the table's previous figures: `snora` +1 (`keeps_focus`'s example, RFC-137) and
-`snora-widgets` +1 (`horizontal`'s, RFC-138). No new `ignore`.
+As of **0.67.0**, re-counted at the cut (`cargo test --workspace --all-features
+--doc`). Against the table's previous figures: `snora-core` +3 (`Icon`'s match with a `_` arm and its
+`compile_fail` partner, RFC-142, and `toast_marks`, RFC-143), `snora` +2 (the shortcut types and
+`TextContrast` named through `snora`), `snora-style` +1 and `snora-widgets` +1 (`chip::tag`, RFC-141).
+No new `ignore`.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
-| `snora-core` | 25 | 0 |
+| `snora-core` | 28 | 0 |
 | `snora-design` | 11 | 0 |
-| `snora-style` | 6 | 1 |
+| `snora-style` | 7 | 1 |
 | `snora-interaction` | 0 | 0 |
-| `snora-widgets` | 12 | 0 |
-| `snora` | 17 | 1 |
-| **Total** | **71** | **2** |
+| `snora-widgets` | 13 | 0 |
+| `snora` | 19 | 1 |
+| **Total** | **78** | **2** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the

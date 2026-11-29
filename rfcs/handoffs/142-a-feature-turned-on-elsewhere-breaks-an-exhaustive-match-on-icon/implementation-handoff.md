@@ -1,6 +1,6 @@
 # Implementation handoff — RFC-142: `Icon` becomes `#[non_exhaustive]`
 
-**RFC.** `rfcs/accepted/142-a-feature-turned-on-elsewhere-breaks-an-exhaustive-match-on-icon.md`. Read the finding,
+**RFC.** `rfcs/done/142-a-feature-turned-on-elsewhere-breaks-an-exhaustive-match-on-icon.md`. Read the finding,
 R-1 to R-3 and the Rulings (every question as suggested).
 **Release target.** 0.67.0. **Breaking**, and named in the migration guide.
 **Order.** After RFC-141. It is small, so Unit 0 and Unit 1 may go in one request if Unit 0 shows nothing unexpected.
