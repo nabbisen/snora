@@ -7,8 +7,14 @@ source per call; nothing is global.
 {{#include ../../../examples/book_snippets/src/listings.rs:icons_enum}}
 ```
 
-When a feature is disabled the variant does not exist in the enum. No
-runtime "unknown icon kind" branch is reachable.
+When a feature is disabled the variant does not exist in the enum.
+**Match on `Icon` with a `_` arm** (0.67, RFC-142): `Icon` is
+`#[non_exhaustive]`, because a feature turned on by *another* crate in your
+dependency graph adds a variant to it, and an exhaustive `match` written
+without that variant would stop compiling.
+
+*(Corrected 2026-11-29: this said no "unknown icon kind" branch is reachable,
+which invited exactly the match that broke.)*
 
 ## `Icon::Text` — the always-available path
 

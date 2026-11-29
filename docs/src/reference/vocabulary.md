@@ -129,9 +129,9 @@ from the same data the application hands its widgets (RFC-116 R-2):
 - **`TargetRole::{SideBarItem, Tab, Crumb}`**: which kind of control a route's target is.
   `#[non_exhaustive]`.
 
-`snora::keyboard` re-exports `Platform`, `Digits` and `ShortcutAction`. `TargetRole`, and
-`ShortcutRoute`, the type `Shortcuts::routes()` returns, are re-exported from 0.67; until then
-code that names them depends on `snora-core`.
+`snora::keyboard` re-exports all of them, with `ShortcutRoute`, the type `Shortcuts::routes()`
+returns. `TargetRole` and `ShortcutRoute` were added to it in 0.67; before that, code that named
+them depended on `snora-core`.
 
 *(Added 2026-11-28, from the 0.67 audit: the page says it lists every public enum in
 `snora-core`, and these four were missing. The check that it stays so is 0.67's.)*

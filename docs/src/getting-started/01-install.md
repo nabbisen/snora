@@ -17,9 +17,9 @@ snora = "0.66"
 You normally do **not** depend on `snora-core` directly. The `snora` crate
 re-exports the vocabulary (`AppLayout`, `Toast`, `ToastPosition`,
 `Dialog`, `Sheet`, `LayoutDirection`, …), so a single `use snora::…`
-suffices. **Two exceptions until 0.67:** `ShortcutRoute` and `TargetRole`, the
-types `Shortcuts::routes()` returns, are not re-exported, so code that names
-them needs `snora-core`. Most applications never call `routes()`.
+suffices. `ShortcutRoute` and `TargetRole`, the types `Shortcuts::routes()`
+returns, are re-exported from `snora::keyboard` since 0.67. Before 0.67, code
+that named them needed `snora-core`.
 
 ## Which crate should I depend on?
 
