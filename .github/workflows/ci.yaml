@@ -420,7 +420,7 @@ jobs:
         # or marked `<!-- not compiled: <reason> -->`. This fails on an unmarked snippet, on a marker with no reason and on
         # an include whose file or anchor is not there.
         run: python3 scripts/check-book-snippets.py
-      - name: Built links resolve (RFC-073 / RFC-087)
+      - name: Built links and their fragments resolve (RFC-073 / RFC-087, 0.67 follow-up)
         # Catches a page that exists on disk but was never wired into
         # SUMMARY.md — a source-level .md-link check can't see this,
         # only the built HTML can. Confirmed passing on a clean tree
