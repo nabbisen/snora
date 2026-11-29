@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.66, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.67, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -27,6 +27,7 @@ order, but expect code changes only here:
 | [0.60](migration-0.59-to-0.60.md) | `keyboard::dismiss_on_escape` removed |
 | [0.63](migration-0.62-to-0.63.md) | `row_dir` and `row_dir_three` return a `LogicalRow`: code that names `Row` or calls `wrap`, `clip` or `extend` on it |
 | [0.64](migration-0.63-to-0.64.md) | `next_zone`, `FocusZone`, `ZonePresence` removed; eight widget functions take a required `direction`; `Shortcuts::routes()` takes no argument |
+| [0.67](migration-0.66-to-0.67.md) | `Icon` is `#[non_exhaustive]`: a `match` on it without a `_` arm |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -35,8 +36,8 @@ so a flow that relied on a click passing through an overlay changes.
 test harness's renderer), **0.52** (a record statement about non-colour status), **0.53** (a
 published guarantee), **0.54** (the keyboard claims), **0.59** (the header's dropdown),
 **0.62** and **0.63** (two audits of the book,
-each with a *"Re-check if you acted on…"* table), and **0.66** (the icons page: a toast's intent, the
-Lucide font, an SVG icon's colours).
+each with a *"Re-check if you acted on…"* table), **0.66** (the icons page: a toast's intent, the
+Lucide font, an SVG icon's colours), and **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table).
 
 *(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
 missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
@@ -44,6 +45,9 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
+- [0.66 → 0.67](migration-0.66-to-0.67.md) — **one compile-time break**: `Icon` is `#[non_exhaustive]`. Every toast
+  and status notice carries a mark by shape (a toast is 360 px wide); `chip::tag`, a read-only tag; three more types
+  nameable through `snora`; a form control's label no longer cut; what to re-check after the third audit.
 - [0.65 → 0.66](migration-0.65-to-0.66.md) — **nothing breaks at compile time**: `keeps_focus(id)`
   for a disclosure, a radio group in a row, snora's own marks fixed under `lucide-icons` (and
   changed in shape where the font is loaded), focus no longer landing on a control nobody pressed.
