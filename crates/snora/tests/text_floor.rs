@@ -437,3 +437,239 @@ fn the_tone_still_shows_in_a_notices_bar_and_border() {
         failures.join("\n")
     );
 }
+
+// ---- 0.68, tranche 1, commit A-a --------------------------------------------------------------------------------------------
+
+/// **A disabled control differs from rest, as drawn** (the 0.63 audit's V2-070 and V3-029; 0.68 tranche 1). The
+/// hovered and pressed states are held to a visible step above; the disabled state was exempt from the *level* (WCAG 1.4.3
+/// exempts inactive controls) and was read nowhere as *different*: only `state_register.rs` holds a style-level cue, and a
+/// control that drew disabled exactly as at rest would pass every test here. Each control, enabled and disabled, in every
+/// preset on the three neutral surfaces: the fill or the ink moves by the same visible step.
+///
+/// A disabled control is **no focus target**, so its box is taken from its enabled twin's (the layout is the same).
+#[test]
+fn a_disabled_control_differs_from_rest_as_drawn() {
+    use snora::LayoutDirection::Ltr;
+    use snora::design::{button, chip};
+    type Off = fn(&'static Tokens) -> Element<'static, Msg>;
+    // `button::link` has no disabled form (no `link_maybe`): it is the one control of `controls()` with nothing to compare, so
+    // it is left out of both lists here, by name.
+    let disabled: [(&str, Off); 10] = [
+        ("button::primary", |t| {
+            button::primary_maybe(t, "Save", None)
+        }),
+        ("button::secondary", |t| {
+            button::secondary_maybe(t, "Save", None)
+        }),
+        ("button::ghost", |t| button::ghost_maybe(t, "Save", None)),
+        ("button::danger", |t| button::danger_maybe(t, "Save", None)),
+        ("chip::filter selected", |t| {
+            chip::filter(t, "Filter", true, None::<Msg>)
+        }),
+        ("chip::filter unselected", |t| {
+            chip::filter(t, "Filter", false, None::<Msg>)
+        }),
+        ("checkbox", |t| {
+            snora::design::checkbox(t, false, Ltr)
+                .label("Remember me")
+                .into()
+        }),
+        ("toggler", |t| {
+            snora::design::toggler(t, false, Ltr)
+                .label("Dark mode")
+                .into()
+        }),
+        ("radio group", |t| {
+            snora::design::radio_group(t, ["Small", "Medium"], Some(&"Small"), |_| Msg::Press, Ltr)
+                .disabled(true)
+                .into()
+        }),
+        ("select", |t| {
+            snora::design::select(t, ["Apple", "Banana"], Some(&"Apple"), |_| Msg::Press, Ltr)
+                .into()
+        }),
+    ];
+    const BAR: f32 = 2.5;
+    let enabled: Vec<_> = controls()
+        .into_iter()
+        .filter(|(n, _)| *n != "button::link")
+        .collect();
+    let mut failures = Vec::new();
+    let mut cells = 0;
+    for (preset, t) in Tokens::presets() {
+        let t = leak(t);
+        for (surface, colour) in neutral_surfaces(t) {
+            for ((name, make), (dname, make_off)) in enabled.iter().zip(disabled.iter()) {
+                assert_eq!(name, dname, "the two lists are in the same order");
+                let mut on_rig = Rig::new(on(colour, make(t)));
+                let b = on_rig.targets()[0].bounds;
+                let rest = on_rig.frame();
+                let mut off_rig = Rig::new(on(colour, make_off(t)));
+                assert!(
+                    off_rig.targets().is_empty(),
+                    "{preset} / {name}: the disabled twin is built with no handler and is no focus target"
+                );
+                let off = off_rig.frame();
+                let (r, o) = (read_box(&rest, b), read_box(&off, b));
+                cells += 1;
+                let step = delta_e(r.fill, o.fill).max(delta_e(r.ink, o.ink));
+                if step < BAR {
+                    failures.push(format!(
+                        "{preset} / {name} on {surface}: disabled differs from rest by ΔE {step:.2}"
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(cells, 6 * 3 * 10, "premise: every cell was read");
+    assert_none("disabled differs from rest", failures, cells);
+}
+
+/// The fill (the pixel just inside the top edge, at the middle) and the ink (the pixel furthest in contrast from it inside
+/// the box) of the box `b` in a frame: [`look`]'s reading, for a frame already drawn.
+fn read_box(frame: &[u8], b: iced::Rectangle) -> Look {
+    let fill = px(frame, (b.x + b.width / 2.0) as usize, b.y as usize + 3);
+    let (mut ink, mut best) = (fill, 1.0f32);
+    for y in (b.y as usize + 3)..((b.y + b.height) as usize - 3) {
+        for x in (b.x as usize + 3)..((b.x + b.width) as usize - 3) {
+            let r = ratio(px(frame, x, y), fill);
+            if r > best {
+                best = r;
+                ink = px(frame, x, y);
+            }
+        }
+    }
+    Look {
+        fill,
+        ink,
+        ratio: best,
+    }
+}
+
+/// **`secondary`'s border is drawn in its label's colour, and moves with it** (the 0.63 audit's V2-072; 0.68 tranche 1).
+/// `state/tests.rs::secondarys_border_stays_at_three_to_one_in_every_state` reads the style (`border.color == text_color`);
+/// no test read the border as pixels. The pixel on the top edge, at the middle, is the border; it equals the strongest ink
+/// pixel of the label (within 2 of 255 a channel) at rest, hovered and pressed, in every preset.
+#[test]
+fn secondarys_border_pixel_is_its_labels_ink_in_every_state() {
+    let mut failures = Vec::new();
+    let mut cells = 0;
+    for (preset, t) in Tokens::presets() {
+        let t = leak(t);
+        for state in STATES {
+            let make = || {
+                on(
+                    t.palette.surface,
+                    snora::design::button::secondary(t, "Save", Msg::Press),
+                )
+            };
+            let mut rig = Rig::new(make());
+            let b = rig.targets()[0].bounds;
+            match state {
+                State::Rest => {}
+                State::Hovered => {
+                    rig.point_at(Some(b.center()));
+                    rig.redraw();
+                }
+                State::Pressed => {
+                    rig.point_at(Some(b.center()));
+                    rig.left_button(true);
+                    rig.redraw();
+                }
+            }
+            let frame = rig.frame();
+            let border = px(&frame, (b.x + b.width / 2.0) as usize, b.y as usize);
+            let l = read_box(&frame, b);
+            assert_ne!(
+                l.ink, l.fill,
+                "{preset} {state:?}: premise: the label has ink"
+            );
+            cells += 1;
+            if (0..3).any(|c| (i16::from(border[c]) - i16::from(l.ink[c])).abs() > 2) {
+                failures.push(format!("{preset} / secondary {state:?}: the border pixel is {border:?}, the label's ink {:?}", l.ink));
+            }
+        }
+    }
+    assert_eq!(cells, 18);
+    assert_none("secondary's border is its label's ink", failures, cells);
+}
+
+/// **No design text is drawn under 12 px** (the 0.63 audit's W1-026; 0.68 tranche 1). The book's floor ("The floor is 12
+/// logical pixels") is held on the tokens (`text_size_meets_12px_floor_for_every_role`) and nowhere on what is drawn: a
+/// widget that sized its own text, or a role read from the wrong field, would pass it.
+///
+/// **How a size is read from a tree.** The layout reports a text's content and bounds, not its size. A single line of
+/// the same content, in the same font, is no narrower than the same content at 12 px laid out on its own, so **a text
+/// whose width is under its content's width at 12 px is under 12 px**. Wrapped texts (their height is more than one
+/// line) take their width from the wrap and are not read. Every scene of `common/sweep.rs` (header, footer, tabs,
+/// breadcrumb, chips, the form controls, progress, the notices, ...), in every preset.
+#[test]
+fn drawn_design_text_is_never_under_12_px() {
+    // Layout bounds only: the same on every renderer, and under wgpu every simulator creates a renderer (48 s here against
+    // 0.01 s on tiny-skia, measured). Drawn frames are what renderer parity covers.
+    if std::env::var("ICED_TEST_BACKEND").is_ok_and(|b| b != "tiny-skia") {
+        eprintln!(
+            "drawn_design_text_is_never_under_12_px: reads layout bounds only; run on tiny-skia, skipped on wgpu"
+        );
+        return;
+    }
+    use common::sweep::{build, leak as leak_tokens, scenes};
+    use iced::widget::text;
+    use iced_test::selector::Candidate;
+
+    fn bounds_of_texts(el: Element<'static, common::sweep::Msg>) -> Vec<(String, iced::Rectangle)> {
+        let mut found = Vec::new();
+        let mut ui = iced_test::Simulator::new(el);
+        let _ = ui.find(|c: Candidate<'_>| {
+            if let Candidate::Text {
+                content, bounds, ..
+            } = c
+            {
+                found.push((content.to_owned(), bounds));
+            }
+            None::<()>
+        });
+        found
+    }
+
+    let mut reference: std::collections::BTreeMap<String, iced::Rectangle> = Default::default();
+    let mut at_12 = |content: &str| -> iced::Rectangle {
+        *reference.entry(content.to_owned()).or_insert_with(|| {
+            let t = text(content.to_owned()).size(12.0);
+            bounds_of_texts(t.into())
+                .into_iter()
+                .next()
+                .map(|x| x.1)
+                .expect("a text reports its bounds")
+        })
+    };
+    let (mut read, mut failures) = (0, Vec::new());
+    for (preset, tokens) in Tokens::presets() {
+        let t = leak_tokens(tokens);
+        for sc in scenes() {
+            for (content, b) in
+                bounds_of_texts(build(&sc, t, "surface", snora::LayoutDirection::Ltr))
+            {
+                if content.trim().is_empty() {
+                    continue;
+                }
+                let r = at_12(&content);
+                if b.height > r.height * 1.8 {
+                    continue; // wrapped: the width is the wrap's
+                }
+                read += 1;
+                if b.width < r.width - 0.5 {
+                    failures.push(format!(
+                        "{preset} / scene {:?}: {content:?} is {:.1} px wide, its content at 12 px is {:.1}",
+                        sc.name, b.width, r.width
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        read >= 300,
+        "premise: only {read} single-line texts were read"
+    );
+    assert_none("drawn text under 12 px", failures, read);
+}

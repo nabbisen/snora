@@ -90,6 +90,11 @@ struct Subject {
     /// already selected is not a message, and a slider, whose keys are the arrows). A click still
     /// publishes `publishes`.
     silent_press: bool,
+    /// Its ring is measured by another suite, with a method that fits it: the side bar's active item sits on its own
+    /// highlight, which this sweep's "the changed pixels against what was under them" reads as 1.1:1 to 1.7:1 in the dark
+    /// themes, and `focus_ring.rs` measures both pairings the rail has (the resting rail and the active highlight). The
+    /// subject is in every other sweep here (sizes, the keyboard, ids) and skipped by this one.
+    ring_elsewhere: bool,
 }
 
 impl Subject {
@@ -113,6 +118,7 @@ fn subject(
         publishes: publishes.iter().map(|m| msg(m)).collect(),
         hosts_overlay: false,
         silent_press: false,
+        ring_elsewhere: false,
     }
 }
 
@@ -124,6 +130,11 @@ impl Subject {
 
     fn silent_press(mut self) -> Self {
         self.silent_press = true;
+        self
+    }
+
+    fn ring_elsewhere(mut self) -> Self {
+        self.ring_elsewhere = true;
         self
     }
 }
@@ -168,6 +179,9 @@ fn menu() -> Menu<u8, u8> {
             .collect(),
     }
 }
+
+/// What the rail's three items publish, in tree order (`rail()` below).
+const RAIL_MESSAGES: [&str; 3] = ["go 0", "go 1", "go 2"];
 
 const MENU_MESSAGES: [&str; 3] = [
     "MenuPressed(0)",
@@ -292,6 +306,33 @@ fn unstyled() -> Vec<Subject> {
             )
             .into()
         }),
+        // 0.68 tranche 1 (V2-080, A-049): the rail, in its three label forms. `unstyled()` and `designed()` are what every
+        // sweep below reads (the 24 px floor, the 1.5 x text rule, the minimum-target token, the keyboard probe, the ring), and
+        // neither had the side bar, so "every control" did not include it.
+        subject("side bar, Beneath", &RAIL_MESSAGES, || {
+            snora::widget::app_side_bar_with(
+                rail(0, snora::widget::SideBarLabels::Beneath),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beneath,
+            )
+        })
+        .ring_elsewhere(),
+        subject("side bar, Beside", &RAIL_MESSAGES, || {
+            snora::widget::app_side_bar_with(
+                rail(0, snora::widget::SideBarLabels::Beside),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beside,
+            )
+        })
+        .ring_elsewhere(),
+        subject("side bar, Tooltip", &RAIL_MESSAGES, || {
+            snora::widget::app_side_bar_with(
+                rail(0, snora::widget::SideBarLabels::Tooltip),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Tooltip,
+            )
+        })
+        .ring_elsewhere(),
         // RFC-122: aaai's cases on the public `snora::control`.
         subject("control: glyph beside a label", &["open"], || {
             common::aaai_cases::glyph_label_engine(msg("open"))
@@ -421,6 +462,34 @@ fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 )
             },
         ),
+        // 0.68 tranche 1 (V2-080, A-049): the design rail in its three label forms (see `unstyled()`).
+        subject("design side bar, Beneath", &RAIL_MESSAGES, move || {
+            snora::design::widget::app_side_bar_with(
+                tokens,
+                rail(0, snora::widget::SideBarLabels::Beneath),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beneath,
+            )
+        })
+        .ring_elsewhere(),
+        subject("design side bar, Beside", &RAIL_MESSAGES, move || {
+            snora::design::widget::app_side_bar_with(
+                tokens,
+                rail(0, snora::widget::SideBarLabels::Beside),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beside,
+            )
+        })
+        .ring_elsewhere(),
+        subject("design side bar, Tooltip", &RAIL_MESSAGES, move || {
+            snora::design::widget::app_side_bar_with(
+                tokens,
+                rail(0, snora::widget::SideBarLabels::Tooltip),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Tooltip,
+            )
+        })
+        .ring_elsewhere(),
         subject("design toast close", &["dismiss"], move || {
             snora::design::render(toast_layout(), tokens)
         }),
@@ -1502,6 +1571,9 @@ fn ring_failures_on_the_runtime(
 }
 
 fn ring_failures(context: &str, theme: &Theme, subject: &Subject, out: &mut Vec<String>) {
+    if subject.ring_elsewhere {
+        return;
+    }
     if subject.publishes.is_empty() {
         return;
     }
@@ -1582,6 +1654,78 @@ fn the_focus_ring_of_every_design_control_clears_the_non_text_floor() {
 /// The instrument checks itself: a control that is not focused draws no
 /// ring, so two unfocused frames are identical. If this failed, every
 /// figure above would be measuring noise.
+/// **A bare `snora::control` on the engine's modal dim draws a ring under 3:1 in exactly the recorded 18 of the 22 stock
+/// themes** (the 0.62 audit's O-050, O-051; the finding of RFC-122's first unit; 0.68 tranche 1). The book says so
+/// (`overlays.md`: "may be illegible", "18 of the 22"): a control on the dim is the application\'s to place on a card of the
+/// theme\'s own `weak` tier, as the subject above does. Nothing held the figure, and nothing would notice the dim, the ring
+/// colour rule or a theme change moving it.
+///
+/// **When this fails: iced added or changed a theme, or the dim or the ring colour changed. Re-measure** (the set printed
+/// below is the new one), then update `UNDER_3_ON_THE_BARE_DIM` here **and the book\'s figure in the same commit**: the
+/// number "18 of the 22" in `docs/src/guides/overlays.md`, and the RFC-122 sentences that repeat it.
+#[test]
+fn a_bare_control_on_the_dim_has_a_ring_under_3_to_1_in_exactly_the_recorded_themes() {
+    // Measured at 0.67 with this test\'s method (the ring\'s weakest side against what it covers).
+    const UNDER_3_ON_THE_BARE_DIM: [&str; 18] = [
+        "Dark",
+        "Nord",
+        "Solarized Light",
+        "Solarized Dark",
+        "Catppuccin Latte",
+        "Catppuccin Frappé",
+        "Catppuccin Macchiato",
+        "Catppuccin Mocha",
+        "Tokyo Night",
+        "Tokyo Night Storm",
+        "Tokyo Night Light",
+        "Kanagawa Wave",
+        "Kanagawa Dragon",
+        "Kanagawa Lotus",
+        "Moonfly",
+        "Nightfly",
+        "Oxocarbon",
+        "Ferra",
+    ];
+    let bare = subject("a bare control on the dim", &["dialog"], || {
+        render(
+            snora::AppLayout::new(space().into()).dialog(snora::Dialog::new(
+                common::aaai_cases::glyph_label_engine(msg("dialog")),
+            )),
+        )
+    });
+    let mut under = Vec::new();
+    let mut clear = Vec::new();
+    for theme in Theme::ALL {
+        let mut out = Vec::new();
+        ring_failures("bare dim", theme, &bare, &mut out);
+        if out.iter().any(|f| f.contains("under")) {
+            under.push(theme.to_string());
+        } else if out.is_empty() {
+            clear.push(theme.to_string());
+        } else {
+            panic!("{theme}: the ring could not be measured: {out:?}");
+        }
+    }
+    let recorded: Vec<String> = UNDER_3_ON_THE_BARE_DIM
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    assert_eq!(
+        Theme::ALL.len(),
+        22,
+        "the book says 22 stock themes; iced now has {}: re-measure, then update this test and the book\'s figure together",
+        Theme::ALL.len()
+    );
+    assert_eq!(
+        under,
+        recorded,
+        "the themes whose bare-dim ring is under 3:1 changed. Measured now: {} under ({under:?}), {} clear ({clear:?}). \
+         Re-measure, then update UNDER_3_ON_THE_BARE_DIM here AND the figure at docs/src/guides/overlays.md:209 (\"measured in 18 of the 22\") in the same commit",
+        under.len(),
+        clear.len()
+    );
+}
+
 #[test]
 fn two_unfocused_frames_are_identical() {
     let theme = Theme::Light;
@@ -1734,6 +1878,201 @@ fn the_minimum_target_token_raises_every_design_control() {
         }
     }
     assert_no_failures("minimum-target token", failures);
+}
+
+/// **Every scene the sweeps draw keeps its targets at `max(24, the token)`** (the 0.63 audit's V1-091; 0.68 tranche 1).
+/// The lists above (`unstyled()`, `designed()`) are hand-written: a control that is in the sweeps' scenes and not in
+/// those lists was never read. `common/sweep.rs`'s scenes are the other inventory (its completeness is tripwired by
+/// `text_sweep.rs`), so this reads every focus target of every scene, with the token at 0 and at 44, in every preset.
+#[cfg(feature = "design")]
+#[test]
+fn every_sweep_scene_keeps_its_targets_at_the_minimum_in_every_preset() {
+    use common::sweep::{build, leak, scenes};
+    let mut failures = Vec::new();
+    let mut targets = 0;
+    let n_scenes = scenes().len();
+    for (preset, tokens) in snora::design::Tokens::presets() {
+        for token in [0.0_f32, 44.0] {
+            let mut t = tokens.clone();
+            t.targets.min = token;
+            let t = leak(t);
+            let floor = 24.0_f32.max(token);
+            for sc in scenes() {
+                let mut rig =
+                    common::removal::Rig::new(build(&sc, t, "surface", LayoutDirection::Ltr));
+                for (k, tg) in rig.targets().iter().enumerate() {
+                    targets += 1;
+                    if tg.bounds.width < floor - 0.01 || tg.bounds.height < floor - 0.01 {
+                        failures.push(format!(
+                            "{preset} / token {token} / scene {:?} #{k}: {:.1} x {:.1}, under {floor}",
+                            sc.name, tg.bounds.width, tg.bounds.height
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    // The premise: the scenes were found and drew targets.
+    assert!(
+        n_scenes >= 15,
+        "only {n_scenes} scenes: the inventory shrank or was not read"
+    );
+    assert!(
+        targets >= 200,
+        "only {targets} focus targets were read across every scene, preset and token"
+    );
+    assert_no_failures("every sweep scene's targets", failures);
+}
+
+/// **A test that reads layout bounds only runs on tiny-skia** (0.68 tranche 1): the bounds a simulator reports do not depend
+/// on the renderer (the text is laid out by the same shaper under both), and under wgpu every simulator creates a renderer:
+/// measured, `a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels` is 198 s on wgpu (0.02 s on
+/// tiny-skia) and `choosing_a_preset_changes_no_size` 25 s, on the job that is the critical path of `ci.yaml`. The drawn
+/// frames are what renderer parity covers.
+#[cfg(feature = "design")]
+fn skip_layout_only_test_on_wgpu(name: &str) -> bool {
+    let backend = std::env::var("ICED_TEST_BACKEND").unwrap_or_else(|_| "tiny-skia".to_owned());
+    if backend != "tiny-skia" {
+        eprintln!("{name}: reads layout bounds only; run on tiny-skia, skipped on {backend}");
+        return true;
+    }
+    false
+}
+
+/// **A design target is at least the largest of the token, 24 px and 1.5 x its label, and a control with nothing of its own
+/// to size it is exactly that** (the 0.63 audit's V1-092, V2-079; the 0.62 audit's A-044 and B-014; 0.68 tranche 1).
+///
+/// The tests above hold the 24 (a small label, no token) and the token (44); the `1.5 x label` term of the rule was held
+/// only for `design::control`. Here the label token is 10, 16, 30 and 40 (1.5 x is 15 to 60) and the target token 0 and 44,
+/// in every preset: **every design control** (buttons, chips, tabs, the form controls, the rail) is at least
+/// `max(token, 24, 1.5 x label)` on both sides, and `design::control` around a 1 x 1 content, which has nothing to make it
+/// larger, **is** that and no more, so a floor that decides by more than it should, or by less, is read either way.
+#[cfg(feature = "design")]
+#[test]
+fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
+    if skip_layout_only_test_on_wgpu(
+        "a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels",
+    ) {
+        return;
+    }
+    let mut failures = Vec::new();
+    let mut read = 0;
+    for (preset, tokens) in snora::design::Tokens::presets() {
+        for label in [10.0_f32, 16.0, 30.0, 40.0] {
+            for token in [0.0_f32, 44.0] {
+                let mut t = tokens.clone();
+                t.targets.min = token;
+                t.typography.label.size = label;
+                let t: &'static snora::design::Tokens = Box::leak(Box::new(t));
+                let floor = token.max(24.0).max(1.5 * label);
+                for s in designed(t) {
+                    // Two subjects are not read by this rule, each for a stated reason. The toast's close mark is a glyph that
+                    // follows the **body** text (`design_toast_mark::the_close_target_follows_the_body_text_too`), not the
+                    // label token. The Tooltip form of the design side bar has a **fixed 48 px width** that ignores the label
+                    // token and the target token alike (a finding of this unit, in
+                    // `.git-exclude/review-request/coverage-0-68-t1-a-a/evidence/finding-a1-*`): left out until it is ruled.
+                    if s.name == "design toast close" || s.name == "design side bar, Tooltip" {
+                        continue;
+                    }
+                    for (k, b) in control_boxes(s.element(), 12.0).iter().enumerate() {
+                        read += 1;
+                        if b.width < floor - 0.01 || b.height < floor - 0.01 {
+                            failures.push(format!(
+                                "{preset} label {label} token {token} / {} #{k}: {:.1} x {:.1}, under max(token, 24, 1.5 x label) = {floor}",
+                                s.name, b.width, b.height
+                            ));
+                        }
+                    }
+                }
+                // Nothing of its own to size it: exactly the floor.
+                let bare =
+                    snora::design::control(t, space().width(1).height(1)).on_press(msg("bare"));
+                let boxes = control_boxes(Element::from(bare), 12.0);
+                assert_eq!(
+                    boxes.len(),
+                    1,
+                    "{preset}: the bare design control is one focus target"
+                );
+                if (boxes[0].width - floor).abs() > 0.01 || (boxes[0].height - floor).abs() > 0.01 {
+                    failures.push(format!(
+                        "{preset} label {label} token {token} / design::control around nothing: {:.2} x {:.2}, expected exactly {floor}",
+                        boxes[0].width, boxes[0].height
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        read >= 1500,
+        "only {read} targets were read: the sweep shrank"
+    );
+    // The engine path: the same rule with the host's text in place of the label token.
+    for host in [10.0_f32, 16.0, 24.0, 40.0] {
+        let floor = 24.0_f32.max(1.5 * host);
+        let bare = snora::control(space().width(1).height(1)).on_press(msg("bare"));
+        let boxes = control_boxes(Element::from(bare), host);
+        assert_eq!(boxes.len(), 1);
+        if (boxes[0].width - floor).abs() > 0.01 || (boxes[0].height - floor).abs() > 0.01 {
+            failures.push(format!(
+                "host {host} / snora::control around nothing: {:.2} x {:.2}, expected exactly {floor}",
+                boxes[0].width, boxes[0].height
+            ));
+        }
+    }
+    assert_no_failures("target = the largest of three", failures);
+}
+
+/// **Choosing a preset changes no size** (the 0.63 audit's V1-096; 0.68 tranche 1). The tokens say it (`targets.min` is 24 in
+/// every preset, the roles share one scale); this reads the rendered boxes: every design control's focus targets, at the
+/// default settings, are the same width and height in all six presets.
+#[cfg(feature = "design")]
+#[test]
+fn choosing_a_preset_changes_no_size() {
+    if skip_layout_only_test_on_wgpu("choosing_a_preset_changes_no_size") {
+        return;
+    }
+    /// One subject's name and the (width, height) of each of its focus targets.
+    type Sizes = Vec<(String, Vec<(f32, f32)>)>;
+    let mut first: Option<(&str, Sizes)> = None;
+    let mut failures = Vec::new();
+    for (preset, tokens) in presets() {
+        let sizes: Sizes = designed(tokens)
+            .into_iter()
+            .map(|s| {
+                let boxes = control_boxes(s.element(), 16.0);
+                (
+                    s.name.to_owned(),
+                    boxes.iter().map(|b| (b.width, b.height)).collect(),
+                )
+            })
+            .collect();
+        match &first {
+            None => first = Some((preset, sizes)),
+            Some((p0, base)) => {
+                assert_eq!(sizes.len(), base.len(), "the same subjects in every preset");
+                for ((name, a), (_, b)) in sizes.iter().zip(base) {
+                    if a.len() != b.len() {
+                        failures.push(format!(
+                            "{preset} / {name}: {} targets, {p0} has {}",
+                            a.len(),
+                            b.len()
+                        ));
+                        continue;
+                    }
+                    for (k, ((w, h), (w0, h0))) in a.iter().zip(b).enumerate() {
+                        if (w - w0).abs() > 0.01 || (h - h0).abs() > 0.01 {
+                            failures.push(format!("{preset} / {name} #{k}: {w:.1} x {h:.1}, {p0} has {w0:.1} x {h0:.1}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        first.is_some_and(|(_, v)| v.len() >= 30),
+        "the design subjects were not all read"
+    );
+    assert_no_failures("a preset changes a size", failures);
 }
 
 /// And at the preset's own 24 nothing is under 24: the rule's floor holds
