@@ -239,10 +239,11 @@ pub fn link<'a, Message: Clone + 'a>(
     let vertical =
         (BUTTON_DEFAULT_PADDING.top - snora_interaction::Underlined::reach(size.0) / 2.0).max(0.0);
     // The underline ends at the bottom of the label, and a focus ring wider
-    // than its offset reaches that far *into* the control (the high-contrast
-    // presets: 3 px wide, 2 px out). So the bottom padding keeps the underline
-    // clear of the ring, plus a pixel for snapping the underline down. Only
-    // the bottom: the text stays where a ghost button's is.
+    // than its offset reaches that far *into* the control. No preset has one
+    // (each ring's offset is its width plus 2 px), but an application's own
+    // tokens may, so the bottom padding keeps the underline clear of the
+    // ring, plus a pixel for snapping the underline down. Only the bottom:
+    // the text stays where a ghost button's is.
     let ring_inside = (tokens.focus.ring_width - tokens.focus.ring_offset).max(0.0);
     let bottom = vertical.max(ring_inside + 1.0);
     design_control(

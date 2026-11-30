@@ -157,7 +157,9 @@ impl ControlGeometry {
         Self {
             min_target: 0.0,
             ring_width: 2.0,
-            ring_offset: 2.0,
+            // The ring's width plus the 2 px band of surface every preset leaves (`snora_design::presets`): a ring never touches
+            // its control. The same 4 as the light preset's token, written out because this path has no tokens.
+            ring_offset: 4.0,
             ring_preferred: None,
         }
     }
@@ -312,49 +314,37 @@ mod ring_pin {
         ("design", "high_contrast_dark", [255, 255, 255]),
     ];
 
-    /// **The side bar's ring** (0.68 tranche 1, finding 2): every rail item, active or not, draws the ring the page background
-    /// gets (the table above), a ring's width further out, so a band of the rail (`ring_offset`) is between it and the item.
-    /// Before, the active item's ring was chosen against its own highlight: a black ring on a near-black rail in 15 of the 22 stock
-    /// themes and a white one on white in the light preset, which no unit here could see because the rule is not the problem, its
-    /// argument was.
+    /// **A ring never touches its control** (0.68 tranche 1, the rule after finding 2): the geometry every control reads, the
+    /// side bar's included, leaves a 2 px band of the surface between the control and its ring, so the ring has one neighbour
+    /// and the colour rule above, chosen against what is behind the control, is the whole story. On the unstyled path the literal
+    /// is 4 out for a 2 px ring; on the design path each preset's offset is its width plus 2. The side bar had its own exception
+    /// (`rail_ring`, a ring's width further out than the token): it is gone, and the rail's ring is the control's.
     #[test]
-    fn a_rail_items_ring_is_the_rails_colour_rule_held_off_the_item() {
+    fn a_rings_geometry_leaves_a_two_pixel_band_between_it_and_its_control() {
         let mut off = Vec::new();
-        for theme in Theme::ALL {
-            let unstyled = crate::sidebar::rail_ring(ControlGeometry::unstyled());
-            if (unstyled.ring_offset, unstyled.ring_width) != (4.0, 2.0) {
-                off.push(format!(
-                    "unstyled: offset {} width {}, expected 4 and 2 (2 + 2, and 2)",
-                    unstyled.ring_offset, unstyled.ring_width
-                ));
-            }
-            for active in [false, true] {
-                if crate::sidebar::rail_ring_behind(active, theme) != page_background(theme) {
-                    off.push(format!(
-                        "unstyled {theme:?}: the rail's ring is chosen against something other than the rail (active: {active})"
-                    ));
-                }
-            }
-            let rail = focus_ring(unstyled, page_background);
-            let own = focus_ring(ControlGeometry::unstyled(), page_background);
-            if rgb((rail.color)(theme)) != rgb((own.color)(theme)) {
-                off.push(format!(
-                    "unstyled {theme:?}: the rail's ring is not the page-background ring"
-                ));
-            }
+        let unstyled = ControlGeometry::unstyled();
+        if (unstyled.ring_width, unstyled.ring_offset) != (2.0, 4.0) {
+            off.push(format!(
+                "unstyled: width {} offset {}, expected 2 and 4",
+                unstyled.ring_width, unstyled.ring_offset
+            ));
         }
         #[cfg(feature = "design")]
         for (name, tokens) in snora_design::Tokens::presets() {
-            let held = crate::sidebar::rail_ring(ControlGeometry::from_tokens(&tokens));
-            let want = tokens.focus.ring_offset + tokens.focus.ring_width;
-            if held.ring_offset != want || held.ring_width != tokens.focus.ring_width {
+            let g = ControlGeometry::from_tokens(&tokens);
+            if g.ring_offset - g.ring_width != 2.0 {
                 off.push(format!(
-                    "design {name}: offset {} width {}, expected {want} and {}",
-                    held.ring_offset, held.ring_width, tokens.focus.ring_width
+                    "design {name}: offset {} width {}: the band is {}, expected 2",
+                    g.ring_offset,
+                    g.ring_width,
+                    g.ring_offset - g.ring_width
                 ));
             }
         }
-        assert!(off.is_empty(), "the rail's ring changed: {off:?}");
+        assert!(
+            off.is_empty(),
+            "the ring touches or leaves its control: {off:?}"
+        );
     }
 
     #[test]

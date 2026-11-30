@@ -536,25 +536,26 @@ mod audit {
     }
 
     /// **R-095, R-096: the ring's width and offset, in a frame, on both paths.** The engine path draws a
-    /// 2 px ring offset by 2 px; the design path reads both from `Tokens::focus`: every preset's
-    /// (2 px or 3 px wide, 2 px out), and a token changed to 5 px wide at 8 px out.
+    /// 2 px ring whose outer edge is 4 px out (its width plus the 2 px band every ring leaves, so it never touches its control);
+    /// the design path reads both from `Tokens::focus`: every preset's (2 px wide and 4 out, or 3 px wide and 5 out in the
+    /// high-contrast presets), and a token changed to 5 px wide at 8 px out.
     #[test]
     fn the_ring_is_as_wide_and_as_far_out_as_the_path_says() {
         assert_eq!(
             ring_left(|| page(snora::control(text("Ring")).on_press(Msg("r")))),
-            (2, 2),
+            (4, 2),
             "the engine path: (outer edge, thickness)"
         );
         // The widths and offsets the book prints (`high-contrast.md`: 3 wide in the high-contrast presets, 2 in the
-        // others; 2 out everywhere), stated here as a literal table so the drawn ring is held to the page and not
-        // only to the token it was built from (0.63 audit).
+        // others; the width plus 2 out, since 0.68: a ring never touches its control), stated here as a literal table so
+        // the drawn ring is held to the page and not only to the token it was built from (0.63 audit).
         const BOOK: [(&str, usize, usize); 6] = [
-            ("light", 2, 2),
-            ("dark", 2, 2),
-            ("light_aaa", 2, 2),
-            ("dark_aaa", 2, 2),
-            ("high_contrast_light", 3, 2),
-            ("high_contrast_dark", 3, 2),
+            ("light", 2, 4),
+            ("dark", 2, 4),
+            ("light_aaa", 2, 4),
+            ("dark_aaa", 2, 4),
+            ("high_contrast_light", 3, 5),
+            ("high_contrast_dark", 3, 5),
         ];
         for (name, tokens) in Tokens::presets() {
             let (width, offset) = (tokens.focus.ring_width, tokens.focus.ring_offset);

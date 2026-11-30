@@ -94,6 +94,38 @@ fn spacing_radius_focus_are_finite_and_non_negative() {
     }
 }
 
+/// **A ring never touches its control** (0.68): every preset's `ring_offset` is its `ring_width` plus 2, written here as a literal
+/// table (4 for the 2 px rings, 5 for the 3 px ones) so the presets are held to the numbers the book prints and not to a formula
+/// they were built from.
+#[test]
+fn every_preset_holds_its_ring_two_pixels_off_the_control() {
+    const TABLE: [(&str, f32, f32); 6] = [
+        ("light", 2.0, 4.0),
+        ("dark", 2.0, 4.0),
+        ("light_aaa", 2.0, 4.0),
+        ("dark_aaa", 2.0, 4.0),
+        ("high_contrast_light", 3.0, 5.0),
+        ("high_contrast_dark", 3.0, 5.0),
+    ];
+    let presets = all_presets();
+    assert_eq!(
+        presets.len(),
+        TABLE.len(),
+        "a new preset: state its ring here"
+    );
+    for (name, t) in presets {
+        let &(_, width, offset) = TABLE
+            .iter()
+            .find(|(n, _, _)| *n == name)
+            .unwrap_or_else(|| panic!("`{name}` is a new preset: state its ring in TABLE"));
+        assert_eq!(
+            (t.focus.ring_width, t.focus.ring_offset),
+            (width, offset),
+            "{name}: (width, offset)"
+        );
+    }
+}
+
 #[test]
 fn line_heights_and_sizes_are_positive() {
     for (name, t) in all_presets() {

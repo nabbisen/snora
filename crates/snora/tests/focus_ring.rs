@@ -16,9 +16,10 @@
 //! # One background, because the ring sits on one thing
 //!
 //! The ring is drawn **outside** the item's bounds, on the rail, **whichever
-//! item has focus**, and a band of the rail (the token's `ring_offset`, 2 px on
-//! every preset) separates it from the item. So the ring's only neighbour on each
-//! side is the rail, and it is measured against the rail: for the active item as
+//! item has focus**, and a band of the rail (the token's `ring_offset` less its
+//! `ring_width`: 2 px on every preset) separates it from the item, as it does every
+//! control (0.68: a ring never touches its control). So the ring's only neighbour on
+//! each side is the rail, and it is measured against the rail: for the active item as
 //! for a resting one, and the band's pixels must be the rail's own colour.
 //!
 //! **Until 0.68 this read the active item's ring against the item's highlight**,
@@ -228,15 +229,18 @@ fn changed(before: &Frame, after: &Frame) -> Option<Rectangle> {
     })
 }
 
+/// **The band of rail between an item and its ring, in logical px, written out** and not read from the token it guards: a token
+/// whose `ring_offset` left no band would otherwise make this test's band loop empty and pass.
+const BAND: f32 = 2.0;
+
 /// Where the point `d` px out from a side of the item is.
 type Side<'a> = Box<dyn Fn(f32) -> (f32, f32) + 'a>;
 
-/// The ring's token width and offset as the path draws them: what the unstyled rail uses
-/// (`ControlGeometry::unstyled`) and what a design preset says.
+/// The ring's token width as the path draws it: what the unstyled rail uses (`ControlGeometry::unstyled`) and what a design
+/// preset says. Its offset is not read: the ring is [`BAND`] off the item whatever the token says, and the test fails if it is not.
 #[derive(Clone, Copy)]
 struct RingShape {
     width: f32,
-    offset: f32,
 }
 
 /// Measures the ring on one item against the rail it sits on, and the band of rail between the item and the ring.
@@ -308,9 +312,10 @@ fn assert_ring(
         ));
     }
 
-    // **The band**: on each side, at the item's middle, the `offset` pixels next to the item are
+    // **The band**: on each side, at the item's middle, the `offset - width` pixels next to the item are
     // the rail's own colour in the focused frame (the ring does not touch the item), and the
-    // `width` pixels beyond them are the ring, each of which clears the floor against the rail.
+    // `width` pixels beyond them are the ring, at best one of which clears the floor against the rail.
+    let band = BAND;
     let s = Frame::SCALE;
     let at = |x: f32, y: f32| focused.pixel((x * s) as u32, (y * s) as u32);
     let centre = item.center();
@@ -326,7 +331,7 @@ fn assert_ring(
     let step = 1.0 / s;
     for (side, point) in &sides {
         let mut d = 1.5 * step;
-        while d < shape.offset - 0.5 * step {
+        while d < band - 0.5 * step {
             let (x, y) = point(d);
             let px = at(x, y).map(colour_of);
             if px.map(|p| contrast_ratio(p, behind)) != Some(1.0) {
@@ -338,10 +343,10 @@ fn assert_ring(
             }
             d += step;
         }
-        let mut d = shape.offset + step / 2.0;
+        let mut d = band + step / 2.0;
         let mut weakest = f32::MAX;
         let mut best = 0.0_f32;
-        while d < shape.offset + shape.width - step / 2.0 {
+        while d < BAND + shape.width - step / 2.0 {
             let (x, y) = point(d);
             if let Some(p) = at(x, y) {
                 let c = contrast_ratio(colour_of(p), behind);
@@ -354,8 +359,8 @@ fn assert_ring(
             failures.push(format!(
                 "{context} / {what}: the ring on the {side} side, {} to {} px from the item, is at best {best:.2} \
                  against the rail (under {NON_TEXT_MIN})",
-                shape.offset,
-                shape.offset + shape.width
+                BAND,
+                BAND + shape.width
             ));
         }
     }
@@ -386,10 +391,7 @@ fn the_focus_ring_clears_the_non_text_floor_unstyled() {
                 &format!("stock {theme}"),
                 &rail,
                 theme,
-                RingShape {
-                    width: 2.0,
-                    offset: 2.0,
-                },
+                RingShape { width: 2.0 },
                 index,
                 what,
             );
@@ -408,7 +410,6 @@ fn the_focus_ring_clears_the_non_text_floor_design() {
         let preset = format!("design {preset}");
         let shape = RingShape {
             width: tokens.focus.ring_width,
-            offset: tokens.focus.ring_offset,
         };
         let theme = snora::design::theme(&tokens);
         for (index, what) in [(ACTIVE, "active highlight"), (RESTING, "resting rail")] {

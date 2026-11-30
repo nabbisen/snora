@@ -28,15 +28,31 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A focused button is told from an unfocused one in every theme: every control's focus ring now sits 2 px off the control.** The
+  ring was drawn flush with the control, so on a filled control it had two neighbours (the page and the control's own fill) and no
+  one colour clears 3:1 against both: in the default light preset a focused primary button's ring was `#1d4ed8` on a `#1d4ed8` fill
+  (1.00:1), the same button 2 px larger. It affected `button::primary`, `button::danger` and the primary design control in all six
+  presets, a filled `snora::control` in 17 of the 22 stock themes (down to 1.05:1), the design tabs' underline and the breadcrumb.
+  A ring now keeps a band of the surface between itself and its control, so its one neighbour is the surface it was always chosen
+  against (the same rule as the side bar's, now every control's), and it clears 3:1 against what its inner edge touches in every
+  target of the sweep (0 of 1060 under 3:1; 217 before). **Token values changed, which an application may read:** every preset's
+  `FocusTokens::ring_offset` is now its `ring_width` plus 2: **4** in `light`, `dark`, `light_aaa` and `dark_aaa` (was 2), **5** in
+  `high_contrast_light` and `high_contrast_dark` (was 2; the 3 px ring no longer overlaps the control by 1 px). The
+  engine path's rings (`snora::control` and the controls built on it) are 4 out (was 2). The meaning of `ring_offset` is unchanged:
+  the distance of the ring's outer edge from the control. An application that builds its own `FocusTokens` should keep
+  `ring_offset >= ring_width + 2`. **Visible changes beyond the ring itself:** a focused control's ring is 2 px further out, so
+  the room a layout reserves around a control grows by 2 px, and a header menu's open dropdown is 2 px roomier on each side (the
+  inset that keeps its items' rings from being clipped follows the offset; the pick-list's dropdown the same). Unfocused
+  frames are otherwise identical to what they were.
 - **The side bar's focus ring is visible on its active item, and sits 2 px off every item.** The ring of the rail's active item was
   chosen against the item's own highlight, but it is drawn outside the item, on the rail, so it was a black stroke on a near-black
   rail (1.05:1 in Moonfly; 15 of the 22 stock themes were under 3:1) and white on white in the light design preset, where the focused
   and the unfocused frames could not be told apart: **a keyboard user could not see which item had focus when it was the active one,**
   on both paths (the three forms of the rail share the one item). Every rail item's ring is now chosen against the rail and
-  held off the item by a band of the rail (`FocusTokens::ring_offset`, 2 px on every preset), so its one neighbour on each side is the
-  rail and it clears 3:1 against it in all 22 stock themes and all six presets, active item or not. **The only visible change is the
-  focused frame, and only on the rail:** unfocused frames are identical to what they were, and a rail item's ring is now a
-  ring's width further out than another control's. (`focus_ring.rs` read the active item's ring against its highlight, a pairing the
+  held off the item by a band of the rail (2 px on every preset; since the entry below, the same band every control's ring has), so its
+  one neighbour on each side is the rail and it clears 3:1 against it in all 22 stock themes and all six presets, active item or not.
+  **The only visible change is the focused frame, and only on the rail:** unfocused frames are identical to what they were.
+  (`focus_ring.rs` read the active item's ring against its highlight, a pairing the
   ring is not on, and passed; it now reads the rail and the band.)
 - **The design side bar's tooltip form now follows `Tokens::targets.min` above 48 px, and the rail grows with its items.** The
   tooltip form (`SideBarLabels::Tooltip`, the icon-only rail) fixed its items' width at 48 px and the rail's at 64 px, so a

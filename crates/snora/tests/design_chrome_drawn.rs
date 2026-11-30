@@ -340,23 +340,21 @@ fn the_side_bars_padding_and_gap_are_the_mapped_tokens_as_drawn() {
     }
 }
 
-/// **A link is as tall as a ghost button, with two measured exceptions** (`buttons.md`, the link section; the 0.63
+/// **A link is as tall as a ghost button, with one measured exception** (`buttons.md`, the link section; the 0.63
 /// audit measured it and no test did). Link minus ghost, in pixels, by `typography.label.size`:
-/// - `light`, `dark`, `light_aaa`, `dark_aaa`: 0 up to 39 px, +3 from 40 px (the label's extra leading no longer fits in
-///   the button's own padding);
-/// - `high_contrast_*` (3 px ring, 2 px out): 0 below 24 px, +1 from 24 to 39 px (the underline is kept clear of the
-///   ring), +4 from 40 px.
+/// - every preset: 0 up to 39 px, +3 from 40 px (the label's extra leading no longer fits in the button's own padding);
+/// - **until 0.68, `high_contrast_*` (3 px ring, 2 px out) had another:** +1 from 24 to 39 px (the underline was kept clear of
+///   the ring, which reached 1 px into the control) and +4 from 40 px. Every preset's ring is now its width plus 2 out, so
+///   none reaches the underline and that exception is gone.
 #[test]
 fn a_link_is_as_tall_as_a_ghost_button_but_for_the_measured_exceptions() {
     use snora::design::button;
     let sizes = [14.0_f32, 23.0, 24.0, 32.0, 39.0, 40.0, 48.0];
     for (name, base) in Tokens::presets() {
-        let hc = name.starts_with("high_contrast");
-        let want: [f32; 7] = if hc {
-            [0.0, 0.0, 1.0, 1.0, 1.0, 4.0, 4.0]
-        } else {
-            [0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 3.0]
-        };
+        // One row for every preset: until 0.68 the high-contrast presets (a 3 px ring only 2 px out, so 1 px inside the control)
+        // had a second exception, +1 from 24 px and +4 from 40 px; with the ring's offset its width plus 2 no ring reaches the
+        // underline, and they follow the others.
+        let want: [f32; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 3.0];
         for (size, want) in sizes.into_iter().zip(want) {
             let mut t = base.clone();
             t.typography.label.size = size;

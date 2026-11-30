@@ -122,8 +122,8 @@ const TOAST_MARK_ROOM: f32 = 20.0;
 const CLOSE_GLYPH_EM: f32 = 1.125;
 
 /// The focus ring's literals when the toast has no tokens: the same
-/// `FocusTokens::new(2.0, 2.0, ..)` defaults the rest of the chrome uses.
-const CLOSE_RING_UNSTYLED: (f32, f32) = (2.0, 2.0);
+/// ring the rest of the unstyled chrome uses: 2 px wide, its outer edge 4 px out (the width plus the 2 px band every ring leaves).
+const CLOSE_RING_UNSTYLED: (f32, f32) = (2.0, 4.0);
 
 /// Default sweep interval. Half-second resolution is imperceptible to users
 /// and keeps idle wakeups low.

@@ -1517,6 +1517,79 @@ fn ring_contrast(
     Ok(weakest)
 }
 
+/// **The band between a control and its ring** (0.68: a ring never touches its control). Every preset, and the engine path,
+/// holds the ring's inner edge this far (logical px) from the control.
+const RING_GAP: f32 = 2.0;
+
+/// **The ring against what its inner edge touches**, on each of the four sides (the review's section 4: a ring flush with a
+/// control's fill read 1.00:1 against it, in every preset, on `button::primary`). The ring is whatever the focus changed; this
+/// finds the nearest changed pixel on a side, and
+///
+/// - `Err` if it is nearer the control than [`RING_GAP`] less one physical pixel: **the ring touches the control**, so it has
+///   two neighbours and no one colour is promised against both;
+/// - otherwise the weakest, over the four sides, contrast between the ring's colour (the strongest changed pixel on that side)
+///   and the pixel its inner edge touches (the unchanged pixel just inside the first changed one).
+fn ring_gap_contrast(plain: &Frame, focused: &Frame, bounds: Rectangle) -> Result<f32, String> {
+    let s = Frame::SCALE;
+    let step = 1.0 / s;
+    let c = bounds.center();
+    // (side, the point `d` out from it, the first `d` that is outside the control: the left and top sides start one pixel out)
+    type Side<'a> = (&'static str, Box<dyn Fn(f32) -> (f32, f32) + 'a>, f32);
+    let sides: [Side; 4] = [
+        ("left", Box::new(|d| (bounds.x - d, c.y)), step),
+        (
+            "right",
+            Box::new(|d| (bounds.x + bounds.width + d, c.y)),
+            0.0,
+        ),
+        ("top", Box::new(|d| (c.x, bounds.y - d)), step),
+        (
+            "bottom",
+            Box::new(|d| (c.x, bounds.y + bounds.height + d)),
+            0.0,
+        ),
+    ];
+    let at = |f: &Frame, x: f32, y: f32| {
+        (x >= 0.0 && y >= 0.0)
+            .then(|| f.pixel((x * s) as u32, (y * s) as u32))
+            .flatten()
+    };
+    let mut weakest = f32::MAX;
+    for (side, point, start) in &sides {
+        let mut first: Option<f32> = None;
+        let mut ring: Option<(f32, iced::Color)> = None;
+        let mut d = *start;
+        while d < 10.0 {
+            let (x, y) = point(d);
+            if let (Some(p), Some(f)) = (at(plain, x, y), at(focused, x, y))
+                && p[..3] != f[..3]
+            {
+                first.get_or_insert(d);
+                let q = contrast_ratio(colour_of(f), colour_of(p));
+                if !matches!(ring, Some((best, _)) if best >= q) {
+                    ring = Some((q, colour_of(f)));
+                }
+            }
+            d += step;
+        }
+        let (Some(first), Some((_, ring))) = (first, ring) else {
+            return Err(format!("no ring on the {side} side"));
+        };
+        if first < RING_GAP - step {
+            return Err(format!(
+                "the ring touches the control on the {side} side: the first changed pixel is {first:.1} px out, the band is {RING_GAP} px"
+            ));
+        }
+        // The pixel the ring's inner edge touches: the one just inside the first changed pixel (unchanged, so not the ring's own
+        // blended edge). The review's section 4 read this pixel, and it is where a ring flush with a fill read 1.00:1.
+        let (x, y) = point(first - step);
+        if let Some(p) = at(plain, x, y) {
+            weakest = weakest.min(contrast_ratio(ring, colour_of(p)));
+        }
+    }
+    Ok(weakest)
+}
+
 /// The ring of a subject whose controls are in an overlay, on the runtime's own
 /// interface (the simulator and `tab_router` cannot reach an overlay). Same method as
 /// [`ring_failures`]: Tab to the control, two frames, the changed pixels are the ring.
@@ -1546,6 +1619,14 @@ fn ring_failures_on_the_runtime(
             Ok(ratio) if ratio < NON_TEXT_MIN => out.push(format!(
                 "{context} / {} #{k}: the ring is {ratio:.2}:1 against what it covers, \
                  under {NON_TEXT_MIN}",
+                subject.name
+            )),
+            Ok(_) => {}
+        }
+        match ring_gap_contrast(&plain, &focused, *target) {
+            Err(why) => out.push(format!("{context} / {} #{k}: {why}", subject.name)),
+            Ok(ratio) if ratio < NON_TEXT_MIN => out.push(format!(
+                "{context} / {} #{k}: the ring is {ratio:.2}:1 against what its inner edge touches, under {NON_TEXT_MIN}",
                 subject.name
             )),
             Ok(_) => {}
@@ -1600,6 +1681,14 @@ fn ring_failures(context: &str, theme: &Theme, subject: &Subject, out: &mut Vec<
             Ok(ratio) if ratio < NON_TEXT_MIN => out.push(format!(
                 "{context} / {} #{k}: the ring is {ratio:.2}:1 against what it covers, \
                  under {NON_TEXT_MIN}",
+                subject.name
+            )),
+            Ok(_) => {}
+        }
+        match ring_gap_contrast(&plain, &focused, *target) {
+            Err(why) => out.push(format!("{context} / {} #{k}: {why}", subject.name)),
+            Ok(ratio) if ratio < NON_TEXT_MIN => out.push(format!(
+                "{context} / {} #{k}: the ring is {ratio:.2}:1 against what its inner edge touches, under {NON_TEXT_MIN}",
                 subject.name
             )),
             Ok(_) => {}

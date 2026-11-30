@@ -29,7 +29,7 @@ use crate::Color;
 ///
 /// ```
 /// use snora_design::{Color, FocusTokens};
-/// let f = FocusTokens::new(2.0, 2.0, Color::rgb(0.11, 0.31, 0.85));
+/// let f = FocusTokens::new(2.0, 4.0, Color::rgb(0.11, 0.31, 0.85));
 /// assert_eq!(f.ring_width, 2.0);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,14 +37,18 @@ pub struct FocusTokens {
     /// Focus-ring thickness (logical pixels).
     pub ring_width: f32,
     /// How far out the ring's **outer** edge is from the control's edge (logical pixels): the room a
-    /// layout reserves outside a control. **The stroke is drawn inward from there**, so a ring wider
-    /// than its offset overlaps the control by the difference (each high-contrast preset's ring is 3
-    /// wide and 2 out, so it overlaps by 1 px). Measured in a frame, on both paths, by
-    /// `the_ring_is_as_wide_and_as_far_out_as_the_path_says` in `crates/snora/tests/public_control.rs`.
+    /// layout reserves outside a control. **The stroke is drawn inward from there**, so the ring's
+    /// inner edge is `ring_offset - ring_width` from the control, and that difference is a band of the
+    /// surface between the control and its ring.
     ///
-    /// **The side bar's items draw their ring a ring's width further out**, so it never touches their highlight: its
-    /// outer edge is `ring_offset + ring_width` from the item and its inner edge `ring_offset`, which leaves a band of the
-    /// rail (2 px on every preset) between the item and the ring.
+    /// **Every preset's value is `ring_width + 2`** (4 for the 2 px rings, 5 for the 3 px ones of the
+    /// high-contrast presets), and an application building its own tokens should keep
+    /// `ring_offset >= ring_width + 2`. The band is what gives the ring **one neighbour**: the surface
+    /// the control stands on, which is what the ring's colour is chosen against. A ring that touches its
+    /// control has two (the surface and the control's own fill), and no one colour clears 3:1 against
+    /// both for a fill the library has not seen: a focused primary button whose ring is the same blue
+    /// as its fill is the same button, a little larger. Measured in a frame, on both paths, by
+    /// `the_ring_is_as_wide_and_as_far_out_as_the_path_says` in `crates/snora/tests/public_control.rs`.
     pub ring_offset: f32,
     /// Focus-ring color.
     pub ring_color: Color,

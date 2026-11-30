@@ -9,10 +9,16 @@ pub(crate) mod light_aaa;
 
 use crate::{Density, FocusTokens, Palette, Radius, Spacing, TargetTokens, Tokens, Typography};
 
+/// The band of surface between a control and its focus ring (logical pixels), in every preset: the ring's `ring_offset` is its
+/// width plus this (4 for the 2 px rings, 5 for the 3 px ones of the high-contrast presets).
+const FOCUS_GAP: f32 = 2.0;
+
 /// Shared assembly: combine a palette and a focus-ring width with the default
 /// spacing/typography/radius scales and comfortable density.
 pub(crate) fn assemble(palette: Palette, ring_width: f32) -> Tokens {
-    let focus = FocusTokens::new(ring_width, 2.0, palette.focus);
+    // **A ring never touches its control** (0.68): the ring's outer edge is its width plus [`FOCUS_GAP`] from the control, so a
+    // band of the surface (the control's own neighbour on that side) separates them, whatever the control's fill is.
+    let focus = FocusTokens::new(ring_width, ring_width + FOCUS_GAP, palette.focus);
     Tokens {
         palette,
         spacing: Spacing::comfortable(),

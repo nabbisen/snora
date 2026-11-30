@@ -185,7 +185,8 @@ fn opening_a_menu_moves_nothing() {
 /// the ring is outside the item), so the card's edges are the item's moved out by it.
 #[test]
 fn the_dropdown_is_below_its_trigger_at_the_start_edge() {
-    const REACH: f32 = 2.0;
+    // A literal, not the token it guards: every preset's ring is its width plus 2 out (4 on the default light preset this scene uses).
+    const REACH: f32 = 4.0;
     println!("\n## the card against its trigger (card = item 0 moved out by the reach, {REACH})\n");
     println!("| direction | trigger | card | edge that lines up | card top - trigger bottom |");
     println!("|---|---|---|---|---|");

@@ -138,8 +138,8 @@ impl RingConfig {
 /// # Two paths
 ///
 /// [`control()`](fn@control) is the **engine path**: no tokens, iced's own default style
-/// (`button::primary`, what `iced::widget::button` draws with), a 2 px ring offset by
-/// 2 px in the theme's text colour, and no target token. With the `design` feature,
+/// (`button::primary`, what `iced::widget::button` draws with), a 2 px ring whose outer edge is
+/// 4 px out (the width plus a 2 px band, so it never touches the control) in the theme's text colour, and no target token. With the `design` feature,
 /// `snora::design::control` takes the ring and the minimum target from your
 /// `Tokens` and draws as `ghost` until you say otherwise.
 ///
@@ -196,7 +196,8 @@ pub fn control<'a, Message: Clone + 'a>(
         style: Box::new(button::primary),
         ring: RingConfig {
             width: 2.0,
-            offset: 2.0,
+            // 4 out: the width plus the 2 px band of surface every preset leaves (a ring never touches its control).
+            offset: 4.0,
             preferred: None,
             behind: None,
         },
