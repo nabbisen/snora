@@ -248,14 +248,58 @@ mod tests {
         );
     }
 
+    /// **`danger` paints `danger_text` on `danger`** (the 0.63 audit's B-016; 0.68 tranche 1). This replaces
+    /// `danger_all_statuses_compile_and_produce_background`, which asked only that a background exist: a `danger` that drew
+    /// `text_primary` on it, or the `primary` fill, passed. Per preset, with the expected colours **read from the palette
+    /// roles written out here**, not from the style's own helpers: at rest the fill is exactly `palette.danger` and the label
+    /// exactly `palette.danger_text`; hovered and pressed move the **fill** (it differs from rest) and keep the label exactly
+    /// `danger_text`; disabled keeps both colours and takes 0.45 of their alpha.
     #[test]
-    fn danger_all_statuses_compile_and_produce_background() {
-        let t = Tokens::high_contrast_dark();
-        for s in all_statuses() {
-            let style = danger(&t, s);
+    fn danger_paints_danger_text_on_danger_in_every_state_and_preset() {
+        let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
+        for (name, t) in Tokens::presets() {
+            let (danger_fill, danger_text) = (rgba(t.palette.danger), rgba(t.palette.danger_text));
+            let fill_of = |s: &button::Style| match s.background {
+                Some(iced::Background::Color(c)) => c,
+                other => panic!("{name}: danger's background is {other:?}, not a colour"),
+            };
+            let active = danger(&t, button::Status::Active);
+            assert_eq!(
+                fill_of(&active),
+                danger_fill,
+                "{name}: danger at rest is not `palette.danger`"
+            );
+            assert_eq!(
+                active.text_color, danger_text,
+                "{name}: danger at rest is not `palette.danger_text`"
+            );
+            for status in [button::Status::Hovered, button::Status::Pressed] {
+                let style = danger(&t, status);
+                assert_eq!(
+                    style.text_color, danger_text,
+                    "{name} {status:?}: the label is not `palette.danger_text`"
+                );
+                assert_ne!(
+                    fill_of(&style),
+                    danger_fill,
+                    "{name} {status:?}: the fill did not move from rest"
+                );
+            }
+            let off = danger(&t, button::Status::Disabled);
+            let (f, l) = (fill_of(&off), off.text_color);
+            assert_eq!(
+                [f.r, f.g, f.b],
+                [danger_fill.r, danger_fill.g, danger_fill.b],
+                "{name}: a disabled danger changed the fill's colour"
+            );
+            assert_eq!(
+                [l.r, l.g, l.b],
+                [danger_text.r, danger_text.g, danger_text.b],
+                "{name}: a disabled danger changed the label's colour"
+            );
             assert!(
-                style.background.is_some(),
-                "danger {s:?}: background must be set"
+                f.a < danger_fill.a && l.a < danger_text.a,
+                "{name}: a disabled danger is not dimmed"
             );
         }
     }

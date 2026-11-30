@@ -671,3 +671,235 @@ fn engine_surfaces_md_sheet_table() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0.68 tranche 1 (the 0.63 audit's V1-011, V1-046, V1-050, V1-029, V1-021): what the emitted theme guarantees, stated
+// with colour arithmetic written out here and not read from the code it guards.
+// ---------------------------------------------------------------------------
+
+/// WCAG 2.x contrast of two opaque colours, **written out here** (relative luminance with the sRGB transfer, in `f64`), not
+/// `snora_design::contrast`: these tests guard `snora-style`'s transforms and must not trust the arithmetic beside them.
+fn wcag(a: iced::Color, b: iced::Color) -> f64 {
+    let lin = |v: f32| {
+        let v = f64::from(v);
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let lum = |c: iced::Color| 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+    let (la, lb) = (lum(a), lum(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// Every pair of an emitted palette, by name: the eight background tiers and the three tiers of each of the five sets.
+fn every_pair(ext: &iced::theme::palette::Extended) -> Vec<(&'static str, Pair)> {
+    vec![
+        ("background.base", ext.background.base),
+        ("background.weakest", ext.background.weakest),
+        ("background.weaker", ext.background.weaker),
+        ("background.weak", ext.background.weak),
+        ("background.neutral", ext.background.neutral),
+        ("background.strong", ext.background.strong),
+        ("background.stronger", ext.background.stronger),
+        ("background.strongest", ext.background.strongest),
+        ("primary.base", ext.primary.base),
+        ("primary.weak", ext.primary.weak),
+        ("primary.strong", ext.primary.strong),
+        ("secondary.base", ext.secondary.base),
+        ("secondary.weak", ext.secondary.weak),
+        ("secondary.strong", ext.secondary.strong),
+        ("success.base", ext.success.base),
+        ("success.weak", ext.success.weak),
+        ("success.strong", ext.success.strong),
+        ("warning.base", ext.warning.base),
+        ("warning.weak", ext.warning.weak),
+        ("warning.strong", ext.warning.strong),
+        ("danger.base", ext.danger.base),
+        ("danger.weak", ext.danger.weak),
+        ("danger.strong", ext.danger.strong),
+    ]
+}
+
+/// **B1. Every emitted pair of an AAA preset holds 7:1 wherever its set's base pair does** (V1-011, V1-046, V1-050). The four
+/// presets with `TextContrast::Aaa` are the two AAA ones and the two high-contrast ones. A set whose base is under 7 (a token
+/// pair the preset itself does not hold to AAA) is not asked for more than its base; the test prints how many bases it
+/// found at 7 or more, and requires most of the 23 pairs per preset to be among them, so it cannot pass by finding none.
+#[test]
+fn every_emitted_pair_of_an_aaa_preset_holds_seven_where_its_base_does() {
+    let aaa: Vec<_> = named_presets()
+        .into_iter()
+        .filter(|(_, t)| t.palette.text_contrast == snora_design::TextContrast::Aaa)
+        .collect();
+    assert_eq!(
+        aaa.iter().map(|(n, _)| *n).collect::<Vec<_>>(),
+        [
+            "light_aaa",
+            "dark_aaa",
+            "high_contrast_light",
+            "high_contrast_dark"
+        ],
+        "the presets with an AAA level changed: state the new set here"
+    );
+    let mut failures = Vec::new();
+    for (name, t) in aaa {
+        let th = theme(&t);
+        let pairs = every_pair(th.extended_palette());
+        let mut held = 0;
+        for (label, pair) in &pairs {
+            let set = label.split('.').next().unwrap();
+            let base = pairs
+                .iter()
+                .find(|(l, _)| *l == format!("{set}.base"))
+                .unwrap()
+                .1;
+            if wcag(base.text, base.color) < 7.0 {
+                continue;
+            }
+            held += 1;
+            let r = wcag(pair.text, pair.color);
+            if r < 7.0 {
+                failures.push(format!(
+                    "{name}: {label} is {r:.2}:1 against its text, its base is {:.2}",
+                    wcag(base.text, base.color)
+                ));
+            }
+        }
+        assert!(
+            held >= 15,
+            "{name}: only {held} of {} pairs sit under a base at 7:1: the test is not reading much",
+            pairs.len()
+        );
+    }
+    assert!(
+        failures.is_empty(),
+        "{} pairs under 7:1:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+/// **B3. The transforms, recomputed independently of the crate** (V1-021). The derivation tests above compute their
+/// expectation with the production `shift_away_from` and its constants (`derived_semantic_tiers_match_expected_transform`,
+/// `background_derived_tiers_match_expected_transform`), so a changed amount moves the expectation with the result and both
+/// still pass. Here the rule is **written out**: iced's own `lighten`, `darken` and `is_dark` are the primitives (a different
+/// crate), and everything snora decides is stated in the test: a semantic set's `weak` and `strong` are the base moved by
+/// 0.06 and 0.15 away from its **text's** tone (the other way if that is a no-op); the six fixed background tiers are the seed
+/// moved by 0.03, 0.07, 0.10, 0.125, 0.175 and 0.20 away from **its own** tone; `strong` starts at 0.15 and grows by 0.01 until
+/// it clears 1.5:1 against the seed (stopping at 1.0). Compared with the emitted colours, **exactly**, in all six presets.
+/// The base tiers are the tokens (checked by `base_tiers_match_token_roles_exactly`).
+#[test]
+fn the_derived_tiers_are_the_rule_written_out_in_every_preset() {
+    use iced::theme::palette::{darken, is_dark, lighten};
+    type Shift = fn(iced::Color, f32) -> iced::Color;
+    // Shifted away from `reference`'s tone; where that is a no-op (a colour at an extreme), the other way.
+    let away = |color: iced::Color, reference: iced::Color, amount: f32| {
+        let (first, second): (Shift, Shift) = if is_dark(reference) {
+            (lighten, darken)
+        } else {
+            (darken, lighten)
+        };
+        let moved = first(color, amount);
+        if moved != color {
+            moved
+        } else {
+            second(color, amount)
+        }
+    };
+    let mut failures = Vec::new();
+    for (name, t) in named_presets() {
+        let th = theme(&t);
+        let ext = th.extended_palette();
+        let p = &t.palette;
+        let c = |c: snora_design::Color| to_iced_color(c);
+        let sets = [
+            (
+                "primary",
+                c(p.accent),
+                c(p.accent_text),
+                ext.primary.weak,
+                ext.primary.strong,
+            ),
+            (
+                "secondary",
+                c(p.surface),
+                c(p.text_primary),
+                ext.secondary.weak,
+                ext.secondary.strong,
+            ),
+            (
+                "success",
+                c(p.success),
+                c(p.success_text),
+                ext.success.weak,
+                ext.success.strong,
+            ),
+            (
+                "warning",
+                c(p.warning),
+                c(p.warning_text),
+                ext.warning.weak,
+                ext.warning.strong,
+            ),
+            (
+                "danger",
+                c(p.danger),
+                c(p.danger_text),
+                ext.danger.weak,
+                ext.danger.strong,
+            ),
+        ];
+        for (set, base, text, weak, strong) in sets {
+            for (tier, got, amount) in [("weak", weak, 0.06_f32), ("strong", strong, 0.15)] {
+                let want = away(base, text, amount);
+                if got.color != want || got.text != text {
+                    failures.push(format!(
+                        "{name}: {set}.{tier} is {:?} on {:?}, the rule gives {want:?} on {text:?}",
+                        got.color, got.text
+                    ));
+                }
+            }
+        }
+        let seed = c(p.background);
+        let text = c(p.text_primary);
+        let fixed = [
+            ("weakest", ext.background.weakest, 0.03_f32),
+            ("weaker", ext.background.weaker, 0.07),
+            ("weak", ext.background.weak, 0.10),
+            ("neutral", ext.background.neutral, 0.125),
+            ("stronger", ext.background.stronger, 0.175),
+            ("strongest", ext.background.strongest, 0.20),
+        ];
+        for (tier, got, amount) in fixed {
+            let want = away(seed, seed, amount);
+            if got.color != want || got.text != text {
+                failures.push(format!(
+                    "{name}: background.{tier} is {:?}, the rule gives {want:?}",
+                    got.color
+                ));
+            }
+        }
+        // `strong`: the search, written out.
+        let mut amount = 0.15_f32;
+        let want = loop {
+            let candidate = away(seed, seed, amount);
+            if wcag(candidate, seed) >= 1.5 || amount >= 1.0 {
+                break candidate;
+            }
+            amount += 0.01;
+        };
+        if ext.background.strong.color != want {
+            failures.push(format!(
+                "{name}: background.strong is {:?}, the search gives {want:?}",
+                ext.background.strong.color
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} tiers differ from the rule:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

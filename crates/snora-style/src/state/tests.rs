@@ -450,6 +450,59 @@ fn a_palette_swapped_from_light_aaa_is_held_to_seven_by_the_styles() {
     assert_eq!(checked, 36);
 }
 
+/// **An accent swapped on `light_aaa` is held to 7:1, hovered and pressed** (the 0.63 audit's V1-120; 0.68 tranche 1). The
+/// test above swaps a whole palette; an application more often swaps one pair. Here `light_aaa` keeps its level (7) and takes
+/// an `accent` of `#2a49b8` under a white `accent_text`: 7.65:1 at rest, so there is room at rest, and **a plain lightening
+/// of 0.06 (hovered's step before the rule) lands under 7**, which is what makes the rule do work. The hovered and pressed
+/// `primary` label must hold 7 on each of the three neutral surfaces, and the shifted fill must differ from rest by a visible
+/// step (ΔE76 of at least 3, the book's figure). A state that read `Aa` (4.5) instead of the palette's level would keep the
+/// naive shift and fail the 7.
+#[test]
+fn an_accent_swapped_on_light_aaa_is_held_to_seven_hovered_and_pressed() {
+    let mut t = Tokens::light_aaa();
+    t.palette.accent = DC::rgb(
+        0x2a as f32 / 255.0,
+        0x49 as f32 / 255.0,
+        0xb8 as f32 / 255.0,
+    );
+    t.palette.accent_text = DC::rgb(1.0, 1.0, 1.0);
+    let rest = primary_rest(&t);
+    // The premises, so the test can fail: 7 or more at rest, and the naive lightening of 0.06 is under 7.
+    let at_rest = contrast_ratio(opaque(rest.label), opaque(rest.fill));
+    assert!(
+        at_rest >= 7.0,
+        "premise: the swapped accent is {at_rest:.2} at rest"
+    );
+    let naive = contrast_ratio(opaque(rest.label), opaque(shade(rest.fill, 0.06)));
+    assert!(
+        naive < 7.0,
+        "premise: a lightening of 0.06 is {naive:.2}, the rule has nothing to do"
+    );
+    let mut failures = Vec::new();
+    for status in [Status::Hovered, Status::Pressed] {
+        for surface in surfaces_of(&t) {
+            let (label, fill) = drawn(&crate::button::primary(&t, status), surface);
+            let r = contrast_ratio(opaque(label), opaque(fill));
+            if r < 7.0 {
+                failures.push(format!("{status:?} on {surface:?}: {r:.2} < 7"));
+            }
+            let (rl, rf) = drawn(&crate::button::primary(&t, Status::Active), surface);
+            let step = de76(rf, fill).max(de76(rl, label));
+            if step < 3.0 {
+                failures.push(format!(
+                    "{status:?} on {surface:?}: differs from rest by only ΔE {step:.2}"
+                ));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} cells:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
 // ---- the muted label (RFC-131) ------------------------------------------------------------------------------------------------
 
 fn mix_of(text: Color, page: Color, share: f32) -> Color {
