@@ -1651,21 +1651,18 @@ fn the_focus_ring_of_every_design_control_clears_the_non_text_floor() {
     assert_no_failures("focus-ring", failures);
 }
 
-/// The instrument checks itself: a control that is not focused draws no
-/// ring, so two unfocused frames are identical. If this failed, every
-/// figure above would be measuring noise.
 /// **A bare `snora::control` on the engine's modal dim draws a ring under 3:1 in exactly the recorded 18 of the 22 stock
 /// themes** (the 0.62 audit's O-050, O-051; the finding of RFC-122's first unit; 0.68 tranche 1). The book says so
-/// (`overlays.md`: "may be illegible", "18 of the 22"): a control on the dim is the application\'s to place on a card of the
-/// theme\'s own `weak` tier, as the subject above does. Nothing held the figure, and nothing would notice the dim, the ring
+/// (`overlays.md`: "may be illegible", "18 of the 22"): a control on the dim is the application's to place on a card of the
+/// theme's own `weak` tier, as the subject above does. Nothing held the figure, and nothing would notice the dim, the ring
 /// colour rule or a theme change moving it.
 ///
 /// **When this fails: iced added or changed a theme, or the dim or the ring colour changed. Re-measure** (the set printed
-/// below is the new one), then update `UNDER_3_ON_THE_BARE_DIM` here **and the book\'s figure in the same commit**: the
+/// below is the new one), then update `UNDER_3_ON_THE_BARE_DIM` here **and the book's figure in the same commit**: the
 /// number "18 of the 22" in `docs/src/guides/overlays.md`, and the RFC-122 sentences that repeat it.
 #[test]
 fn a_bare_control_on_the_dim_has_a_ring_under_3_to_1_in_exactly_the_recorded_themes() {
-    // Measured at 0.67 with this test\'s method (the ring\'s weakest side against what it covers).
+    // Measured at 0.67 with this test's method (the ring's weakest side against what it covers).
     const UNDER_3_ON_THE_BARE_DIM: [&str; 18] = [
         "Dark",
         "Nord",
@@ -1713,7 +1710,7 @@ fn a_bare_control_on_the_dim_has_a_ring_under_3_to_1_in_exactly_the_recorded_the
     assert_eq!(
         Theme::ALL.len(),
         22,
-        "the book says 22 stock themes; iced now has {}: re-measure, then update this test and the book\'s figure together",
+        "the book says 22 stock themes; iced now has {}: re-measure, then update this test and the book's figure together",
         Theme::ALL.len()
     );
     assert_eq!(
@@ -1726,6 +1723,9 @@ fn a_bare_control_on_the_dim_has_a_ring_under_3_to_1_in_exactly_the_recorded_the
     );
 }
 
+/// The instrument checks itself: a control that is not focused draws no
+/// ring, so two unfocused frames are identical. If this failed, every
+/// figure above would be measuring noise.
 #[test]
 fn two_unfocused_frames_are_identical() {
     let theme = Theme::Light;
@@ -1880,6 +1880,39 @@ fn the_minimum_target_token_raises_every_design_control() {
     assert_no_failures("minimum-target token", failures);
 }
 
+/// **The minimum-target token is honoured above the side bar's own 48 px** (the 0.63 audit's A-049; 0.68 tranche 1). The
+/// rail's buttons are a fixed 48 px; at 44 the token is under that and the existing sweep reads nothing, so a rail that
+/// ignored the token would pass it. At 60 the token is the larger, and every rail item must follow it, both sides, in all
+/// three label forms.
+#[cfg(feature = "design")]
+#[test]
+fn the_minimum_target_token_raises_the_design_side_bar_above_its_own_48() {
+    let mut failures = Vec::new();
+    let mut seen = 0;
+    for (preset, tokens) in snora::design::Tokens::presets() {
+        let mut tokens = tokens;
+        tokens.targets.min = 60.0;
+        let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        for s in designed(tokens)
+            .into_iter()
+            .filter(|s| s.name.starts_with("design side bar"))
+        {
+            for (k, b) in control_boxes(s.element(), 16.0).iter().enumerate() {
+                seen += 1;
+                if b.width < 59.99 || b.height < 59.99 {
+                    failures.push(format!(
+                        "{preset} / {} #{k}: {:.1} x {:.1}, under a 60px minimum-target token",
+                        s.name, b.width, b.height
+                    ));
+                }
+            }
+        }
+    }
+    // The premise: three label forms, three items each, six presets.
+    assert_eq!(seen, 3 * 3 * 6, "the rail's items were not all found");
+    assert_no_failures("minimum-target token above the rail's 48", failures);
+}
+
 /// **Every scene the sweeps draw keeps its targets at `max(24, the token)`** (the 0.63 audit's V1-091; 0.68 tranche 1).
 /// The lists above (`unstyled()`, `designed()`) are hand-written: a control that is in the sweeps' scenes and not in
 /// those lists was never read. `common/sweep.rs`'s scenes are the other inventory (its completeness is tripwired by
@@ -1966,12 +1999,10 @@ fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
                 let t: &'static snora::design::Tokens = Box::leak(Box::new(t));
                 let floor = token.max(24.0).max(1.5 * label);
                 for s in designed(t) {
-                    // Two subjects are not read by this rule, each for a stated reason. The toast's close mark is a glyph that
+                    // One subject is not read by this rule, for a stated reason: the toast's close mark is a glyph that
                     // follows the **body** text (`design_toast_mark::the_close_target_follows_the_body_text_too`), not the
-                    // label token. The Tooltip form of the design side bar has a **fixed 48 px width** that ignores the label
-                    // token and the target token alike (a finding of this unit, in
-                    // `.git-exclude/review-request/coverage-0-68-t1-a-a/evidence/finding-a1-*`): left out until it is ruled.
-                    if s.name == "design toast close" || s.name == "design side bar, Tooltip" {
+                    // label token.
+                    if s.name == "design toast close" {
                         continue;
                     }
                     for (k, b) in control_boxes(s.element(), 12.0).iter().enumerate() {

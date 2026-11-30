@@ -26,7 +26,18 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- **The design side bar's tooltip form now follows `Tokens::targets.min` above 48 px, and the rail grows with its items.** The
+  tooltip form (`SideBarLabels::Tooltip`, the icon-only rail) fixed its items' width at 48 px and the rail's at 64 px, so a
+  minimum-target token above 48 (a touch size, 60 for example) raised the items' height and never their width: 48 x 60 px, where
+  the other two forms gave 60 x 60. The accessibility guide's promise that the token raises **every** control's floor on the design
+  path was therefore false for that one form (the 0.63 audit's A-049). An item is now never under the control floor (24 px,
+  1.5 x its text, the token) in either direction, and the rail is as wide as its widest item plus its padding. **The unstyled path moves
+  the same way where 1.5 x the host's text is above 48:** at a host text size of 40 its tooltip-form items were 48 x 60 and are now 60 x 60,
+  in a 76 px rail. **Nothing moves for an
+  application whose token is 48 or less:** the default rail is 64 px wide with 48 px items, and its frames are identical to what they
+  were before the change, on both renderers.
 
 ## [0.67.0] — 2026-11-30
 

@@ -9,9 +9,12 @@
 //!
 //! A labelled rail is content-sized, as wide as its longest name needs
 //! and never past [`LABELLED_RAIL_MAX_WIDTH`]. The tooltip form is the
-//! fixed [`RAIL_WIDTH`] strip of [`BUTTON_SIZE`] squares it always was,
-//! with its tooltip on the end side of the rail so it never overlaps the
-//! main content.
+//! [`RAIL_WIDTH`] strip of [`BUTTON_SIZE`] squares it always was, with its
+//! tooltip on the end side of the rail so it never overlaps the main
+//! content. **Its squares are a floor, not a size:** an item is never
+//! under the control floor (24 px, 1.5 x its text, the minimum-target
+//! token), so where that is more than [`BUTTON_SIZE`] the items grow and
+//! the rail grows with them, as the labelled forms do.
 //!
 //! **Every form of this rail is reachable by keyboard** (RFC-116): each
 //! item is a focus target, Enter and Space press it, and a ring shows
@@ -373,7 +376,8 @@ where
     }
 }
 
-/// The icon-only rail: a 64px strip of 48x48 icon buttons, each naming
+/// The icon-only rail: a 64px strip of 48x48 icon buttons (larger where the
+/// control floor asks, and the strip with them), each naming
 /// its item in a tooltip. What every rail was before RFC-114.
 fn icon_rail<'a, Message, ViewId>(
     side_bar: SideBar<Message, ViewId>,
@@ -458,10 +462,16 @@ where
         col = col.push(with_tip);
     }
 
+    // No `.width(..)`: the rail is as wide as its widest item plus its padding,
+    // which is `RAIL_WIDTH` while every item is `BUTTON_SIZE` and more where the
+    // control floor makes one larger. A fixed `RAIL_WIDTH` here capped the items
+    // at `BUTTON_SIZE` across, so the minimum-target token (and a large label)
+    // raised their height and never their width.
+    //
     // `Padding::from([a, b])` is `[vertical, horizontal]` in iced_core 0.14
     // (top/bottom = a, left/right = b).
     container(col)
-        .width(RAIL_WIDTH)
+        .max_width(LABELLED_RAIL_MAX_WIDTH)
         .height(Length::Fill)
         .padding(Padding::from([
             geometry.vertical_padding,
