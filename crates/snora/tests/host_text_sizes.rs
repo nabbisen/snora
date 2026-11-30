@@ -354,3 +354,56 @@ mod styled {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// (d) The labelled rail's names follow the host (the 0.63 audit's A-047; 0.68 tranche 1)
+// ---------------------------------------------------------------------------
+
+const RAIL_NAME: &str = "Home";
+
+fn rail_with(labels: snora::widget::SideBarLabels) -> Element<'static, Msg> {
+    snora::widget::app_side_bar_with(
+        snora::SideBar {
+            items: vec![snora::SideBarItem {
+                view_id: 0u8,
+                icon: snora::Icon::Text("1".to_owned()),
+                tooltip: RAIL_NAME.to_owned(),
+                on_press: Msg::Tab(TabAction::Pressed(0)),
+            }],
+            active: 0u8,
+        },
+        LayoutDirection::Ltr,
+        labels,
+    )
+}
+
+/// **The unstyled labelled rail's names are the host's text size, in both forms** (A-047). The rail names its items on the rail
+/// (`sidebar.rs`: `label_size: None` inherits), and the chrome tests above read the tab bar, the breadcrumb, the menus and the
+/// header; the rail's names were in none of them, so a name given a literal size would have gone unnoticed. At a host size of 12
+/// and of 22 the name's rendered height is that of the same string inheriting the host's size, and it changes with the host.
+#[test]
+fn the_labelled_rails_names_follow_the_host_text_size() {
+    use snora::widget::SideBarLabels;
+    for (form, labels) in [
+        ("Beneath", SideBarLabels::Beneath),
+        ("Beside", SideBarLabels::Beside),
+    ] {
+        let mut heights = Vec::new();
+        for host in [SMALL_HOST, LARGE_HOST] {
+            let rendered = rendered_height(rail_with(labels), RAIL_NAME, host);
+            let inherited = natural_height(RAIL_NAME, None, host);
+            assert!(
+                (rendered - inherited).abs() <= 0.5,
+                "{form}: the rail's name is {rendered}px tall at default_text_size = {host}, the same string inheriting that size is \
+                 {inherited}px: the name carries a literal size and ignores the host",
+            );
+            heights.push(rendered);
+        }
+        assert!(
+            heights[1] > heights[0] + 1.0,
+            "{form}: {}px at {SMALL_HOST} and {}px at {LARGE_HOST}: the name does not follow the host",
+            heights[0],
+            heights[1]
+        );
+    }
+}

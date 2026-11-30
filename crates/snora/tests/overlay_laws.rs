@@ -98,3 +98,107 @@ fn the_dim_is_44_percent_with_and_without_a_close_message_on_the_design_path() {
         );
     }
 }
+
+/// **The design dialog's card and dim are what the tokens say, as drawn, in every preset** (the 0.63 audit's V2-001 and V2-017;
+/// 0.68 tranche 1). The tests above read the dim over white in one preset. Here, in all six: the empty page under the dim is the
+/// modal dim (`modal_dim(tokens)`: 44 % white over a dark page, black over a light one) composited over the preset's `background`;
+/// the card's fill is `surface_raised` and its 1 px border is `border` (the dialog has no shadow); and a plain `text` inside the
+/// card is the preset's `text_primary`. A card taking its fill from `surface`, or a dim from a fixed black, still clears every
+/// contrast floor; only the colour says it is wrong.
+#[cfg(feature = "design")]
+#[test]
+fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
+    const S: usize = 2;
+    const W: usize = 800 * S;
+    let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
+    let bytes = |c: snora::design::Color| {
+        [
+            (c.r * 255.0).round() as u8,
+            (c.g * 255.0).round() as u8,
+            (c.b * 255.0).round() as u8,
+        ]
+    };
+    let mut failures = Vec::new();
+    for (preset, tokens) in snora::design::Tokens::presets() {
+        let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        let theme = snora::design::theme(t);
+        let mut rig = Rig::new(snora::design::render(
+            AppLayout::new(page()).dialog(dialog()),
+            t,
+        ));
+        let frame = rig.frame_scaled(&theme, S as f32);
+        let at = |x: usize, y: usize| {
+            let i = (y * W + x) * 4;
+            [frame[i], frame[i + 1], frame[i + 2]]
+        };
+
+        // The dim: the modal dim over the page, composited in sRGB as the renderer does (a straight alpha blend).
+        let bg = t.palette.background;
+        let light_page =
+            snora::design::contrast::contrast_ratio(bg, snora::design::Color::rgb(0.0, 0.0, 0.0))
+                > snora::design::contrast::contrast_ratio(
+                    bg,
+                    snora::design::Color::rgb(1.0, 1.0, 1.0),
+                );
+        // Written out here, not read from `modal_dim`: 44 % black over a light page, 44 % white over a dark one.
+        let (pole, alpha) = if light_page {
+            (0.0_f32, 0.44_f32)
+        } else {
+            (1.0, 0.44)
+        };
+        let over = |b: f32| pole * alpha + b * (1.0 - alpha);
+        let want_dim = bytes(snora::design::Color::rgb(
+            over(bg.r),
+            over(bg.g),
+            over(bg.b),
+        ));
+        let dimmed = at(EMPTY.x as usize * S, EMPTY.y as usize * S);
+        if !near(dimmed, want_dim) {
+            failures.push(format!("{preset}: the empty page under the dialog is {dimmed:?}, the dim over the background is {want_dim:?}"));
+        }
+
+        // The card: along the row through the window's middle, walking left from the middle to the first pixel of the dim. The
+        // pixel after it is the card's border, and the card's fill is a few pixels further in, clear of the border.
+        let cy = (common::removal::WINDOW.height / 2.0) as usize * S;
+        let mid = W / 2;
+        let want_fill = bytes(t.palette.surface_raised);
+        let want_border = bytes(t.palette.border);
+        let mut edge = mid;
+        while edge > 0 && !near(at(edge, cy), dimmed) {
+            edge -= 1;
+        }
+        let border = at(edge + 1, cy);
+        let fill = at(edge + 1 + 3 * S, cy);
+        if !near(fill, want_fill) {
+            failures.push(format!(
+                "{preset}: the card's fill is {fill:?}, `surface_raised` is {want_fill:?}"
+            ));
+        }
+        if !near(border, want_border) {
+            failures.push(format!(
+                "{preset}: the card's border is {border:?}, `border` is {want_border:?}"
+            ));
+        }
+
+        // The word inside the card: its fully covered core is the preset's `text_primary`.
+        let lum = |p: [u8; 3]| {
+            0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2])
+        };
+        let core = (mid - 30 * S..mid + 30 * S)
+            .flat_map(|x| (cy - 14 * S..cy + 14 * S).map(move |y| (x, y)))
+            .map(|(x, y)| at(x, y))
+            .max_by(|a, b| {
+                (lum(*a) - lum(fill))
+                    .abs()
+                    .total_cmp(&(lum(*b) - lum(fill)).abs())
+            })
+            .expect("the card holds its word");
+        let want_text = bytes(t.palette.text_primary);
+        if !near(core, want_text) {
+            failures.push(format!(
+                "{preset}: the word in the card is drawn {core:?}, `text_primary` is {want_text:?}"
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

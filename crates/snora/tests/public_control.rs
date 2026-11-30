@@ -591,6 +591,192 @@ mod audit {
         );
     }
 
+    /// A focused control's ring, in frames drawn at 2x in `theme` (800 wide logical, 1600 physical): the unfocused frame and the
+    /// focused one, the control's bounds, and what changed. Returns the ring's colour on the left (the middle of the run of changed
+    /// pixels on the row through the control's middle) and whether **all four sides** have ring pixels (the middle row left and
+    /// right, the middle column above and below, up to 12 logical px out).
+    fn ring_colour_and_sides(
+        build: impl Fn() -> Element<'static, Msg>,
+        theme: &Theme,
+    ) -> ([u8; 3], bool) {
+        const S: usize = 2;
+        const W: usize = 800 * S;
+        let mut plain = Rig::new(build());
+        let bounds = plain.targets()[0].bounds;
+        let plain = plain.frame_scaled(theme, S as f32);
+        let mut focused = Rig::new(build());
+        focused.focus_at(0);
+        focused.redraw();
+        let focused = focused.frame_scaled(theme, S as f32);
+        let at = |x: usize, y: usize| (y * W + x) * 4;
+        let differs = |x: usize, y: usize| {
+            let i = at(x, y);
+            plain[i..i + 3] != focused[i..i + 3]
+        };
+        let (cx, cy) = (
+            (bounds.center().x * S as f32) as usize,
+            (bounds.center().y * S as f32) as usize,
+        );
+        let (x0, x1) = (
+            (bounds.x * S as f32) as usize,
+            ((bounds.x + bounds.width) * S as f32) as usize,
+        );
+        let (y0, y1) = (
+            (bounds.y * S as f32) as usize,
+            ((bounds.y + bounds.height) * S as f32) as usize,
+        );
+        let reach = 12 * S;
+        let left: Vec<usize> = (x0.saturating_sub(reach)..x0 + 6)
+            .filter(|x| differs(*x, cy))
+            .collect();
+        let right = (x1.saturating_sub(6)..x1 + reach).any(|x| differs(x, cy));
+        let top = (y0.saturating_sub(reach)..y0 + 6).any(|y| differs(cx, y));
+        let bottom = (y1.saturating_sub(6)..y1 + reach).any(|y| differs(cx, y));
+        assert!(!left.is_empty(), "no ring is drawn left of the control");
+        let mid = left[left.len() / 2];
+        let i = at(mid, cy);
+        (
+            [focused[i], focused[i + 1], focused[i + 2]],
+            !left.is_empty() && right && top && bottom,
+        )
+    }
+
+    fn bytes(c: iced::Color) -> [u8; 3] {
+        [
+            (c.r * 255.0).round() as u8,
+            (c.g * 255.0).round() as u8,
+            (c.b * 255.0).round() as u8,
+        ]
+    }
+
+    fn ratio(a: iced::Color, b: iced::Color) -> f32 {
+        let lin = |c: f32| {
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let l = |c: iced::Color| 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        let (a, b) = (l(a), l(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    /// **The ring's colour is the token where it reads, a pole where it does not, and the theme's own text on the engine path**
+    /// (the 0.62 audit's B-008, B-010, B-012 and the 0.63's B3-034; 0.68 tranche 1). The sweeps read that a ring is there and clears
+    /// 3:1; none read **which colour**, so a ring that ignored `ring_color` (always black) or took the wrong pole passes them on a
+    /// page where black happens to read. Read from the drawn ring, in every preset:
+    ///
+    /// - a distinct `ring_color` that reads against the page (4.5:1) is **the ring**, and a second distinct colour is followed;
+    /// - a `ring_color` equal to the page is not readable, so the ring is **black on a light page and white on a dark one**;
+    /// - **the engine path** over the 22 stock themes: the theme's own text colour where it reads against the page, else a pole.
+    ///
+    /// And, for every ring drawn here, **all four sides are present** (the rule that a ring never leaves a side bare).
+    #[test]
+    fn the_rings_colour_is_the_token_where_it_reads_a_pole_where_it_does_not() {
+        let tokens_ring = |tokens: &Tokens, colour: snora::design::Color| {
+            let mut t = tokens.clone();
+            t.focus.ring_color = colour;
+            leak(t)
+        };
+        let mut failures = Vec::new();
+        for (preset, base) in Tokens::presets() {
+            let bg = base.palette.background;
+            let page = iced::Color::from_rgb(bg.r, bg.g, bg.b);
+            let light_page = ratio(page, iced::Color::BLACK) > ratio(page, iced::Color::WHITE);
+            // Two distinct colours that read on this page: a dark red and green on a light page, a light red and green on a dark one.
+            let (c1, c2) = if light_page {
+                ((0.45, 0.0, 0.0), (0.0, 0.35, 0.0))
+            } else {
+                ((1.0, 0.62, 0.62), (0.62, 1.0, 0.62))
+            };
+            let pole = if light_page {
+                [0, 0, 0]
+            } else {
+                [255, 255, 255]
+            };
+            for (what, colour, want) in [
+                (
+                    "a distinct colour that reads",
+                    c1,
+                    bytes(iced::Color::from_rgb(c1.0, c1.1, c1.2)),
+                ),
+                (
+                    "a second distinct colour",
+                    c2,
+                    bytes(iced::Color::from_rgb(c2.0, c2.1, c2.2)),
+                ),
+                (
+                    "the page's own colour (not readable)",
+                    (bg.r, bg.g, bg.b),
+                    pole,
+                ),
+            ] {
+                let tokens = tokens_ring(
+                    &base,
+                    snora::design::Color::rgb(colour.0, colour.1, colour.2),
+                );
+                let theme = snora::design::theme(tokens);
+                let (got, sides) = ring_colour_and_sides(
+                    || {
+                        page_on(
+                            tokens,
+                            snora::design::control(tokens, text("Ring")).on_press(Msg("r")),
+                        )
+                    },
+                    &theme,
+                );
+                if got.iter().zip(want).any(|(a, b)| a.abs_diff(b) > 1) {
+                    failures.push(format!(
+                        "{preset} / {what}: the ring is {got:?}, expected {want:?}"
+                    ));
+                }
+                if !sides {
+                    failures.push(format!("{preset} / {what}: a side of the ring is missing"));
+                }
+            }
+        }
+        // The engine path: no token, the theme's own text colour where it reads, else the stronger pole.
+        let (mut kept, mut fell_back) = (0, 0);
+        for theme in Theme::ALL {
+            let ep = theme.extended_palette();
+            let (bg, text_colour) = (ep.background.base.color, ep.background.base.text);
+            let want = if ratio(text_colour, bg) >= 4.5 {
+                kept += 1;
+                bytes(text_colour)
+            } else {
+                fell_back += 1;
+                if ratio(iced::Color::BLACK, bg) >= ratio(iced::Color::WHITE, bg) {
+                    [0, 0, 0]
+                } else {
+                    [255, 255, 255]
+                }
+            };
+            let (got, sides) = ring_colour_and_sides(
+                || page(snora::control(text("Ring")).on_press(Msg("r"))),
+                theme,
+            );
+            if got.iter().zip(want).any(|(a, b)| a.abs_diff(b) > 1) {
+                failures.push(format!(
+                    "stock {theme}: the engine ring is {got:?}, expected {want:?}"
+                ));
+            }
+            if !sides {
+                failures.push(format!(
+                    "stock {theme}: a side of the engine ring is missing"
+                ));
+            }
+        }
+        println!(
+            "engine ring: the theme's own text kept in {kept}, a pole taken in {fell_back} of 22"
+        );
+        assert!(
+            kept > 0,
+            "premise: no theme keeps its own text colour, so the engine path's preference is untested"
+        );
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
     fn loud_style(c: snora::Control<'static, Msg>) -> snora::Control<'static, Msg> {
         use iced::widget::button;
         c.style(|_, _| button::Style {

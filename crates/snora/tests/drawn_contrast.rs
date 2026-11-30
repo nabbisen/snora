@@ -282,6 +282,60 @@ fn tab_indicator_meets_non_text_floor_as_drawn() {
     assert_no_failures(failures);
 }
 
+/// **The chrome draws the colours of the theme it is drawn under** (the 0.62 audit's B2-022; 0.68 tranche 1): the active tab's
+/// underline is the theme's `primary.strong` and the page under the bar is its `background.base`, under stock Light, under stock
+/// Moonfly and under each design preset's emitted theme. The tests above read a **ratio** on two stock themes, which a hard-coded
+/// black underline passes on a light page; this reads the **colour**, so a literal in place of the role fails on every theme it is
+/// not the role of.
+#[test]
+fn the_tab_underline_and_the_page_are_the_themes_own_colours() {
+    let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
+    #[cfg_attr(not(feature = "design"), allow(unused_mut))]
+    let mut themes: Vec<(String, Theme)> = vec![
+        ("stock Light".into(), Theme::Light),
+        ("stock Moonfly".into(), Theme::Moonfly),
+    ];
+    #[cfg(feature = "design")]
+    for (preset, tokens) in design_presets() {
+        let theme = design_theme(&tokens);
+        themes.push((preset, theme));
+    }
+    let mut failures = Vec::new();
+    for (context, theme) in &themes {
+        let mut ui = simulator(tab_bar_page());
+        let indicator = sole_element_of_height(
+            &containers(&mut ui),
+            INDICATOR_HEIGHT,
+            "the active underline",
+        );
+        let frame = frame_pixels(&mut ui, theme, &format!("tab-colours-{context}"));
+        let ep = theme.extended_palette();
+        let page = colour_of(frame.modal_colour(PAGE_PATCH));
+        if !near(bytes_of(page), bytes_of(ep.background.base.color)) {
+            failures.push(format!(
+                "{context}: the page is drawn {:?}, the theme's role is {:?}",
+                bytes_of(page),
+                bytes_of(ep.background.base.color)
+            ));
+        }
+        // The underline is two logical pixels at a fractional offset, next to the bar's rule: its edge rows are blends. A row the
+        // renderer covered fully carries the style's own colour, so some pixel of the underline's box is exactly the role.
+        let want = bytes_of(ep.primary.strong.color);
+        let drawn: Vec<[u8; 3]> = frame
+            .pixels_in(indicator)
+            .into_iter()
+            .map(|p| [p[0], p[1], p[2]])
+            .collect();
+        if !drawn.iter().any(|p| near(*p, want)) {
+            failures.push(format!(
+                "{context}: no pixel of the active tab's underline is the theme's primary.strong {want:?} (it drew {:?})",
+                drawn.first()
+            ));
+        }
+    }
+    assert_no_failures(failures);
+}
+
 // ---------------------------------------------------------------------
 // The sidebar's active highlight, against the rail it sits on
 // ---------------------------------------------------------------------
@@ -594,6 +648,79 @@ fn rail_names_meet_aa_on_both_drawn_backgrounds_design() {
                 &mut failures,
                 &format!("{preset} / {form}"),
                 move || design_side_bar_page_with(&tokens, labels),
+                &theme,
+            );
+        }
+    }
+    assert_no_failures(failures);
+}
+
+/// The active item's icon against its highlight, in one form of the rail: the glyph's fully covered pixel against the item's own
+/// fill (the first focus target's box, which is the item).
+fn assert_active_icon_contrast(
+    failures: &mut Vec<String>,
+    context: &str,
+    page: Element<'static, RailMsg>,
+    theme: &Theme,
+) {
+    let mut ui = simulator(page);
+    let icon = ui
+        .find("A")
+        .unwrap_or_else(|_| panic!("{context}: the rail draws the active item's icon"))
+        .visible_bounds()
+        .expect("the icon is visible");
+    let mut item = None;
+    let _ = ui.find(|c: iced_test::selector::Candidate<'_>| {
+        if let iced_test::selector::Candidate::Focusable { bounds, .. } = c
+            && item.is_none()
+        {
+            item = Some(bounds);
+        }
+        None::<()>
+    });
+    let item = item.expect("the rail's first item is a focus target");
+    let frame = frame_pixels(&mut ui, theme, &format!("rail-icon-{context}"));
+    let fill = colour_of(frame.modal_colour(item));
+    let glyph = peak_colour(&frame, icon, fill);
+    let r = contrast_ratio(glyph, fill);
+    report(context, "active rail icon on its highlight", r, AA_TEXT, "");
+    if r < AA_TEXT {
+        failures.push(format!(
+            "{context}: the active item's icon is {r:.2} against its highlight, under {AA_TEXT} (icon {glyph:?} on {fill:?})"
+        ));
+    }
+}
+
+/// **The active rail item's icon clears AA on its own highlight, in every form** (the 0.62 audit's C1-W08; 0.68 tranche 1). The
+/// names are read on both backgrounds above; the icon is a glyph on the highlight as well, and RFC-085 F-14 already corrected its
+/// colour once. Beneath, Beside and the icon-only form, every stock theme and every preset, as drawn.
+#[test]
+fn the_active_rail_icon_meets_aa_on_its_highlight_in_every_form() {
+    use snora::widget::SideBarLabels;
+    let forms = [
+        ("Beneath", SideBarLabels::Beneath),
+        ("Beside", SideBarLabels::Beside),
+        ("Tooltip", SideBarLabels::Tooltip),
+    ];
+    let mut failures = Vec::new();
+    for theme in Theme::ALL {
+        for (form, labels) in forms {
+            assert_active_icon_contrast(
+                &mut failures,
+                &format!("stock {theme} / {form}"),
+                side_bar_page_with(labels),
+                theme,
+            );
+        }
+    }
+    #[cfg(feature = "design")]
+    for (preset, tokens) in design_presets() {
+        let theme = design_theme(&tokens);
+        for (form, labels) in forms {
+            assert_active_icon_contrast(
+                &mut failures,
+                &format!("{preset} / {form}"),
+                design_side_bar_page_with(&tokens, labels),
                 &theme,
             );
         }
@@ -1082,6 +1209,135 @@ fn toast_text_meets_aa_on_its_drawn_fill_design() {
     assert_no_failures(failures);
 }
 
+/// **The unstyled toast's text clears AA on its drawn fill in every stock theme, for every intent** (the 0.63 audit's D3-18; 0.68
+/// tranche 1). The test above reads two themes (Light and Dark), which is where the 0.52 defect was measured (Info's text a fixed
+/// black, 2.42:1 on Kanagawa Dragon, 1.40 to 1.66 under a token-derived theme); the other twenty were never drawn. Here all 22
+/// themes x 5 intents = 110 toasts are.
+#[test]
+fn toast_text_meets_aa_on_its_drawn_fill_in_every_stock_theme() {
+    let mut failures = Vec::new();
+    let mut read = 0;
+    for theme in Theme::ALL {
+        for (intent_name, intent) in toast_intents() {
+            read += 1;
+            assert_toast_contrast(
+                &mut failures,
+                &format!("stock {theme} / {intent_name}"),
+                toast_page(intent),
+                theme,
+            );
+        }
+    }
+    assert_eq!(read, 22 * 5, "the sweep did not read 22 themes x 5 intents");
+    assert_no_failures(failures);
+}
+
+/// A drawn colour as the 8-bit channels a frame holds, from a colour the theme or the tokens say.
+fn bytes_of(c: Color) -> [u8; 3] {
+    [
+        (c.r * 255.0).round() as u8,
+        (c.g * 255.0).round() as u8,
+        (c.b * 255.0).round() as u8,
+    ]
+}
+
+fn pixel_bytes(c: Color) -> [u8; 3] {
+    bytes_of(c)
+}
+
+/// The fill and the text a toast drew, as frame bytes (the text is the fully covered core of the title's glyphs).
+fn toast_drawn(page: Element<'static, ToastMsg>, theme: &Theme, name: &str) -> ([u8; 3], [u8; 3]) {
+    let mut ui = simulator(page);
+    let (surface, title) = toast_surface(&mut ui);
+    let frame = frame_pixels(&mut ui, theme, name);
+    let fill = colour_of(frame.modal_colour(surface));
+    let text = peak_colour(&frame, title, fill);
+    (pixel_bytes(fill), pixel_bytes(text))
+}
+
+/// **A toast's colours follow the theme it is drawn under** (the 0.62 audit's A1-082; 0.68 tranche 1). The same toast, built once
+/// per theme, is drawn under one theme and under another: its fill is each theme's own role (`primary.strong` for Info,
+/// `success.base`, `warning.base`, `danger.base`, `background.strong` for Debug) in the byte the frame holds (some are the same in
+/// two themes: iced's Light and Dark share their primary, success and danger). A toast that kept the first theme's colours (a cached style) draws one theme's fill under the other's.
+#[test]
+fn a_toast_draws_the_colours_of_the_theme_it_is_drawn_under() {
+    let role = |theme: &Theme, intent: snora::ToastIntent| -> Color {
+        let ep = theme.extended_palette();
+        match intent {
+            snora::ToastIntent::Info => ep.primary.strong.color,
+            snora::ToastIntent::Success => ep.success.base.color,
+            snora::ToastIntent::Warning => ep.warning.base.color,
+            snora::ToastIntent::Error => ep.danger.base.color,
+            snora::ToastIntent::Debug => ep.background.strong.color,
+        }
+    };
+    let mut failures = Vec::new();
+    for (a, b) in [
+        (Theme::Light, Theme::Dark),
+        (Theme::Dark, Theme::KanagawaLotus),
+        (Theme::Moonfly, Theme::Light),
+    ] {
+        let mut changed = 0;
+        for (intent_name, intent) in toast_intents() {
+            let mut fills = Vec::new();
+            for theme in [&a, &b] {
+                let (fill, _) = toast_drawn(toast_page(intent), theme, "toast-follow");
+                let want = bytes_of(role(theme, intent));
+                if fill != want {
+                    failures.push(format!(
+                        "{a} then {b} / {intent_name}: under {theme} the fill is {fill:?}, the theme's role is {want:?}"
+                    ));
+                }
+                fills.push(fill);
+            }
+            changed += usize::from(fills[0] != fills[1]);
+        }
+        // The premise, not an assertion about one intent: Light and Dark share iced's primary, success and danger and differ in
+        // warning and background, so a pair of themes must change some of the five fills or this proves nothing.
+        assert!(
+            changed >= 1,
+            "{a} then {b}: no intent's fill changed, so this pair cannot tell a cached colour from a followed one"
+        );
+    }
+    assert_no_failures(failures);
+}
+
+/// The same, on the design path: under each preset the fill and the text are that preset's token pair, so a toast built for one
+/// preset and drawn under another (`design::render` takes the tokens it is built with) draws its own tokens.
+#[cfg(feature = "design")]
+#[test]
+fn a_design_toast_draws_its_tokens_pair_in_every_preset() {
+    let tokens_pair = |t: &snora::design::Tokens, intent: snora::ToastIntent| {
+        let p = &t.palette;
+        let c = |c: snora::design::Color| Color::from_rgb(c.r, c.g, c.b);
+        match intent {
+            snora::ToastIntent::Info => (c(p.info), c(p.info_text)),
+            snora::ToastIntent::Success => (c(p.success), c(p.success_text)),
+            snora::ToastIntent::Warning => (c(p.warning), c(p.warning_text)),
+            snora::ToastIntent::Error => (c(p.danger), c(p.danger_text)),
+            snora::ToastIntent::Debug => (c(p.surface_raised), c(p.text_primary)),
+        }
+    };
+    let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
+    let mut failures = Vec::new();
+    for (preset, tokens) in design_presets() {
+        let theme = design_theme(&tokens);
+        for (intent_name, intent) in toast_intents() {
+            let (fill, text) =
+                toast_drawn(design_toast_page(intent, &tokens), &theme, "toast-token");
+            let (want_fill, want_text) = tokens_pair(&tokens, intent);
+            if !near(fill, bytes_of(want_fill)) || !near(text, bytes_of(want_text)) {
+                failures.push(format!(
+                    "{preset} / {intent_name}: drew fill {fill:?} and text {text:?}, the tokens say {:?} and {:?}",
+                    bytes_of(want_fill),
+                    bytes_of(want_text)
+                ));
+            }
+        }
+    }
+    assert_no_failures(failures);
+}
+
 // ---------------------------------------------------------------------
 // The chip's fills: selected against unselected, disabled against
 // enabled (RFC-103's state register, RFC-106's fix)
@@ -1207,6 +1463,75 @@ fn chip_fills_meet_their_register_floors_as_drawn() {
             failures.push(format!(
                 "{context}: disabled selected chip fill as drawn {r:.2} < {CHIP_DISABLED_MIN} \
                  (disabled {selected_disabled:?} vs enabled {selected:?})",
+            ));
+        }
+    }
+    assert_no_failures(failures);
+}
+
+/// The label's colour and the fill, as drawn, for an **unselected** chip in one state.
+#[cfg(feature = "design")]
+fn chip_label_and_fill(
+    tokens: &snora::design::Tokens,
+    theme: &Theme,
+    enabled: bool,
+    name: &str,
+) -> (Color, Color) {
+    let mut ui = simulator(chip_page(tokens, false, enabled));
+    let chip = chip_box(&mut ui);
+    let label = ui
+        .find(CHIP_LABEL)
+        .expect("the chip draws its label")
+        .visible_bounds()
+        .expect("the label is visible");
+    let frame = frame_pixels(&mut ui, theme, name);
+    let fill = colour_of(frame.modal_colour(Rectangle {
+        x: chip.x + 1.0,
+        y: chip.y + chip.height / 2.0 - 2.0,
+        width: 4.0,
+        height: 4.0,
+    }));
+    (peak_colour(&frame, label, fill), fill)
+}
+
+/// **A disabled, unselected chip is drawn apart from an enabled one** (the 0.63 audit's D3-39; 0.68 tranche 1). The register's tests
+/// read the style a state *says* (`State::ChipSelectedDisabled`), and `text_floor.rs` exempts a disabled control from its text floor
+/// by design, so nothing read what a disabled chip **draws**: a disabled chip drawn with the enabled style (the state not applied to
+/// the widget) passes every one of them. Here the label and the fill of an unselected chip are read enabled and disabled, in every
+/// preset, and the label must differ by at least 2:1 (measured 3.19 to 6.03:1); and it must also stay readable as text of its own (never the fill's colour).
+#[cfg(feature = "design")]
+#[test]
+fn a_disabled_unselected_chip_is_drawn_apart_from_an_enabled_one() {
+    let mut failures = Vec::new();
+    for (context, tokens) in design_presets() {
+        let theme = design_theme(&tokens);
+        let (label_on, fill_on) =
+            chip_label_and_fill(&tokens, &theme, true, &format!("chip-un-on-{context}"));
+        let (label_off, fill_off) =
+            chip_label_and_fill(&tokens, &theme, false, &format!("chip-un-off-{context}"));
+        let apart = contrast_ratio(label_on, label_off);
+        let label_on_fill = contrast_ratio(label_off, fill_off);
+        report(
+            &context,
+            "chip unselected, label enabled vs disabled",
+            apart,
+            1.0,
+            &format!(
+                "fills {fill_on:?} / {fill_off:?}; disabled label on its fill {label_on_fill:.2}"
+            ),
+        );
+        if apart < 2.0 {
+            failures.push(format!(
+                "{context}: a disabled unselected chip's label is {apart:.2} against the enabled chip's, under 2 \
+                 (measured 3.19 to 6.03): the state is not drawn (label {:?} and {:?})",
+                bytes_of(label_off),
+                bytes_of(label_on)
+            ));
+        }
+        if label_on_fill < 1.5 {
+            failures.push(format!(
+                "{context}: a disabled unselected chip's label is {label_on_fill:.2} against its own fill, \
+                 which is no longer a label"
             ));
         }
     }

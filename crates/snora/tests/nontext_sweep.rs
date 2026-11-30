@@ -1998,3 +1998,70 @@ fn nothing_that_passes_moves() {
         moved.join("\n  ")
     );
 }
+
+// ---- the selected card's border, as drawn (0.68 tranche 1, A13) ----------------------------------------------------------
+
+/// The border of a card, read along its left edge at its middle: the number of physical pixels, over the three logical pixels
+/// across the edge, that are the border's own colour (to within one 8-bit step).
+fn border_run(selected: bool, tokens: &Tokens, want: [u8; 3]) -> usize {
+    let theme = snora::design::theme(tokens);
+    let card: Element<'static, ()> = if selected {
+        snora::design::card::selected(tokens, text("Card"))
+    } else {
+        snora::design::card::surface(tokens, text("Card"))
+    };
+    let mut ui = common::simulator(card);
+    let word = ui
+        .find("Card")
+        .expect("the card draws its word")
+        .visible_bounds()
+        .expect("the word is visible");
+    let mut holding: Vec<Rectangle> = common::containers(&mut ui)
+        .into_iter()
+        .filter(|r| r.contains(word.center()) && r.width > word.width + 8.0)
+        .collect();
+    holding.sort_by(|a, b| (a.width * a.height).total_cmp(&(b.width * b.height)));
+    let card_box = *holding.first().expect("a container holds the card's word");
+    let frame = common::frame_pixels(&mut ui, &theme, "card-border");
+    let s = common::Frame::SCALE;
+    let y = (card_box.center().y * s) as u32;
+    let x0 = (card_box.x * s) as u32;
+    (x0.saturating_sub(2)..x0 + (3.0 * s) as u32)
+        .filter_map(|x| frame.pixel(x, y))
+        .filter(|p| (0..3).all(|i| p[i].abs_diff(want[i]) <= 1))
+        .count()
+}
+
+/// **The selected card's border is the accent and twice the width of an unselected card's, as drawn** (the 0.62 audit's B1-006 and
+/// B1-014, the 0.63's B3-044; 0.68 tranche 1). The sweep above holds the border against the page at 3:1, which a selected card
+/// drawn with the plain `border` colour, or with a 1 px border, still passes: neither said **which** colour or how wide. Here the
+/// two cards are read side by side in every preset: the selected card's edge has exactly the accent for its 2 px (4 physical pixels
+/// at the frame's scale) and the unselected card's has the border colour for its 1 px (2 physical pixels).
+#[test]
+fn the_selected_card_border_is_the_accent_and_twice_as_wide() {
+    let byte = |c: snora::design::Color| {
+        [
+            (c.r * 255.0).round() as u8,
+            (c.g * 255.0).round() as u8,
+            (c.b * 255.0).round() as u8,
+        ]
+    };
+    let mut failures = Vec::new();
+    for (preset, tokens) in Tokens::presets() {
+        let surface = border_run(false, &tokens, byte(tokens.palette.border));
+        let selected = border_run(true, &tokens, byte(tokens.palette.accent));
+        let scale = common::Frame::SCALE as usize;
+        if surface != scale {
+            failures.push(format!(
+                "{preset}: the surface card's edge has {surface} border-coloured pixels, expected {scale} (1 logical px)"
+            ));
+        }
+        if selected != 2 * scale {
+            failures.push(format!(
+                "{preset}: the selected card's edge has {selected} accent pixels, expected {} (2 logical px)",
+                2 * scale
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
