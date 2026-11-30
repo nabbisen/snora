@@ -157,17 +157,26 @@ fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
             failures.push(format!("{preset}: the empty page under the dialog is {dimmed:?}, the dim over the background is {want_dim:?}"));
         }
 
-        // The card: along the row through the window's middle, walking left from the middle to the first pixel of the dim. The
+        // The card: along the row through the window's middle, from the window's left edge across the dim to the card. The
         // pixel after it is the card's border, and the card's fill is a few pixels further in, clear of the border.
         let cy = (common::removal::WINDOW.height / 2.0) as usize * S;
         let mid = W / 2;
         let want_fill = bytes(t.palette.surface_raised);
         let want_border = bytes(t.palette.border);
-        let mut edge = mid;
-        while edge > 0 && !near(at(edge, cy), dimmed) {
-            edge -= 1;
+        // Walked **from the window's left edge**, across the empty dim, to the last dim pixel before the card: from the middle the
+        // walk started inside the card's word and could stop on a glyph's blended pixel that happened to be the dim's colour.
+        let mut edge = 0;
+        while edge < mid && near(at(edge + 1, cy), dimmed) {
+            edge += 1;
         }
-        let border = at(edge + 1, cy);
+        // The border is 1 logical px, 2 physical, at a position that depends on the card's width (the text's, so on the host's
+        // fonts): its first physical pixel may be a blend with the dim. A 2 px stroke covers at least one whole physical pixel, so
+        // **some pixel of the first three after the dim is exactly the border colour**, which is what is asked (CI's runner
+        // drew `[159, 161, 164]` at the first pixel, a blend, and the border one pixel on).
+        let border = (1..=3)
+            .map(|i| at(edge + i, cy))
+            .find(|p| near(*p, want_border))
+            .unwrap_or_else(|| at(edge + 1, cy));
         let fill = at(edge + 1 + 3 * S, cy);
         if !near(fill, want_fill) {
             failures.push(format!(
