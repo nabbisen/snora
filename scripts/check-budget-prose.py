@@ -15,7 +15,9 @@ pages is a CSV number: the pages are full of thresholds, dates, run counts and h
          `widgets_diff_bytes`, and the move is the difference;
        - "`engine_bytes` rose 384 and `widgets_bytes` 1,664", "`design_bytes` fell 39,680", "`design_diff_bytes` is −31,616":
          each against the two rows (direction word included);
-       - "(rustc 1.100.0, `ubuntu-latest` in both rows)": both rows carry that compiler and runner.
+       - "(rustc 1.100.0, `ubuntu-latest` in both rows)": both rows carry that compiler and runner; or, when the
+         compiler changed between the rows, "not a clean comparison (rustc A → B, `ubuntu-latest` in both rows)", with A
+         the previous row's compiler and B the last row's.
   B. `docs/src/reference/build-cost-budget.md`, the paragraph that begins "**The next row," and gives
      "`X.Y.Z: ratio, ±pct%`" for the releases since the last explained crossing (against `compile-time.csv`):
        - each ratio equals that release's `design_overhead_ratio`; each percent is the change from the previous row, to one
@@ -123,11 +125,23 @@ def check_a():
     if m:
         (ok if num(m.group(1)) == int(last["design_diff_bytes"]) else bad)(
             f"A: design_diff_bytes is {m.group(1)} in the cell, {last['design_diff_bytes']} in the CSV")
-    m = find(r"\(rustc ([\d.]+), `([\w-]+)` in both rows\)", "'(rustc X, `runner` in both rows)'")
-    if m:
+    # The comparison is clean when both rows share a compiler, "(rustc X, `runner` in both rows)"; when the compiler
+    # changed between them, the cell must say so, "not a clean comparison (rustc A → B, `runner` in both rows)", and A must
+    # be the previous row's compiler and B the last row's (added at the 0.67.0 cut, the first release whose two rows
+    # differed in compiler since this check existed: it accepted only the clean form, so an honest cell could not pass).
+    clean = re.search(r"\(rustc ([\d.]+), `([\w-]+)` in both rows\)", cell)
+    across = re.search(r"not a clean comparison \(rustc ([\d.]+) → ([\d.]+), `([\w-]+)` in both rows\)", cell)
+    if clean:
         for r in (prev, last):
-            has = m.group(1) in r["rustc"] and r["runner_os"] == m.group(2)
-            (ok if has else bad)(f"A: {r['version']} row has rustc {r['rustc']} on {r['runner_os']}; the cell says {m.group(1)} on {m.group(2)}")
+            has = clean.group(1) in r["rustc"] and r["runner_os"] == clean.group(2)
+            (ok if has else bad)(f"A: {r['version']} row has rustc {r['rustc']} on {r['runner_os']}; the cell says {clean.group(1)} on {clean.group(2)}")
+    elif across:
+        for r, ver in ((prev, across.group(1)), (last, across.group(2))):
+            has = ver in r["rustc"] and r["runner_os"] == across.group(3)
+            (ok if has else bad)(f"A: {r['version']} row has rustc {r['rustc']} on {r['runner_os']}; the cell says {ver} on {across.group(3)}")
+        (ok if across.group(1) != across.group(2) else bad)(f"A: the cell says the compiler changed, but names {across.group(1)} twice")
+    else:
+        bad("A: cannot find '(rustc X, `runner` in both rows)' or 'not a clean comparison (rustc A → B, `runner` in both rows)' in the cell")
 
 
 # ---- B: the build-cost page's ratios ------------------------------------------------------------------------------------
