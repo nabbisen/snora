@@ -58,4 +58,7 @@ four sections, and said `LayoutDirection` was the only snora state.)*
 
 The starter is a **recommended pattern**, not a required architecture.
 Snora does not own your domain state, routing, persistence, or async
-work — only the skeleton and its overlay stack.
+work. It owns the skeleton and its overlay stack, and ships the widgets
+and helpers the starter calls (the controls, the toast lifetime, the Tab
+router). *(Corrected 2026-11-30, from the 0.68 coverage triage: this said snora owns only the skeleton
+and its overlay stack.)*

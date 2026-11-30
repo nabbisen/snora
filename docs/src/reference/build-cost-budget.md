@@ -113,7 +113,7 @@ confirmed to read `ubuntu-latest`.
 and `--profile <NAME>` are separate, required flags — `cargo clean --help`
 documents this directly. The script's per-measurement clean,
 `cargo clean -p snora-core -p snora-design -p snora-widgets -p snora`, never
-passed either, so it cleaned dev-profile artifacts only, while four of the
+passed either, so it cleaned dev-profile artifacts only, while five of the
 six measurements build `release` or `release-baseline`. Found while
 answering RFC-050's Q-1 ("is `build_engine_only_ms` measuring anything?").
 
@@ -164,8 +164,9 @@ fingerprinting left fresh regardless of the clean bug — `snora` and
 unrelated to the clean (a different top-level package, or a changed
 feature flag), and so were never actually spared by it.
 
-**Which columns are affected — not all four release/release-baseline
-columns, only two:**
+**Which columns are affected — not all five release/release-baseline
+columns, only two:** *(Corrected 2026-11-30, from the 0.68 coverage triage: this said four, here and above;
+only `check_workspace_ms` is a dev build.)*
 
 | Column | Profile | Affected? |
 |---|---|---|
@@ -316,7 +317,7 @@ reliably detect a 10% regression.
 
 **Columns are always appended, never inserted.** `design_overhead_ratio`
 is the CSV's **last** field, after `date`, not slotted in among the
-existing seven. Historical rows are deliberately left short rather than
+seven ahead of `rustc` (`version` and the six `*_ms` columns). *(Corrected 2026-11-30, from the 0.68 coverage triage: this said "the existing seven" without saying which.)* Historical rows are deliberately left short rather than
 padded to match a new header (RFC-041 N-1), so inserting a new column
 mid-row would split what a given field number *means* depending on the
 row's age — pre-0.35.0 rows would have `rustc` at field 8, post-0.35.0

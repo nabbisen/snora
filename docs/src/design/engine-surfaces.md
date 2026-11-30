@@ -33,8 +33,9 @@ crate-dependency direction. `snora` already depends on both
 `snora-core` and (behind `design`) `snora-design`, so the sibling
 function lives there instead, sharing one z-stack implementation with
 `snora::render` — the layer composition (order, conditions, backdrop
-wiring) is written exactly once; only the dim color and the dialog's card
-style differ between the two entry points.
+wiring) is written exactly once; only the dim color, the dialog's card
+style and the toast's sizes and colours (RFC-104) differ between the two
+entry points. *(Corrected 2026-11-30, from the 0.68 coverage triage: this left out the toast.)*
 
 ## Working within the frozen token surface
 
@@ -55,9 +56,12 @@ in the same change.
 | Radius | `radius.lg` |
 | Padding | `spacing.lg` |
 
-Reuses `snora::design::style::container::card_raised` (RFC-029) directly
-— the exact same fill/border/radius mapping the card primitive already
-uses — rather than recomputing it, with its drop shadow zeroed out.
+Reuses `snora::design::style::container::card_raised` (RFC-029) for its
+fill and radius rather than recomputing them, with its drop shadow zeroed
+out and its border set back to the plain `border` role. The raised card
+firms its border against its own shadow on `light` and `light_aaa`
+(RFC-135); the dialog has no shadow, so it keeps the role. *(Corrected 2026-11-30, from the 0.68 coverage triage: this
+said the dialog uses the card's exact fill, border and radius.)*
 
 **Border-defined, not shadow-defined**, deliberately. Three of the six
 built-in presets (`light`, `light_aaa`, `high_contrast_light`) have `surface_raised ==

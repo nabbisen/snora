@@ -166,7 +166,7 @@ mod identifiers;
 /// Keyboard helpers and the shortcuts router: [`keyboard::traverse`], [`keyboard::cycle_zones`].
 pub mod keyboard;
 mod overlay;
-/// The single rendering entry point: [`render()`].
+/// The engine path's rendering entry point: [`render()`] (the design path's is `design::render`).
 pub mod render;
 /// Width-aware rendering: [`responsive::responsive_render`] (RFC-046).
 pub mod responsive;

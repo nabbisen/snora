@@ -54,9 +54,13 @@ additive.
 - **`design` stays opt-in** until binary-size and build-cost are measured
   with and without it. The default is `["widgets", "iced-default"]`
   (`iced-default` since 0.54, RFC-112); `design` is not in it. (RFC-054
-  measured this: a `widgets`+`design` consumer with no widget call sites
-  can recover ~95% of what `design` costs over engine-only by dropping
-  `widgets`.)
+  measured this from `binary-size.csv`'s 0.30.0 row: of the 50,176 bytes
+  the `widgets`+`design` probe added over engine-only, 46,336 were
+  `widgets`, so a consumer with no widget call sites could drop about 92%
+  of it by dropping `widgets`. A figure of 0.30.0; the
+  [size budget](../reference/binary-size-budget.md) holds today's.)
+  *(Corrected 2026-11-30, from the 0.68 coverage triage: this said ~95%,
+  which no measurement gives.)*
 - **`widgets` compiles without `design`** — existing applications are
   unaffected by adding `snora-design`/`snora-style` to the workspace.
 - **`design` compiles without `widgets`** (RFC-055, new) — the

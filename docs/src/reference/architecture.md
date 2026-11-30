@@ -4,7 +4,7 @@ Snora is six crates with a strict dependency direction. `snora-core`
 and `snora-design` are independent, iced-free leaves; `snora-style`
 depends only on `snora-design` and `iced`; `snora-interaction` (how the
 reader operates snora: the focusable control, focus, Escape, covered
-layers) depends on `iced` alone and is internal (RFC-116; named
+layers) depends on `iced` and `iced_core` only and is internal (RFC-116; named
 `snora-control` until 0.57, whose last release is a deprecation notice);
 `snora-widgets` depends on `snora-core` and `snora-interaction`, and on
 `snora-design` and `snora-style` behind its own `design` feature; `snora` depends on
@@ -26,7 +26,7 @@ your application
        │        │
        │        └──► snora-design
        │
-       ├──► snora-interaction (pointer, keyboard, focus — internal, always present; iced only)
+       ├──► snora-interaction (pointer, keyboard, focus — internal, always present; iced and iced_core only)
        │
        └──► snora-widgets   (optional, prefab UI parts — depends on iced)
                 │
@@ -83,7 +83,7 @@ feature, which re-exports them under `snora::widget`.
 
 This crate owns the **opt-in token vocabulary** for applications that
 want contrast-tested, theme-aware styling without snora imposing a
-theme. It contains:
+theme. Among what it contains:
 
 - `Tokens` — the top-level token bundle, with six built-in presets
   (light, dark, light AAA, dark AAA, high-contrast light, high-contrast dark),
@@ -91,7 +91,10 @@ theme. It contains:
 - `Palette` — 18 semantic color roles.
 - WCAG 2.1 AA contrast utilities (`relative_luminance`,
   `contrast_ratio`, `composite_over`).
-- Typography, spacing, radius, and focus sub-token sets.
+- Typography, spacing, radius, focus and pointer-target (`TargetTokens`)
+  sub-token sets, and the text roles (`TextRole`, `TextContrast`).
+- The shared variants `Tone` and `Density`, and the modal dim
+  (`surfaces::DIM_ALPHA`, `surfaces::modal_dim`).
 
 `snora-design` has zero dependency on iced, matching `snora-core`'s
 guarantee. It is reached through the `design` feature (opt-in;
@@ -126,7 +129,8 @@ configuration exists to serve.
 
 `snora-style` depends on `iced` and `snora-design` only — in
 particular, not `snora-core`. It is reached through the `design`
-feature, independently of `widgets`: `snora --features design` compiles
+feature, independently of `widgets`: `snora` with `default-features =
+false` and `features = ["design"]` (`widgets` is a default) compiles
 `snora::design::style::*`, `snora::design::theme`, `design::render`,
 and `design::responsive_render` without pulling in `snora-widgets` at
 all. `snora-widgets`' own prefab widgets (`button`, `card`, `notice`,
@@ -139,7 +143,9 @@ feature is on, but no longer re-export it —
 
 This crate binds the vocabulary to iced 0.14:
 
-- `render(layout)` — the single entry point. Consumes
+- `render(layout)` — the engine path's entry point (`design::render(layout,
+  tokens)` is the design path's, and `responsive_render` and
+  `design::responsive_render` are the width-aware forms of each). Consumes
   `AppLayout<iced::Element<'_, M>, M>` and returns
   `iced::Element<'_, M>`.
 - Toast layer — builds the stacked toast column and resolves
@@ -152,8 +158,17 @@ This crate binds the vocabulary to iced 0.14:
   `snora::toast::Holds` (its `sweep`, and `attend` for the hold by pointer
   or keyboard; `hover` is deprecated since 0.56.0, removed in 0.59.0).
   `sweep_expired` was removed in 0.57.0 (use `Holds::sweep`).
-- Re-exports of `snora-widgets` (when the `widgets` feature is on)
-  under the path `snora::widget`.
+- Re-exports of `snora-widgets` (when the `widgets` feature is on):
+  its widgets under `snora::widget`, and `snora::direction`,
+  `snora::style`, `snora::lucide` (with `lucide-icons` too) and the five
+  form controls (`checkbox`,
+  `toggler`, `radio_group`, `select`, `slider` and their types) at the
+  crate root.
+
+*(Corrected 2026-11-30, from the 0.68 coverage triage: this page said `snora-interaction` depends on `iced`
+alone, listed four items as all `snora-design` contains, said
+`--features design` alone leaves out `snora-widgets`, called `render` the
+single entry point, and put every re-export under `snora::widget`.)*
 
 ## Why this split
 
@@ -202,8 +217,10 @@ The `render` function composes layers in this order, bottom to top:
 Layers are conditional: each one materializes only when the
 corresponding `AppLayout` field is populated. The dim layer's
 click-to-close behavior is driven by `on_close_modals` /
-`on_close_menus`; if those are `None`, the layers still render but
-without click-outside dismissal.
+`on_close_menus`. If `on_close_modals` is `None`, the dim still renders,
+without click-outside dismissal; if `on_close_menus` is `None`, the menu
+backdrop is omitted entirely. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said both
+layers still render.)*
 
 **Both paths dim at `44 %`.** `snora::design::render` composites the
 modal dim at `44 %` (`DIM_ALPHA`, RFC-065), and this `render` function's

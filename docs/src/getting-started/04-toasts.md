@@ -1,7 +1,7 @@
 # 4 — Toasts
 
 A toast is a small, auto-stacking notification anchored to one corner
-of the window. snora owns the rendering, the stacking, and the lifetime
+of the window, or to the middle of its top or bottom edge. snora owns the rendering, the stacking, and the lifetime
 sweep. The application stores `Vec<Toast<Message>>` and one
 `snora::toast::Holds`, and writes three one-liners.
 

@@ -89,8 +89,11 @@ nothing. What we do is stated in
 every one of them carries `#![forbid(unsafe_code)]` — so this holds
 **by mechanism, not by habit**: an `unsafe` block anywhere in
 snora's own source fails to compile, rather than passing review unnoticed.
-**What does not yet hold by mechanism is the attribute itself:** no gate
-fails if a crate's `lib.rs` loses it. That gate is 0.67's.
+**The attribute itself is held by a test too** (0.67):
+`crates/snora/tests/forbid_unsafe_guard.rs`'s
+`every_publishable_library_crate_forbids_unsafe_code` fails if a
+publishable library crate's `lib.rs` loses it. *(Corrected 2026-11-30, from the 0.68 coverage triage: this
+said no gate checks the attribute, and that the gate was 0.67's to come.)*
 
 *(Corrected 2026-11-28, from the 0.67 audit: this said five crates, and did not
 say the attribute itself is unchecked.)*

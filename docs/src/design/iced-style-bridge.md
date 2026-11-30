@@ -1,8 +1,11 @@
 # iced style bridge
 
 The style bridge in `snora::design::style` converts Snora Design tokens
-into iced widget style types. It is the only place in the design system
-where `snora_design::Color` crosses into `iced::Color`.
+into iced widget style types. It is where `snora_design::Color` crosses
+into `iced::Color`: through `to_iced_color`, below, and in two places by
+hand, where `state.rs`'s `shifted` and `muted` convert the palette's three
+surfaces. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said
+`to_iced_color` is the only crossing.)*
 
 ## Color conversion
 

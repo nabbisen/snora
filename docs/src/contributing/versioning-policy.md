@@ -134,7 +134,7 @@ downstream users "code that followed the docs was already correct."
 
 When a public name is renamed:
 
-1. Add a `#[deprecated]` alias in the same PR.
+1. Add a `#[deprecated]` alias in the same change as the rename.
 2. **A deprecated item is removed in the third minor after the one that
    deprecated it** (owner, 2026-11-08). An item deprecated in 0.54 is
    removed in 0.57; one deprecated in 0.56, in 0.59.
@@ -167,11 +167,12 @@ one when an item would actually go.)*
 *(Corrected 2026-11-28, from the 0.67 audit: this named two crates, and asked for the answers in a pull-request
 description that this project's way of landing does not have.)*
 
-## Public API diff (deferred)
+## Public API diff
 
-`cargo-semver-checks` is a reasonable candidate for automated API diff
-before 1.0. Deferred until a downstream app provides a baseline worth
-checking. When adopted, add it to the CI workflow.
+`cargo-semver-checks` runs at each release cut, as a step of the
+[release checklist](release-process.md), not in CI: on all six crates,
+against the previous release, with every finding named. *(Corrected 2026-11-30, from the 0.68 coverage triage: this section was headed "deferred", and said to add the check to the
+CI workflow when adopted.)*
 
 ## Changelog labels
 
@@ -188,8 +189,11 @@ Use these headers, consistent with Keep a Changelog:
 **These six are the only headings** from 0.53.0 (RFC-107). Older entries
 keep the headings they shipped with, because released text is not rewritten.
 
-Do not put breaking changes under **Fixed**. Breaking changes go under
-**Changed** even if they are improvements.
+Do not put breaking changes under **Fixed**. A breaking change goes under
+the label for what it does, even if it is an improvement: a removal under
+**Removed**, any other break under **Changed**. Either way the entry's lead
+says it is the break. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said every breaking change goes
+under **Changed**.)*
 
 **Every entry opens with a four-label lead** (RFC-107): **In short**, **Code**,
 **Appearance** and **Security**, each always present. A minor's entry is
@@ -198,7 +202,12 @@ preceded by one navigation line to its migration guide.
 **A released entry is frozen at its tag.** The only later edits are the
 navigation line, blank lines, and a correction **appended** beneath the entry
 as a line beginning `*Corrected YYYY-MM-DD:*`, which says what was wrong and
-leaves the original text in place.
+leaves the original text in place. **Six entries are exceptions,** each listed by
+name, with its reason, in `scripts/check-changelog.sh`'s `FROZEN_EXCEPTIONS`:
+0.7.0 and 0.8.0 (link paths and file layout repaired), 0.19.1, 0.20.0 and
+0.62.0 (revised after release; 0.62.0's lead was rewritten in place, and its old
+wording survives in the corrected line), and 0.25.2 (it had no entry at its tag).
+*(Corrected 2026-11-30, from the 0.68 coverage triage: this said the rule had no exceptions.)*
 
 **History is filed by series of ten minors.** `CHANGELOG.md` holds the
 current series; each closed series lives in `changelog/0.Nx.md` and does not

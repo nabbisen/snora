@@ -49,8 +49,9 @@ measured at scale 1, 1.5 and 2, in three fonts, at 12 to 32 px (RFC-117).
 **The link is as tall as a `ghost` with the same label**, because its padding
 gives the extra height back, except:
 - for a label of 40 px or more, where there is no padding left to give;
-- at 24 px or more on the two high-contrast presets, where it is 1 to 2 px
-  taller, to keep their wider focus ring off the underline.
+- at 24 px or more on the two high-contrast presets, where it is 1 px
+  taller (4 px from 40 px, the case above plus that pixel), to keep their
+  wider focus ring off the underline. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said 1 to 2 px.)*
 
 The gap is measured from the line's box, which is all iced reports. A font
 whose descenders reach past its own line box comes closer to the underline

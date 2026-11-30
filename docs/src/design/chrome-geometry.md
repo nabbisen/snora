@@ -79,8 +79,10 @@ full-width chrome strip. **The tab bar has no radius** since RFC-102, which
 made its edge a straight rule. *(Corrected 2026-11-15, from the 0.63 audit: this listed the tab bar as a third.)*
 
 **Unmapped literals** — every literal in the chrome builders that is not a `Spacing` or
-`Radius` token, the same on the unstyled and the styled path (complete as of 0.63, from a reading
-of `header.rs`, `footer.rs`, `sidebar.rs`, `tab.rs`, `crumb.rs`, `menu.rs` and `design/widget.rs`):
+`Radius` token (complete as of 0.63, from a reading of `header.rs`, `footer.rs`, `sidebar.rs`,
+`tab.rs`, `crumb.rs`, `menu.rs` and `design/widget.rs`). Each is the same on the unstyled and the
+styled path, except the rows marked "(unstyled)", whose styled-path mapping the row states.
+*(Corrected 2026-11-30, from the 0.68 coverage triage: this said every row is the same on both paths.)*
 
 | Where | Literal | What it is |
 |---|---|---|

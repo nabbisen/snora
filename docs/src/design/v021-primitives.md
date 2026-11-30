@@ -26,7 +26,7 @@ visibility state.
 1. **Native primitive:** snora's `control` for action and dismiss (iced's `button` before 0.55).
 2. **Keyboard reachable:** yes, from 0.55: Tab reaches each (once the application routes it with `snora::keyboard::traverse`), and Enter and Space press it. Dismissing moves focus to the nearest control after the notice in its container, or else before it (0.56, RFC-120). *(Corrected 2026-11-07: up to 0.54 these were iced buttons, which take no keyboard input; this page had said "keyboard-reachable".)*
 3. **Focus visible:** yes, a ring from `Tokens::focus`, ≥ 3:1.
-4. **Semantic limitation:** no ARIA role exposed; visual tone only.
+4. **Semantic limitation:** no ARIA role exposed. A status tone (`Info`, `Success`, `Warning`, `Danger`) also draws a mark whose shape says the tone, on by default (0.67, RFC-143); `Neutral` and `Accent` are colour only. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said visual tone only.)*
 5. **Example:** design workbench notice section.
 
 ---

@@ -104,10 +104,15 @@ an oversight: a semantic tier's job is legibility of the text painted on
 it, while a background tier's job is visibility against its own
 neighbors, and the correct reference color differs accordingly.
 
-The full derivation lives in `crates/snora-style/src/theme.rs`;
-`crates/snora-style/src/theme/tests.rs` independently
-re-computes each transform and asserts every derived tier matches it,
-plus a dedicated fidelity/contrast/distinctness suite described below.
+The full derivation lives in `crates/snora-style/src/theme.rs`.
+`crates/snora-style/src/theme/tests.rs` checks every derived tier: two
+goldens state the expected colours outright, one preset per family
+(`background_strong_is_the_stated_colour_in_every_preset` and
+`derived_semantic_tiers_are_the_stated_colours`), and the other tier
+tests compare each tier with the production transform `shift_away_from`,
+so they catch a change to the mapping but not to the transform itself.
+A fidelity/contrast/distinctness suite, described below, comes on top.
+*(Corrected 2026-11-30, from the 0.68 coverage triage: this said the tests re-compute each transform independently.)*
 
 ## The 18 → 6 mapping
 

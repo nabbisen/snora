@@ -202,8 +202,9 @@ pub fn ghost_maybe<'a, Message: Clone + 'a>(
 /// - **a preset whose focus ring is wider than its offset** (the two
 ///   high-contrast presets: 3 px wide, 2 px out), at a label of 24 px or more:
 ///   the ring reaches inside the control, so the bottom padding keeps the
-///   underline clear of it, and the link is 1 to 2 px taller than a ghost. The
-///   text still sits where the ghost's does.
+///   underline clear of it, and the link is 1 px taller than a ghost (4 px
+///   from a label of 40 px, the case above plus that pixel). The text still
+///   sits where the ghost's does.
 ///
 /// The gap is measured from the line's box, which is all iced reports: a font
 /// whose descenders reach past its own line box would come closer to the

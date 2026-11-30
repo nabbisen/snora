@@ -201,11 +201,13 @@ reads comes from tiny-skia. CI has run the rendered tests on wgpu too since
   shadow for anything a user must see.
 ## Widget identifiers for external observation (RFC-047)
 
-snora attaches a stable `iced::widget::Id` to every surface it renders
-itself — backdrops, the dialog card, the sheet panel, the toast stack,
-the skeleton regions. See the [rendered surface identifiers
-reference](../reference/rendered-surface-identifiers.md) for the full
-list and naming convention.
+snora attaches a stable `iced::widget::Id` to the surfaces it renders
+itself: backdrops, the dialog card, the sheet panel, the toast stack,
+the skeleton regions. Not every element snora draws has one: a prefab
+control's focus id is unique per build. See the [rendered surface
+identifiers reference](../reference/rendered-surface-identifiers.md) for
+the full list and naming convention. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said every
+surface snora renders has a stable id.)*
 
 **This is not a test harness.** It provides labels on snora-rendered
 output — nothing more. It does not give you a state-query API, a

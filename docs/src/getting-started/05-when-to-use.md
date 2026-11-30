@@ -28,7 +28,9 @@ support; see [snora's position](../contributing/semantic-accessibility.md#positi
   bottom sheet, context menu, and toast overlays.
 
 - **Small to medium teams** that value reading the framework's source
-  occasionally — snora is a few thousand lines, on purpose.
+  occasionally — each crate is small enough to read the part you use:
+  `snora-core`, the vocabulary, is under three thousand lines, and the
+  six crates together are about thirty thousand (0.67).
 
 ## A workable fit (with caveats)
 

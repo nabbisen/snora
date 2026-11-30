@@ -49,7 +49,13 @@ snora = { version = "0.67", features = ["lucide-icons"] }
 ```
 
 When a feature is disabled the corresponding `Icon` variant does not
-exist in the enum at all — there is no runtime "feature missing" branch.
+exist in the enum at all, so code that names it does not compile. `Icon`
+is `#[non_exhaustive]` (0.67, RFC-142), so a `match` on it needs a `_` arm.
+snora's own renderers have one too: it draws nothing, and through snora's
+features it is never reached (a test fails if a variant lands there). It
+could be reached only if some crate turned a variant's feature on in
+`snora-core` alone. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said there is no runtime
+"feature missing" branch.)*
 
 ## Engine-only build
 

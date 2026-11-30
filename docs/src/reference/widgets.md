@@ -96,7 +96,7 @@ RFC-133). For start and end parts inside it, pass a `row_dir` row.
 {{#include ../../../examples/book_snippets/src/reference_widgets.rs:widgets_render_menu}}
 ```
 
-Used internally by `app_header`, which passes its own direction (0.64, RFC-133). You normally do not call this
+`app_header` draws its menus through the same builder, and passes its own direction (0.64, RFC-133). You normally do not call this
 directly — `app_header` consumes a `Vec<Menu>` and renders all of
 them. Direct calls are for non-header menus.
 

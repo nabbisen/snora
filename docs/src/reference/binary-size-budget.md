@@ -22,8 +22,10 @@ each adds a minimal, representative *use* of the feature it measures —
 `size_probe_widgets` calls `app_header`/`app_side_bar`,
 `size_probe_design` additionally calls a `design::button` and a
 `design::style::container` helper (see RFC-043). The size difference
-between two consecutive probes is the **marginal cost** of actually
-*adopting* that feature, not merely compiling it in.
+between two consecutive probes is meant to read as the **marginal cost** of
+actually *adopting* that feature, not merely compiling it in. It is a
+difference of two whole binaries, so it moves with more than the feature:
+`design_diff_bytes` has been negative since 0.66.0 (see the note below).
 
 Tracking the number across releases gives us **drift detection**:
 if 0.10 → 0.11 grows the binary by 200 KB without a corresponding
@@ -59,6 +61,15 @@ the split moved.**
 RFC-052). Per RFC-041 N-1 no historical row is edited or back-filled — it is
 recorded, not repaired. **`widgets_diff_bytes` and `design_diff_bytes` are not
 comparable across the 0.39.1 / 0.39.2 boundary.**
+
+### Data integrity note (a negative `design_diff_bytes`, from 0.66.0)
+
+**`design_diff_bytes` is −31,616 in the 0.66.0 row and in the 0.67.0 row:** the
+design probe's binary is smaller than the widgets probe's, though it calls more.
+So the column is not `snora-design`'s cost on its own. As the 0.39.2 note shows,
+a difference of two near-equal totals moves with any redistribution between
+them, and this one has not been attributed. Read `design_diff_bytes` as drift,
+not as a price, until it is.
 
 ### The band did not carry over — measured, at 0.39.3
 
@@ -135,7 +146,7 @@ Each CSV row records:
 | `widgets_bytes` | Stripped size of `snora-size-probe-widgets` (default features). |
 | `widgets_diff_bytes` | `widgets_bytes − engine_bytes`. Marginal binary cost of `snora-widgets`. |
 | `design_bytes` | Stripped size of `snora-size-probe-design` (`features = ["widgets", "design"]`). |
-| `design_diff_bytes` | `design_bytes − widgets_bytes`. Marginal binary cost of `snora-design`. |
+| `design_diff_bytes` | `design_bytes − widgets_bytes`. Meant as the marginal binary cost of `snora-design`; negative from 0.66.0 (see the note above). |
 | `rustc` | Rust toolchain version, e.g. `rustc_1.96.0_(ac68faa20_2026-05-25)`. |
 | `runner_os` | CI runner OS, e.g. `ubuntu-latest`. |
 | `date` | UTC date of the measurement (`YYYY-MM-DD`). |
@@ -235,7 +246,8 @@ document for the full rule).
 ### Data integrity note (RFC-044)
 
 `runner_os` reads `Linux` for both the 0.25.3 and 0.26.0 rows, not
-`ubuntu-latest` like every row before them. RFC-043 attempted to
+`ubuntu-latest` like the 0.19.0 and 0.19.1 rows before them (the first
+row, 0.17.0, reads `unknown`). RFC-043 attempted to
 stabilize this column via `env: RUNNER_OS: ubuntu-latest` on the
 measuring step; that override is silently ignored, because GitHub
 Actions reserves the entire `RUNNER_*` variable namespace and does not

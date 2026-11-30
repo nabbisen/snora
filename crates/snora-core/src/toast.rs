@@ -1,7 +1,7 @@
 //! Toast notifications.
 //!
 //! A toast is a small, auto-stackable notification that appears anchored to
-//! one corner of the window. snora's toast contract carries **both** the
+//! one corner of the window, or to the middle of its top or bottom edge. snora's toast contract carries **both** the
 //! visible payload (title, body, intent) and the **lifetime policy**,
 //! moving TTL management from user code into the framework.
 //!
