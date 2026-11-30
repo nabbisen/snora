@@ -217,8 +217,11 @@ message, and Enter or Space the control's: two messages for one action.
 ## Keys snora's own controls use
 
 So that you can predict rule 2: a focused snora control, `snora::control` included, uses
-**Enter and Space**, without Ctrl, Alt or the logo key, and nothing else. **So `Ctrl+Enter` is
-yours even while a snora control has focus** (0.62, RFC-130; before, the control took it and
+**Enter and Space**, without Ctrl, Alt or the logo key, and nothing else, **except the form
+controls**, which also take the keys in their table above: a radio group's arrows, a slider's
+arrows, Page Up, Page Down, Home and End, and an open select's arrows, Home, End and Escape
+(0.65, RFC-134). *(Corrected 2026-11-30, from the 0.68 coverage triage: this said "nothing else"
+without that exception.)* **So `Ctrl+Enter` is yours even while a snora control has focus** (0.62, RFC-130; before, the control took it and
 pressed itself). Shift does not count: `Shift+Enter` presses. None of the shortcuts above is used
 by a snora control. A `text_input` or
 `text_editor` of yours uses what iced gives it, plus every arrow key, with any modifier.

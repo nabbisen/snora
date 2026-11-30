@@ -272,12 +272,13 @@ localization stack.
 
 **Checked row by row (RFC-096, 2026-09-06):**
 
-- **Visual modality (dim layer)** — not covered. Nothing in this
-  workspace's test suite compares pixels; `render_semantics.rs`
-  simulates pointer input, not paint. (One downstream, one-application
-  pixel-hash confirmation exists — see
-  `docs/src/contributing/api-freeze-review.md`'s gate-5 discussion — but
-  that is not a test in this repository.)
+- **Visual modality (dim layer)** — guarded: `overlay_laws.rs` (since 0.62.0)
+  reads the drawn dim from the frame on both paths
+  (`the_dim_is_44_percent_with_and_without_a_close_message_on_the_engine_path`
+  and its design-path twin), and the drawn suites measure what snora paints
+  on both renderers. *(Corrected 2026-11-30, from the 0.68 coverage triage:
+  this said nothing in the suite compares pixels, which stopped being true
+  when the drawn tests arrived.)*
 - **Pointer blocking (backdrop capture)** — guarded, extensively: the
   entire RFC-084 containment family (`dialog_click_does_not_dismiss_modal`,
   `modal_with_no_close_sink_still_blocks_pointer_at_dim`,

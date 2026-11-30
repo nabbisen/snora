@@ -457,6 +457,16 @@ restate the guide's content.
 [ ] Move v0.NN RFCs from rfcs/accepted/ to rfcs/done/ (five-folder
     variant — an accepted RFC lives in accepted/, not proposed/); update their
     Status fields and the rfcs/README.md index
+[ ] Run cargo-semver-checks against the previous release, on all six crates:
+    cargo-semver-checks --release-type patch --baseline-version <previous X.Y.Z>
+    installed --locked at 0.51.0 into an isolated root (not ~/.cargo).
+    EVERY finding must be named in this release's CHANGELOG (Changed,
+    breaking) and its migration guide; an unnamed finding stops the cut.
+    # Ruled 2026-11-30 (0.68 coverage, Unit 1): at the cut, not in CI. In
+    # 0.x a minor may break, so `--release-type patch` is what lists the
+    # breaks; it cannot see a facade re-export change, which
+    # public_signature_guard.rs covers. 0.67.0's one finding, Icon's
+    # #[non_exhaustive], was declared: a true positive.
 [ ] Answer the four versioning-policy questions for any public API change
     (see docs/src/contributing/versioning-policy.md)
 [ ] Confirm the migration guide required above was actually written —
