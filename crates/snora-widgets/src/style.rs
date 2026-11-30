@@ -312,6 +312,51 @@ mod ring_pin {
         ("design", "high_contrast_dark", [255, 255, 255]),
     ];
 
+    /// **The side bar's ring** (0.68 tranche 1, finding 2): every rail item, active or not, draws the ring the page background
+    /// gets (the table above), a ring's width further out, so a band of the rail (`ring_offset`) is between it and the item.
+    /// Before, the active item's ring was chosen against its own highlight: a black ring on a near-black rail in 15 of the 22 stock
+    /// themes and a white one on white in the light preset, which no unit here could see because the rule is not the problem, its
+    /// argument was.
+    #[test]
+    fn a_rail_items_ring_is_the_rails_colour_rule_held_off_the_item() {
+        let mut off = Vec::new();
+        for theme in Theme::ALL {
+            let unstyled = crate::sidebar::rail_ring(ControlGeometry::unstyled());
+            if (unstyled.ring_offset, unstyled.ring_width) != (4.0, 2.0) {
+                off.push(format!(
+                    "unstyled: offset {} width {}, expected 4 and 2 (2 + 2, and 2)",
+                    unstyled.ring_offset, unstyled.ring_width
+                ));
+            }
+            for active in [false, true] {
+                if crate::sidebar::rail_ring_behind(active, theme) != page_background(theme) {
+                    off.push(format!(
+                        "unstyled {theme:?}: the rail's ring is chosen against something other than the rail (active: {active})"
+                    ));
+                }
+            }
+            let rail = focus_ring(unstyled, page_background);
+            let own = focus_ring(ControlGeometry::unstyled(), page_background);
+            if rgb((rail.color)(theme)) != rgb((own.color)(theme)) {
+                off.push(format!(
+                    "unstyled {theme:?}: the rail's ring is not the page-background ring"
+                ));
+            }
+        }
+        #[cfg(feature = "design")]
+        for (name, tokens) in snora_design::Tokens::presets() {
+            let held = crate::sidebar::rail_ring(ControlGeometry::from_tokens(&tokens));
+            let want = tokens.focus.ring_offset + tokens.focus.ring_width;
+            if held.ring_offset != want || held.ring_width != tokens.focus.ring_width {
+                off.push(format!(
+                    "design {name}: offset {} width {}, expected {want} and {}",
+                    held.ring_offset, held.ring_width, tokens.focus.ring_width
+                ));
+            }
+        }
+        assert!(off.is_empty(), "the rail's ring changed: {off:?}");
+    }
+
     #[test]
     fn every_ring_colour_is_what_it_was_before_the_rule_moved() {
         let mut off = Vec::new();

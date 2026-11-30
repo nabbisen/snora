@@ -13,13 +13,20 @@
 //! after the click would put the hover fill into the diff and the "ring"
 //! would be the whole item.
 //!
-//! # Two backgrounds, because the ring sits on two things
+//! # One background, because the ring sits on one thing
 //!
-//! An inactive item sits on the rail; the active one sits on its own
-//! `primary.strong` highlight. The ring is drawn **outside** the item's
-//! bounds, so most of it is on the rail either way — but its inner edge
-//! meets the item. Both pairings are measured, which is what the handoff
-//! asked for.
+//! The ring is drawn **outside** the item's bounds, on the rail, **whichever
+//! item has focus**, and a band of the rail (the token's `ring_offset`, 2 px on
+//! every preset) separates it from the item. So the ring's only neighbour on each
+//! side is the rail, and it is measured against the rail: for the active item as
+//! for a resting one, and the band's pixels must be the rail's own colour.
+//!
+//! **Until 0.68 this read the active item's ring against the item's highlight**,
+//! a colour the ring was not on (its inner edge touched it, its outer edge was on
+//! the rail), and passed while the ring was a black stroke on a near-black rail
+//! (1.05:1 in Moonfly) or white on white (the light design preset): a keyboard
+//! user could not see which item had focus. The sweep in `every_control.rs` read
+//! what the ring covers, and was right.
 
 #![cfg(feature = "widgets")]
 
@@ -147,6 +154,18 @@ fn frame(
     (f, glyph)
 }
 
+/// The item's own box (its focus target), in the simulator's layout: where the ring's band and stroke are counted from.
+fn item_box(build: &dyn Fn() -> Element<'static, Msg>, index: usize) -> Rectangle {
+    let mut boxes = Vec::new();
+    let _ = simulator(tab_router(build())).find(|c: iced_test::selector::Candidate<'_>| {
+        if let iced_test::selector::Candidate::Focusable { bounds, .. } = c {
+            boxes.push(bounds);
+        }
+        None::<()>
+    });
+    boxes[index]
+}
+
 /// Whether any pixel inside `region` changed between the two frames.
 ///
 /// Distinct from [`changed`], which returns a bounding box. **A ring
@@ -209,16 +228,28 @@ fn changed(before: &Frame, after: &Frame) -> Option<Rectangle> {
     })
 }
 
-/// Measures the ring on one item against what it sits on.
+/// Where the point `d` px out from a side of the item is.
+type Side<'a> = Box<dyn Fn(f32) -> (f32, f32) + 'a>;
+
+/// The ring's token width and offset as the path draws them: what the unstyled rail uses
+/// (`ControlGeometry::unstyled`) and what a design preset says.
+#[derive(Clone, Copy)]
+struct RingShape {
+    width: f32,
+    offset: f32,
+}
+
+/// Measures the ring on one item against the rail it sits on, and the band of rail between the item and the ring.
 fn assert_ring(
     failures: &mut Vec<String>,
     context: &str,
     build: &dyn Fn() -> Element<'static, Msg>,
     theme: &Theme,
+    shape: RingShape,
     index: usize,
     what: &str,
 ) {
-    let (plain, glyph) = frame(
+    let (plain, _) = frame(
         build,
         theme,
         None,
@@ -240,13 +271,14 @@ fn assert_ring(
         return;
     };
 
-    // What the ring sits on, read from the frame that has no ring in
-    // the way: a patch at the item's own centre, which is the
-    // highlight for the active item and the rail for a resting one.
+    // What the ring sits on, **the rail**, read from the frame that has no ring in the way: a
+    // patch of the rail inside its own padding, left of the item (7 px out, past the ring's
+    // outer edge at 4 to 5). Not the item's highlight: the ring is not on it.
+    let item = item_box(build, index);
     let behind = colour_of(plain.modal_colour(Rectangle {
-        x: glyph.center().x - 3.0,
-        y: glyph.center().y - 3.0,
-        width: 6.0,
+        x: item.x - 7.0,
+        y: item.center().y - 3.0,
+        width: 1.0,
         height: 6.0,
     }));
 
@@ -271,9 +303,61 @@ fn assert_ring(
 
     if r < NON_TEXT_MIN {
         failures.push(format!(
-            "{context} / {what}: the focus ring is {r:.2} against what it sits on, \
+            "{context} / {what}: the focus ring is {r:.2} against the rail it sits on, \
              under {NON_TEXT_MIN} (ring {core:?} vs {behind:?})"
         ));
+    }
+
+    // **The band**: on each side, at the item's middle, the `offset` pixels next to the item are
+    // the rail's own colour in the focused frame (the ring does not touch the item), and the
+    // `width` pixels beyond them are the ring, each of which clears the floor against the rail.
+    let s = Frame::SCALE;
+    let at = |x: f32, y: f32| focused.pixel((x * s) as u32, (y * s) as u32);
+    let centre = item.center();
+    let sides: [(&str, Side); 4] = [
+        ("left", Box::new(|d| (item.x - d, centre.y))),
+        ("right", Box::new(|d| (item.x + item.width + d, centre.y))),
+        ("top", Box::new(|d| (centre.x, item.y - d))),
+        ("bottom", Box::new(|d| (centre.x, item.y + item.height + d))),
+    ];
+    // The pixels of the band that are whole pixels of rail: an item's edge is rarely on a physical
+    // pixel (the rail centres it), so the first pixel past it is partly the highlight, and the last
+    // before the ring is the ring's own snapped edge. One pixel is left off at each end.
+    let step = 1.0 / s;
+    for (side, point) in &sides {
+        let mut d = 1.5 * step;
+        while d < shape.offset - 0.5 * step {
+            let (x, y) = point(d);
+            let px = at(x, y).map(colour_of);
+            if px.map(|p| contrast_ratio(p, behind)) != Some(1.0) {
+                failures.push(format!(
+                    "{context} / {what}: the band of rail between the item and its ring is not the rail's colour \
+                     on the {side} side, {d:.1} px out: {px:?} against the rail {behind:?}"
+                ));
+                break;
+            }
+            d += step;
+        }
+        let mut d = shape.offset + step / 2.0;
+        let mut weakest = f32::MAX;
+        let mut best = 0.0_f32;
+        while d < shape.offset + shape.width - step / 2.0 {
+            let (x, y) = point(d);
+            if let Some(p) = at(x, y) {
+                let c = contrast_ratio(colour_of(p), behind);
+                weakest = weakest.min(c);
+                best = best.max(c);
+            }
+            d += step;
+        }
+        if best < NON_TEXT_MIN {
+            failures.push(format!(
+                "{context} / {what}: the ring on the {side} side, {} to {} px from the item, is at best {best:.2} \
+                 against the rail (under {NON_TEXT_MIN})",
+                shape.offset,
+                shape.offset + shape.width
+            ));
+        }
     }
 }
 
@@ -302,6 +386,10 @@ fn the_focus_ring_clears_the_non_text_floor_unstyled() {
                 &format!("stock {theme}"),
                 &rail,
                 theme,
+                RingShape {
+                    width: 2.0,
+                    offset: 2.0,
+                },
                 index,
                 what,
             );
@@ -316,20 +404,21 @@ fn the_focus_ring_clears_the_non_text_floor_design() {
     use snora::design::Tokens;
 
     let mut failures = Vec::new();
-    for (preset, tokens) in [
-        ("design light", Tokens::light()),
-        ("design dark", Tokens::dark()),
-        ("design high_contrast_light", Tokens::high_contrast_light()),
-        ("design high_contrast_dark", Tokens::high_contrast_dark()),
-    ] {
+    for (preset, tokens) in Tokens::presets() {
+        let preset = format!("design {preset}");
+        let shape = RingShape {
+            width: tokens.focus.ring_width,
+            offset: tokens.focus.ring_offset,
+        };
         let theme = snora::design::theme(&tokens);
         for (index, what) in [(ACTIVE, "active highlight"), (RESTING, "resting rail")] {
             let tokens = tokens.clone();
             assert_ring(
                 &mut failures,
-                preset,
+                &preset,
                 &move || design_rail(&tokens),
                 &theme,
+                shape,
                 index,
                 what,
             );

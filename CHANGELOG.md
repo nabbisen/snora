@@ -28,6 +28,16 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **The side bar's focus ring is visible on its active item, and sits 2 px off every item.** The ring of the rail's active item was
+  chosen against the item's own highlight, but it is drawn outside the item, on the rail, so it was a black stroke on a near-black
+  rail (1.05:1 in Moonfly; 15 of the 22 stock themes were under 3:1) and white on white in the light design preset, where the focused
+  and the unfocused frames could not be told apart: **a keyboard user could not see which item had focus when it was the active one,**
+  on both paths (the three forms of the rail share the one item). Every rail item's ring is now chosen against the rail and
+  held off the item by a band of the rail (`FocusTokens::ring_offset`, 2 px on every preset), so its one neighbour on each side is the
+  rail and it clears 3:1 against it in all 22 stock themes and all six presets, active item or not. **The only visible change is the
+  focused frame, and only on the rail:** unfocused frames are identical to what they were, and a rail item's ring is now a
+  ring's width further out than another control's. (`focus_ring.rs` read the active item's ring against its highlight, a pairing the
+  ring is not on, and passed; it now reads the rail and the band.)
 - **The design side bar's tooltip form now follows `Tokens::targets.min` above 48 px, and the rail grows with its items.** The
   tooltip form (`SideBarLabels::Tooltip`, the icon-only rail) fixed its items' width at 48 px and the rail's at 64 px, so a
   minimum-target token above 48 (a touch size, 60 for example) raised the items' height and never their width: 48 x 60 px, where

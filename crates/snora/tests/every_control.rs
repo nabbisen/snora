@@ -90,11 +90,6 @@ struct Subject {
     /// already selected is not a message, and a slider, whose keys are the arrows). A click still
     /// publishes `publishes`.
     silent_press: bool,
-    /// Its ring is measured by another suite, with a method that fits it: the side bar's active item sits on its own
-    /// highlight, which this sweep's "the changed pixels against what was under them" reads as 1.1:1 to 1.7:1 in the dark
-    /// themes, and `focus_ring.rs` measures both pairings the rail has (the resting rail and the active highlight). The
-    /// subject is in every other sweep here (sizes, the keyboard, ids) and skipped by this one.
-    ring_elsewhere: bool,
 }
 
 impl Subject {
@@ -118,7 +113,6 @@ fn subject(
         publishes: publishes.iter().map(|m| msg(m)).collect(),
         hosts_overlay: false,
         silent_press: false,
-        ring_elsewhere: false,
     }
 }
 
@@ -130,11 +124,6 @@ impl Subject {
 
     fn silent_press(mut self) -> Self {
         self.silent_press = true;
-        self
-    }
-
-    fn ring_elsewhere(mut self) -> Self {
-        self.ring_elsewhere = true;
         self
     }
 }
@@ -315,24 +304,21 @@ fn unstyled() -> Vec<Subject> {
                 LayoutDirection::Ltr,
                 snora::widget::SideBarLabels::Beneath,
             )
-        })
-        .ring_elsewhere(),
+        }),
         subject("side bar, Beside", &RAIL_MESSAGES, || {
             snora::widget::app_side_bar_with(
                 rail(0, snora::widget::SideBarLabels::Beside),
                 LayoutDirection::Ltr,
                 snora::widget::SideBarLabels::Beside,
             )
-        })
-        .ring_elsewhere(),
+        }),
         subject("side bar, Tooltip", &RAIL_MESSAGES, || {
             snora::widget::app_side_bar_with(
                 rail(0, snora::widget::SideBarLabels::Tooltip),
                 LayoutDirection::Ltr,
                 snora::widget::SideBarLabels::Tooltip,
             )
-        })
-        .ring_elsewhere(),
+        }),
         // RFC-122: aaai's cases on the public `snora::control`.
         subject("control: glyph beside a label", &["open"], || {
             common::aaai_cases::glyph_label_engine(msg("open"))
@@ -470,8 +456,7 @@ fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 LayoutDirection::Ltr,
                 snora::widget::SideBarLabels::Beneath,
             )
-        })
-        .ring_elsewhere(),
+        }),
         subject("design side bar, Beside", &RAIL_MESSAGES, move || {
             snora::design::widget::app_side_bar_with(
                 tokens,
@@ -479,8 +464,7 @@ fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 LayoutDirection::Ltr,
                 snora::widget::SideBarLabels::Beside,
             )
-        })
-        .ring_elsewhere(),
+        }),
         subject("design side bar, Tooltip", &RAIL_MESSAGES, move || {
             snora::design::widget::app_side_bar_with(
                 tokens,
@@ -488,8 +472,7 @@ fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 LayoutDirection::Ltr,
                 snora::widget::SideBarLabels::Tooltip,
             )
-        })
-        .ring_elsewhere(),
+        }),
         subject("design toast close", &["dismiss"], move || {
             snora::design::render(toast_layout(), tokens)
         }),
@@ -1571,9 +1554,6 @@ fn ring_failures_on_the_runtime(
 }
 
 fn ring_failures(context: &str, theme: &Theme, subject: &Subject, out: &mut Vec<String>) {
-    if subject.ring_elsewhere {
-        return;
-    }
     if subject.publishes.is_empty() {
         return;
     }

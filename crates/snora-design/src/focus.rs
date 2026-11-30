@@ -41,6 +41,10 @@ pub struct FocusTokens {
     /// than its offset overlaps the control by the difference (each high-contrast preset's ring is 3
     /// wide and 2 out, so it overlaps by 1 px). Measured in a frame, on both paths, by
     /// `the_ring_is_as_wide_and_as_far_out_as_the_path_says` in `crates/snora/tests/public_control.rs`.
+    ///
+    /// **The side bar's items draw their ring a ring's width further out**, so it never touches their highlight: its
+    /// outer edge is `ring_offset + ring_width` from the item and its inner edge `ring_offset`, which leaves a band of the
+    /// rail (2 px on every preset) between the item and the ring.
     pub ring_offset: f32,
     /// Focus-ring color.
     pub ring_color: Color,

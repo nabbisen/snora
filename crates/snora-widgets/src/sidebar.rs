@@ -483,13 +483,15 @@ where
 /// A rail item's control: the sidebar's fill, the ring, and the sizing
 /// rules (RFC-116).
 ///
-/// # Why the ring's colour is chosen here
+/// # Where the ring is, and what it is chosen against
 ///
-/// The ring has to clear 3:1 against **whatever is behind it**, and that
-/// is not one thing: an inactive item sits on the rail, an active one on
-/// its own `primary.strong` highlight. `control` cannot sample what is
-/// underneath, so the decision belongs where `is_active` is known. The
-/// rule itself is [`crate::style::focus_ring`]'s.
+/// **The ring is drawn off the item, on the rail, for every item.** It sits a band of the rail away from the item
+/// (`ring_offset` of it, 2 px on every preset), so its one neighbour on each side is the rail, active or not, and its colour
+/// is chosen against the rail ([`crate::style::page_background`]) by [`crate::style::focus_ring`]'s rule, whose fallback is at
+/// least 4.58:1 against any opaque fill. A control's own ring is flush with its edge, and an item whose ring touched its own
+/// highlight had two neighbours and one colour: chosen against the highlight it vanished on a dark rail (a black ring on a
+/// near-black one, 1.05:1 in Moonfly, none at all in the light preset), and chosen against the rail it merged with the
+/// highlight. The band is why neither is needed. See [`rail_ring`].
 fn rail_item<'a, Message>(
     content: impl Into<Element<'a, Message>>,
     is_active: bool,
@@ -500,16 +502,27 @@ fn rail_item<'a, Message>(
     crate::style::control(
         content,
         move |theme: &Theme, status| sidebar_button_style(theme, status, is_active, button_radius),
-        geometry,
+        rail_ring(geometry),
         label_size,
-        move |theme: &Theme| {
-            if is_active {
-                sidebar_active_color(theme)
-            } else {
-                crate::style::page_background(theme)
-            }
-        },
+        move |theme: &Theme| rail_ring_behind(is_active, theme),
     )
+}
+
+/// What a rail item's ring is chosen against: **the rail, whether or not the item is active.** The ring is held off the item by
+/// a band of the rail, so the item's own highlight is never its neighbour. `is_active` is a parameter so that a caller cannot
+/// ask the question without the answer being written down here, and `ring_pin` asks both ways.
+pub(crate) fn rail_ring_behind(_is_active: bool, theme: &Theme) -> iced::Color {
+    crate::style::page_background(theme)
+}
+
+/// A rail item's geometry with its ring held off the item by a band of the rail: the ring's outer edge is `ring_width` further
+/// out than the token's (`ring_offset`), so its inner edge sits `ring_offset` from the item and the stroke keeps its width.
+/// Everything else (the minimum-target token, the preferred colour) is the item's own.
+pub(crate) fn rail_ring(geometry: ControlGeometry) -> ControlGeometry {
+    ControlGeometry {
+        ring_offset: geometry.ring_offset + geometry.ring_width,
+        ..geometry
+    }
 }
 
 /// A rail that names its items on the rail itself (RFC-114).
