@@ -238,12 +238,28 @@ crate short of the pixels**, and that is RFC-085's real subject.
 
 ## Next — 0.68.0: the coverage release
 
-**What the three audits found true but not fully guarded, guarded** (scoped by the owner on 2026-11-26, and kept in
-place by the 0.67 scope on 2026-11-28):
-- every row "guarded in part" or "unguarded, true": 0.62's 106, and 0.67's 253 and 320. Each ends with a test shown able
-  to fail, or with a stated reason why none can exist;
-- **carried in from 0.67's reviews:** a raised card's shadow asserted present (request B); `cargo-semver-checks` measured
-  against 0.66.0, with its findings and false positives counted before anyone rules (request D).
+**Scoped by the owner on 2026-11-30.** About 956 rows across the three audits are true but not fully guarded: 0.62's
+106, 0.63's 277 and 0.67's 573. (This page used to count only the first and third.) Each ends with a test shown able
+to fail, or with a stated reason why none can exist.
+- **First, a triage of every row** into six classes:
+  - **T**, snora's own behaviour or API, which gets a test;
+  - **C**, covered since by a named test or guard;
+  - **G**, gone from the book;
+  - **H**, a record of the past;
+  - **N**, rationale, scope or process;
+  - **E**, an example app's wiring.
+
+  H, N and E carry one stated reason per class, the owner's reading of "a stated reason why none can exist".
+- **Then the T rows, by risk, in five named tranches:**
+  1. accessibility floors and contrast across every preset;
+  2. keyboard, focus and the overlay laws;
+  3. right-to-left and layout direction;
+  4. the public API's shape;
+  5. the rest.
+
+  **0.68 ships the triage and tranches 1 and 2.** Tranches 3, 4 and 5 ride alongside 0.69, 0.70 and 0.71, one each.
+- **Also in 0.68:** a raised card's shadow asserted present (audit B); `cargo-semver-checks` measured against 0.67.0,
+  its findings and false positives counted before anyone rules (audit D); RFC-144's step-1 handoff (the architect).
 
 No themes code (RFC-144 starts in 0.69).
 
@@ -267,13 +283,14 @@ everyone.** The shape:
 **The schedule:**
 - **0.67 (done):** the themes RFC written and accepted as
   [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
-- **0.68:** the coverage release above. No themes code.
+- **0.68:** the coverage release above (the triage and tranches 1 and 2). No themes code.
 - **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
-  rustdoc audit runs alongside, read-only.
+  rustdoc audit runs alongside, read-only, and so does coverage tranche 3 (right-to-left and layout direction).
 - **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
-  and the deferred engine-path floor's trigger (below) is re-examined there.
+  and the deferred engine-path floor's trigger (below) is re-examined there. Coverage tranche 4 (the public API's
+  shape) alongside.
 - **0.71, step 3, following the system:** the opt-in subscription, and the book recommending it from the
-  getting-started pages.
+  getting-started pages. Coverage tranche 5 (the rest) alongside.
 - **Letters to every team at 0.69 and at 0.71 only.**
 
 - **The next audit: the public rustdoc** outside keyboard and overlays (0.62 read those), alongside 0.69. It is what
