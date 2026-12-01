@@ -65,3 +65,5 @@ Chips never store selection state internally. Drive them from your app:
   If color-alone would be a barrier in your application context, add a
   checkmark glyph to the label.
 - A focus ring from `Tokens::focus` shows focus, drawn above the neighbouring remove button so it is never partly hidden.
+  It sits 2 px off the control it belongs to (0.68). A chip's label and its remove button touch, so the ring of one
+  covers the edge of the other's outline. It never covers the label or the ×.

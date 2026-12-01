@@ -278,7 +278,7 @@ for.)*
   (`on_press`, `padding`, `style`). It then gets everything above: Tab, Enter
   and Space once, no focus from a click, a focus ring, the target floor
   (`targets.min` on the design path), silence under an overlay, and focus to a
-  neighbour if it goes away. *The ring is at least 3:1 against the page and every neutral surface snora's tokens define; on the engine path, against the theme's background tiers except SolarizedDark's `strongest` (2.91:1). On a coloured fill of your own, check it.* For plain labels,
+  neighbour if it goes away. *The ring is at least 3:1 against the page and every neutral surface snora's tokens define; on the engine path, against the theme's background tiers except SolarizedDark's `strongest` (2.91:1). On a coloured fill of your own, check it. It sits 2 px off the control (0.68), so it is never read against the control's own fill.* For plain labels,
   `design::button::*` is still the shorter way. Details:
   [iced 0.14 focus-state limitation](../contributing/semantic-accessibility.md#iced-014-focus-state-limitation).
   *(Corrected 2026-11-04: this once said "keyboard activation still works;

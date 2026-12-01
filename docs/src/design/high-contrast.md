@@ -66,6 +66,7 @@ When testing under a high-contrast preset in the workbench:
   (RFC-106), not by readable text.
 - The focus ring at `3.0` width must be visible when tabbing through
   controls. From 0.55 snora's controls draw it (RFC-116), so this item can
-  pass: route Tab with `snora::keyboard::traverse` and look. The wider ring
-  reaches 1 px inside the control (3 px wide, 2 px out); a `button::link`
-  keeps its underline clear of it.
+  pass: route Tab with `snora::keyboard::traverse` and look. The ring is 3 px
+  wide and sits 2 px off the control (its outer edge 5 px out), so it never
+  covers the control or a `button::link`'s underline. *(Changed in 0.68: it
+  was 2 px out and reached 1 px inside the control.)*

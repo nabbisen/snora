@@ -62,6 +62,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   on both paths (the three forms of the rail share the one item). Every rail item's ring is now chosen against the rail and
   held off the item by a band of the rail (2 px on every preset; since the entry below, the same band every control's ring has), so its
   one neighbour on each side is the rail and it clears 3:1 against it in all 22 stock themes and all six presets, active item or not.
+  Reported by arama on 2026-11-19, from a capture on the Light preset (1.08:1).
   **The only visible change is the focused frame, and only on the rail:** unfocused frames are identical to what they were.
   (`focus_ring.rs` read the active item's ring against its highlight, a pairing the
   ring is not on, and passed; it now reads the rail and the band.)

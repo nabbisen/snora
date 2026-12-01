@@ -43,7 +43,8 @@ of its declared text pairs is under 7:1**, and then by the smallest step that re
 it:
 - a lightness-only shift in OKLCh, holding chroma and hue as far as the sRGB gamut
   allows (the hue shifts below show where it does not; no role's hue moves more than
-  6°, asserted, and chroma is not asserted);
+  6°, asserted; chroma is held to within 0.010, asserted, except `dark_aaa`'s accent
+  and info, where the gamut clips it from 0.162 to 0.131, 19 %);
 - bisected to the floor.
 
 **One role moves with another:** `light_aaa`'s `focus` is its accent, as Light's is, so it

@@ -47,11 +47,11 @@ At the default label size (14 px), *u* is 1 px. The extra line spacing keeps
 an underline clear of the next line's accents and tall letters. It was
 measured at scale 1, 1.5 and 2, in three fonts, at 12 to 32 px (RFC-117).
 **The link is as tall as a `ghost` with the same label**, because its padding
-gives the extra height back, except:
-- for a label of 40 px or more, where there is no padding left to give;
-- at 24 px or more on the two high-contrast presets, where it is 1 px
-  taller (4 px from 40 px, the case above plus that pixel), to keep their
-  wider focus ring off the underline. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said 1 to 2 px.)*
+gives the extra height back, except for a label of 40 px or more, where there is
+no padding left to give and it is 3 px taller. *(Changed in 0.68: the two
+high-contrast presets were also 1 px taller from 24 px, to keep their wider focus
+ring off the underline. No ring touches its control since 0.68, so they are now as
+the others.)*
 
 The gap is measured from the line's box, which is all iced reports. A font
 whose descenders reach past its own line box comes closer to the underline
@@ -115,9 +115,13 @@ same, with iced's default look and the theme's ring.
   it. Measured on the drawn pixels, for every variant, chip and preset.
 - **Focus ring.** It is drawn from `Tokens::focus` (width, offset, colour), and
   clears 3:1 against what it sits on in every preset. **The offset is to the ring's
-  outer edge, and the stroke is drawn inward from there**, so a ring wider than its
-  offset overlaps the control by the difference: 1 px on the high-contrast presets
-  (3 wide, 2 out). *(Corrected in 0.62: `ring_offset`'s rustdoc called it a gap.)* Where the token's colour
+  outer edge, and the stroke is drawn inward from there.** Every preset's offset is
+  its width plus 2 (4 out for a 2 px ring, 5 out for the high-contrast presets' 3 px
+  ring), so **a 2 px band of what the control sits on separates the ring from the
+  control**: the ring has one neighbour, and its colour is chosen against that one.
+  *(Corrected in 0.62: `ring_offset`'s rustdoc called it a gap.)* *(Changed in 0.68:
+  the offset was 2, so the ring touched its control, and on a primary button, whose
+  fill is the ring's colour in the light presets, it could not be seen.)* Where the token's colour
   would not, it is black or white instead. It is drawn above neighbouring
   controls, so a neighbour cannot hide part of it.
 - **Target size (RFC-115).** A button is at least

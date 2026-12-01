@@ -241,8 +241,9 @@ lockfile now carries the patched version. Consumers resolving snora
 fresh were never on the unpatched one.
 
 The remaining three are **unmaintained-crate advisories, not
-vulnerabilities**: `paste` (a build-time proc-macro, macOS-only, absent
-from the Linux graph entirely), `rustybuzz` (run time, on the SVG path
+vulnerabilities**: `paste` (a build-time proc-macro, macOS-only in snora's
+own graph and absent from it on Linux; another dependency can still bring it
+into an application's Linux graph), `rustybuzz` (run time, on the SVG path
 this document already names as a consumer-owned boundary) and
 `ttf-parser` (run time, font parsing on the default text path). None has
 a published upgrade. Each carries an `ignore` entry in `deny.toml`
