@@ -678,7 +678,16 @@ pub fn scenes() -> Vec<Scene> {
             )
             .opened(true)
             .on_open_change(|_| Msg::Go);
-            let body: Element<'static, Msg> = column![select, page()].into();
+            // The page's word sits **well below the open list**: the list is an overlay over what is under the trigger, so a word
+            // directly under it is covered in one direction and not the other, and what is read there is the list's, not the
+            // page's (0.68: the list's room grew by 2 px with the ring's, and the word, which lay under the list's edge, was
+            // under a hovered row on CI's fonts and not on ours).
+            let body: Element<'static, Msg> = column![
+                select,
+                iced::widget::space().height(iced::Length::Fixed(260.0)),
+                page()
+            ]
+            .into();
             snora::design::render(AppLayout::new(body).direction(dir), t)
         }),
     });
