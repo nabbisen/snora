@@ -260,6 +260,13 @@ to fail, or with a stated reason why none can exist.
   **0.68 ships the triage and tranches 1 and 2.** Tranches 3, 4 and 5 ride alongside 0.69, 0.70 and 0.71, one each.
 - **Also in 0.68:** a raised card's shadow asserted present (audit B); `cargo-semver-checks` measured against 0.67.0,
   its findings and false positives counted before anyone rules (audit D); RFC-144's step-1 handoff (the architect).
+- **Defects the tranche-1 tests and the letters found, fixed in 0.68:**
+  - the design side bar's tooltip form ignored `targets.min` above 48;
+  - the side bar's active item had a focus ring that could not be seen (reported by arama on 2026-11-19);
+  - a filled control's focus ring touched its fill, so on a primary button it was invisible. Every ring now sits
+    2 px off its control;
+  - `Background.strong` fell under 1.5:1 for some saturated page colours;
+  - each `radio_group` option was below `targets.min` (reported by orbok on 2026-11-30).
 
 No themes code (RFC-144 starts in 0.69).
 
@@ -286,9 +293,12 @@ everyone.** The shape:
 - **0.68:** the coverage release above (the triage and tranches 1 and 2). No themes code.
 - **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
   rustdoc audit runs alongside, read-only, and so does coverage tranche 3 (right-to-left and layout direction).
+  Also alongside: [RFC-145](rfcs/proposed/145-snoras-own-marks-depend-on-the-machines-fonts.md), drawing snora's own
+  tick, chevron and × from shapes instead of font characters (owner, 2026-12-01).
 - **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
   and the deferred engine-path floor's trigger (below) is re-examined there. Coverage tranche 4 (the public API's
-  shape) alongside.
+  shape) alongside. So is [RFC-146](rfcs/proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), which lets one
+  `radio_group` option be disabled (owner, 2026-12-01).
 - **0.71, step 3, following the system:** the opt-in subscription, and the book recommending it from the
   getting-started pages. Coverage tranche 5 (the rest) alongside.
 - **Letters to every team at 0.69 and at 0.71 only.**
