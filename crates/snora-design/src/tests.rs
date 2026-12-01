@@ -588,7 +588,7 @@ fn aaa_presets_hold_every_declared_text_pair_to_aaa() {
 /// **Proposed from what the values needed, not picked first.** The
 /// largest shift the derivation produced is 5.442° — Dark's accent,
 /// which has to lighten by 0.0706 in OKLCh L and whose chroma is
-/// clipped slightly by the sRGB gamut on the way. The next largest are
+/// clipped by the sRGB gamut on the way (0.162 to 0.131, 19 %). The next largest are
 /// Light's warning at 5.095° and Light's success at 2.251°; every other
 /// role moves by under 0.7°, and most by nothing.
 ///
@@ -1073,3 +1073,222 @@ fn the_text_contrast_rustdoc_says_what_the_level_means() {
 }
 
 mod book_figures;
+
+// ---------------------------------------------------------------------
+// 0.68 tranche 1 (the 0.63 audit's V1-117 and the AAA derivation's own claims)
+// ---------------------------------------------------------------------
+
+/// **C5. `text_muted` is the lowest text role in every preset** (V1-117): `text_primary` at least `text_secondary` at least
+/// `text_muted`, by contrast on each of the three neutral surfaces, for all six presets. The AAA test above holds the two AAA
+/// presets to this; the AA and high-contrast presets were not.
+#[test]
+fn text_muted_is_the_lowest_text_role_in_every_preset() {
+    let mut failures = Vec::new();
+    let presets = Tokens::presets();
+    assert_eq!(
+        presets.len(),
+        6,
+        "a new preset: it is held here too, by the loop"
+    );
+    for (name, t) in presets {
+        let p = &t.palette;
+        for (surface_label, surface) in [
+            ("background", p.background),
+            ("surface", p.surface),
+            ("surface_raised", p.surface_raised),
+        ] {
+            let (primary, secondary, muted) = (
+                contrast_ratio(p.text_primary, surface),
+                contrast_ratio(p.text_secondary, surface),
+                contrast_ratio(p.text_muted, surface),
+            );
+            if primary < secondary || secondary < muted {
+                failures.push(format!(
+                    "{name} / {surface_label}: primary {primary:.2}, secondary {secondary:.2}, muted {muted:.2}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// OKLCh chroma of a colour (the same conversion as [`oklch_hue`], which returns only the angle).
+fn oklch_chroma(c: crate::Color) -> f32 {
+    let lin = |v: f32| {
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let (r, g, b) = (lin(c.r), lin(c.g), lin(c.b));
+    let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
+    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
+    let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
+    let a = 1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s;
+    let bb = 0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s;
+    a.hypot(bb)
+}
+
+/// **C6. The AAA derivation does what its documentation says** (the 0.63 audit's V1-092 family: the method stated in
+/// `light_aaa.rs`'s header). Each AAA preset against its parent, role by role:
+/// 1. **chroma held**: a role that moved keeps its parent's OKLCh chroma to within `CHROMA_TOLERANCE` (the derivation moves only
+///    lightness; the gamut clips a little on the way);
+/// 2. **a fill moves only when its own text pair needed it**: an `accent`, `success`, `warning`, `danger` or `info` fill whose parent
+///    pair (its text on it) already held 7:1 is **unchanged**, and one that differs had a parent pair under 7:1;
+/// 3. **the largest hue shift is the documented 5.442 degrees** (`light_aaa.rs`: "the largest hue shift across both AAA presets is
+///    5.442 degrees"), to 0.001: the bound of 6 above allows a derivation that moved more.
+#[test]
+fn the_aaa_derivation_holds_chroma_moves_fills_only_when_needed_and_has_the_documented_hue_shift() {
+    /// Measured at the audit: every role that moved keeps its chroma to 0.0086 (`warning` in `light_aaa`, 0.119 to 0.110) except
+    /// `dark_aaa`'s `accent` and `info`, **which lose 0.031** (0.162 to 0.131): the AAA accent is lighter, and the sRGB gamut cannot
+    /// hold that chroma at that lightness (19 per cent of the chroma; `light_aaa.rs`'s header states the exception, and this test holds it).
+    const CHROMA_TOLERANCE: f32 = 0.01;
+    const GAMUT_CLIPPED_CHROMA_TOLERANCE: f32 = 0.035;
+    let mut failures = Vec::new();
+    let (mut max_hue, mut max_chroma, mut compared) = (0.0_f32, 0.0_f32, 0usize);
+    for (name, t, parent) in aaa_parents() {
+        let (a, b) = (&t.palette, &parent.palette);
+        let roles = [
+            ("text_primary", a.text_primary, b.text_primary),
+            ("text_secondary", a.text_secondary, b.text_secondary),
+            ("text_muted", a.text_muted, b.text_muted),
+            ("border", a.border, b.border),
+            ("accent", a.accent, b.accent),
+            ("accent_text", a.accent_text, b.accent_text),
+            ("success", a.success, b.success),
+            ("success_text", a.success_text, b.success_text),
+            ("warning", a.warning, b.warning),
+            ("warning_text", a.warning_text, b.warning_text),
+            ("danger", a.danger, b.danger),
+            ("danger_text", a.danger_text, b.danger_text),
+            ("info", a.info, b.info),
+            ("info_text", a.info_text, b.info_text),
+            ("focus", a.focus, b.focus),
+        ];
+        for (role, now, before) in roles {
+            if now == before {
+                continue;
+            }
+            compared += 1;
+            let dc = (oklch_chroma(now) - oklch_chroma(before)).abs();
+            max_chroma = max_chroma.max(dc);
+            let clipped = name == "dark_aaa" && (role == "accent" || role == "info");
+            let tolerance = if clipped {
+                GAMUT_CLIPPED_CHROMA_TOLERANCE
+            } else {
+                CHROMA_TOLERANCE
+            };
+            if dc > tolerance {
+                failures.push(format!(
+                    "{name}: {role} changed chroma by {dc:.4} ({before:?} -> {now:?})"
+                ));
+            }
+            if let (Some(h1), Some(h0)) = (oklch_hue(now), oklch_hue(before)) {
+                let d = (h1 - h0).abs();
+                max_hue = max_hue.max(d.min(360.0 - d));
+            }
+        }
+        for (fill_role, fill, text, parent_fill, parent_text) in [
+            ("accent", a.accent, a.accent_text, b.accent, b.accent_text),
+            (
+                "success",
+                a.success,
+                a.success_text,
+                b.success,
+                b.success_text,
+            ),
+            (
+                "warning",
+                a.warning,
+                a.warning_text,
+                b.warning,
+                b.warning_text,
+            ),
+            ("danger", a.danger, a.danger_text, b.danger, b.danger_text),
+            ("info", a.info, a.info_text, b.info, b.info_text),
+        ] {
+            let parent_pair = contrast_ratio(parent_text, parent_fill);
+            let moved = fill != parent_fill;
+            if parent_pair >= 7.0 && moved {
+                failures.push(format!("{name}: {fill_role} moved though its parent's own text pair was {parent_pair:.2}:1 (7 held)"));
+            }
+            if moved && parent_pair >= 7.0 {
+                continue;
+            }
+            if !moved && parent_pair < 7.0 {
+                failures.push(format!("{name}: {fill_role} did not move and its parent's text pair is {parent_pair:.2}:1, under 7"));
+            }
+            assert!(
+                contrast_ratio(text, fill) >= 7.0 - 1e-3,
+                "{name}: {fill_role}'s own pair is {:.2}:1 after the derivation",
+                contrast_ratio(text, fill)
+            );
+        }
+    }
+    eprintln!(
+        "C6: compared {compared} changed roles, max chroma change {max_chroma:.4}, max hue shift {max_hue:.4} degrees"
+    );
+    assert!(
+        compared >= 10,
+        "premise: only {compared} roles changed; the test is not measuring much"
+    );
+    assert!(
+        (max_hue - 5.442).abs() <= 0.001,
+        "the largest hue shift is {max_hue:.4} degrees, the documentation says 5.442"
+    );
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// OKLab lightness of a colour: the quantity `is_dark` thresholds (0.6), written out here for C9.
+fn oklab_lightness(c: crate::Color) -> f32 {
+    let lin = |v: f32| {
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let (r, g, b) = (lin(c.r), lin(c.g), lin(c.b));
+    let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
+    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
+    let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
+    0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s
+}
+
+/// **C9. The modal dim is never a no-op, for any grey page** (V2-021): over 1001 greys from black to white as the page, the dim
+/// composited over the page is at least 1.5:1 from it, and its pole is the opposite one by lightness (white over a page under
+/// 0.6 OKLab lightness, black over the rest). `modal_dim` picks a pole, and the failure it exists to avoid is a pole that lands near
+/// the page's own tone at mid-grey, where a 44 % dim of the wrong pole would barely move the page.
+#[test]
+fn the_modal_dim_moves_every_grey_page_by_at_least_one_and_a_half_to_one() {
+    use crate::contrast::composite_over;
+    use crate::surfaces::modal_dim;
+    let mut worst = (f32::INFINITY, 0.0_f32);
+    for step in 0..=1000 {
+        let g = step as f32 / 1000.0;
+        let page = crate::Color::rgb(g, g, g);
+        let mut t = Tokens::light();
+        t.palette.background = page;
+        let dim = modal_dim(&t);
+        let pole_is_white = dim.r == 1.0 && dim.g == 1.0 && dim.b == 1.0;
+        let want_white = oklab_lightness(page) < 0.6;
+        assert_eq!(
+            pole_is_white, want_white,
+            "a grey of {g}: the dim's pole is the wrong one for its lightness"
+        );
+        let moved = contrast_ratio(composite_over(dim, page), page);
+        if moved < worst.0 {
+            worst = (moved, g);
+        }
+        assert!(
+            moved >= 1.5,
+            "a grey page of {g}: the dim moves it by only {moved:.3}:1"
+        );
+    }
+    assert!(
+        worst.0 < 3.0,
+        "premise: the worst grey ({:.3}) should be the mid-greys, where the pole switches",
+        worst.0
+    );
+}

@@ -14,6 +14,9 @@
 //!   7.62). Only `text_muted` did, from 4.53 to 7.05, and the
 //!   hierarchy keeps its order: 14.04 ≥ 7.62 ≥ 7.05.
 //! - **`info` follows `accent`**, as in Light.
+//! - **The accent's chroma is clipped by the sRGB gamut**: 0.162 to
+//!   0.131 (19 %), with the 5.44° hue shift that comes with it (see
+//!   [`super::light_aaa`] for the figures and the test that holds them).
 
 use crate::{Color, Palette, TextContrast, Tokens};
 

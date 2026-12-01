@@ -7,10 +7,17 @@
 //! # How these values were derived
 //!
 //! Not by eye. Each changed role moved **only in lightness**, in OKLCh,
-//! with chroma and hue held, by the smallest step that brings its worst
-//! declared pair to 7.05:1 — a bisection to 1e-4. The floor is 7.05
-//! rather than 7.0 so that a value rounded to six decimals in this file
-//! cannot land under 7.0.
+//! holding chroma and hue **as far as the sRGB gamut allows**, by the
+//! smallest step that brings its worst declared pair to 7.05:1 — a
+//! bisection to 1e-4. The floor is 7.05 rather than 7.0 so that a value
+//! rounded to six decimals in this file cannot land under 7.0.
+//!
+//! Where the gamut does not allow it, the measured exceptions are: chroma
+//! lost by up to 0.010 (OKLCh) on every changed role, except
+//! [`crate::Tokens::dark_aaa`]'s `accent` and `info`, which lose 0.031
+//! (0.162 to 0.131, 19 %) — the same clipping that turns their hue by
+//! 5.44°. A test in `tests.rs` holds these figures, so a further loss
+//! fails it.
 //!
 //! - **The background and the surfaces are Light's own**, untouched.
 //!   That is what makes this Light at AAA rather than a new theme.

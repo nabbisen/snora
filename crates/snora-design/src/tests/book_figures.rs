@@ -504,3 +504,106 @@ fn stability_md_the_covenant_is_in_the_source() {
         );
     }
 }
+
+// ---------------------------------------------------------------------
+// 0.68 tranche 1 (the 0.63 audit's V1-111, V3-024, A-008, V1-130, V1-131, V1-127, V1-017)
+// ---------------------------------------------------------------------
+
+/// **C4. The lowest declared text pair of a high-contrast preset is 8.38:1** (V1-111, V3-024, A-008): `Tokens::presets`' own rustdoc
+/// says "AAA and beyond (at least 8.38:1)". The lowest over every `Text` pair `Palette::usages` declares, on every surface it is
+/// declared for: `high_contrast_light` is 8.38 to within 0.006 (its worst pair is the figure), and `high_contrast_dark` is at least
+/// that. A palette edit that lowers either's worst pair, or raises the light one's, moves the sentence.
+#[test]
+fn the_lowest_declared_text_pair_of_a_high_contrast_preset_is_8_38() {
+    let mut lows = Vec::new();
+    for name in ["high_contrast_light", "high_contrast_dark"] {
+        let p = preset(name).palette;
+        let mut min = (f32::INFINITY, String::new());
+        for u in p.usages() {
+            if u.class != Some(ThresholdClass::Text) {
+                continue;
+            }
+            for (surface_label, surface) in u.surfaces {
+                let r = contrast_ratio(u.fg, surface);
+                if r < min.0 {
+                    min = (r, format!("{} on {surface_label}", u.label));
+                }
+            }
+        }
+        lows.push((name, min));
+    }
+    near(
+        &format!(
+            "high_contrast_light: its lowest declared text pair ({})",
+            lows[0].1.1
+        ),
+        lows[0].1.0,
+        8.38,
+        0.006,
+    );
+    assert!(
+        lows[1].1.0 >= 8.38 - 0.006,
+        "high_contrast_dark: its lowest declared text pair ({}) is {:.4}, under the 8.38 the rustdoc promises",
+        lows[1].1.1,
+        lows[1].1.0
+    );
+}
+
+/// **C7. `dark_aaa`'s documented figures** (V1-130, V1-131): `dark_aaa.rs`'s header says `success` and `warning` "clear (9.78 and 10.63
+/// against their own text)", `text_primary` is 14.04, and `dark`'s `text_muted` was 4.53 before the derivation lightened it (7.05
+/// after: `aaa_presets_md_tables`). Each to 0.006; `text_primary` is its lowest over the three neutral surfaces.
+#[test]
+fn dark_aaas_rustdoc_figures_are_what_the_palettes_give() {
+    let (da, d) = (preset("dark_aaa").palette, preset("dark").palette);
+    near(
+        "dark_aaa: success_text on success",
+        contrast_ratio(da.success_text, da.success),
+        9.78,
+        0.006,
+    );
+    near(
+        "dark_aaa: warning_text on warning",
+        contrast_ratio(da.warning_text, da.warning),
+        10.63,
+        0.006,
+    );
+    near(
+        "dark_aaa: text_primary",
+        lowest(da.text_primary, &da),
+        14.04,
+        0.006,
+    );
+    near(
+        "dark: text_muted, before the derivation",
+        lowest(d.text_muted, &d),
+        4.53,
+        0.006,
+    );
+}
+
+/// **C8. `info` is the accent, in every preset** (V1-127): `info` equals `accent` and `info_text` equals `accent_text`, as the
+/// AAA headers say ("`info` follows `accent`"). Exact equality.
+#[test]
+fn info_and_info_text_are_the_accent_pair_in_every_preset() {
+    for (name, t) in Tokens::presets() {
+        let p = t.palette;
+        assert_eq!(p.info, p.accent, "{name}: info is not the accent");
+        assert_eq!(
+            p.info_text, p.accent_text,
+            "{name}: info_text is not accent_text"
+        );
+    }
+}
+
+/// **C10. The high-contrast presets' `surface` is their `background`** (V1-017): `high-contrast.md` says the two are the same
+/// colour in both, so that every card, panel and input is told apart by its border and not by a fill.
+#[test]
+fn a_high_contrast_presets_surface_is_its_background() {
+    for name in ["high_contrast_light", "high_contrast_dark"] {
+        let p = preset(name).palette;
+        assert_eq!(
+            p.surface, p.background,
+            "{name}: surface is not the background"
+        );
+    }
+}
