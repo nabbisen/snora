@@ -57,7 +57,10 @@ beneath its icon by default.** The rail is as wide as its longest name,
 capped at 240 px, and a name wraps rather than clipping. The active item
 gets a highlight, and its name and icon always clear 4.5:1 against it: the
 theme's own colour where that reaches AA, otherwise black or white,
-whichever contrasts more.
+whichever contrasts more. **A name never comes closer than half the rail's gap
+to its highlight's edge** (8 px unstyled, 6 px at the design path's default
+spacing), so the longest name does not press against it. *(Changed in 0.68:
+the highlight ended at the name's own text box. Reported by arama.)*
 
 The application chooses the form with `app_side_bar_with(side_bar,
 direction, labels)`:
@@ -65,7 +68,7 @@ direction, labels)`:
 | `SideBarLabels::` | Item | Rail width |
 |---|---|---|
 | `Beneath` (default) | icon, with the name centred beneath it | 64 px, wider only for a name that needs it |
-| `Beside` | icon, then the name, mirrored under RTL | icon + longest name |
+| `Beside` | icon, then the name, mirrored under RTL | icon + longest name + the inset after it |
 | `Tooltip` | icon only; the name in a tooltip under the pointer (the pre-0.54 rail) | 64 px |
 
 **`Tooltip` names items only under a resting pointer.** A touch user, or
