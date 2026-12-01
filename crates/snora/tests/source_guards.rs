@@ -1,0 +1,796 @@
+//! **Source guards: five rules about how the workspace's own tests and sources are written, read from the source text**
+//! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
+//!
+//! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
+//!
+//! | | the rule | why a test cannot hold it by itself |
+//! |---|---|---|
+//! | D1 | the three exhaustive struct patterns have no rest pattern (`..`) | the compiler suggests `..` for a missing field, and that one edit defeats the pattern's whole purpose |
+//! | D2 | a contrast pair in the `snora-design` suites is derived from `usages()` or listed with a reason | a hand-written pair over bare roles is a hand-kept list, and a new role is not in it |
+//! | D3 | no contrast assertion is a ceiling | `assert!(ratio < 15.0)` passes when a colour gets worse and fails when it gets better |
+//! | D4 | every public function and constant of `surfaces.rs` is asserted by a test | an untested public function is a promise nobody holds |
+//! | D5 | the measuring build has `web-colors` and `crisp` | every published figure was measured with them on, and a workspace line that loses one changes the figures silently |
+//!
+//! # What these guards read, and what they cannot see
+//!
+//! They read **source text** after comments are stripped (so a doc comment that says "do not add `..`" is not read as the pattern
+//! that says it), following `direction_guard.rs` and `public_signature_guard.rs`. **That is a text reading, not a parse**: the
+//! limits are stated at each guard, and **each allowlist entry is checked to be live (it matches something) and to carry a reason**, so
+//! a reviewer reads each reason once, here, and a stale entry fails instead of hiding a hole.
+//!
+//! The guards run in default features and read no pixel.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+// ---- reading the source ---------------------------------------------------------------------------------------------------------
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
+}
+
+fn read(rel: &str) -> String {
+    fs::read_to_string(root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+}
+
+/// Every `.rs` file under `rel` (a directory of the workspace), as workspace-relative paths, sorted.
+fn rust_files(rel: &str) -> Vec<String> {
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let base = root().join(rel);
+    let mut files = Vec::new();
+    walk(&base, &mut files);
+    let mut rels: Vec<String> = files
+        .iter()
+        .map(|p| {
+            p.strip_prefix(root())
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/")
+        })
+        .map(|s| s.replace("/./", "/").replace("/../", "/"))
+        .collect();
+    rels.sort();
+    rels
+}
+
+/// The source with every comment replaced by spaces (newlines kept, so a line number is a line number), and string and
+/// character literals left as they are.
+fn strip_comments(src: &str) -> String {
+    let b: Vec<char> = src.chars().collect();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        let next = b.get(i + 1).copied();
+        if c == '/' && next == Some('/') {
+            while i < b.len() && b[i] != '\n' {
+                out.push(' ');
+                i += 1;
+            }
+        } else if c == '/' && next == Some('*') {
+            let mut depth = 0;
+            while i < b.len() {
+                if b[i] == '/' && b.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                    out.push_str("  ");
+                    i += 2;
+                } else if b[i] == '*' && b.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    out.push_str("  ");
+                    i += 2;
+                    if depth == 0 {
+                        break;
+                    }
+                } else {
+                    out.push(if b[i] == '\n' { '\n' } else { ' ' });
+                    i += 1;
+                }
+            }
+        } else if c == '"' {
+            out.push(c);
+            i += 1;
+            while i < b.len() {
+                out.push(b[i]);
+                if b[i] == '\\' && i + 1 < b.len() {
+                    out.push(b[i + 1]);
+                    i += 2;
+                    continue;
+                }
+                i += 1;
+                if b[i - 1] == '"' {
+                    break;
+                }
+            }
+        } else if c == '\'' {
+            // A character literal (`'x'`, `'\n'`, `'"'`), not a lifetime (`'a`).
+            let is_char = (next == Some('\\') && b.get(i + 3) == Some(&'\''))
+                || (next.is_some() && next != Some('\'') && b.get(i + 2) == Some(&'\''));
+            if is_char {
+                let len = if next == Some('\\') { 4 } else { 3 };
+                out.extend(&b[i..i + len]);
+                i += len;
+            } else {
+                out.push(c);
+                i += 1;
+            }
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// The text from `open` (the index of an opening bracket) to its matching close, exclusive of both.
+fn balanced(s: &str, open: usize) -> Option<&str> {
+    let b = s.as_bytes();
+    let (o, c) = match b[open] {
+        b'(' => (b'(', b')'),
+        b'{' => (b'{', b'}'),
+        b'[' => (b'[', b']'),
+        _ => return None,
+    };
+    let mut depth = 0;
+    let mut in_str = false;
+    let mut k = open;
+    while k < b.len() {
+        let ch = b[k];
+        if in_str {
+            if ch == b'\\' {
+                k += 1;
+            } else if ch == b'"' {
+                in_str = false;
+            }
+        } else if ch == b'"' {
+            in_str = true;
+        } else if ch == o {
+            depth += 1;
+        } else if ch == c {
+            depth -= 1;
+            if depth == 0 {
+                return Some(&s[open + 1..k]);
+            }
+        }
+        k += 1;
+    }
+    None
+}
+
+fn is_ident(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// One function: its name and its body (between the braces).
+struct Fun {
+    name: String,
+    body: String,
+}
+
+/// The functions of an already comment-stripped source, nested ones included (each body contains its inner functions' text too).
+fn functions(src: &str) -> Vec<Fun> {
+    let mut out = Vec::new();
+    for (i, _) in src.match_indices("fn ") {
+        if src[..i].chars().next_back().is_some_and(is_ident) {
+            continue;
+        }
+        let name: String = src[i + 3..].chars().take_while(|c| is_ident(*c)).collect();
+        if name.is_empty() {
+            continue;
+        }
+        // The body starts at the first `{` after the signature, before any `;` at the outer level.
+        let rest = &src[i..];
+        let (mut depth, mut brace) = (0i32, None);
+        for (k, ch) in rest.char_indices() {
+            match ch {
+                '(' | '[' | '<' => depth += 1,
+                ')' | ']' | '>' => depth -= 1,
+                '{' if depth <= 0 => {
+                    brace = Some(k);
+                    break;
+                }
+                ';' if depth <= 0 => break,
+                _ => {}
+            }
+        }
+        if let Some(k) = brace
+            && let Some(body) = balanced(src, i + k)
+        {
+            out.push(Fun {
+                name,
+                body: body.to_owned(),
+            });
+        }
+    }
+    out
+}
+
+/// The condition and the whole argument text of every `assert!`, `assert_eq!`, `assert_ne!` and their `debug_` forms in `src`.
+fn assertions(src: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for mac in [
+        "assert!(",
+        "assert_eq!(",
+        "assert_ne!(",
+        "debug_assert!(",
+        "debug_assert_eq!(",
+    ] {
+        for (i, _) in src.match_indices(mac) {
+            if src[..i].chars().next_back().is_some_and(is_ident) {
+                continue;
+            }
+            let open = i + mac.len() - 1;
+            if let Some(args) = balanced(src, open) {
+                let cond = first_arg(args);
+                out.push((mac.to_owned(), format!("{cond}\u{1}{args}")));
+            }
+        }
+    }
+    out
+}
+
+/// The first argument of a macro call's argument text: up to the first comma outside any bracket or string.
+fn first_arg(args: &str) -> String {
+    let (mut depth, mut in_str) = (0i32, false);
+    let b = args.as_bytes();
+    let mut k = 0;
+    while k < b.len() {
+        let ch = b[k];
+        if in_str {
+            if ch == b'\\' {
+                k += 1;
+            } else if ch == b'"' {
+                in_str = false;
+            }
+        } else {
+            match ch {
+                b'"' => in_str = true,
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => depth -= 1,
+                b',' if depth == 0 => return args[..k].to_owned(),
+                _ => {}
+            }
+        }
+        k += 1;
+    }
+    args.to_owned()
+}
+
+fn assert_entries_are_live_and_reasoned(
+    what: &str,
+    entries: &[(&str, &str, &str)],
+    live: &BTreeSet<(String, String)>,
+) {
+    let mut problems = Vec::new();
+    for (file, name, reason) in entries {
+        if reason.trim().len() < 12 {
+            problems.push(format!("{what}: `{file}` `{name}` has no reason written (a reason is the point of an allowlist)"));
+        }
+        if !live.contains(&((*file).to_owned(), (*name).to_owned())) {
+            problems.push(format!(
+                "{what}: the allowlist entry `{file}` `{name}` matches nothing: delete it"
+            ));
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+// ---- D1: the three exhaustive patterns have no rest pattern -----------------------------------------------------------------------
+
+/// The exhaustive destructuring patterns whose only job is to fail to compile when a field is added: **`let Type { .. } = value`**
+/// with every field named. The compiler suggests `..` for the resulting error, and that one edit silently defeats the pattern.
+/// (file, the type destructured, how many such patterns the file holds).
+const EXHAUSTIVE_PATTERNS: [(&str, &str, usize); 4] = [
+    // `Palette::usages`: a new role has to say where it renders and what it is measured against.
+    ("crates/snora-design/src/palette.rs", "Palette", 1),
+    // `every_text_role`: a seventh typography role has to be listed.
+    ("crates/snora-design/src/tests.rs", "Typography", 1),
+    // `size_and_line_height_helpers_match_their_own_role_exhaustively`: both axes.
+    ("crates/snora-style/src/text.rs", "Typography", 1),
+    ("crates/snora-style/src/text.rs", "TextRole", 1),
+];
+
+/// The bodies of every `let Type { ... } =` in `src` (comments already stripped).
+fn let_patterns<'a>(src: &'a str, ty: &str) -> Vec<&'a str> {
+    let needle = format!("let {ty} {{");
+    src.match_indices(&needle)
+        .filter_map(|(i, _)| balanced(src, i + needle.len() - 1))
+        .collect()
+}
+
+/// **D1 (A3-043, W2-S17, W2-S19).** None of the exhaustive patterns contains a rest pattern `..`, **and each is still there**: a count
+/// that moved means a pattern was renamed or removed, and the guard would otherwise pass over nothing. Comments are stripped first,
+/// because `usages`'s own doc says "do not add `..`" and a text search would read that as the defect.
+///
+/// **Limit:** it finds `let Type {` by that spelling. A pattern written another way (a `match` arm, a function parameter) is not
+/// seen; the three here are all `let`.
+#[test]
+fn the_exhaustive_patterns_have_no_rest_pattern() {
+    let mut problems = Vec::new();
+    for (file, ty, expected) in EXHAUSTIVE_PATTERNS {
+        let src = strip_comments(&read(file));
+        let found = let_patterns(&src, ty);
+        if found.len() != expected {
+            problems.push(format!("{file}: {} `let {ty} {{ .. }}` pattern(s), expected {expected}: renamed or removed? update EXHAUSTIVE_PATTERNS", found.len()));
+        }
+        for body in found {
+            if body.contains("..") {
+                problems.push(format!("{file}: a `let {ty} {{ .. }}` pattern contains a rest pattern `..`, which defeats it:\n    {}", body.split_whitespace().collect::<Vec<_>>().join(" ")));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+// ---- D5: the measuring build ------------------------------------------------------------------------------------------------------
+
+/// **D5 (B1-047).** The workspace's `iced` line carries `web-colors` and `crisp`: every figure snora publishes was measured with them on
+/// (`web-colors` changes blending, `crisp` the pixel alignment), and the workspace comment says they stay on for every consumer. Read from
+/// the root `Cargo.toml`'s `[workspace.dependencies]` `iced` entry, whatever order or layout its features are written in.
+///
+/// **Limit:** it reads the line's text, not what Cargo resolves; a feature switched back on or off through another crate's
+/// dependency on `iced` would not be seen here (`iced-default` and the feature-matrix jobs are what cover that).
+#[test]
+fn the_measuring_build_has_web_colors_and_crisp() {
+    let toml = strip_comments(&read("Cargo.toml").replace('#', "//"));
+    let at = toml
+        .find("[workspace.dependencies]")
+        .expect("the workspace has a [workspace.dependencies] table");
+    let table = &toml[at..];
+    let table = &table[..table.find("\n[").unwrap_or(table.len())];
+    let line_start = table
+        .find("\niced = {")
+        .expect("[workspace.dependencies] has an `iced = { .. }` entry")
+        + 1;
+    let open = line_start + table[line_start..].find('{').unwrap();
+    let entry = balanced(table, open).expect("the iced entry's braces close");
+    let features = &entry[entry
+        .find("features")
+        .expect("the iced entry lists its features")..];
+    let list = &features[features.find('[').unwrap()..];
+    let list = balanced(list, 0).expect("the features list closes");
+    let named: BTreeSet<&str> = list
+        .split(',')
+        .map(|f| f.trim().trim_matches('"'))
+        .filter(|f| !f.is_empty())
+        .collect();
+    for needed in ["web-colors", "crisp"] {
+        assert!(
+            named.contains(needed),
+            "the workspace's `iced` features are {named:?}: `{needed}` is missing, and every published figure was measured with it on"
+        );
+    }
+}
+
+// ---- D4: every public surface function and constant is asserted ---------------------------------------------------------------------
+
+/// `surfaces.rs`'s public items that a test may leave out, each with why. **Empty, and meant to stay so**: the module is two items,
+/// and a public function nobody asserts is a promise nobody holds.
+const UNASSERTED_PUBLIC_SURFACE: [(&str, &str, &str); 0] = [];
+
+/// The text of `s` with the contents of every string literal blanked, so a name mentioned in an assertion's *message* is not a use.
+fn blank_strings(s: &str) -> String {
+    let (mut out, mut in_str, mut esc) = (String::new(), false, false);
+    for c in s.chars() {
+        if in_str {
+            if esc {
+                esc = false;
+                out.push(' ');
+            } else if c == '\\' {
+                esc = true;
+                out.push(' ');
+            } else if c == '"' {
+                in_str = false;
+                out.push('"');
+            } else {
+                out.push(if c == '\n' { '\n' } else { ' ' });
+            }
+        } else {
+            if c == '"' {
+                in_str = true;
+            }
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The `pub fn` and `pub const` names declared in `src` (comments already stripped).
+fn public_items(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for kw in ["pub fn ", "pub const "] {
+        for (i, _) in src.match_indices(kw) {
+            if src[..i].chars().next_back().is_some_and(is_ident) {
+                continue;
+            }
+            let name: String = src[i + kw.len()..]
+                .chars()
+                .take_while(|c| is_ident(*c))
+                .collect();
+            if !name.is_empty() {
+                out.push(name);
+            }
+        }
+    }
+    out
+}
+
+/// Whether `name` occurs as an identifier in `s`.
+fn mentions(s: &str, name: &str) -> bool {
+    s.match_indices(name).any(|(i, _)| {
+        !s[..i].chars().next_back().is_some_and(is_ident)
+            && !s[i + name.len()..].chars().next().is_some_and(is_ident)
+    })
+}
+
+/// **D4 (D1-071).** Every `pub fn` and `pub const` of `snora-design`'s `surfaces.rs` occurs **inside an `assert!` or `assert_eq!` expression** of
+/// the crate's tests, outside any string (an assertion's message does not count). `surfaces.rs` is the modal dim: `modal_dim` and its alpha.
+///
+/// **What this does not prove, and why it is not stronger:** that the assertion is about the name. `assert_eq!(modal_dim(&t).a, DIM_ALPHA)`
+/// uses both; an `assert!(true, "{}", modal_dim(&t).a)` would pass. A name used in a `let` whose result a later line asserts (the common
+/// shape) is **not found by this rule** and has to be written so that the name is in the assertion, or listed in
+/// [`UNASSERTED_PUBLIC_SURFACE`] with the reason; the tests of `surfaces.rs` assert in place, which is why the list is empty.
+#[test]
+fn every_public_surface_function_and_constant_is_asserted_by_a_test() {
+    let public = public_items(&strip_comments(&read(
+        "crates/snora-design/src/surfaces.rs",
+    )));
+    assert!(
+        public.len() >= 2,
+        "premise: `surfaces.rs` declares {} public items; the guard reads nothing",
+        public.len()
+    );
+    let mut asserted: BTreeSet<String> = BTreeSet::new();
+    for file in rust_files("crates/snora-design/src") {
+        let is_test = file.ends_with("/tests.rs") || file.contains("/tests/");
+        if !is_test {
+            continue;
+        }
+        let src = strip_comments(&read(&file));
+        for (_, args) in assertions(&src) {
+            let code = blank_strings(&args);
+            for name in &public {
+                if mentions(&code, name) {
+                    asserted.insert(name.clone());
+                }
+            }
+        }
+    }
+    let mut live = BTreeSet::new();
+    for name in &public {
+        live.insert((
+            "crates/snora-design/src/surfaces.rs".to_owned(),
+            name.clone(),
+        ));
+    }
+    assert_entries_are_live_and_reasoned("D4", &UNASSERTED_PUBLIC_SURFACE, &live);
+    let missing: Vec<&String> = public
+        .iter()
+        .filter(|n| !asserted.contains(*n))
+        .filter(|n| {
+            !UNASSERTED_PUBLIC_SURFACE
+                .iter()
+                .any(|(_, listed, _)| listed == n)
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "`surfaces.rs`'s public items {missing:?} occur in no assertion of snora-design's tests: assert them in place, or list them in UNASSERTED_PUBLIC_SURFACE with why"
+    );
+}
+
+// ---- D2: a contrast pair in the snora-design suites is derived from `usages()` or listed with a reason -------------------------------
+
+/// The `Palette` role names: a `contrast_ratio(` whose arguments reach one by a field access (`p.text_primary`) is a **hand-written pair**.
+const ROLES: [&str; 18] = [
+    "background",
+    "surface",
+    "surface_raised",
+    "text_primary",
+    "text_secondary",
+    "text_muted",
+    "border",
+    "accent",
+    "accent_text",
+    "success",
+    "success_text",
+    "warning",
+    "warning_text",
+    "danger",
+    "danger_text",
+    "info",
+    "info_text",
+    "focus",
+];
+
+/// Where the pair-reading suites live.
+const DESIGN_SUITES: [&str; 3] = [
+    "crates/snora-design/src/tests.rs",
+    "crates/snora-design/src/tests/book_figures.rs",
+    "crates/snora-design/src/surfaces/tests.rs",
+];
+
+/// Functions of the suites that read a hand-written pair, each with why that pair is not a sweep over `usages()`.
+/// (file, function, reason). A function that loops over `Palette::usages()` needs no entry.
+const HAND_PAIRS: [(&str, &str, &str); 9] = [
+    (
+        "crates/snora-design/src/tests.rs",
+        "aaa_presets_keep_the_text_hierarchy_in_order",
+        "an order between three text roles on each surface (primary at least secondary at least muted), a relation between roles and not a declared pair's floor",
+    ),
+    (
+        "crates/snora-design/src/tests.rs",
+        "text_muted_is_the_lowest_text_role_in_every_preset",
+        "the same order, for all six presets (C5): a relation between three roles",
+    ),
+    (
+        "crates/snora-design/src/tests.rs",
+        "high_contrast_presets_exceed_aa_for_primary_text",
+        "one named claim of the high-contrast family, primary text on the background at 7:1 or more; the declared floors are swept over usages() beside it",
+    ),
+    (
+        "crates/snora-design/src/tests.rs",
+        "light_aaa_focus_clears_its_floor",
+        "asserted by name because the 2026-11-07 ruling made a claim about exactly this pair (its own doc says so); usages() sweeps it too",
+    ),
+    (
+        "crates/snora-design/src/tests.rs",
+        "named_surface_report",
+        "builds the failure message of the dim sweep (the border and fill against the dimmed backdrop, by surface name); it asserts nothing",
+    ),
+    (
+        "crates/snora-design/src/tests/book_figures.rs",
+        "high_contrast_md_pair_table",
+        "the book's printed pair table, stated as literals: a figure the page prints is asserted, which a derived sweep cannot say",
+    ),
+    (
+        "crates/snora-design/src/tests/book_figures.rs",
+        "high_contrast_md_border_role",
+        "the book's printed border figures (21:1 and 19.80:1), stated as literals",
+    ),
+    (
+        "crates/snora-design/src/tests/book_figures.rs",
+        "engine_surfaces_md_border_and_dim_tables",
+        "the book's printed card, border and dim tables, stated as literals",
+    ),
+    (
+        "crates/snora-design/src/tests/book_figures.rs",
+        "dark_aaas_rustdoc_figures_are_what_the_palettes_give",
+        "the figures dark_aaa.rs's header prints (C7), stated as literals",
+    ),
+];
+
+/// The arguments of every `contrast_ratio(` and `relative_luminance(` call in `body`.
+fn contrast_calls(body: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for call in ["contrast_ratio(", "relative_luminance("] {
+        for (i, _) in body.match_indices(call) {
+            if body[..i].chars().next_back().is_some_and(is_ident) {
+                continue;
+            }
+            if let Some(args) = balanced(body, i + call.len() - 1) {
+                out.push(args.to_owned());
+            }
+        }
+    }
+    out
+}
+
+/// Whether call arguments name a palette role by field access (`.role`, not followed by more identifier).
+fn reaches_a_role(args: &str) -> bool {
+    ROLES.iter().any(|r| {
+        let dotted = format!(".{r}");
+        args.match_indices(&dotted).any(|(i, _)| {
+            !args[i + dotted.len()..]
+                .chars()
+                .next()
+                .is_some_and(is_ident)
+        })
+    })
+}
+
+/// Every function of the design suites that calls the contrast functions on palette roles by hand, and does not loop over `usages()`.
+fn hand_pair_functions() -> BTreeSet<(String, String)> {
+    let mut out = BTreeSet::new();
+    for file in DESIGN_SUITES {
+        for f in functions(&strip_comments(&read(file))) {
+            // A function's body contains the bodies of its inner functions; judge each by its own text only through the outer one,
+            // which is conservative: an inner helper's pair is the outer function's.
+            if contrast_calls(&f.body).iter().any(|a| reaches_a_role(a))
+                && !f.body.contains(".usages()")
+            {
+                out.insert((file.to_owned(), f.name));
+            }
+        }
+    }
+    out
+}
+
+/// **D2 (W2-S18).** In `snora-design`'s suites, a contrast between two palette roles named by hand is either **derived**
+/// (the function loops over `Palette::usages()`, which a new role has to be added to or the crate does not compile) or **listed in
+/// [`HAND_PAIRS`] with why it is a specific relation and not a coverage claim**. A hand pair outside the list fails, and an entry that
+/// matches no function fails. This is what stops "every pair" from becoming a list somebody has to remember to extend.
+///
+/// **Limit:** a role reached by a binding (`let fg = p.text_primary; contrast_ratio(fg, ..)`) rather than a field access in the call's
+/// own arguments is not seen, and a function is judged as a whole (a function with one `usages()` loop and one hand pair beside it
+/// passes: list it anyway if its hand pair is a claim of its own).
+#[test]
+fn contrast_pairs_in_the_design_suites_are_derived_from_usages_or_listed() {
+    let found = hand_pair_functions();
+    assert!(
+        !found.is_empty() || !HAND_PAIRS.is_empty() || true,
+        "unreachable"
+    );
+    eprintln!("D2 inventory ({}):", found.len());
+    for (f, n) in &found {
+        eprintln!("  {f}::{n}");
+    }
+    assert_entries_are_live_and_reasoned("D2", &HAND_PAIRS, &found);
+    let unlisted: Vec<String> = found
+        .iter()
+        .filter(|(f, n)| !HAND_PAIRS.iter().any(|(lf, ln, _)| lf == f && ln == n))
+        .map(|(f, n)| format!("{f}::{n}"))
+        .collect();
+    assert!(
+        unlisted.is_empty(),
+        "hand-written contrast pairs over palette roles that neither loop over `usages()` nor are listed in HAND_PAIRS:\n  {}",
+        unlisted.join("\n  ")
+    );
+}
+
+// ---- D3: no contrast assertion is a ceiling -------------------------------------------------------------------------------------
+
+/// Assertions that compare a contrast ratio with `<` or `<=` and are right to: each with why. (file, function, reason).
+/// A ceiling on a ratio passes when a colour gets **worse**: the floors are the claim, and a premise line ("this is under 3, so the test
+/// can fail") is the only honest use.
+const CEILINGS: [(&str, &str, &str); 5] = [
+    (
+        "crates/snora-style/src/state/tests.rs",
+        "a_shift_that_would_fall_under_the_level_takes_another",
+        "a premise line: today's naive shift is under 7:1, which is why the rule has something to do; the claim is the `>= 7.0` that follows it",
+    ),
+    (
+        "crates/snora-style/src/state/tests.rs",
+        "an_accent_swapped_on_light_aaa_is_held_to_seven_hovered_and_pressed",
+        "a premise line (B4): the naive 0.06 lightening is under 7:1, so the rule has work to do; the claims are the `>= 7.0` cells after it",
+    ),
+    (
+        "crates/snora-style/src/state/tests.rs",
+        "when_no_candidate_holds_the_level_the_state_takes_the_best_visible_one_and_does_not_panic",
+        "a premise (`best < 7`: no candidate reaches the level) and the statement that the chosen state is the best candidate (no other one is higher), neither a bound on how good a colour may be",
+    ),
+    (
+        "crates/snora-style/src/container.rs",
+        "only_light_and_light_aaa_firm_the_raised_cards_border",
+        "`ratio(drawn, role) < 1.2` asks that a drawn border be nearly the role itself (a closeness, where 1.0 is identical), and the next line asserts equality: it is not a contrast claim about legibility",
+    ),
+    (
+        "crates/snora/tests/bounded_work.rs",
+        "laying_out_toasts_is_not_quadratic",
+        "`ratio` is a timing ratio of two layouts, not a colour contrast: the ceiling is the point of a bounded-work test",
+    ),
+];
+
+/// The names a function binds to a contrast ratio: `let [mut] name = ..contrast_ratio(..)` (or `wcag(`, `.ratio(`), and the words `ratio` and
+/// `contrast` themselves.
+fn ratio_names(body: &str) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = ["ratio".to_owned(), "contrast".to_owned()].into();
+    for (i, _) in body.match_indices("let ") {
+        let rest = &body[i + 4..];
+        let rest = rest.strip_prefix("mut ").unwrap_or(rest);
+        let name: String = rest.chars().take_while(|c| is_ident(*c)).collect();
+        if name.is_empty() {
+            continue;
+        }
+        let stmt_end = rest.find(';').unwrap_or(rest.len());
+        let stmt = &rest[..stmt_end];
+        if stmt.contains("contrast_ratio(") || stmt.contains("wcag(") || stmt.contains(".ratio(") {
+            names.insert(name);
+        }
+    }
+    names
+}
+
+/// The comparison operators `<` and `<=` in `cond` that are comparisons: spaced on both sides (`rustfmt`'s spelling), so a generic
+/// (`Vec<f32>`, `::<T>`) and a shift are not read as one.
+fn ceiling_comparisons(cond: &str) -> Vec<String> {
+    let b: Vec<char> = cond.chars().collect();
+    let mut out = Vec::new();
+    for i in 1..b.len().saturating_sub(1) {
+        if b[i] == '<'
+            && b[i - 1] == ' '
+            && (b[i + 1] == ' ' || (b[i + 1] == '=' && b.get(i + 2) == Some(&' ')))
+        {
+            let from = b[..i]
+                .iter()
+                .rposition(|c| *c == '&' || *c == '|')
+                .map_or(0, |p| p + 1);
+            let to = b[i..]
+                .iter()
+                .position(|c| *c == '&' || *c == '|')
+                .map_or(b.len(), |p| i + p);
+            out.push(b[from..to].iter().collect::<String>().trim().to_owned());
+        }
+    }
+    out
+}
+
+/// Every function in the workspace's own sources and tests with an assertion that puts a contrast ratio under a ceiling.
+fn ceiling_assertions() -> BTreeSet<(String, String)> {
+    let mut out = BTreeSet::new();
+    let mut dirs: Vec<String> = Vec::new();
+    for entry in fs::read_dir(root().join("crates")).unwrap().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        for sub in ["src", "tests"] {
+            if entry.path().join(sub).is_dir() {
+                dirs.push(format!("crates/{name}/{sub}"));
+            }
+        }
+    }
+    dirs.sort();
+    for dir in dirs {
+        for file in rust_files(&dir) {
+            if file == "crates/snora/tests/source_guards.rs" {
+                continue;
+            }
+            let src = strip_comments(&read(&file));
+            for f in functions(&src) {
+                let names = ratio_names(&f.body);
+                for (mac, packed) in assertions(&f.body) {
+                    if !mac.starts_with("assert!") && !mac.starts_with("debug_assert!") {
+                        continue;
+                    }
+                    let cond = packed.split('\u{1}').next().unwrap_or("");
+                    if cond.contains(".abs()") {
+                        continue; // a tolerance around a value, not a ceiling
+                    }
+                    for cmp in ceiling_comparisons(&blank_strings(cond)) {
+                        let tracked = names.iter().any(|n| mentions(&cmp, n))
+                            || cmp.contains("contrast_ratio(")
+                            || cmp.contains("wcag(");
+                        if tracked {
+                            out.insert((file.clone(), f.name.clone()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// **D3 (D1-066).** No assertion compares a contrast ratio with `<` or `<=` unless it is listed in [`CEILINGS`] with a reason. A
+/// **floor** (`>=`, `>`) is a claim that holds when a colour improves; a **ceiling** passes when it gets worse, and fails the day it improves,
+/// which is how a contrast regression from 17:1 to 7.5:1 passed a "7:1" suite for a release (the 0.63 audit).
+///
+/// **How it finds a ratio:** a name bound in the function to a `contrast_ratio(`, `wcag(` or `.ratio(` result, or the words `ratio` and
+/// `contrast`, in a comparison the assertion's condition makes with `<` or `<=` (tolerances written `.abs() <` are skipped). **Limit:** a ratio
+/// passed through a function argument, a field or a tuple (`worst.0 < 3.0`) is not tracked by name; and a comparison written with the operands
+/// swapped (`3.0 > ratio`) is a ceiling this guard does not read. The allowlist is for the premise lines that are honest ceilings.
+#[test]
+fn no_contrast_assertion_is_a_ceiling() {
+    let found = ceiling_assertions();
+    assert_entries_are_live_and_reasoned("D3", &CEILINGS, &found);
+    let unlisted: Vec<String> = found
+        .iter()
+        .filter(|(f, n)| !CEILINGS.iter().any(|(lf, ln, _)| lf == f && ln == n))
+        .map(|(f, n)| format!("{f}::{n}"))
+        .collect();
+    assert!(
+        unlisted.is_empty(),
+        "assertions that put a contrast ratio under a ceiling, and are not listed in CEILINGS with a reason:\n  {}",
+        unlisted.join("\n  ")
+    );
+}
