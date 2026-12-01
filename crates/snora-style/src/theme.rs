@@ -309,31 +309,96 @@ pub(crate) fn background_weak(tokens: &Tokens) -> iced::Color {
         .color
 }
 
-/// Computes `Background.strong`'s fill color: [`shift_away_from`] the
-/// seed away from its own tone (see [`derive_background`]'s doc comment
-/// for why `strong` keys off the seed rather than text), growing the
-/// shift amount past [`BACKGROUND_STRONG_START_AMOUNT`] in fixed
-/// [`BORDER_SEARCH_STEP`] increments until the result clears
-/// [`BORDER_CONTRAST_FLOOR`] against `seed`, or the amount reaches `1.0`
-/// (iced's own valid lightness-delta ceiling) — whichever comes first.
+/// Computes `Background.strong`'s fill color, in three steps. **The result
+/// clears [`BORDER_CONTRAST_FLOOR`] against `seed` for every seed**, by
+/// construction (step 3), not by a grid of seeds that happened to pass.
+///
+/// 1. **Away from the seed's own tone.** [`shift_away_from`] the seed (see
+///    [`derive_background`]'s doc comment for why `strong` keys off the
+///    seed rather than text), growing the shift amount from
+///    [`BACKGROUND_STRONG_START_AMOUNT`] in fixed [`BORDER_SEARCH_STEP`]
+///    increments up to `1.0` (iced's own valid lightness-delta ceiling).
+///    The first candidate that clears the floor is returned.
+/// 2. **The other way.** If step 1 reaches the cap with the floor unmet,
+///    the same search runs in the opposite direction, from the same start
+///    by the same step, and returns the first candidate that clears. This
+///    is what a saturated red or magenta seed needs: lightening it clips
+///    a channel and *changes* the colour (so [`shift_away_from`]'s
+///    no-op fallback never fires), and the contrast then falls instead of
+///    rising (`#cc5252` reached `#ff0000`, 1.07:1).
+/// 3. **The stronger pole.** If neither direction clears, the result is
+///    black or white, whichever contrasts more with the seed
+///    ([`stronger_pole_of`]). That is at least 4.58:1 against any opaque
+///    colour, so the floor holds whatever the seed is.
 ///
 /// Deterministic and preset-agnostic: the same function runs for every
-/// preset, with no per-preset constant. For three of the four built-in
-/// presets (`light`, `dark`, `high_contrast_light`), the starting amount
-/// already clears the floor and this returns on the first iteration —
-/// identical output to the fixed-amount approach it replaces. Only a
-/// preset whose background sits at or very near a luminance extreme
-/// (`high_contrast_dark`'s pure black, in practice) needs the amount
+/// preset, with no per-preset constant. Wherever step 1 clears the floor
+/// (all six presets, and every grey), the output is the one the search
+/// returned before steps 2 and 3 existed. For `light`, `dark` and
+/// `high_contrast_light` the starting amount already clears it and this
+/// returns on the first iteration; a background at or very near a
+/// luminance extreme (`high_contrast_dark`'s pure black) needs the amount
 /// grown further.
 fn background_strong_color(seed: iced::Color) -> iced::Color {
+    let away = |color: iced::Color, amount: f32| shift_away_from(color, color, amount);
+    let other_way = |color: iced::Color, amount: f32| {
+        if is_dark(color) {
+            darken(color, amount)
+        } else {
+            lighten(color, amount)
+        }
+    };
+    strong_by(seed, away, other_way)
+}
+
+/// [`background_strong_color`]'s three steps, with the two directions passed in so a
+/// test can make both fail and reach step 3 (no real seed does: 34,632 sampled ones
+/// all clear in step 1 or step 2).
+fn strong_by(
+    seed: iced::Color,
+    away: impl Fn(iced::Color, f32) -> iced::Color,
+    other_way: impl Fn(iced::Color, f32) -> iced::Color,
+) -> iced::Color {
+    first_clearing_the_floor(seed, away)
+        .or_else(|| first_clearing_the_floor(seed, other_way))
+        .unwrap_or_else(|| stronger_pole_of(seed))
+}
+
+/// Steps 1 and 2 of [`background_strong_color`]: the first `shift(seed,
+/// amount)` that clears [`BORDER_CONTRAST_FLOOR`] against `seed`, with the
+/// amount growing from [`BACKGROUND_STRONG_START_AMOUNT`] by
+/// [`BORDER_SEARCH_STEP`] until it reaches `1.0`; `None` if none does.
+fn first_clearing_the_floor(
+    seed: iced::Color,
+    shift: impl Fn(iced::Color, f32) -> iced::Color,
+) -> Option<iced::Color> {
     let mut amount = BACKGROUND_STRONG_START_AMOUNT;
     loop {
-        let candidate = shift_away_from(seed, seed, amount);
-        let contrast = contrast_ratio(to_sn_color(candidate), to_sn_color(seed));
-        if contrast >= BORDER_CONTRAST_FLOOR || amount >= 1.0 {
-            return candidate;
+        let candidate = shift(seed, amount);
+        if contrast_ratio(to_sn_color(candidate), to_sn_color(seed)) >= BORDER_CONTRAST_FLOOR {
+            return Some(candidate);
+        }
+        if amount >= 1.0 {
+            return None;
         }
         amount += BORDER_SEARCH_STEP;
+    }
+}
+
+/// Step 3 of [`background_strong_color`]: black or white, whichever
+/// contrasts more with `seed`.
+///
+/// A local copy of `snora_interaction::contrast::stronger_pole`, which the
+/// ring uses: this crate depends on `snora-design` and `iced` only (see
+/// `Cargo.toml`), and `snora-interaction` is outside that. Against any
+/// opaque colour the better pole is at least `√(1.05 / 0.05)`, 4.583:1,
+/// the derivation in that function's documentation.
+fn stronger_pole_of(seed: iced::Color) -> iced::Color {
+    let against = |pole: iced::Color| contrast_ratio(to_sn_color(pole), to_sn_color(seed));
+    if against(iced::Color::BLACK) >= against(iced::Color::WHITE) {
+        iced::Color::BLACK
+    } else {
+        iced::Color::WHITE
     }
 }
 

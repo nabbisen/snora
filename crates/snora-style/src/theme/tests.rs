@@ -903,3 +903,185 @@ fn the_derived_tiers_are_the_rule_written_out_in_every_preset() {
         failures.join("\n")
     );
 }
+
+/// Every seed these tests read: the 256 greys, the six presets' backgrounds, a coarse hue/saturation/value grid, and a fine one
+/// (hue every 5 degrees, saturation and value 0.05 to 1.0: 28,800 seeds, the grid that found the defect).
+fn border_seeds() -> Vec<(String, iced::Color)> {
+    fn hsv(h: u32, s: f32, v: f32) -> iced::Color {
+        let (c, hp) = (v * s, h as f32 / 60.0);
+        let x = c * (1.0 - (hp % 2.0 - 1.0).abs());
+        let (r, g, b) = match hp as u32 {
+            0 => (c, x, 0.0),
+            1 => (x, c, 0.0),
+            2 => (0.0, c, x),
+            3 => (0.0, x, c),
+            4 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        let m = v - c;
+        iced::Color::from_rgb(r + m, g + m, b + m)
+    }
+    let mut seeds: Vec<(String, iced::Color)> = (0..=255u32)
+        .map(|g| {
+            (
+                format!("grey {g}"),
+                iced::Color::from_rgb8(g as u8, g as u8, g as u8),
+            )
+        })
+        .collect();
+    for (name, t) in named_presets() {
+        seeds.push((
+            format!("{name} background"),
+            to_iced_color(t.palette.background),
+        ));
+    }
+    for h in (0..360).step_by(30) {
+        for s in [0.25_f32, 0.5, 0.75, 1.0] {
+            for v in [0.05_f32, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0] {
+                seeds.push((format!("hsv {h} {s} {v}"), hsv(h, s, v)));
+            }
+        }
+    }
+    for h in (0..360).step_by(5) {
+        for si in 1..=20 {
+            for vi in 1..=20 {
+                let (s, v) = (si as f32 / 20.0, vi as f32 / 20.0);
+                seeds.push((format!("fine hsv {h} {s:.2} {v:.2}"), hsv(h, s, v)));
+            }
+        }
+    }
+    seeds
+}
+
+/// **B2. `background.strong` clears 1.5:1 against its seed, for any seed** (V1-029). `background_strong_color` once gave up at
+/// the cap with the floor unmet: for a saturated red or magenta, lightening clips a channel and the contrast *falls* (`#cc5252`
+/// reached `#ff0000`, 1.07:1), so 198 of the 28,800 fine-grid seeds had a border you could not see. This reads what it returns
+/// over every seed in `border_seeds`; the floor is this test's own 1.5, and the contrast is its own `wcag`, not the constant and
+/// the function beside the search.
+#[test]
+fn background_strong_clears_its_floor_for_any_seed() {
+    let seeds = border_seeds();
+    assert!(
+        seeds.len() > 29_000,
+        "the seed set shrank to {}",
+        seeds.len()
+    );
+    let mut failures = Vec::new();
+    for (label, seed) in &seeds {
+        let strong = background_strong_color(*seed);
+        let r = wcag(strong, *seed);
+        if r < 1.5 {
+            failures.push(format!("{label}: strong is {r:.2}:1 against its seed"));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} of {} seeds under 1.5:1:\n{}",
+        failures.len(),
+        seeds.len(),
+        failures.join("\n")
+    );
+}
+
+/// **B2, step 2: the other direction is searched, and it is what clears `#cc5252`.** A dark red: lightening it (away from its
+/// own tone) fails to 1.07:1, darkening it clears. The result is a darker red, not a pole: the pin that step 2 is in the
+/// function, since step 3 alone would also clear the floor (with black).
+#[test]
+fn a_saturated_red_gets_its_border_from_the_other_direction() {
+    let seed = iced::Color::from_rgb8(0xcc, 0x52, 0x52);
+    assert!(
+        is_dark(seed),
+        "premise: the search first lightens this seed"
+    );
+    let lightened = (0..=85)
+        .map(|n| lighten(seed, 0.15 + 0.01 * n as f32))
+        .map(|c| wcag(c, seed))
+        .fold(0.0_f64, f64::max);
+    assert!(
+        lightened < 1.5,
+        "premise: no lightening of #cc5252 clears the floor (best {lightened:.2}:1)"
+    );
+    let strong = background_strong_color(seed);
+    assert_ne!(strong, iced::Color::BLACK);
+    assert_ne!(strong, iced::Color::WHITE);
+    assert!(
+        strong.r < seed.r,
+        "the border is darker than the seed, as step 2 darkens it: {strong:?}"
+    );
+    assert!(wcag(strong, seed) >= 1.5);
+}
+
+/// **B2, step 3: when neither direction clears, the result is the stronger pole.** No real seed reaches step 3 (34,632 sampled
+/// ones all clear in step 1 or 2), so the steps are driven with two directions that do nothing: the result must then be black or
+/// white, whichever contrasts more with the seed, and at least 4.58:1 against it, for every seed in `border_seeds`.
+#[test]
+fn a_border_no_shift_can_find_is_the_stronger_pole() {
+    let nothing = |c: iced::Color, _: f32| c;
+    let mut worst = f64::MAX;
+    for (label, seed) in border_seeds() {
+        let strong = strong_by(seed, nothing, nothing);
+        let (black, white) = (
+            wcag(iced::Color::BLACK, seed),
+            wcag(iced::Color::WHITE, seed),
+        );
+        let want = if black >= white {
+            iced::Color::BLACK
+        } else {
+            iced::Color::WHITE
+        };
+        assert_eq!(strong, want, "{label}: not the stronger pole");
+        worst = worst.min(wcag(strong, seed));
+    }
+    assert!(
+        worst >= 4.58,
+        "the stronger pole is {worst:.3}:1 at worst; the derivation says at least 4.583"
+    );
+}
+
+/// **B2, the order of the steps:** step 1's result is kept when it clears (step 2 is not asked), and step 2's is used before the
+/// pole when only it clears.
+#[test]
+fn the_steps_are_tried_in_order() {
+    let seed = iced::Color::from_rgb8(0x80, 0x80, 0x80);
+    let first = iced::Color::from_rgb8(0x20, 0x20, 0x20);
+    let second = iced::Color::from_rgb8(0xe0, 0xe0, 0xe0);
+    let nothing = |c: iced::Color, _: f32| c;
+    assert_eq!(strong_by(seed, |_, _| first, |_, _| second), first);
+    assert_eq!(strong_by(seed, nothing, |_, _| second), second);
+}
+
+/// **B2, nothing moves where the floor was met:** a seed whose step-1 search clears the floor, at whatever amount (up to the cap),
+/// keeps step 1's colour exactly. The search is written out here (amounts 0.15, 0.16, ... added as the code adds them, the cap
+/// at 1.0, this test's own 1.5 and its own `wcag`), and the premise is that a good many seeds clear *late*, above 0.9: a cap
+/// moved down to 0.9 sends them to step 2 and changes their border.
+#[test]
+fn a_seed_that_clears_in_step_one_keeps_its_step_one_colour_even_late_in_the_search() {
+    let (mut cleared, mut late) = (0, 0);
+    for (label, seed) in border_seeds() {
+        let mut amount = 0.15_f32;
+        let found = loop {
+            let candidate = shift_away_from(seed, seed, amount);
+            if wcag(candidate, seed) >= 1.5 {
+                break Some((candidate, amount));
+            }
+            if amount >= 1.0 {
+                break None;
+            }
+            amount += 0.01;
+        };
+        if let Some((candidate, amount)) = found {
+            cleared += 1;
+            late += usize::from(amount > 0.9);
+            assert_eq!(
+                background_strong_color(seed),
+                candidate,
+                "{label}: step 1 clears at {amount:.2} and the border is not its colour"
+            );
+        }
+    }
+    assert!(cleared > 28_000, "only {cleared} seeds clear in step 1");
+    assert!(
+        late >= 8,
+        "premise: seeds that clear above 0.9 ({late}) are what a lowered cap would move"
+    );
+}

@@ -655,7 +655,7 @@ fn contrast_pairs_in_the_design_suites_are_derived_from_usages_or_listed() {
 /// Assertions that compare a contrast ratio with `<` or `<=` and are right to: each with why. (file, function, reason).
 /// A ceiling on a ratio passes when a colour gets **worse**: the floors are the claim, and a premise line ("this is under 3, so the test
 /// can fail") is the only honest use.
-const CEILINGS: [(&str, &str, &str); 5] = [
+const CEILINGS: [(&str, &str, &str); 6] = [
     (
         "crates/snora-style/src/state/tests.rs",
         "a_shift_that_would_fall_under_the_level_takes_another",
@@ -675,6 +675,11 @@ const CEILINGS: [(&str, &str, &str); 5] = [
         "crates/snora-style/src/container.rs",
         "only_light_and_light_aaa_firm_the_raised_cards_border",
         "`ratio(drawn, role) < 1.2` asks that a drawn border be nearly the role itself (a closeness, where 1.0 is identical), and the next line asserts equality: it is not a contrast claim about legibility",
+    ),
+    (
+        "crates/snora-style/src/theme/tests.rs",
+        "a_saturated_red_gets_its_border_from_the_other_direction",
+        "a premise line (B2): no lightening of #cc5252 clears 1.5:1 (best under it), which is why step 2 has work to do; the claims are the border's `>= 1.5` and that it is neither pole",
     ),
     (
         "crates/snora/tests/bounded_work.rs",

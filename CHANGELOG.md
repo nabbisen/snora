@@ -28,6 +28,17 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **`snora-style`: a theme's `Background.strong`, the border iced draws between a control and its page, now clears 1.5:1 against
+  the page for every background colour.** The search that grows the shift until the floor is met stopped at its cap with the floor
+  unmet when the background was a saturated red, magenta, violet or blue: lightening such a colour clips a channel and changes the colour, so the
+  contrast fell as the shift grew (`#cc5252` ended at `#ff0000`, 1.07:1). **Who could have seen it:** an application that built a
+  theme from a custom palette whose page is a saturated red or magenta, or, rarely, a violet or blue (198 of 28,800 sampled
+  colours, hue every 5 degrees, saturation and value 0.05 to 1.0, were under 1.5:1: 164 of them at hue 335 to 25 degrees; the worst
+  1.06:1); **no built-in preset is affected** and every preset's, and every
+  grey's, border is unchanged, as is every colour whose search met the floor. The search now has three steps: away from the seed's own
+  tone as before; if the cap is reached with the floor unmet, the other direction by the same steps; and if neither clears, black or
+  white, whichever contrasts more with the page (at least 4.58:1, so the floor holds for every colour by construction).
+
 - **A focused button is told from an unfocused one in every theme: every control's focus ring now sits 2 px off the control.** The
   ring was drawn flush with the control, so on a filled control it had two neighbours (the page and the control's own fill) and no
   one colour clears 3:1 against both: in the default light preset a focused primary button's ring was `#1d4ed8` on a `#1d4ed8` fill
