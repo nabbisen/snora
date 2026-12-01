@@ -38,12 +38,15 @@
 
 use std::rc::Rc;
 
+use iced::alignment::Horizontal;
 use iced::keyboard::{Key, key::Named};
 use iced::widget::text::Wrapping;
 use iced::widget::{Id, button, column, container, mouse_area, scrollable, space, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Theme};
 use snora_core::{Icon, LayoutDirection};
-use snora_interaction::{BarColors, EmBox, MenuAnchor, MirroredRow, OnEscape, SliderBar};
+use snora_interaction::{
+    BarColors, EmBox, MenuAnchor, MinTarget, MirroredRow, OnEscape, SliderBar,
+};
 
 use crate::direction::LogicalRow;
 use crate::icon::{icon_element, icon_element_sized};
@@ -820,7 +823,19 @@ where
                 .padding(Padding::from([6.0, 0.0]))
                 .push(dot)
                 .push(skin.label(option.to_string()));
-            let mut area = mouse_area(content);
+            // The option is a pointer target and not a focus target (the group is the one stop), so it does not get
+            // `Control`'s floor with its box: it is put under the same floor here, at layout, where the host's text size
+            // can be read. At the default text size nothing moves (the option is 30.2 px tall, over the 24).
+            let reach =
+                MinTarget::new(content, skin.geometry.min_target).align_x(match direction {
+                    LayoutDirection::Ltr => Horizontal::Left,
+                    LayoutDirection::Rtl => Horizontal::Right,
+                });
+            let reach = match skin.label_size {
+                Some(px) => reach.text_size(px),
+                None => reach,
+            };
+            let mut area = mouse_area(reach);
             // A click on the option already selected publishes nothing, as Space and Enter do: a
             // message that changes nothing is noise to every handler that logs or saves (RFC-134
             // ruling 3, and R-3: a click and a key are one action with one result).

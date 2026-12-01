@@ -26,7 +26,25 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Added
+
+- **`snora_interaction::MinTarget`: a pointer target that is not a focus target, grown to the control floor** (used by `snora-widgets`; applications use `snora`, as the crate's own documentation says). `Control` reaches
+  `max(24 px, 1.5 x its text, the minimum-target token)` by growing its own box; `MinTarget::new(content, token)` puts the same
+  floor (one function, read by both) around content that a `mouse_area` or another widget makes interactive. The box grows
+  around the content: in height half above and half below, in width at the end only (`align_x` says which end, for a right-to-left
+  group), so a column of short and long options keeps its dots in line. `text_size` measures the `1.5 x` term against the text the content carries, as `Control`'s does. The floor is resolved inside the parent's limits, as `Control`'s is: in a room narrower than the floor the box is the room.
+  `radio_group`'s options use it (see Fixed).
+
 ### Fixed
+
+- **A `radio_group` option reaches the control floor, as every other pointer target snora draws does** (reported by orbok, 2026-11-30).
+  Each option is a pointer target inside a group that is one focus stop, and was its dot and label with 6 px above and below: 30.2 px tall
+  on the design path and 32.8 on the unstyled one at the default text, so it cleared the default floor of 24 and **no larger one**.
+  An application that set `Tokens::targets.min` to 44 (orbok's) had options of 60.4 x 30.2 while the group as a whole reached 44; at 60, 30.2.
+  Every option is now at least `max(24, 1.5 x its text, targets.min)` high and wide, in a column and in a row, on both paths and under both directions;
+  a short label made wider than itself keeps its dot at the start edge. **At the default token and text nothing moves**:
+  all 64 frames of the group (six presets and two stock themes, both directions, column and row, with and without a selection) are identical
+  before and after. `every_control.rs` read focus targets only, which is why no test saw an option.
 
 - **`snora-style`: a theme's `Background.strong`, the border iced draws between a control and its page, now clears 1.5:1 against
   the page for every background colour.** The search that grows the shift until the floor is met stopped at its cap with the floor

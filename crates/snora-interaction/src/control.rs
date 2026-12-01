@@ -83,6 +83,15 @@ pub(crate) const MIN_TARGET: f32 = 24.0;
 /// none.
 pub(crate) const TARGET_PER_TEXT: f32 = 1.5;
 
+/// The pointer target a control must reach, in both directions: **the largest of 24 px, 1.5 times
+/// the text it carries, and the minimum-target token** (`0` where there is none).
+///
+/// The one place the rule is written: [`Control`] reads it for its own box, and [`MinTarget`](crate::MinTarget)
+/// reads it for a pointer target that is not a focus target (a radio option), so the two cannot drift apart.
+pub(crate) fn target_floor(text: Pixels, min_target: f32) -> f32 {
+    MIN_TARGET.max(TARGET_PER_TEXT * text.0).max(min_target)
+}
+
 /// How the control's fill is styled.
 ///
 /// Deliberately `button::Status`, not a status of its own: it makes
@@ -546,9 +555,7 @@ where
         });
 
         let text: Pixels = self.text_size.unwrap_or_else(|| renderer.default_size());
-        let floor = MIN_TARGET
-            .max(TARGET_PER_TEXT * text.0)
-            .max(self.min_target);
+        let floor = target_floor(text, self.min_target);
         // Built from the bounds: `scripts/check-literal-sizes.sh` reads a
         // zero-argument accessor of the other name as a text size.
         let bounds = node.bounds();
