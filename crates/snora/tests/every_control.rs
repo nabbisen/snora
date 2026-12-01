@@ -524,6 +524,26 @@ fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
             },
         )
         .silent_press(),
+        // The group's own target in a **row of short labels**, which is as small as a group gets. The column above is three
+        // options tall, so its box clears any token by itself: a group that ignored `targets.min` passed
+        // `the_minimum_target_token_raises_every_design_control` (0.68 form-token ruling, measured). Here the box is one
+        // option high, so the token is what decides. A is selected: a click at the group's centre lands on B, a change.
+        subject(
+            "design radio group, a row of short labels (one stop)",
+            &["size(B)"],
+            move || {
+                snora::design::radio_group(
+                    tokens,
+                    ["A", "B", "C"],
+                    Some(&"A"),
+                    |s| Msg(format!("size({s})")),
+                    LayoutDirection::Ltr,
+                )
+                .horizontal(true)
+                .into()
+            },
+        )
+        .silent_press(),
         subject("design slider", &["volume(50)"], move || {
             snora::design::slider(
                 tokens,
