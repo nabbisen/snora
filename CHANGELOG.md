@@ -37,6 +37,16 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A labelled side bar's active highlight no longer presses against its longest name** (reported by arama, 2026-11-16, on 0.57).
+  A labelled rail item (names beneath or beside their icons) was one button with no padding, so its highlight ended at the name's own box:
+  1.5 to 2.5 px from the ink of the longest name, on both sides, on the unstyled and the design path, at the default text size and at 1.5 times it,
+  and it happened to the item most likely to be active, the first and often the longest. **A name is now never closer than the rail's own `label_gap` to its
+  highlight's edge** (half the gap between two items: 8 px unstyled, half the spacing token on the design path, 6 at the default), and an item is never narrower than
+  its 48 px icon box. Beneath, the item is `max(48, name + 2 x label_gap)` wide, the name centred; beside, the inset is after the name, at the end only (the right
+  under left-to-right, the left under right-to-left), and the icon does not move. **What adopters will see:** a rail whose names all fit the icon box with an inset to
+  spare does not change; a rail with a longer name is one inset wider beside and two beneath (8 and 16 px unstyled, 6 and 12 at the default design spacing); and a
+  name that was within one inset of the rail's cap (240 px less the rail's own padding) now wraps. The icon-only rail (names in tooltips) is unchanged.
+
 - **A `radio_group` option reaches the control floor, as every other pointer target snora draws does** (reported by orbok, 2026-11-30).
   Each option is a pointer target inside a group that is one focus stop, and was its dot and label with 6 px above and below: 30.2 px tall
   on the design path and 32.8 on the unstyled one at the default text, so it cleared the default floor of 24 and **no larger one**.

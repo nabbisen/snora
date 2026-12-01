@@ -577,7 +577,21 @@ where
             name = name.size(size);
         }
 
-        let name = container(name).max_width(name_max_width(placement, label_gap));
+        // **The name is never closer than `label_gap` to its highlight's edge** (arama's 0.57 report, ruled for 0.68): the item is one
+        // button, so its box is the highlight, and with nothing around the name the box ended at the name's own box, 1.5 to 2.5 px
+        // from the ink of the longest name. The inset is a distance the rail already uses (the gap between an icon and its name), and
+        // it is about the *name*, so it costs nothing where there is room: beneath, the item is `max(48, name + 2 x label_gap)` wide,
+        // so a name that fits the 48 px icon box with an inset to spare does not move the rail; beside, the icon's 48 px box already
+        // holds the glyph away from the start edge, so the inset goes after the name, at the end only. The padding is inside the
+        // name's `max_width`, so the rail's cap still bounds the whole rail.
+        let inset = match (placement, direction) {
+            (LabelPlacement::Beneath, _) => Padding::ZERO.left(label_gap).right(label_gap),
+            (LabelPlacement::Beside, LayoutDirection::Ltr) => Padding::ZERO.right(label_gap),
+            (LabelPlacement::Beside, LayoutDirection::Rtl) => Padding::ZERO.left(label_gap),
+        };
+        let name = container(name)
+            .padding(inset)
+            .max_width(name_max_width(placement, label_gap));
 
         let content: Element<'a, Message> = match placement {
             LabelPlacement::Beneath => column![icon_box, name]
