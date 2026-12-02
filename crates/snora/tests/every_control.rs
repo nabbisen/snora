@@ -260,6 +260,44 @@ impl Rig {
             let _ = self.run(focusable::focus_next::<()>());
         }
     }
+
+    /// Tab **as the router hands it to the runtime**: `snora::keyboard::traverse`, whose task is taken apart and the operation inside
+    /// run on this interface. `tab` is iced's own `focus_next`; an application that wires `traverse` (the book's recipe) is moved by
+    /// this one, and a control that `traverse` skips is reached by the other and not by this.
+    fn traverse_tab(&mut self, times: usize) {
+        use iced::futures::StreamExt;
+        for _ in 0..times {
+            let task = snora::keyboard::traverse::<Msg>(
+                iced::keyboard::Key::Named(iced::keyboard::key::Named::Tab),
+                iced::keyboard::Modifiers::empty(),
+            )
+            .expect("Tab is claimed");
+            let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
+            let Some(iced_runtime::Action::Widget(op)) =
+                iced::futures::executor::block_on(stream.next())
+            else {
+                panic!("traverse did not produce a widget operation");
+            };
+            let _ = self.run(op);
+        }
+    }
+
+    fn tab_by(&mut self, how: Tabbing, times: usize) {
+        match how {
+            Tabbing::FocusNext => self.tab(times),
+            Tabbing::Traverse => self.traverse_tab(times),
+        }
+    }
+}
+
+/// What moves focus in a keyboard test.
+#[derive(Clone, Copy, Debug)]
+enum Tabbing {
+    /// iced's `focus_next`: every focusable in the tree.
+    FocusNext,
+    /// `snora::keyboard::traverse`: what the router hands the runtime for Tab. Built by the design-gated test only.
+    #[cfg_attr(not(feature = "design"), allow(dead_code))]
+    Traverse,
 }
 
 struct Target {
@@ -288,6 +326,11 @@ impl Operation for Collect {
 /// Tab, Enter and Space, for every target of one subject. Returns what
 /// went wrong, so one run reports everything.
 fn keyboard_failures(context: &str, subject: &Subject) -> Vec<String> {
+    keyboard_failures_by(context, subject, Tabbing::FocusNext)
+}
+
+/// The same, with the Tab that is asked for.
+fn keyboard_failures_by(context: &str, subject: &Subject, how: Tabbing) -> Vec<String> {
     use iced::keyboard::key::Named;
 
     let mut failures = Vec::new();
@@ -330,7 +373,7 @@ fn keyboard_failures(context: &str, subject: &Subject) -> Vec<String> {
 
         // Tab lands on target k, and the runtime agrees which it is.
         let mut rig = fresh();
-        rig.tab(k + 1);
+        rig.tab_by(how, k + 1);
         let now = rig.targets();
         let flags: Vec<bool> = now.iter().map(|t| t.focused).collect();
         let expected: Vec<bool> = (0..n).map(|i| i == k).collect();
@@ -354,7 +397,7 @@ fn keyboard_failures(context: &str, subject: &Subject) -> Vec<String> {
         // Enter and Space publish what a click publishes.
         for (name, key) in [("Enter", Named::Enter), ("Space", Named::Space)] {
             let mut rig = fresh();
-            rig.tab(k + 1);
+            rig.tab_by(how, k + 1);
             rig.key(key);
             let expected = if subject.silent_press {
                 Vec::new()
@@ -746,26 +789,48 @@ fn menu_subjects() -> Vec<MenuSubject> {
 
 #[cfg(feature = "design")]
 fn designed_menu_subjects(tokens: &'static snora::design::Tokens) -> Vec<MenuSubject> {
-    vec![MenuSubject {
-        name: "design header menu (dropdown)",
-        build: Box::new(move || {
-            snora::design::render(
-                AppLayout::new(engine_body())
-                    .header(snora::design::widget::app_header(
-                        tokens,
-                        "App",
-                        vec![menu()],
-                        &ON_MENU,
-                        Some(&0),
-                        None,
-                        LayoutDirection::Ltr,
-                    ))
-                    .on_close_menus(msg("close")),
-                tokens,
-            )
-        }),
-        items: 2,
-    }]
+    vec![
+        MenuSubject {
+            name: "design header menu (dropdown)",
+            build: Box::new(move || {
+                snora::design::render(
+                    AppLayout::new(engine_body())
+                        .header(snora::design::widget::app_header(
+                            tokens,
+                            "App",
+                            vec![menu()],
+                            &ON_MENU,
+                            Some(&0),
+                            None,
+                            LayoutDirection::Ltr,
+                        ))
+                        .on_close_menus(msg("close")),
+                    tokens,
+                )
+            }),
+            items: 2,
+        },
+        // 0.68 F15 (M-051): the design path's context menu answers the arrows as the engine path's does. `design::render` is a
+        // sibling of `snora::render`, not a wrapper of it in every respect, and a menu layer it composed without the arrow handler
+        // would be reachable by Tab and Enter and not by ↓ ↑ Home End.
+        MenuSubject {
+            name: "design context menu (inline)",
+            build: Box::new(move || {
+                snora::design::render(
+                    AppLayout::new(engine_body())
+                        .context_menu(snora::widget::render_menu(
+                            menu(),
+                            &ON_MENU,
+                            true,
+                            snora::LayoutDirection::Ltr,
+                        ))
+                        .on_close_menus(msg("close")),
+                    tokens,
+                )
+            }),
+            items: 2,
+        },
+    ]
 }
 
 /// The arrow rules for one menu: ↓ from nothing is the first item, then the next, wrapping;
@@ -825,6 +890,17 @@ fn arrow_failures(context: &str, subject: &MenuSubject) -> Vec<String> {
     if rig.messages != vec![msg(MENU_MESSAGES[1])] {
         failures.push(format!(
             "{context} / {}: Enter on the first item published {:?}, expected {:?}",
+            subject.name, rig.messages, MENU_MESSAGES[1]
+        ));
+    }
+    // Space presses it too, through the engine (0.68 F14, M-033): the engine's menu keys answer the arrows, Home and End, and a
+    // handler that consumed Space there would leave the item reachable by Enter and not by Space. The same focused item, the same
+    // message as a click.
+    rig.messages.clear();
+    rig.key(iced::keyboard::key::Named::Space);
+    if rig.messages != vec![msg(MENU_MESSAGES[1])] {
+        failures.push(format!(
+            "{context} / {}: Space on the first item published {:?}, expected {:?}",
             subject.name, rig.messages, MENU_MESSAGES[1]
         ));
     }
@@ -906,6 +982,98 @@ fn every_design_control_is_reached_and_pressed_from_the_keyboard() {
         }
     }
     assert_no_failures("keyboard", failures);
+}
+
+/// **Every design control is reached and pressed through `traverse`**, the Tab an application wires (B3-008, B3-018, B3-041): the
+/// test above drives iced's `focus_next`, which walks every focusable in the tree. `snora::keyboard::traverse` is a different
+/// operation, and a control it skipped (a ghost button, say) would be reached by the one and not by the other. Every subject, every
+/// preset: Tab lands on target k, and Enter, Space and a click publish what a click publishes.
+#[cfg(feature = "design")]
+#[test]
+fn every_design_control_is_reached_and_pressed_through_traverse() {
+    let mut failures = Vec::new();
+    for (preset, tokens) in presets() {
+        for s in designed(tokens) {
+            failures.extend(keyboard_failures_by(preset, &s, Tabbing::Traverse));
+        }
+    }
+    assert_no_failures("keyboard through traverse", failures);
+}
+
+/// **A notice's and a chip's controls are snora controls** (B2-063, B2-064, B2-069): `design_control` is what makes a control a
+/// focus target, take Enter and Space, and draw the ring, and the plain `iced::widget::button` does none of the three. The keyboard
+/// and ring tests above show the effect for the subjects they list; this says where it comes from, so a notice or a chip built
+/// with the plain button is named at its file and not only found when its subject count is off. A source check, and the doc says
+/// what it cannot see: a different widget (a `mouse_area`) would pass it, and the effect tests catch that.
+#[test]
+fn a_notice_and_a_chip_build_their_controls_through_design_control() {
+    for file in ["design/notice.rs", "design/chip.rs"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../snora-widgets/src")
+            .join(file);
+        let src =
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        // Doc and line comments are not code.
+        let code: String = src
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            code.contains("design_control("),
+            "{file}: builds no control through `design_control`"
+        );
+        for banned in ["widget::button", "button::Button", "button(", "mouse_area"] {
+            assert!(
+                !code.contains(banned),
+                "{file}: uses `{banned}`, which is not a focus target; build the control with `design_control`"
+            );
+        }
+    }
+}
+
+/// **There is no `link_maybe`** (V2-062, B-004; the book says so, `design/buttons.md`): a dimmed underlined phrase still looks
+/// like a link, so a link that cannot be followed is plain text. A source check over every crate's `src`, because the absence of a
+/// function is not something a rendered test can show.
+#[test]
+fn there_is_no_link_maybe() {
+    fn walk(dir: &std::path::Path, found: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, found);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                if text.lines().any(|l| {
+                    let l = l.trim_start();
+                    !l.starts_with("//") && l.contains("fn link_maybe")
+                }) {
+                    found.push(path.display().to_string());
+                }
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for krate in [
+        "snora",
+        "snora-widgets",
+        "snora-style",
+        "snora-core",
+        "snora-interaction",
+        "snora-design",
+    ] {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(krate)
+            .join("src");
+        if src.is_dir() {
+            walk(&src, &mut found);
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "a `link_maybe` exists (the book says there is none): {found:?}"
+    );
 }
 
 // ---- the ring ---------------------------------------------------------------
@@ -1491,6 +1659,74 @@ fn every_sweep_scene_keeps_its_targets_at_the_minimum_in_every_preset() {
         "only {targets} focus targets were read across every scene, preset and token"
     );
     assert_no_failures("every sweep scene's targets", failures);
+}
+
+/// **Every region that answers the pointer with a hand lies inside a focus target** (D3-11): a thing the pointer can press and the
+/// keyboard cannot reach is the gap the keyboard requirement exists to close (RFC-116). The 0.68 radio inventory found the
+/// regions by drawing (the pointer on every point of a grid, `Interaction::Pointer`) and every one was a focus target or an option
+/// of a radio group, which is one focus stop and holds its options in its box; this keeps that true for every scene of the sweep
+/// (`common/sweep.rs`, whose completeness `text_sweep.rs` tripwires), in both directions where a widget has them.
+///
+/// **Tiny-skia only, and why that is right**: the cursor an interface reports is layout and interaction, and no pixel is read; it
+/// is the same on both renderers (the A-a ruling), and a grid of this size on wgpu would only cost the critical-path job time.
+/// The grid is 6 px, so a region narrower than that can fall between points; the floor is 24 px, and a region the pointer can
+/// hit with a hand is a control.
+#[cfg(feature = "design")]
+#[test]
+fn every_region_that_answers_the_pointer_is_inside_a_focus_target() {
+    use common::sweep::{build, leak, scenes};
+    if skip_layout_only_test_on_wgpu(
+        "every_region_that_answers_the_pointer_is_inside_a_focus_target",
+    ) {
+        return;
+    }
+    let (_, tokens) = snora::design::Tokens::presets()
+        .into_iter()
+        .next()
+        .expect("a preset");
+    let t = leak(tokens);
+    let step = 6.0_f32;
+    let (mut failures, mut hands, mut seen) = (Vec::new(), 0, 0);
+    for sc in scenes() {
+        let dirs: &[LayoutDirection] = if sc.directional {
+            &[LayoutDirection::Ltr, LayoutDirection::Rtl]
+        } else {
+            &[LayoutDirection::Ltr]
+        };
+        for &dir in dirs {
+            let mut rig = common::removal::Rig::new(build(&sc, t, "surface", dir));
+            let targets: Vec<Rectangle> = rig.targets().iter().map(|x| x.bounds).collect();
+            seen += 1;
+            let mut y = 1.0;
+            while y < common::removal::WINDOW.height {
+                let mut x = 1.0;
+                while x < common::removal::WINDOW.width {
+                    let at = Point::new(x, y);
+                    if rig.interaction_at(at) == mouse::Interaction::Pointer {
+                        hands += 1;
+                        if !targets.iter().any(|b| b.contains(at)) {
+                            failures.push(format!(
+                                "scene {:?} {dir:?}: the pointer is a hand at ({x}, {y}), and no focus target is there",
+                                sc.name
+                            ));
+                        }
+                    }
+                    x += step;
+                }
+                y += step;
+            }
+        }
+    }
+    assert!(
+        seen >= 15,
+        "only {seen} scene drawings were read: the inventory shrank"
+    );
+    assert!(
+        hands >= 500,
+        "only {hands} points answered with a hand: the read is not looking at the controls"
+    );
+    failures.truncate(12);
+    assert_no_failures("a pointer region outside every focus target", failures);
 }
 
 /// **A test that reads layout bounds only runs on tiny-skia** (0.68 tranche 1): the bounds a simulator reports do not depend

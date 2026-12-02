@@ -338,3 +338,101 @@ fn the_sidebar_item_is_already_above_the_floor() {
         }
     }
 }
+
+// ---------------------------------------------------------------------
+// 0.68 F16 (C1-W10) — a focused item in the Tooltip form shows no name
+// ---------------------------------------------------------------------
+
+/// **A rail whose labels are a tooltip shows the name on hover only, not on focus**, and not at rest. Tab onto an item with the
+/// pointer parked away: the frame differs from the unfocused one **only inside the item's ring** (no name appears beside it), and at
+/// rest the page beside the rail is the page's own colour, with no name drawn on it.
+///
+/// This is what the book says (`Tooltip` form: "the name on hover") and what a focus tooltip would break quietly: a keyboard user
+/// would see a name pop up, and a pointer user, moving off, would leave it. If it is ever wanted, it is a rule of its own
+/// (RFC-sized), and this test is where it would be changed on purpose.
+#[test]
+fn a_focused_item_in_the_tooltip_form_shows_no_name() {
+    use common::{Frame, frame_pixels};
+    let theme = iced::Theme::Light;
+    let park = iced::Point::new(780.0, 580.0);
+    let bounds_of = |ui: &mut iced_test::Simulator<'_, Msg>| {
+        let mut boxes = Vec::new();
+        let _ = ui.find(|c: Candidate<'_>| {
+            if let Candidate::Focusable { bounds, .. } = c {
+                boxes.push(bounds);
+            }
+            None::<()>
+        });
+        boxes
+    };
+
+    let mut rest = simulator(tab_router(rail(SideBarLabels::Tooltip)));
+    rest.point_at(park);
+    let items = bounds_of(&mut rest);
+    assert_eq!(items.len(), NAMES.len(), "premise: one target per item");
+    let rest_frame = frame_pixels(&mut rest, &theme, "tooltip-focus-rest");
+
+    // At rest: beside the rail (24 px past the widest item, 40 px wide, down the items' rows) is the page's own colour.
+    let s = Frame::SCALE;
+    let right = items.iter().map(|b| b.x + b.width).fold(0.0, f32::max);
+    let (top, bottom) = (
+        items[0].y,
+        items[items.len() - 1].y + items[items.len() - 1].height,
+    );
+    let page = rest_frame
+        .pixel(rest_frame.width - 1, rest_frame.height - 1)
+        .expect("a pixel");
+    let (x0, x1) = (((right + 24.0) * s) as u32, ((right + 64.0) * s) as u32);
+    let (y0, y1) = ((top * s) as u32, (bottom * s) as u32);
+    let mut stray = 0;
+    for y in y0..y1 {
+        for x in x0..x1 {
+            if rest_frame.pixel(x, y).is_some_and(|p| p[..3] != page[..3]) {
+                stray += 1;
+            }
+        }
+    }
+    assert_eq!(
+        stray, 0,
+        "a name (or anything) is drawn beside the rail at rest: {stray} pixels differ from the page"
+    );
+
+    // Focused by Tab, pointer away: every pixel that differs from the rest frame is inside the first item's ring (the item's box
+    // grown by the ring's reach). The reach is the engine's 4 px out plus its 2 px stroke, written out here from the book, with 2 px
+    // of slack for the rounded corners' antialiasing; a name beside the item is 24 px or more away.
+    let mut focused = simulator(tab_router(rail(SideBarLabels::Tooltip)));
+    focused.point_at(park);
+    let _ = focused.tap_key(Named::Tab);
+    let focused_frame = frame_pixels(&mut focused, &theme, "tooltip-focus-focused");
+    let reach = 4.0 + 2.0 + 2.0;
+    let ring_box = (
+        ((items[0].x - reach) * s).floor().max(0.0) as u32,
+        ((items[0].y - reach) * s).floor().max(0.0) as u32,
+        ((items[0].x + items[0].width + reach) * s).ceil() as u32,
+        ((items[0].y + items[0].height + reach) * s).ceil() as u32,
+    );
+    let (mut inside, mut outside) = (0, Vec::new());
+    for y in 0..rest_frame.height.min(focused_frame.height) {
+        for x in 0..rest_frame.width.min(focused_frame.width) {
+            if let (Some(a), Some(b)) = (rest_frame.pixel(x, y), focused_frame.pixel(x, y))
+                && a[..3] != b[..3]
+            {
+                if x >= ring_box.0 && x < ring_box.2 && y >= ring_box.1 && y < ring_box.3 {
+                    inside += 1;
+                } else {
+                    outside.push((x, y));
+                }
+            }
+        }
+    }
+    assert!(
+        inside > 0,
+        "premise: focusing the item changes nothing, so no ring is drawn and nothing can be compared"
+    );
+    assert!(
+        outside.is_empty(),
+        "focusing the item changed {} pixels outside its ring (a name, or a second ring), the first at {:?}",
+        outside.len(),
+        outside.first()
+    );
+}

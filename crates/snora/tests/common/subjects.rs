@@ -409,6 +409,17 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
         subject("button::primary_maybe(None)", &[], move || {
             button::primary_maybe(tokens, "Save", None)
         }),
+        // The other three `*_maybe` constructors, which make their button through the same helper and could each drift
+        // (0.68 F2): a `None` is no focus target, and Tab and Enter publish nothing.
+        subject("button::secondary_maybe(None)", &[], move || {
+            button::secondary_maybe(tokens, "Save", None)
+        }),
+        subject("button::ghost_maybe(None)", &[], move || {
+            button::ghost_maybe(tokens, "Save", None)
+        }),
+        subject("button::danger_maybe(None)", &[], move || {
+            button::danger_maybe(tokens, "Delete", None)
+        }),
         subject(
             "notice action and dismiss",
             &["act", "dismiss"],
@@ -420,6 +431,38 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                     snora::LayoutDirection::Ltr,
                 )
                 .action("Undo", msg("act"))
+                .dismiss(msg("dismiss"))
+                .render()
+            },
+        ),
+        // The same notice in the two tones that draw a different icon and colours (0.68 F4): its two controls are reached and pressed
+        // in every tone, not only Info.
+        subject(
+            "notice action and dismiss, Danger",
+            &["act", "dismiss"],
+            move || {
+                Notice::new(
+                    tokens,
+                    Tone::Danger,
+                    "The index could not be rebuilt.",
+                    snora::LayoutDirection::Ltr,
+                )
+                .action("Retry", msg("act"))
+                .dismiss(msg("dismiss"))
+                .render()
+            },
+        ),
+        subject(
+            "notice action and dismiss, Warning",
+            &["act", "dismiss"],
+            move || {
+                Notice::new(
+                    tokens,
+                    Tone::Warning,
+                    "The index is out of date.",
+                    snora::LayoutDirection::Ltr,
+                )
+                .action("Rebuild", msg("act"))
                 .dismiss(msg("dismiss"))
                 .render()
             },
@@ -497,6 +540,17 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
             "design control: a suggestion, long data text",
             &["suggestion"],
             move || super::aaai_cases::suggestion_design(tokens, msg("suggestion")),
+        ),
+        // The result-card recipe's whole card as one control (`docs/src/design/recipes/result-card.md`, `examples/book_snippets`):
+        // `card::surface` and `card::selected` inside `design::control`, padding 0, full width, a transparent button style, so the
+        // ring is the only thing the control draws and it sits outside the card (0.68 F6, B3-040).
+        subject("design control: a result card", &["card"], move || {
+            result_card(tokens, false, msg("card"))
+        }),
+        subject(
+            "design control: a selected result card",
+            &["card"],
+            move || result_card(tokens, true, msg("card")),
         ),
         // A disabled control is not a focus target: Tab skips it.
         subject("design control: on_press_maybe(None)", &[], move || {
@@ -643,4 +697,39 @@ pub fn rail(active: u8, labels: snora::widget::SideBarLabels) -> snora::SideBar<
             .collect(),
         active,
     }
+}
+
+/// The result-card recipe's composition, as the book prints it (without its chips and subtitle, which are not part of what the
+/// control does): a card in a control with no padding of its own and a button style that draws nothing.
+#[cfg(feature = "design")]
+fn result_card(
+    tokens: &'static snora::design::Tokens,
+    selected: bool,
+    on_select: Msg,
+) -> Element<'static, Msg> {
+    use snora::design::card;
+    let content = iced::widget::column![
+        iced::widget::text("Quarterly report").size(snora::design::style::text::label_size(tokens)),
+        iced::widget::text("Updated yesterday").size(snora::design::style::text::body_size(tokens)),
+    ]
+    .spacing(tokens.spacing.xs);
+    snora::design::control(
+        tokens,
+        if selected {
+            card::selected(tokens, content)
+        } else {
+            card::surface(tokens, content)
+        },
+    )
+    .on_press(on_select)
+    .padding(0)
+    .style(|_theme, _status| iced::widget::button::Style {
+        background: None,
+        border: iced::Border::default(),
+        shadow: iced::Shadow::default(),
+        text_color: iced::Color::TRANSPARENT,
+        snap: false,
+    })
+    .width(Length::Fill)
+    .into()
 }

@@ -903,3 +903,113 @@ fn a_chord_is_not_a_press_and_is_left_for_the_application() {
     });
     assert_clean("chord", failures);
 }
+
+// ---- a card and a notice inline do not trap Tab (0.68 F13: B3-021, B3-033) ----------------------------------------------------
+
+/// What Enter publishes, with the control the last Tab reached focused: the way to name which control it is.
+fn pressed_after(rig: &mut Rig) -> Vec<Msg> {
+    rig.messages.clear();
+    rig.press(Named::Enter, keyboard::Modifiers::empty());
+    std::mem::take(&mut rig.messages)
+}
+
+/// The controls Tab visits, in order, named by what Enter publishes on each; then the Tab after the last (nothing focused: no
+/// wrap), and Shift+Tab back through all of them from there.
+fn tab_walk(build: impl Fn() -> Element<'static, Msg>, stops: &[&str]) {
+    let mut rig = Rig::new(build());
+    assert_eq!(rig.targets().len(), stops.len(), "the tree's focus targets");
+    let mut forward = Vec::new();
+    for _ in stops {
+        traverse(&mut rig, false);
+        forward.push(pressed_after(&mut rig));
+    }
+    let want: Vec<Vec<Msg>> = stops.iter().map(|s| vec![Msg((*s).to_owned())]).collect();
+    assert_eq!(forward, want, "Tab, one control at a time, in tree order");
+    // Past the end: nothing is focused (iced's `focus_next` does not wrap), and the next Shift+Tab is the bottom.
+    traverse(&mut rig, false);
+    assert!(
+        focused_of(&mut rig).iter().all(|f| !f),
+        "the Tab after the last control left something focused: a control trapped Tab"
+    );
+    let mut back = Vec::new();
+    for _ in stops {
+        traverse(&mut rig, true);
+        back.push(pressed_after(&mut rig));
+    }
+    let mut want_back = want.clone();
+    want_back.reverse();
+    assert_eq!(
+        back, want_back,
+        "Shift+Tab, from past the end, one control at a time"
+    );
+}
+
+#[test]
+fn a_card_with_a_call_to_action_does_not_trap_tab() {
+    use iced::widget::{column, text};
+    let tokens: &'static snora::design::Tokens =
+        Box::leak(Box::new(snora::design::Tokens::light()));
+    let with_cta = move || -> Element<'static, Msg> {
+        iced::widget::container(
+            column![
+                button::ghost(tokens, "Before", Msg("before".to_owned())),
+                snora::design::card::surface(
+                    tokens,
+                    column![
+                        text("Report"),
+                        button::primary(tokens, "Open", Msg("cta".to_owned()))
+                    ]
+                    .spacing(8),
+                ),
+                button::ghost(tokens, "After", Msg("after".to_owned())),
+            ]
+            .spacing(12),
+        )
+        .padding(24)
+        .into()
+    };
+    tab_walk(with_cta, &["before", "cta", "after"]);
+    // Without the call to action the card adds no target of its own.
+    let without = move || -> Element<'static, Msg> {
+        iced::widget::container(
+            column![
+                button::ghost(tokens, "Before", Msg("before".to_owned())),
+                snora::design::card::surface(tokens, text("Report")),
+                button::ghost(tokens, "After", Msg("after".to_owned())),
+            ]
+            .spacing(12),
+        )
+        .padding(24)
+        .into()
+    };
+    tab_walk(without, &["before", "after"]);
+}
+
+#[test]
+fn a_notice_inline_does_not_trap_tab() {
+    use iced::widget::column;
+    use snora::design::{Tone, notice::Notice};
+    let tokens: &'static snora::design::Tokens =
+        Box::leak(Box::new(snora::design::Tokens::light()));
+    let build = move || -> Element<'static, Msg> {
+        iced::widget::container(
+            column![
+                button::ghost(tokens, "Before", Msg("before".to_owned())),
+                Notice::new(
+                    tokens,
+                    Tone::Info,
+                    "Index rebuilt.",
+                    snora::LayoutDirection::Ltr
+                )
+                .action("Undo", Msg("act".to_owned()))
+                .dismiss(Msg("dismiss".to_owned()))
+                .render(),
+                button::ghost(tokens, "After", Msg("after".to_owned())),
+            ]
+            .spacing(12),
+        )
+        .padding(24)
+        .into()
+    };
+    tab_walk(build, &["before", "act", "dismiss", "after"]);
+}

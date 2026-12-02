@@ -496,3 +496,160 @@ fn only_the_focused_item_gets_a_ring() {
          so more than one ring was drawn",
     );
 }
+
+// ---- the ring is drawn above its neighbours (0.68 F7: B-013, V2-078) ----------------------------------------------------------
+
+/// What sits next to the control whose ring is read.
+#[cfg(feature = "design")]
+#[derive(Clone, Copy, Debug)]
+enum Neighbour {
+    /// A box with a fill, in tree order after or before the control.
+    Filled,
+    /// The same, wrapped in `opaque`, which is a widget of its own in the tree.
+    Opaque,
+}
+
+/// The pixels a focus changes inside `region`, as positions.
+#[cfg(feature = "design")]
+fn changed_positions(before: &Frame, after: &Frame, region: Rectangle) -> Vec<(u32, u32)> {
+    let s = Frame::SCALE;
+    let (x0, x1) = (
+        (region.x * s).floor().max(0.0) as u32,
+        ((region.x + region.width) * s).ceil() as u32,
+    );
+    let (y0, y1) = (
+        (region.y * s).floor().max(0.0) as u32,
+        ((region.y + region.height) * s).ceil() as u32,
+    );
+    let mut out = Vec::new();
+    for y in y0..y1.min(before.height) {
+        for x in x0..x1.min(before.width) {
+            if let (Some(a), Some(b)) = (before.pixel(x, y), after.pixel(x, y))
+                && a[..3] != b[..3]
+            {
+                out.push((x, y));
+            }
+        }
+    }
+    out
+}
+
+/// **A control's ring is drawn above the controls and boxes next to it**: the ring is outside the control, `ring_offset` away, so a
+/// neighbour closer than that is under the ring's pixels, and a ring drawn in the control's own layer would be painted over by
+/// whatever comes after it in the tree. Two design controls' worth of room with a gap smaller than the token: focus the first
+/// and the pixels the focus changes are the ones it changes with nothing beside it, on all four sides; then the control after the
+/// neighbour (the neighbour earlier in the tree), and the neighbour wrapped in `opaque`.
+///
+/// **The neighbour here is a plain magenta box, not a control**: a control beside it would add its own pixels to the diff only if
+/// it changed, and it does not; a magenta fill is far from every preset's ring colour, so a ring pixel is a changed pixel whether
+/// it is on the page or on the box. The reference is the same tree with the neighbour replaced by empty space of the same size.
+#[cfg(feature = "design")]
+#[test]
+fn a_focus_ring_is_drawn_above_a_neighbour_closer_than_its_offset() {
+    use iced::widget::{container, opaque};
+    use snora::design::{Tokens, button};
+
+    const GAP: f32 = 1.0;
+    const NEIGHBOUR: (f32, f32) = (80.0, 40.0);
+
+    let mut failures = Vec::new();
+    let mut compared = 0;
+    for (preset, tokens) in Tokens::presets() {
+        assert!(
+            tokens.focus.ring_offset > GAP,
+            "{preset}: premise: the ring's offset ({}) must be wider than the gap ({GAP}), or no ring is under a neighbour",
+            tokens.focus.ring_offset
+        );
+        let theme = snora::design::theme(&tokens);
+        let tokens: &'static Tokens = Box::leak(Box::new(tokens));
+        for neighbour in [Neighbour::Filled, Neighbour::Opaque] {
+            for after in [true, false] {
+                let pair = |with_neighbour: bool| -> Element<'static, Msg> {
+                    let control = button::primary(tokens, "Open", Msg::Go(0));
+                    let box_: Element<'static, Msg> = if with_neighbour {
+                        let filled = container(
+                            space()
+                                .width(Length::Fixed(NEIGHBOUR.0))
+                                .height(Length::Fixed(NEIGHBOUR.1)),
+                        )
+                        .style(|_| container::Style {
+                            background: Some(iced::Color::from_rgb(1.0, 0.0, 1.0).into()),
+                            ..Default::default()
+                        });
+                        match neighbour {
+                            Neighbour::Filled => filled.into(),
+                            Neighbour::Opaque => opaque(filled),
+                        }
+                    } else {
+                        space()
+                            .width(Length::Fixed(NEIGHBOUR.0))
+                            .height(Length::Fixed(NEIGHBOUR.1))
+                            .into()
+                    };
+                    let items: Vec<Element<'static, Msg>> = if after {
+                        vec![control, box_]
+                    } else {
+                        vec![box_, control]
+                    };
+                    container(row(items).spacing(GAP).align_y(iced::Alignment::Center))
+                        .padding(30)
+                        .into()
+                };
+                let read = |with_neighbour: bool| {
+                    let mut idle = simulator(tab_router(pair(with_neighbour)));
+                    idle.point_at(AWAY);
+                    let before = frame_pixels(&mut idle, &theme, "ring-neighbour-idle");
+                    let mut focused = simulator(tab_router(pair(with_neighbour)));
+                    let _ = focused.tap_key(iced::keyboard::key::Named::Tab);
+                    focused.point_at(AWAY);
+                    let after_frame = frame_pixels(&mut focused, &theme, "ring-neighbour-focused");
+                    (before, after_frame, item_box(&|| pair(with_neighbour), 0))
+                };
+                let (b_lone, a_lone, control_box) = read(false);
+                let (b_pair, a_pair, _) = read(true);
+                let reach = tokens.focus.ring_offset + tokens.focus.ring_width + 1.0;
+                let region = Rectangle {
+                    x: control_box.x - reach,
+                    y: control_box.y - reach,
+                    width: control_box.width + 2.0 * reach,
+                    height: control_box.height + 2.0 * reach,
+                };
+                let lone = changed_positions(&b_lone, &a_lone, region);
+                let with = changed_positions(&b_pair, &a_pair, region);
+                // Premise: the ring is drawn, on all four sides, with nothing beside it.
+                let s = Frame::SCALE;
+                let (cx, cy) = ((control_box.x * s) as u32, (control_box.y * s) as u32);
+                let (cr, cb) = (
+                    ((control_box.x + control_box.width) * s) as u32,
+                    ((control_box.y + control_box.height) * s) as u32,
+                );
+                let sides = [
+                    ("left", lone.iter().any(|&(x, _)| x < cx)),
+                    ("right", lone.iter().any(|&(x, _)| x >= cr)),
+                    ("top", lone.iter().any(|&(_, y)| y < cy)),
+                    ("bottom", lone.iter().any(|&(_, y)| y >= cb)),
+                ];
+                for (side, drawn) in sides {
+                    assert!(
+                        drawn,
+                        "{preset} {neighbour:?} after={after}: premise: the lone control has no ring on its {side}"
+                    );
+                }
+                compared += 1;
+                if lone != with {
+                    failures.push(format!(
+                        "{preset} {neighbour:?} neighbour after={after}: the ring changes {} pixels with a neighbour {GAP} px away and {} with none: it is drawn under the neighbour",
+                        with.len(),
+                        lone.len()
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        compared,
+        6 * 4,
+        "every preset, both neighbour kinds, both tree orders"
+    );
+    assert_no_failures(failures);
+}

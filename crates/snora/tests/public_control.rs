@@ -592,6 +592,115 @@ mod audit {
         );
     }
 
+    /// The ring on **all four sides**, read from two frames of the same scene, as `ring_left` reads the left: for each side, how far out
+    /// the ring's outer edge is from the control and how thick the stroke is, in the order left, right, top, bottom. The control's box
+    /// is whole pixels (the page pads by 60 and the control is given a fixed size), so an edge is not a fraction of a pixel and the
+    /// read is exact.
+    fn ring_sides(build: impl Fn() -> Element<'static, Msg>) -> [(usize, usize); 4] {
+        let mut plain = Rig::new(build());
+        let bounds = plain.targets()[0].bounds;
+        let plain = plain.frame();
+        let mut focused = Rig::new(build());
+        focused.focus_at(0);
+        focused.redraw();
+        let focused = focused.frame();
+        let (left, top) = (bounds.x as usize, bounds.y as usize);
+        let (right, bottom) = (
+            (bounds.x + bounds.width) as usize,
+            (bounds.y + bounds.height) as usize,
+        );
+        assert_eq!(
+            (left as f32, top as f32, right as f32, bottom as f32),
+            (
+                bounds.x,
+                bounds.y,
+                bounds.x + bounds.width,
+                bounds.y + bounds.height
+            ),
+            "premise: the control's box is whole pixels"
+        );
+        let (mid_x, mid_y) = (bounds.center().x as usize, bounds.center().y as usize);
+        let differs = |x: usize, y: usize| {
+            let i = (y * 800 + x) * 4;
+            plain[i..i + 3] != focused[i..i + 3]
+        };
+        let run = |what: &str, at: Vec<usize>| -> (usize, usize) {
+            assert!(
+                !at.is_empty(),
+                "no ring is drawn on the {what} of the control"
+            );
+            let (lo, hi) = (at[0], *at.last().unwrap());
+            assert_eq!(
+                at.len(),
+                hi - lo + 1,
+                "the {what} ring is one run of pixels: {at:?}"
+            );
+            (lo, hi)
+        };
+        let l = run(
+            "left",
+            (0..left + 6).filter(|&x| differs(x, mid_y)).collect(),
+        );
+        let r = run(
+            "right",
+            (right - 6..800).filter(|&x| differs(x, mid_y)).collect(),
+        );
+        let t = run("top", (0..top + 6).filter(|&y| differs(mid_x, y)).collect());
+        let b = run(
+            "bottom",
+            (bottom - 6..600).filter(|&y| differs(mid_x, y)).collect(),
+        );
+        [
+            (left - l.0, l.1 - l.0 + 1),
+            (r.1 + 1 - right, r.1 - r.0 + 1),
+            (top - t.0, t.1 - t.0 + 1),
+            (b.1 + 1 - bottom, b.1 - b.0 + 1),
+        ]
+    }
+
+    /// **V1-087: the ring's distance and thickness are the token's on all four sides**, on both paths: `the_ring_is_as_wide_and_as_far_out_as_the_path_says`
+    /// reads the left, and a ring whose offset were applied to the left only (or whose top were thinner) would pass it. Left, right,
+    /// top and bottom, each `(outer edge, thickness)`: the engine's `(4, 2)`, every preset's, and a token changed to 5 px wide at
+    /// 8 px out.
+    #[test]
+    fn the_ring_is_the_same_on_all_four_sides() {
+        let sized = |c: snora::Control<'static, Msg>| {
+            c.width(Length::Fixed(100.0)).height(Length::Fixed(40.0))
+        };
+        assert_eq!(
+            ring_sides(|| page(sized(snora::control(text("Ring")).on_press(Msg("r"))))),
+            [(4, 2); 4],
+            "the engine path: (outer edge, thickness) on left, right, top, bottom"
+        );
+        for (name, tokens) in Tokens::presets() {
+            let (width, offset) = (
+                tokens.focus.ring_width as usize,
+                tokens.focus.ring_offset as usize,
+            );
+            let tokens = leak(tokens);
+            assert_eq!(
+                ring_sides(|| page_on(
+                    tokens,
+                    sized(snora::design::control(tokens, text("Ring")).on_press(Msg("r")))
+                )),
+                [(offset, width); 4],
+                "{name}: (outer edge, thickness) on left, right, top, bottom, from the token"
+            );
+        }
+        let mut wide = Tokens::light();
+        wide.focus.ring_width = 5.0;
+        wide.focus.ring_offset = 8.0;
+        let wide = leak(wide);
+        assert_eq!(
+            ring_sides(|| page_on(
+                wide,
+                sized(snora::design::control(wide, text("Ring")).on_press(Msg("r")))
+            )),
+            [(8, 5); 4],
+            "a token changed to 5 px wide at 8 px out"
+        );
+    }
+
     /// A focused control's ring, in frames drawn at 2x in `theme` (800 wide logical, 1600 physical): the unfocused frame and the
     /// focused one, the control's bounds, and what changed. Returns the ring's colour on the left (the middle of the run of changed
     /// pixels on the row through the control's middle) and whether **all four sides** have ring pixels (the middle row left and
@@ -997,6 +1106,135 @@ mod audit {
         assert!(
             rig.messages.contains(&Msg("sheet")),
             "the premise: they reached the sheet's own control"
+        );
+    }
+
+    /// The bounding box of the pixels that differ between two 800-wide frames (1x), as `(x0, y0, x1, y1)`.
+    fn diff_box(a: &[u8], b: &[u8]) -> Option<(usize, usize, usize, usize)> {
+        let mut out: Option<(usize, usize, usize, usize)> = None;
+        for (i, (p, q)) in a.chunks(4).zip(b.chunks(4)).enumerate() {
+            if p[..3] != q[..3] {
+                let (x, y) = (i % 800, i / 800);
+                out = Some(match out {
+                    None => (x, y, x, y),
+                    Some((x0, y0, x1, y1)) => (x0.min(x), y0.min(y), x1.max(x), y1.max(y)),
+                });
+            }
+        }
+        out
+    }
+
+    /// **V2-038, V2-040: a chip handed `None` is disabled and no focus target.** `Option<Message>` is the public contract
+    /// (`impl Into<Option<Message>>`), and a `None` that left a focusable, handler-less control would be a Tab stop that does
+    /// nothing. `filter(.., None)`: no target, a click publishes nothing, the frame is not the enabled one (selected or not).
+    /// `removable(.., None, Some(r))` has exactly the remove mark as a target and publishes `r` from it, with the label drawn
+    /// disabled and nothing else changed; `removable(.., Some(t), None)` is exactly the label.
+    #[test]
+    fn a_chip_with_none_is_disabled_and_no_focus_target() {
+        use snora::LayoutDirection;
+        use snora::design::chip;
+        let tokens = leak(Tokens::light());
+        let page = |chip: Element<'static, Msg>| -> Element<'static, Msg> {
+            iced::widget::container(chip).padding(20).into()
+        };
+        // filter
+        for selected in [false, true] {
+            let live = || page(chip::filter(tokens, "Rust", selected, Msg("t")));
+            let dead = || page(chip::filter(tokens, "Rust", selected, None::<Msg>));
+            let mut r = Rig::new(dead());
+            assert!(
+                r.targets().is_empty(),
+                "filter(None, selected={selected}) is a focus target"
+            );
+            r.click_at(iced::Point::new(30.0, 30.0));
+            assert!(
+                r.messages.is_empty(),
+                "filter(None) published {:?}",
+                r.messages
+            );
+            let (mut a, mut b) = (Rig::new(live()), Rig::new(dead()));
+            assert_eq!(
+                a.targets().len(),
+                1,
+                "premise: the enabled chip is one target"
+            );
+            assert!(
+                diff_box(&a.frame(), &b.frame()).is_some(),
+                "filter(None, selected={selected}) is drawn as the enabled chip is"
+            );
+        }
+        // removable
+        let removable = |t: Option<Msg>, x: Option<Msg>| {
+            page(chip::removable(
+                tokens,
+                "Rust",
+                false,
+                t,
+                x,
+                LayoutDirection::Ltr,
+            ))
+        };
+        let mut both = Rig::new(removable(Some(Msg("t")), Some(Msg("x"))));
+        let both_targets: Vec<_> = both.targets().iter().map(|t| t.bounds).collect();
+        assert_eq!(
+            both_targets.len(),
+            2,
+            "premise: the enabled chip is two targets (the label and the mark)"
+        );
+        let both_frame = both.frame();
+        // The label and the mark, as the order of targets says: the label is the one further left.
+        let (label, mark) = if both_targets[0].x < both_targets[1].x {
+            (both_targets[0], both_targets[1])
+        } else {
+            (both_targets[1], both_targets[0])
+        };
+        // Only the mark.
+        let mut only_mark = Rig::new(removable(None, Some(Msg("x"))));
+        let marks: Vec<_> = only_mark.targets().iter().map(|t| t.bounds).collect();
+        assert_eq!(
+            marks,
+            vec![mark],
+            "removable(None, Some): the targets are not exactly the mark"
+        );
+        only_mark.click_at(label.center());
+        assert!(
+            only_mark.messages.is_empty(),
+            "a click on a dead label published {:?}",
+            only_mark.messages
+        );
+        only_mark.click_at(mark.center());
+        assert_eq!(only_mark.messages, vec![Msg("x")]);
+        only_mark.point_at(None);
+        let d = diff_box(&both_frame, &only_mark.frame())
+            .expect("the dead label is drawn as the live one is");
+        assert!(
+            (d.0 as f32) >= label.x - 1.0
+                && (d.2 as f32) <= label.x + label.width + 1.0
+                && (d.3 as f32) <= label.y + label.height + 1.0,
+            "the dead label changed pixels outside the label: {d:?} against {label:?}"
+        );
+        // Only the label.
+        let mut only_label = Rig::new(removable(Some(Msg("t")), None));
+        let labels: Vec<_> = only_label.targets().iter().map(|t| t.bounds).collect();
+        assert_eq!(
+            labels,
+            vec![label],
+            "removable(Some, None): the targets are not exactly the label"
+        );
+        only_label.click_at(mark.center());
+        assert!(
+            only_label.messages.is_empty(),
+            "a click on a dead mark published {:?}",
+            only_label.messages
+        );
+        only_label.click_at(label.center());
+        assert_eq!(only_label.messages, vec![Msg("t")]);
+        only_label.point_at(None);
+        let d = diff_box(&both_frame, &only_label.frame())
+            .expect("the dead mark is drawn as the live one is");
+        assert!(
+            (d.0 as f32) >= mark.x - 1.0 && (d.2 as f32) <= mark.x + mark.width + 1.0,
+            "the dead mark changed pixels outside the mark: {d:?} against {mark:?}"
         );
     }
 }
