@@ -294,7 +294,9 @@ everyone.** The shape:
 - **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
   rustdoc audit runs alongside, read-only, and so does coverage tranche 3 (right-to-left and layout direction).
   Also alongside: [RFC-145](rfcs/proposed/145-snoras-own-marks-depend-on-the-machines-fonts.md), drawing snora's own
-  tick, chevron and × from shapes instead of font characters (owner, 2026-12-01).
+  tick, chevron and × from shapes instead of font characters (owner, 2026-12-01). So is
+  [RFC-147](rfcs/proposed/147-tab-can-focus-a-control-scrolled-out-of-view.md), which scrolls a control that snora
+  focuses into view (owner, 2026-12-03).
 - **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
   and the deferred engine-path floor's trigger (below) is re-examined there. Coverage tranche 4 (the public API's
   shape) alongside. So is [RFC-146](rfcs/proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), which lets one
