@@ -41,7 +41,7 @@
 use iced::{Element, Length, Padding, Pixels, alignment, widget::Row};
 
 use snora_core::LayoutDirection;
-use snora_interaction::MirroredRow;
+use snora_interaction::{MirroredRow, YieldingRow};
 
 /// The physical side the **start edge** is on: left under [`LayoutDirection::Ltr`], right under
 /// [`LayoutDirection::Rtl`] (RFC-133 R-4). For a `container`'s `align_x` or a `text`'s `align_x`,
@@ -69,15 +69,28 @@ pub(crate) fn start_aligned(direction: LayoutDirection) -> alignment::Horizontal
 /// `impl Into<Element>` is taken).
 #[must_use = "a row does nothing until it is turned into an element"]
 pub struct LogicalRow<'a, Message> {
-    row: Row<'a, Message>,
+    /// The builder calls, **in the order they were made**: an iced `Row` encloses a pushed child's size into its own, so a
+    /// `width` before or after a `push` is not the same row, and the row is built by replaying them.
+    steps: Vec<Step<'a, Message>>,
+    yields: bool,
     direction: LayoutDirection,
+}
+
+enum Step<'a, Message> {
+    Push(Element<'a, Message>),
+    Spacing(Pixels),
+    AlignY(alignment::Vertical),
+    Width(Length),
+    Height(Length),
+    Padding(Padding),
 }
 
 impl<'a, Message: 'a> LogicalRow<'a, Message> {
     /// An empty row that places its children for `direction`.
     pub fn new(direction: LayoutDirection) -> Self {
         Self {
-            row: Row::new(),
+            steps: Vec::new(),
+            yields: false,
             direction,
         }
     }
@@ -85,32 +98,32 @@ impl<'a, Message: 'a> LogicalRow<'a, Message> {
     /// Adds a child **after** the ones already there, in logical order: it is
     /// placed to their right under LTR and to their left under RTL.
     pub fn push(mut self, child: impl Into<Element<'a, Message>>) -> Self {
-        self.row = self.row.push(child);
+        self.steps.push(Step::Push(child.into()));
         self
     }
 
     /// The space between children.
     pub fn spacing(mut self, amount: impl Into<Pixels>) -> Self {
-        self.row = self.row.spacing(amount);
+        self.steps.push(Step::Spacing(amount.into()));
         self
     }
 
     /// The vertical alignment of the children.
     pub fn align_y(mut self, align: impl Into<alignment::Vertical>) -> Self {
-        self.row = self.row.align_y(align);
+        self.steps.push(Step::AlignY(align.into()));
         self
     }
 
     /// The width of the row. A row that is `Length::Fill` wide places its
     /// children from the start edge of the space it fills.
     pub fn width(mut self, width: impl Into<Length>) -> Self {
-        self.row = self.row.width(width);
+        self.steps.push(Step::Width(width.into()));
         self
     }
 
     /// The height of the row.
     pub fn height(mut self, height: impl Into<Length>) -> Self {
-        self.row = self.row.height(height);
+        self.steps.push(Step::Height(height.into()));
         self
     }
 
@@ -118,14 +131,65 @@ impl<'a, Message: 'a> LogicalRow<'a, Message> {
     /// the same padding on the right under RTL, since the whole row is
     /// reflected.
     pub fn padding(mut self, padding: impl Into<Padding>) -> Self {
-        self.row = self.row.padding(padding);
+        self.steps.push(Step::Padding(padding.into()));
+        self
+    }
+
+    /// **The first child yields to the others** (0.68, finding 5): the children after it keep their width, and it takes what
+    /// is left, so a text there wraps and the row grows taller, instead of leaving a chevron or a × after it no room.
+    ///
+    /// A control's fixed parts keep their width; its text takes what is left and wraps. The row stays `Shrink`: it is as wide as
+    /// its children, up to the room it is given, and a row whose first child fits is laid out as it was.
+    ///
+    /// For a row of a text and the marks after it. The row's own `width`, `height` and `padding` are not used in this mode (a
+    /// row that yields is as wide as its children and as tall as the tallest), so setting them is a mistake: it panics in a
+    /// debug build.
+    pub(crate) fn first_yields(mut self) -> Self {
+        self.yields = true;
         self
     }
 }
 
 impl<'a, Message: 'a> From<LogicalRow<'a, Message>> for Element<'a, Message> {
     fn from(row: LogicalRow<'a, Message>) -> Self {
-        MirroredRow::new(row.row, row.direction == LayoutDirection::Rtl).into()
+        let mirrored = row.direction == LayoutDirection::Rtl;
+        if row.yields {
+            // A row whose first child yields is as wide as its children and as tall as the tallest: it takes a spacing and
+            // an alignment, and no width, height or padding (a debug-build panic, not a silent no-op).
+            let (mut children, mut spacing, mut align) = (Vec::new(), 0.0, iced::Alignment::Start);
+            for step in row.steps {
+                match step {
+                    Step::Push(child) => children.push(child),
+                    Step::Spacing(amount) => spacing = amount.0,
+                    Step::AlignY(a) => {
+                        align = match a {
+                            alignment::Vertical::Top => iced::Alignment::Start,
+                            alignment::Vertical::Center => iced::Alignment::Center,
+                            alignment::Vertical::Bottom => iced::Alignment::End,
+                        }
+                    }
+                    Step::Width(_) | Step::Height(_) | Step::Padding(_) => {
+                        debug_assert!(
+                            false,
+                            "a row whose first child yields takes no width, height or padding"
+                        );
+                    }
+                }
+            }
+            return MirroredRow::new(YieldingRow::new(children, spacing, align), mirrored).into();
+        }
+        let inner = row
+            .steps
+            .into_iter()
+            .fold(Row::new(), |row, step| match step {
+                Step::Push(child) => row.push(child),
+                Step::Spacing(amount) => row.spacing(amount),
+                Step::AlignY(a) => row.align_y(a),
+                Step::Width(w) => row.width(w),
+                Step::Height(h) => row.height(h),
+                Step::Padding(p) => row.padding(p),
+            });
+        MirroredRow::new(inner, mirrored).into()
     }
 }
 

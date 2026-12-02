@@ -86,6 +86,7 @@ mod sequence;
 mod slider_bar;
 mod tag;
 mod underlined;
+mod yielding_row;
 mod zones;
 
 pub use control::{Control, Ring, StyleFn};
@@ -104,4 +105,5 @@ pub use sequence::sequential_focus;
 pub use slider_bar::{BarColors, SliderBar};
 pub use tag::{Role, Tag};
 pub use underlined::Underlined;
+pub use yielding_row::YieldingRow;
 pub use zones::zone_focus;

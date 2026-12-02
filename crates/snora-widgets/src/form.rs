@@ -1237,7 +1237,10 @@ where
                 .align_y(Alignment::Center)
                 .push(skin.label(label))
                 .push(space().width(Length::Fixed(12.0)))
-                .push(skin.mark(Mark::Chevron)),
+                .push(skin.mark(Mark::Chevron))
+                // The label yields (0.68, finding 5): the chevron keeps its width, the label takes what is left and wraps,
+                // and the trigger grows to hold it.
+                .first_yields(),
         )
         .padding(skin.padding)
         .style(move |theme: &Theme| container::Style {

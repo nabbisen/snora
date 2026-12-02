@@ -92,6 +92,16 @@ use crate::style::design_control;
 // Private helpers
 // ---------------------------------------------------------------------------
 
+/// Half the height of a one-line chip pill, which is what iced's clamp of 999 to half the height gave a one-line pill: the
+/// label's line (iced's own 1.3 relative line height, which the label text uses) and the control's vertical padding, never under
+/// the 24 px target floor.
+fn unwrapped_pill_radius(tokens: &Tokens) -> f32 {
+    let line =
+        iced::widget::text::LineHeight::default().to_absolute(tokens.typography.label.size.into());
+    let height = (line.0 + 2.0 * tokens.spacing.xs).max(24.0);
+    height / 2.0
+}
+
 /// The `remove` button's square pointer-target size (RFC-061): computed
 /// the same way its height already resolves — `line_box + 2 × spacing.xs`
 /// — so the width fix tracks any future token change automatically
@@ -325,10 +335,19 @@ fn build_removable<'a, Message: Clone + 'a>(
         style::chip::unselected
     };
 
+    // The pill's corner radius is the one-line pill's, **fixed**: `radius.pill` is 999, which iced clamps to half the height, so
+    // a label that wraps (0.68, finding 5) would make an ever-larger stadium. A wrapped chip is a rounded rectangle with the
+    // radius of the one-line pill; a one-line chip is unchanged (the radius is half its height, which is what iced clamped
+    // 999 to).
+    let radius = unwrapped_pill_radius(tokens);
     let label_btn: Element<'a, Message> = design_control(
         tokens,
         text(label.into()).size(style::text::label_size(tokens)),
-        move |_theme: &Theme, status| style_fn(&t_label, status),
+        move |_theme: &Theme, status| {
+            let mut s = style_fn(&t_label, status);
+            s.border.radius = radius.into();
+            s
+        },
         tokens.palette.background,
     )
     .on_press_maybe(on_toggle.into())
@@ -361,11 +380,13 @@ fn build_removable<'a, Message: Clone + 'a>(
     .into();
     let remove_btn = with_close_tooltip(tokens, remove_btn, tip);
 
-    // A logical row (RFC-133): the label first, the × after it, from the start edge.
+    // A logical row (RFC-133): the label first, the × after it, from the start edge. **The label yields** (0.68, finding 5): the
+    // × keeps its width, and the label takes what is left, wraps, and the pill grows.
     LogicalRow::new(direction)
         .push(label_btn)
         .push(remove_btn)
         .spacing(0)
+        .first_yields()
         .into()
 }
 

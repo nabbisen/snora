@@ -37,6 +37,13 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A select or removable chip with a long label in a narrow space lost its chevron or ×; its text now wraps and the control grows** (reported by aaai, 2026-12-02).
+  A control's fixed parts (a chevron, a ×) keep their width; its text takes what is left and wraps, and the control grows to hold the wrapped text.
+  Squeezed to 150 px the select's chevron (8 px on the engine path, 7 px on the design path) and the chip's × (8 px) were laid out 0 px wide, in both
+  directions: the label came first in its row and took all the room. The label now yields to the part after it. A wrapped chip's pill keeps the corner radius of
+  the one-line pill (it was a stadium that grew with the text); a control at its natural width, and a `Shrink` select or chip in a wide container, draw and measure as before.
+  The notice's dismiss, the toast's × and the checkbox, toggle and radio marks were measured and were never affected.
+
 - **A dropdown or select near the bottom of the window no longer opens an empty list: it opens above when there is more room there** (found by the 0.68 coverage work).
   A trigger on the window's bottom edge opened a list 0 px tall (the open select drew the same pixels as the closed one) that the arrow keys could still walk; a trigger 10 px
   from the bottom opened one too short to show an item. **The list opens below its trigger; if it does not fit below and there is more room above, it opens above instead.
