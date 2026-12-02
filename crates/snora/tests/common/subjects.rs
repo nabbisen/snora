@@ -1,12 +1,11 @@
-//! The probe's subjects: every snora control, built the same way
-//! `every_control.rs` builds them (RFC-121).
+//! The probe's subjects: every snora control, built once (RFC-121, and 0.68 tranche 2's commit E0).
 //!
-//! **A copy of that file's builders**, kept apart so a second test file can
-//! cover "every snora control" without including the first file's tests.
-//! If a control is added to one list, add it to the other: `every_control.rs`
-//! is untouched by RFC-121 on purpose (its assertions are the architect's to
-//! rule on, see that RFC's handoff section 3).
+//! **One list.** This file used to be a copy of `every_control.rs`'s builders, kept apart because RFC-121 left that file
+//! untouched on purpose. The copy had 27 subjects and the original 53: the five form controls on both paths, their disabled
+//! twins, the side bar's three label forms and the bare-on-the-dim case were never read by `pointer_and_keys.rs`. Both files
+//! now read this list. **A subject is added here, once.**
 
+use iced::keyboard::key::Named;
 use iced::widget::space;
 use iced::{Element, Length, Point, Size};
 
@@ -35,6 +34,30 @@ pub struct Subject {
     pub name: &'static str,
     pub build: Box<dyn Fn() -> Element<'static, Msg>>,
     pub publishes: Vec<Msg>,
+    /// Some of its controls are in an **overlay** (RFC-124: a header menu's dropdown).
+    /// A widget's `operate` does not reach an overlay, so the simulator and `tab_router`
+    /// never see those controls: their ring is measured on the runtime's own interface.
+    pub hosts_overlay: bool,
+    /// Its stops answer Enter and Space with **nothing** (RFC-134: a radio group, whose option
+    /// already selected is not a message, and a slider, whose keys are the arrows). A click still
+    /// publishes `publishes`.
+    pub silent_press: bool,
+    /// The keys, besides Enter and Space, that a focused one **answers** (RFC-134): a radio group's four arrows, a slider's
+    /// arrows, Home, End, PageUp and PageDown, a select's ↓ (it opens). `a_focused_snora_control_leaves_every_other_key_alone`
+    /// holds every other plain key `Ignored`, and a **modified** key (a chord) `Ignored` for every subject, whatever this lists.
+    pub answers: Vec<Named>,
+    /// Hovering it opens an **overlay of its own beside it** (the rail's Tooltip form: the item's name). The hover-draws-no-ring
+    /// test reads the pixels outside the control, so for a subject like this it reads only those on the **start side of the
+    /// control's end edge** (`x < x1`): a ring surrounds the control, and the three sides away from the tooltip still show it.
+    ///
+    /// **The limit, accepted (architect, 2026-12-02):** a ring drawn only on the tooltip's side would pass for such a subject.
+    /// That is accepted because the ring is one rectangle drawn on four sides (`Control::draw`), not drawn per side, so a ring
+    /// missing from one side only is not a defect this control can have.
+    ///
+    /// **Left-to-right only.** "End" is read as `x >= x1`, which is right only for an LTR subject, the only kind this file
+    /// has. An RTL subject opens its tooltip on the left: the test would then fail loudly (the tooltip's pixels would count as
+    /// a ring), not pass vacuously. If you add one, make the exempt side follow the direction.
+    pub hover_overlay: bool,
 }
 
 impl Subject {
@@ -47,6 +70,25 @@ impl Subject {
     }
 }
 
+/// The four arrows (a radio group's keys).
+pub const ARROWS: [Named; 4] = [
+    Named::ArrowUp,
+    Named::ArrowDown,
+    Named::ArrowLeft,
+    Named::ArrowRight,
+];
+/// A slider's keys: the arrows, Home, End, PageUp and PageDown.
+pub const SLIDER_KEYS: [Named; 8] = [
+    Named::ArrowUp,
+    Named::ArrowDown,
+    Named::ArrowLeft,
+    Named::ArrowRight,
+    Named::Home,
+    Named::End,
+    Named::PageUp,
+    Named::PageDown,
+];
+
 pub fn subject(
     name: &'static str,
     publishes: &[&str],
@@ -56,6 +98,34 @@ pub fn subject(
         name,
         build: Box::new(build),
         publishes: publishes.iter().map(|m| msg(m)).collect(),
+        hosts_overlay: false,
+        silent_press: false,
+        answers: Vec::new(),
+        hover_overlay: false,
+    }
+}
+
+impl Subject {
+    pub fn hosting_overlay(mut self) -> Self {
+        self.hosts_overlay = true;
+        self
+    }
+
+    pub fn silent_press(mut self) -> Self {
+        self.silent_press = true;
+        self
+    }
+
+    /// See [`Subject::answers`].
+    pub fn answering(mut self, keys: &[Named]) -> Self {
+        self.answers = keys.to_vec();
+        self
+    }
+
+    /// See [`Subject::hover_overlay`].
+    pub fn hovering_an_overlay(mut self) -> Self {
+        self.hover_overlay = true;
+        self
     }
 }
 
@@ -100,6 +170,9 @@ pub fn menu() -> Menu<u8, u8> {
     }
 }
 
+/// What the rail's three items publish, in tree order (`rail()` below).
+pub const RAIL_MESSAGES: [&str; 3] = ["go 0", "go 1", "go 2"];
+
 pub const MENU_MESSAGES: [&str; 3] = [
     "MenuPressed(0)",
     "MenuItemPressed { menu_id: 0, menu_item_id: 7 }",
@@ -137,11 +210,120 @@ pub fn unstyled() -> Vec<Subject> {
                 None,
                 LayoutDirection::Ltr,
             )
-        }),
+        })
+        .hosting_overlay(),
         subject("render_menu (trigger and items)", &MENU_MESSAGES, || {
             snora::widget::render_menu(menu(), &ON_MENU, true, snora::LayoutDirection::Ltr)
         }),
         subject("toast close", &["dismiss"], || render(toast_layout())),
+        // RFC-134: the five form controls, on the engine path.
+        subject("checkbox", &["check(true)"], || {
+            snora::checkbox(false, LayoutDirection::Ltr)
+                .label("Remember me")
+                .on_toggle(|on| Msg(format!("check({on})")))
+                .into()
+        }),
+        subject("toggler", &["toggle(true)"], || {
+            snora::toggler(false, LayoutDirection::Ltr)
+                .label("Dark mode")
+                .on_toggle(|on| Msg(format!("toggle({on})")))
+                .into()
+        }),
+        subject("radio group (one stop)", &["size(Medium)"], || {
+            snora::radio_group(
+                ["Small", "Medium", "Large"],
+                // Small is selected: a click at the group's centre lands on Medium, which is a change. (A click on the
+                // option already selected publishes nothing: `form_controls.rs`.)
+                Some(&"Small"),
+                |s| Msg(format!("size({s})")),
+                LayoutDirection::Ltr,
+            )
+            .into()
+        })
+        .silent_press()
+        .answering(&ARROWS),
+        subject("slider", &["volume(50)"], || {
+            snora::slider(
+                0.0..=100.0,
+                35.0,
+                |v| Msg(format!("volume({v})")),
+                LayoutDirection::Ltr,
+            )
+            .into()
+        })
+        .silent_press()
+        .answering(&SLIDER_KEYS),
+        subject("select (trigger)", &["open(true)"], || {
+            snora::select(
+                ["Apple", "Banana", "Cherry"],
+                Some(&"Banana"),
+                |s| Msg(format!("fruit({s})")),
+                LayoutDirection::Ltr,
+            )
+            .on_open_change(|open| Msg(format!("open({open})")))
+            .into()
+        })
+        .answering(&[Named::ArrowDown]),
+        // A disabled form control is not a focus target: Tab skips it.
+        subject("checkbox without a handler", &[], || {
+            snora::checkbox(true, LayoutDirection::Ltr)
+                .label("Remember me")
+                .into()
+        }),
+        subject("radio group, disabled", &[], || {
+            snora::radio_group(
+                ["Small", "Medium"],
+                Some(&"Small"),
+                |s| Msg(format!("size({s})")),
+                LayoutDirection::Ltr,
+            )
+            .disabled(true)
+            .into()
+        }),
+        subject("slider, disabled", &[], || {
+            snora::slider(
+                0.0..=1.0,
+                0.5,
+                |v| Msg(format!("volume({v})")),
+                LayoutDirection::Ltr,
+            )
+            .disabled(true)
+            .into()
+        }),
+        subject("select without on_open_change", &[], || {
+            snora::select(
+                ["Apple"],
+                Some(&"Apple"),
+                |s| Msg(format!("fruit({s})")),
+                LayoutDirection::Ltr,
+            )
+            .into()
+        }),
+        // 0.68 tranche 1 (V2-080, A-049): the rail, in its three label forms. `unstyled()` and `designed()` are what every
+        // sweep below reads (the 24 px floor, the 1.5 x text rule, the minimum-target token, the keyboard probe, the ring), and
+        // neither had the side bar, so "every control" did not include it.
+        subject("side bar, Beneath", &RAIL_MESSAGES, || {
+            snora::widget::app_side_bar_with(
+                rail(0, snora::widget::SideBarLabels::Beneath),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beneath,
+            )
+        }),
+        subject("side bar, Beside", &RAIL_MESSAGES, || {
+            snora::widget::app_side_bar_with(
+                rail(0, snora::widget::SideBarLabels::Beside),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beside,
+            )
+        }),
+        subject("side bar, Tooltip", &RAIL_MESSAGES, || {
+            snora::widget::app_side_bar_with(
+                rail(0, snora::widget::SideBarLabels::Tooltip),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Tooltip,
+            )
+        })
+        .hovering_an_overlay(),
         // RFC-122: aaai's cases on the public `snora::control`.
         subject("control: glyph beside a label", &["open"], || {
             super::aaai_cases::glyph_label_engine(msg("open"))
@@ -206,7 +388,8 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 None,
                 LayoutDirection::Ltr,
             )
-        }),
+        })
+        .hosting_overlay(),
         subject("button::primary", &["primary"], move || {
             button::primary(tokens, "Save", msg("primary"))
         }),
@@ -270,6 +453,32 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 )
             },
         ),
+        // 0.68 tranche 1 (V2-080, A-049): the design rail in its three label forms (see `unstyled()`).
+        subject("design side bar, Beneath", &RAIL_MESSAGES, move || {
+            snora::design::widget::app_side_bar_with(
+                tokens,
+                rail(0, snora::widget::SideBarLabels::Beneath),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beneath,
+            )
+        }),
+        subject("design side bar, Beside", &RAIL_MESSAGES, move || {
+            snora::design::widget::app_side_bar_with(
+                tokens,
+                rail(0, snora::widget::SideBarLabels::Beside),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Beside,
+            )
+        }),
+        subject("design side bar, Tooltip", &RAIL_MESSAGES, move || {
+            snora::design::widget::app_side_bar_with(
+                tokens,
+                rail(0, snora::widget::SideBarLabels::Tooltip),
+                LayoutDirection::Ltr,
+                snora::widget::SideBarLabels::Tooltip,
+            )
+        })
+        .hovering_an_overlay(),
         subject("design toast close", &["dismiss"], move || {
             snora::design::render(toast_layout(), tokens)
         }),
@@ -293,6 +502,117 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
         subject("design control: on_press_maybe(None)", &[], move || {
             super::aaai_cases::disabled_design(tokens)
         }),
+        // RFC-134: the five form controls, on the design path.
+        subject("design checkbox", &["check(true)"], move || {
+            snora::design::checkbox(tokens, false, LayoutDirection::Ltr)
+                .label("Remember me")
+                .on_toggle(|on| Msg(format!("check({on})")))
+                .into()
+        }),
+        subject("design toggler", &["toggle(true)"], move || {
+            snora::design::toggler(tokens, false, LayoutDirection::Ltr)
+                .label("Dark mode")
+                .on_toggle(|on| Msg(format!("toggle({on})")))
+                .into()
+        }),
+        subject(
+            "design radio group (one stop)",
+            &["size(Medium)"],
+            move || {
+                snora::design::radio_group(
+                    tokens,
+                    ["Small", "Medium", "Large"],
+                    Some(&"Small"),
+                    |s| Msg(format!("size({s})")),
+                    LayoutDirection::Ltr,
+                )
+                .into()
+            },
+        )
+        .silent_press()
+        .answering(&ARROWS),
+        // The group's own target in a **row of short labels**, which is as small as a group gets. The column above is three
+        // options tall, so its box clears any token by itself: a group that ignored `targets.min` passed
+        // `the_minimum_target_token_raises_every_design_control` (0.68 form-token ruling, measured). Here the box is one
+        // option high, so the token is what decides. A is selected: a click at the group's centre lands on B, a change.
+        subject(
+            "design radio group, a row of short labels (one stop)",
+            &["size(B)"],
+            move || {
+                snora::design::radio_group(
+                    tokens,
+                    ["A", "B", "C"],
+                    Some(&"A"),
+                    |s| Msg(format!("size({s})")),
+                    LayoutDirection::Ltr,
+                )
+                .horizontal(true)
+                .into()
+            },
+        )
+        .silent_press()
+        .answering(&ARROWS),
+        subject("design slider", &["volume(50)"], move || {
+            snora::design::slider(
+                tokens,
+                0.0..=100.0,
+                35.0,
+                |v| Msg(format!("volume({v})")),
+                LayoutDirection::Ltr,
+            )
+            .into()
+        })
+        .silent_press()
+        .answering(&SLIDER_KEYS),
+        subject("design select (trigger)", &["open(true)"], move || {
+            snora::design::select(
+                tokens,
+                ["Apple", "Banana", "Cherry"],
+                Some(&"Banana"),
+                |s| Msg(format!("fruit({s})")),
+                LayoutDirection::Ltr,
+            )
+            .on_open_change(|open| Msg(format!("open({open})")))
+            .into()
+        })
+        .answering(&[Named::ArrowDown]),
+        subject("design radio group, disabled", &[], move || {
+            snora::design::radio_group(
+                tokens,
+                ["Small", "Medium"],
+                Some(&"Small"),
+                |s| Msg(format!("size({s})")),
+                LayoutDirection::Ltr,
+            )
+            .disabled(true)
+            .into()
+        }),
+        subject("design slider, disabled", &[], move || {
+            snora::design::slider(
+                tokens,
+                0.0..=1.0,
+                0.5,
+                |v| Msg(format!("volume({v})")),
+                LayoutDirection::Ltr,
+            )
+            .disabled(true)
+            .into()
+        }),
+        subject("design select without on_open_change", &[], move || {
+            snora::design::select(
+                tokens,
+                ["Apple"],
+                Some(&"Apple"),
+                |s| Msg(format!("fruit({s})")),
+                LayoutDirection::Ltr,
+            )
+            .into()
+        }),
+        subject("design checkbox without a handler", &[], move || {
+            snora::design::checkbox(tokens, true, LayoutDirection::Ltr)
+                .label("Remember me")
+                .into()
+        }),
         subject(
             "a snora::design::control page control under an open dialog is not reached",
             &["dialog"],
@@ -306,4 +626,21 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
             },
         ),
     ]
+}
+
+pub fn rail(active: u8, labels: snora::widget::SideBarLabels) -> snora::SideBar<Msg, u8> {
+    let _ = labels;
+    snora::SideBar {
+        items: ["Home", "Search", "Settings"]
+            .iter()
+            .enumerate()
+            .map(|(i, name)| snora::SideBarItem {
+                view_id: i as u8,
+                icon: snora::Icon::Text(i.to_string()),
+                tooltip: (*name).to_owned(),
+                on_press: msg(&format!("go {i}")),
+            })
+            .collect(),
+        active,
+    }
 }

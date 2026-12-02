@@ -268,6 +268,17 @@ fn assert_clean(what: &str, failures: Vec<String>) {
     );
 }
 
+/// What Enter or Space on this subject's stop publishes: the click's message, or **nothing** for a subject that
+/// answers them with nothing (a radio group's option already selected is not a message, and a slider's keys are the
+/// arrows: RFC-134). The silence is asserted, not skipped.
+fn pressed(subject: &Subject, want: &Msg, times: usize) -> Vec<Msg> {
+    if subject.silent_press {
+        Vec::new()
+    } else {
+        vec![want.clone(); times]
+    }
+}
+
 /// Runs `probe` once for every focus target of every subject, with a fresh
 /// rig, and collects what it reports.
 fn for_every_target(
@@ -377,10 +388,11 @@ fn held_key_failures(key: Named) -> Vec<String> {
         for _ in 0..3 {
             rig.key(key, true);
         }
-        (rig.messages != vec![want.clone()]).then(|| {
+        (rig.messages != pressed(subject, want, 1)).then(|| {
             format!(
-                "{key:?} then three repeats published {:?}, expected one {want:?}",
-                rig.messages
+                "{key:?} then three repeats published {:?}, expected {:?}",
+                rig.messages,
+                pressed(subject, want, 1)
             )
         })
     })
@@ -409,7 +421,7 @@ fn separate_presses_still_press_each_time() {
         for _ in 0..3 {
             rig.key(Named::Enter, false);
         }
-        (rig.messages != vec![want.clone(); 3])
+        (rig.messages != pressed(subject, want, 3))
             .then(|| format!("three presses published {:?}", rig.messages))
     });
     assert_clean("separate-presses", failures);
@@ -655,6 +667,11 @@ fn a_focused_snora_control_leaves_every_other_key_alone() {
             return Some("the premise failed: Tab did not focus it".to_owned());
         }
         for (key, mods) in others {
+            // A key the subject answers (a radio group's arrows, a slider's keys, a select's ↓) is not "another key" when
+            // plain; a chord on it still is.
+            if mods.is_empty() && subject.answers.contains(&key) {
+                continue;
+            }
             let status = rig.press(key, mods);
             if status != iced_runtime::core::event::Status::Ignored || !rig.messages.is_empty() {
                 return Some(format!(
@@ -664,8 +681,13 @@ fn a_focused_snora_control_leaves_every_other_key_alone() {
             }
         }
         rig.key(Named::Enter, false);
-        (rig.messages != vec![want.clone()])
-            .then(|| format!("Enter published {:?}, not {want:?}", rig.messages))
+        (rig.messages != pressed(subject, want, 1)).then(|| {
+            format!(
+                "Enter published {:?}, not {:?}",
+                rig.messages,
+                pressed(subject, want, 1)
+            )
+        })
     });
     assert_clean("other-keys", failures);
 }
@@ -752,7 +774,7 @@ fn tab_past_either_end_leaves_the_group_through_traverse() {
 /// Tab to it **does** change pixels outside its bounds.
 #[test]
 fn a_pointer_resting_on_a_control_draws_no_ring() {
-    let outside = |frame: &[u8], other: &[u8], b: Rectangle| -> usize {
+    let outside = |frame: &[u8], other: &[u8], b: Rectangle, overlay_beside: bool| -> usize {
         let w = WINDOW.width as usize;
         let (x0, x1) = (b.x as usize - 1, (b.x + b.width) as usize + 1);
         let (y0, y1) = (b.y as usize - 1, (b.y + b.height) as usize + 1);
@@ -760,6 +782,10 @@ fn a_pointer_resting_on_a_control_draws_no_ring() {
         for y in 0..WINDOW.height as usize {
             for x in 0..w {
                 if x >= x0 && x < x1 && y >= y0 && y < y1 {
+                    continue;
+                }
+                // Its own overlay opens beside it on hover (`Subject::hover_overlay`): the tooltip is not a ring.
+                if overlay_beside && x >= x1 {
                     continue;
                 }
                 let i = (y * w + x) * 4;
@@ -781,7 +807,7 @@ fn a_pointer_resting_on_a_control_draws_no_ring() {
             tabbed.tab();
         }
         tabbed.redraw_requested();
-        if outside(&tabbed.frame(), &plain, b) == 0 {
+        if outside(&tabbed.frame(), &plain, b, subject.hover_overlay) == 0 {
             return Some("the premise failed: Tab drew no ring outside the bounds".to_owned());
         }
 
@@ -790,7 +816,7 @@ fn a_pointer_resting_on_a_control_draws_no_ring() {
         hovered.cursor = mouse::Cursor::Available(at);
         hovered.deliver(&[Event::Mouse(mouse::Event::CursorMoved { position: at })]);
         hovered.redraw_requested();
-        let n = outside(&hovered.frame(), &plain, b);
+        let n = outside(&hovered.frame(), &plain, b, subject.hover_overlay);
         (n > 0).then(|| format!("{n} pixels outside the control differ under the pointer: a ring"))
     });
     assert_clean("hover-ring", failures);
@@ -837,10 +863,11 @@ fn a_chord_is_not_a_press_and_is_left_for_the_application() {
                     return Some("the premise failed: Tab did not focus it".to_owned());
                 }
                 let status = rig.press(key, mods);
-                if rig.messages != vec![want.clone()] || status != Status::Captured {
+                if rig.messages != pressed(subject, want, 1) || status != Status::Captured {
                     return Some(format!(
-                        "{key:?}+{mods:?} published {:?} and was {status:?}, expected {want:?} and Captured",
-                        rig.messages
+                        "{key:?}+{mods:?} published {:?} and was {status:?}, expected {:?} and Captured",
+                        rig.messages,
+                        pressed(subject, want, 1)
                     ));
                 }
             }
