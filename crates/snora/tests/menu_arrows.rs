@@ -150,7 +150,7 @@ struct Scene {
     grow: Option<Arc<AtomicBool>>,
 }
 
-/// A block of no height until it sees `F5`, then 300 px: it asks for a new layout when it
+/// A block of no height until it sees `F5`, then 150 px: it asks for a new layout when it
 /// does, as a widget that changed its size would.
 struct Grow(Arc<AtomicBool>);
 
@@ -163,7 +163,7 @@ impl Widget<Msg, Theme, iced::Renderer> for Grow {
     }
     fn layout(&mut self, _t: &mut Tree, _r: &iced::Renderer, _l: &layout::Limits) -> layout::Node {
         let height = if self.0.load(Ordering::SeqCst) {
-            300.0
+            150.0
         } else {
             0.0
         };
@@ -1164,7 +1164,7 @@ fn a_dialog_opened_over_a_laid_out_dropdown_silences_it() {
 /// view again with the layout it is then given, so a stale answer from the walk is mended by
 /// the next operation. The test therefore reads the frame **before** any operation, and then
 /// the frame after one: they must be the same pixels. (A node stored at the overlay's last
-/// layout gives the walk the old room, 300 px more: the first frame has the item out of view,
+/// layout gives the walk the old room, 150 px more: the first frame has the item out of view,
 /// and the second moves it in.) Without a close message: with one, the page is covered and the
 /// key never reaches the block that moves the trigger.
 #[test]
@@ -1182,7 +1182,7 @@ fn an_earlier_event_that_moves_the_trigger_leaves_the_focused_item_in_view() {
         key_event(keyboard::key::Named::F5, false, Modifiers::empty()),
         key_event(End, false, Modifiers::empty()),
     ]);
-    println!("[F5 (moves the trigger by 300 px), End] in one batch: {statuses:?}");
+    println!("[F5 (moves the trigger by 150 px), End] in one batch: {statuses:?}");
     assert!(flag.load(Ordering::SeqCst), "the trigger did not move");
     assert_eq!(statuses, vec![Status::Ignored, Status::Captured]);
 
@@ -1208,8 +1208,8 @@ fn an_earlier_event_that_moves_the_trigger_leaves_the_focused_item_in_view() {
         .expect("the last item is focused and no ring is drawn: it is out of view");
     println!("the last item's ring is at y = {:.0}", centre.y);
     assert!(
-        (300.0..600.0).contains(&centre.y),
-        "the ring is at y = {:.0}: not inside the room below the moved trigger (300..600)",
+        (150.0..600.0).contains(&centre.y),
+        "the ring is at y = {:.0}: not inside the room below the moved trigger (150..600)",
         centre.y
     );
 }
