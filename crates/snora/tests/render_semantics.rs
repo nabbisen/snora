@@ -457,6 +457,48 @@ fn sheet_content_button_reachable() {
     );
 }
 
+/// **G16 (A3-023): a click in a sheet's body reaches neither the dim nor the page.** A sheet of text and empty space (no control
+/// anywhere in it), with `on_close_modals` wired, over a page that is one big press target: a click inside the sheet publishes
+/// no `CloseModals` and no `BodyPressed`. (Only the `opaque` wrapper keeps a sheet's own empty area from being the dim.)
+/// Premise: a click above the sheet, on the dim, does publish `CloseModals`, so the sink is live.
+#[test]
+fn a_click_in_a_sheets_body_reaches_neither_the_dim_nor_the_page() {
+    let build = || {
+        let page: Element<Msg> = mouse_area(space().width(Length::Fill).height(Length::Fill))
+            .on_press(Msg::BodyPressed)
+            .into();
+        let content: Element<Msg> = container(text("Sheet text"))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into();
+        let sheet: Sheet<Element<Msg>, Msg> = Sheet::new(content)
+            .at(SheetEdge::Bottom)
+            .with_size(SheetSize::Ratio(0.5));
+        render(
+            AppLayout::new(page)
+                .sheet(sheet)
+                .on_close_modals(Msg::CloseModals),
+        )
+    };
+    let click = |at: Point| -> Vec<Msg> {
+        let mut ui = simulator(build());
+        ui.point_at(at);
+        let _ = ui.simulate(iced_test::simulator::click());
+        ui.into_messages().collect()
+    };
+    // The default window is 1024 x 768: the sheet is the bottom half.
+    assert_eq!(
+        click(Point::new(512.0, 100.0)),
+        vec![Msg::CloseModals],
+        "the premise: a click on the dim, above the sheet, closes it"
+    );
+    let inside = click(Point::new(512.0, 600.0));
+    assert!(
+        inside.is_empty(),
+        "a click in the sheet's own body published {inside:?}: it reached the dim or the page"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // v0.17 expansion — RTL / LayoutDirection integration coverage
 // ---------------------------------------------------------------------------

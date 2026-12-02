@@ -30,7 +30,8 @@ use iced_runtime::core::layout::{self, Layout};
 use iced_runtime::core::widget::{Operation, Tree, tree};
 use iced_runtime::core::{Clipboard, Event, Shell, Widget, mouse, renderer, window};
 use snora::{
-    AppLayout, Dialog, Menu, MenuAction, MenuItem, Sheet, Toast, ToastAttention, ToastIntent,
+    AppLayout, Dialog, Menu, MenuAction, MenuItem, Sheet, SheetSize, Toast, ToastAttention,
+    ToastIntent,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -89,6 +90,8 @@ enum Cover {
     /// A dialog with no close message.
     DialogNoSink,
     Sheet,
+    /// A sheet with no close message: content that is never dropped, and still a cover (0.68 G13).
+    SheetNoSink,
     /// A menu from the `context_menu` slot, with `on_close_menus`.
     ContextMenu,
     /// The application's own content in `header_menu`, with `on_close_menus`.
@@ -99,11 +102,12 @@ enum Cover {
 
 impl Cover {
     /// Every cover. `None` first: it is the premise.
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::None,
         Self::Dialog,
         Self::DialogNoSink,
         Self::Sheet,
+        Self::SheetNoSink,
         Self::ContextMenu,
         Self::HeaderMenu,
         Self::HeaderDropdown,
@@ -141,6 +145,7 @@ fn scene(page: Element<'static, Msg>, cover: Cover) -> Element<'static, Msg> {
         Cover::Sheet => layout
             .sheet(Sheet::new(text("sheet").into()))
             .on_close_modals(Msg::CloseModals),
+        Cover::SheetNoSink => layout.sheet(Sheet::new(text("sheet").into())),
         Cover::ContextMenu => layout
             .context_menu(snora::widget::render_menu(
                 menu(1),
@@ -561,10 +566,13 @@ fn a_toast_under_no_cover_gets_the_pointer_and_its_close_control_is_pressable() 
             .on_toast_attention(Msg::Attention);
         snora::render(match cover {
             Cover::Dialog => base.dialog(dialog()).on_close_modals(Msg::CloseModals),
+            Cover::Sheet => base
+                .sheet(Sheet::new(text("sheet").into()).with_size(SheetSize::Ratio(1.0)))
+                .on_close_modals(Msg::CloseModals),
             _ => base,
         })
     }
-    for cover in [Cover::None, Cover::Dialog] {
+    for cover in [Cover::None, Cover::Dialog, Cover::Sheet] {
         let mut r = Rig::new(view(cover));
         r.redraw();
         let close = r
@@ -802,4 +810,366 @@ fn a_sheet_with_no_close_message_blocks_the_pointer_the_wheel_and_tab() {
         r.messages.contains(&Msg::SheetOk),
         "the premise: Tab and Enter reach the sheet"
     );
+}
+
+// ---------------------------------------------------------------------------
+// 0.68 tranche 2, commit G
+// ---------------------------------------------------------------------------
+
+/// A context menu (its trigger and one item), with both close messages, and optionally a dialog over it.
+fn menu_and_dialog(dialog_up: bool) -> Element<'static, Msg> {
+    let mut l = AppLayout::new(page_scroller())
+        .context_menu(snora::widget::render_menu(
+            menu(1),
+            &ON_MENU,
+            true,
+            snora::LayoutDirection::Ltr,
+        ))
+        .on_close_menus(Msg::CloseMenus);
+    if dialog_up {
+        l = l
+            .dialog(Dialog::new(
+                snora::control(text("OK")).on_press(Msg::Own).into(),
+            ))
+            .on_close_modals(Msg::CloseModals);
+    }
+    snora::render(l)
+}
+
+/// **G12 (O-006, O-043): a press under a dialog and a context menu.** A click on the dim publishes exactly `CloseModals`; a click on
+/// the menu's item under the dim publishes only `CloseModals` (the menu does not hear it) and gives the pointer no hand; without the dialog a
+/// click outside publishes exactly `CloseMenus`; a press on the dialog's own content publishes neither close message.
+#[test]
+fn a_press_under_a_dialog_and_a_context_menu_closes_the_dialog_only() {
+    let mut menu_only = Rig::new(menu_and_dialog(false));
+    menu_only.redraw();
+    let item = menu_only
+        .targets()
+        .last()
+        .expect("the menu's item is a focus target")
+        .bounds
+        .center();
+    menu_only.click_at(ON_DIM);
+    assert_eq!(
+        menu_only.messages,
+        vec![Msg::CloseMenus],
+        "no dialog: outside closes the menu, once"
+    );
+
+    let mut r = Rig::new(menu_and_dialog(true));
+    r.redraw();
+    r.click_at(ON_DIM);
+    assert_eq!(r.messages, vec![Msg::CloseModals], "the dim");
+    r.messages.clear();
+    r.click_at(item);
+    assert_eq!(
+        r.messages,
+        vec![Msg::CloseModals],
+        "the menu's item under the dim hears nothing but the dim's close"
+    );
+
+    // The menu's item draws no hover of its own, so the pointer's shape is what a hover is here: a hand over it with nothing above it,
+    // and not a hand under the dim.
+    let shape = |dialog_up: bool| {
+        let mut r = Rig::new(menu_and_dialog(dialog_up));
+        r.redraw();
+        r.interaction_at(item)
+    };
+    assert_eq!(
+        shape(false),
+        mouse::Interaction::Pointer,
+        "the premise: the item answers the pointer when nothing is above it"
+    );
+    assert_ne!(
+        shape(true),
+        mouse::Interaction::Pointer,
+        "the menu's item under the dialog's dim still answers the pointer"
+    );
+
+    let mut r = Rig::new(menu_and_dialog(true));
+    r.redraw();
+    let ok = r.targets()[0].bounds.center();
+    r.click_at(ok);
+    assert_eq!(
+        r.messages,
+        vec![Msg::Own],
+        "a press on the dialog's content publishes neither close message"
+    );
+}
+
+/// **G13 (L-035): every overlay gets the pointer over its own bounds, with and without a close message.** A click at the overlay's own
+/// control publishes that control's message and no close message: a dialog and a sheet (with and without `on_close_modals`), a
+/// header menu and a context menu (with and without a backdrop), an open dropdown (with and without one) and a toast. (A sinkless
+/// menu is not a `Cover`: with no backdrop it covers nothing. A sinkless sheet is, and joins `Cover::ALL`.)
+#[test]
+fn every_overlay_gets_the_pointer_over_its_own_bounds_with_and_without_a_close_message() {
+    let own =
+        || -> Element<'static, Msg> { snora::control(text("mine")).on_press(Msg::Own).into() };
+    let item = Msg::Menu(MenuAction::MenuItemPressed {
+        menu_id: 0,
+        menu_item_id: 1,
+    });
+    fn base() -> AppLayout<Element<'static, Msg>, Msg> {
+        AppLayout::new(page_scroller())
+    }
+    type View = Box<dyn Fn() -> Element<'static, Msg>>;
+    let cases: Vec<(&str, View, Msg)> = vec![
+        (
+            "a dialog, a close message",
+            Box::new(move || {
+                snora::render(
+                    base()
+                        .dialog(Dialog::new(own()))
+                        .on_close_modals(Msg::CloseModals),
+                )
+            }),
+            Msg::Own,
+        ),
+        (
+            "a dialog, none",
+            Box::new(move || snora::render(base().dialog(Dialog::new(own())))),
+            Msg::Own,
+        ),
+        (
+            "a sheet, a close message",
+            Box::new(move || {
+                snora::render(
+                    base()
+                        .sheet(Sheet::new(own()))
+                        .on_close_modals(Msg::CloseModals),
+                )
+            }),
+            Msg::Own,
+        ),
+        (
+            "a sheet, none",
+            Box::new(move || snora::render(base().sheet(Sheet::new(own())))),
+            Msg::Own,
+        ),
+        (
+            "a header menu, a backdrop",
+            Box::new(move || {
+                snora::render(base().header_menu(own()).on_close_menus(Msg::CloseMenus))
+            }),
+            Msg::Own,
+        ),
+        (
+            "a header menu, none",
+            Box::new(move || snora::render(base().header_menu(own()))),
+            Msg::Own,
+        ),
+        (
+            "a context menu, a backdrop",
+            Box::new(move || {
+                snora::render(base().context_menu(own()).on_close_menus(Msg::CloseMenus))
+            }),
+            Msg::Own,
+        ),
+        (
+            "a context menu, none",
+            Box::new(move || snora::render(base().context_menu(own()))),
+            Msg::Own,
+        ),
+        (
+            "a dropdown, a close message",
+            Box::new(|| {
+                snora::render(
+                    base()
+                        .header(snora::widget::app_header(
+                            "App",
+                            vec![menu(2)],
+                            &ON_MENU,
+                            Some(&0u8),
+                            None,
+                            snora::LayoutDirection::Ltr,
+                        ))
+                        .on_close_menus(Msg::CloseMenus),
+                )
+            }),
+            item.clone(),
+        ),
+        (
+            "a dropdown, none",
+            Box::new(|| {
+                snora::render(base().header(snora::widget::app_header(
+                    "App",
+                    vec![menu(2)],
+                    &ON_MENU,
+                    Some(&0u8),
+                    None,
+                    snora::LayoutDirection::Ltr,
+                )))
+            }),
+            item,
+        ),
+        (
+            "a toast",
+            Box::new(|| {
+                snora::render(base().toasts(vec![Toast::new(
+                    7,
+                    ToastIntent::Info,
+                    "Saved",
+                    "All good.",
+                    Msg::Dismiss(7),
+                )]))
+            }),
+            Msg::Dismiss(7),
+        ),
+    ];
+    for (what, view, want) in cases {
+        let mut r = Rig::new(view());
+        r.redraw();
+        let at = r
+            .targets()
+            .last()
+            .unwrap_or_else(|| panic!("{what}: no focus target"))
+            .bounds
+            .center();
+        r.click_at(at);
+        assert_eq!(r.messages, vec![want], "{what}: a click at its own control");
+    }
+}
+
+/// **G14 (M-019): a header under an open dropdown shows no hover.** Two reads, because the header's own trigger draws no hover look
+/// (so a frame cannot tell a hovered trigger from a quiet one): a **header control that does draw one** (an end control, a plain
+/// button), hovered under the open dropdown, leaves the frame as it is with the pointer away; and the **second menu's trigger** gives
+/// the pointer no hand under it. Premises: with no menu open, the end control's hover shows and the trigger gives a hand.
+#[test]
+fn a_header_under_an_open_dropdown_shows_no_hover() {
+    let second = Menu {
+        id: 1u8,
+        label: "Edit".into(),
+        icon: None,
+        items: vec![MenuItem {
+            menu_id: 1u8,
+            id: 0u8,
+            label: "Cut".into(),
+            icon: None,
+        }],
+    };
+    let view = |open: Option<&'static u8>| {
+        let end: Element<'static, Msg> =
+            iced::widget::container(button(text("end")).on_press(Msg::Page))
+                .id("g14-end")
+                .into();
+        snora::render(
+            AppLayout::new(page_scroller())
+                .header(snora::widget::app_header(
+                    "App",
+                    vec![menu(2), second.clone()],
+                    &ON_MENU,
+                    open,
+                    Some(end),
+                    snora::LayoutDirection::Ltr,
+                ))
+                .on_close_menus(Msg::CloseMenus),
+        )
+    };
+    let mut closed = Rig::new(view(None));
+    let end = closed
+        .container_bounds("g14-end")
+        .expect("the end control is laid out")
+        .center();
+    let trigger = closed.targets()[1].bounds.center();
+    let frame = |open: Option<&'static u8>, at: Point| {
+        let mut r = Rig::new(view(open));
+        r.point_at(Some(at));
+        r.redraw();
+        r.frame()
+    };
+    let shape = |open: Option<&'static u8>| {
+        let mut r = Rig::new(view(open));
+        r.redraw();
+        r.interaction_at(trigger)
+    };
+    assert!(
+        px_diff(&frame(None, end), &frame(None, Point::new(400.0, 400.0))) > 0,
+        "the premise: with no menu open, the end control shows its hover"
+    );
+    assert_eq!(
+        shape(None),
+        mouse::Interaction::Pointer,
+        "the premise: the trigger gives a hand"
+    );
+    assert_eq!(
+        px_diff(
+            &frame(Some(&0u8), end),
+            &frame(Some(&0u8), Point::new(400.0, 400.0))
+        ),
+        0,
+        "a header control shows a hover through an open dropdown's backdrop"
+    );
+    assert_ne!(
+        shape(Some(&0u8)),
+        mouse::Interaction::Pointer,
+        "a header trigger gives a hand through an open dropdown's backdrop"
+    );
+}
+
+/// **G15 (O-048): a toast over a sheet and over a dialog and a sheet takes the click.** The sheet is `Ratio(1.0)`, the whole window: a
+/// click on the toast's × publishes `Dismiss` and nothing else, and the toast's card is drawn as it is alone (not dimmed, not
+/// covered by the sheet), read on the pixels inside it.
+#[test]
+fn a_toast_over_a_sheet_and_a_dialog_takes_the_click() {
+    let toast = || Toast::new(7, ToastIntent::Info, "TTitle", "message", Msg::Dismiss(7));
+    let alone = || snora::render(AppLayout::new(page_scroller()).toasts(vec![toast()]));
+    let covered = |with_dialog: bool| {
+        let mut l = AppLayout::new(page_scroller())
+            .toasts(vec![toast()])
+            .sheet(Sheet::new(text("sheet").into()).with_size(SheetSize::Ratio(1.0)))
+            .on_close_modals(Msg::CloseModals);
+        if with_dialog {
+            l = l.dialog(dialog());
+        }
+        snora::render(l)
+    };
+    let mut a = Rig::new(alone());
+    let card = a
+        .container_bounds("snora-toast-7")
+        .expect("the toast's card is laid out");
+    let fa = a.frame();
+    for (what, with_dialog) in [("a sheet", false), ("a dialog and a sheet", true)] {
+        let mut r = Rig::new(covered(with_dialog));
+        r.redraw();
+        assert_eq!(
+            r.container_bounds("snora-toast-7"),
+            Some(card),
+            "{what}: the toast moved"
+        );
+        let close = r
+            .targets()
+            .last()
+            .expect("the toast's × is a focus target")
+            .bounds
+            .center();
+        r.click_at(close);
+        assert_eq!(
+            r.messages,
+            vec![Msg::Dismiss(7)],
+            "{what}: a click on the toast's ×"
+        );
+
+        let mut r = Rig::new(covered(with_dialog));
+        let fr = r.frame();
+        let (mut compared, mut ink) = (0, 0);
+        let inset = 8.0; // the card's rounded corners show what is beneath
+        for y in (card.y + inset) as usize..(card.y + card.height - inset) as usize {
+            for x in (card.x + inset) as usize..(card.x + card.width - inset) as usize {
+                let i = (y * 800 + x) * 4;
+                assert_eq!(
+                    fa[i..i + 4],
+                    fr[i..i + 4],
+                    "{what}: the pixel ({x},{y}) in the toast is not the toast's"
+                );
+                compared += 1;
+                if fa[i..i + 3] != fa[(card.y as usize * 800 + card.x as usize) * 4..][..3] {
+                    ink += 1;
+                }
+            }
+        }
+        assert!(
+            compared > 1000 && ink > 50,
+            "{what}: premise: {compared} px compared, {ink} with ink"
+        );
+    }
 }

@@ -912,3 +912,35 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// 0.68 tranche 2, commit G
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// **G17, the other half (C3-I-07): the menu backdrop is transparent over the page.** A `context_menu` with `on_close_menus` and one
+/// without it (so with no `snora-menu-backdrop`) draw the same bytes, on both paths. Premises: the one has a backdrop and the other
+/// does not (the id), so the two layouts differ in exactly the layer whose look is read.
+#[test]
+fn the_menu_backdrop_draws_nothing_over_the_page() {
+    let with = on_both_paths(|| {
+        AppLayout::new(page())
+            .context_menu(text("menu").into())
+            .on_close_menus(Msg::CloseMenus)
+    });
+    let without = on_both_paths(|| AppLayout::new(page()).context_menu(text("menu").into()));
+    for ((path, w), (_, wo)) in with.into_iter().zip(without) {
+        let (mut w, mut wo) = (Rig::new(w), Rig::new(wo));
+        assert!(
+            w.container_bounds("snora-menu-backdrop").is_some(),
+            "{path}: the premise: the backdrop exists with the close message"
+        );
+        assert!(
+            wo.container_bounds("snora-menu-backdrop").is_none(),
+            "{path}: the premise: and not without it"
+        );
+        assert!(
+            w.frame() == wo.frame(),
+            "{path}: the menu's backdrop draws something over the page"
+        );
+    }
+}

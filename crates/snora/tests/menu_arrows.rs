@@ -21,7 +21,11 @@ use iced_runtime::core::event::Status;
 use iced_runtime::core::layout::{self, Layout};
 use iced_runtime::core::widget::{Id, Operation, Tree, tree};
 use iced_runtime::core::{Clipboard, Event, Shell, Widget, keyboard, mouse, renderer};
-use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem, Toast, ToastIntent};
+use snora::keyboard::{Platform, Shortcuts};
+use snora::{
+    AppLayout, BreadcrumbAction, Crumb, LayoutDirection, Menu, MenuAction, MenuItem, Toast,
+    ToastIntent,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
@@ -30,6 +34,10 @@ enum Msg {
     Page,
     Typed(String),
     Dismiss(u64),
+    /// A control of a menu the application drew itself (0.68 G6).
+    Own(u8),
+    /// What a click on crumb *n* publishes (0.68 G11).
+    Crumb(u8),
 }
 static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
 const LTR: LayoutDirection = LayoutDirection::Ltr;
@@ -540,7 +548,7 @@ fn rule_4_a_focused_field_or_page_control_keeps_its_arrows() {
             let at = if which == 0 { field - 1 } else { field };
             rig.focus_at(at);
             assert_eq!(focused(&mut rig), vec![at]);
-            for key in [ArrowDown, ArrowUp, Home, End] {
+            for (i, key) in [ArrowDown, ArrowUp, Home, End].into_iter().enumerate() {
                 let status = rig.named(key, false);
                 println!(
                     "{host:?}, {what} focused, {key:?}: focused {:?} {status:?}, page offered the key {} time(s)",
@@ -552,6 +560,20 @@ fn rule_4_a_focused_field_or_page_control_keeps_its_arrows() {
                     vec![at],
                     "{host:?} {what}: {key:?} moved"
                 );
+                // 0.68 G9 (M-042): the menu did not take the key: the page was offered it, once per press.
+                assert_eq!(
+                    c.keys.load(Ordering::SeqCst),
+                    i + 1,
+                    "{host:?} {what}: {key:?} was not offered to the page (the menu swallowed it)"
+                );
+                // Nor did it answer it. Only the field's own use of Home and End takes them; the arrows stay the page's.
+                let field_takes_it = which == 1 && matches!(key, Home | End);
+                let want = if field_takes_it {
+                    Status::Captured
+                } else {
+                    Status::Ignored
+                };
+                assert_eq!(status, want, "{host:?} {what}: {key:?}");
             }
         }
     }
@@ -1212,4 +1234,327 @@ fn an_earlier_event_that_moves_the_trigger_leaves_the_focused_item_in_view() {
         "the ring is at y = {:.0}: not inside the room below the moved trigger (150..600)",
         centre.y
     );
+}
+
+// ---------------------------------------------------------------------------
+// 0.68 tranche 2, commit G: the menus the arrows are not for, and the keys that are not the menu's
+// ---------------------------------------------------------------------------
+
+/// A letter key as the runtime delivers one: the key, the text it makes, no modifier.
+fn letter(c: &str) -> Event {
+    Event::Keyboard(keyboard::Event::KeyPressed {
+        key: keyboard::Key::Character(c.into()),
+        modified_key: keyboard::Key::Character(c.into()),
+        physical_key: keyboard::key::Physical::Unidentified(
+            keyboard::key::NativeCode::Unidentified,
+        ),
+        location: keyboard::Location::Standard,
+        modifiers: Modifiers::empty(),
+        repeat: false,
+        text: Some(c.into()),
+    })
+}
+
+/// A menu **the application drew itself**: two `snora::control`s in `context_menu` or `header_menu`, with the backdrop, over a page
+/// of its own controls; optionally a dialog over all of it.
+fn own_menu(context: bool, dialog: bool) -> Element<'static, Msg> {
+    let items = || -> Element<'static, Msg> {
+        column![
+            snora::control(text("Own A")).on_press(Msg::Own(0)),
+            snora::control(text("Own B")).on_press(Msg::Own(1)),
+        ]
+        .into()
+    };
+    let mut l = AppLayout::new(page(&Counts::default())).on_close_menus(Msg::Close);
+    l = if context {
+        l.context_menu(items())
+    } else {
+        l.header_menu(items())
+    };
+    if dialog {
+        l = l
+            .dialog(snora::Dialog::new(
+                snora::control(text("OK")).on_press(Msg::Page).into(),
+            ))
+            .on_close_modals(Msg::Close);
+    }
+    snora::render(l)
+}
+
+/// **G6 (M-057, M-058): a menu you build yourself takes the rules and no arrows.** Own-content `context_menu` and `header_menu`:
+/// ↓ ↑ Home End are `Ignored` and move nothing, with nothing focused and with an own control focused; both controls are focus targets
+/// (the page beneath is covered), Tab reaches each with a ring drawn, Enter and Space press; under a dialog they are parked (not
+/// targets), and Tab then Enter publishes the dialog's, not theirs.
+#[test]
+fn a_menu_you_build_yourself_takes_the_rules_and_no_arrows() {
+    for context in [true, false] {
+        let what = if context {
+            "context_menu"
+        } else {
+            "header_menu"
+        };
+        let mut rig = Rig::new(own_menu(context, false));
+        assert_eq!(
+            rig.targets().len(),
+            2,
+            "{what}: the premise: its two controls, the page covered"
+        );
+        for key in [ArrowDown, ArrowUp, Home, End] {
+            assert_eq!(
+                rig.named(key, false),
+                Status::Ignored,
+                "{what}: {key:?} with nothing focused"
+            );
+            assert_eq!(
+                focused(&mut rig),
+                Vec::<usize>::new(),
+                "{what}: {key:?} moved focus from nothing"
+            );
+        }
+        assert!(
+            rig.messages.is_empty(),
+            "{what}: an arrow published {:?}",
+            rig.messages
+        );
+
+        let mut clean = Rig::new(own_menu(context, false));
+        rig.tab(false);
+        assert_eq!(focused(&mut rig), vec![0], "{what}: Tab reaches the first");
+        assert_eq!(
+            common::removal::ring_on(&mut rig, &mut clean),
+            Some(0),
+            "{what}: and draws its ring"
+        );
+        for key in [ArrowDown, ArrowUp, Home, End] {
+            assert_eq!(
+                rig.named(key, false),
+                Status::Ignored,
+                "{what}: {key:?} on a focused own control"
+            );
+            assert_eq!(
+                focused(&mut rig),
+                vec![0],
+                "{what}: {key:?} moved a focused own control"
+            );
+        }
+        rig.enter();
+        assert_eq!(
+            rig.messages,
+            vec![Msg::Own(0)],
+            "{what}: Enter presses the first"
+        );
+        rig.messages.clear();
+        rig.tab(false);
+        assert_eq!(
+            common::removal::ring_on(&mut rig, &mut clean),
+            Some(1),
+            "{what}: Tab reaches the second, with its ring"
+        );
+        rig.key(iced::keyboard::key::Named::Space);
+        assert_eq!(
+            rig.messages,
+            vec![Msg::Own(1)],
+            "{what}: Space presses the second"
+        );
+
+        // Under a dialog they are parked.
+        let mut rig = Rig::new(own_menu(context, true));
+        assert_eq!(
+            rig.targets().len(),
+            1,
+            "{what}: under a dialog only the dialog's control is a target"
+        );
+        rig.tab(false);
+        rig.enter();
+        assert_eq!(
+            rig.messages,
+            vec![Msg::Page],
+            "{what}: Tab then Enter pressed something but the dialog's control"
+        );
+    }
+}
+
+/// **G7 (M-055): a letter with a dropdown open is ignored** (no type-ahead, which `menus.md` lists as "not in 0.60"): `Ignored`,
+/// nothing published, and focus where it was, with nothing focused and with an item focused, on the dropdown and the context menu.
+#[test]
+fn a_letter_with_a_menu_open_is_ignored() {
+    for host in [Host::Dropdown, Host::Context] {
+        for item_focused in [false, true] {
+            let (mut rig, _) = Scene::new(host, true).rig();
+            if item_focused {
+                rig.named(ArrowDown, false);
+                assert_eq!(item_of(&mut rig, 3), Some(0), "{host:?}: the premise");
+            }
+            let before = focused(&mut rig);
+            let status = rig.batch(&[letter("i")]);
+            assert_eq!(
+                status,
+                vec![Status::Ignored],
+                "{host:?}, item focused {item_focused}: a letter was taken"
+            );
+            assert_eq!(
+                focused(&mut rig),
+                before,
+                "{host:?}, item focused {item_focused}: a letter moved focus (type-ahead)"
+            );
+            assert!(
+                rig.messages.is_empty(),
+                "{host:?}: a letter published {:?}",
+                rig.messages
+            );
+        }
+    }
+}
+
+/// **G8 (M-054): a bare `render_menu`, outside `snora::render`, ignores the arrows with nothing focused.** The book says it "gets
+/// Tab, Enter and Space, but no arrows": the three items are targets (the premise), and ↓ ↑ Home End are `Ignored`, focus stays
+/// nowhere and nothing is published.
+#[test]
+fn a_bare_render_menu_ignores_the_arrows_with_nothing_focused() {
+    let mut rig = Rig::new(snora::widget::render_menu(menu(3), &ON_MENU, true, LTR));
+    assert_eq!(
+        rig.targets().len(),
+        4,
+        "the premise: the menu's header and its three items are focus targets"
+    );
+    for key in [ArrowDown, ArrowUp, Home, End] {
+        assert_eq!(rig.named(key, false), Status::Ignored, "{key:?}");
+        assert_eq!(
+            focused(&mut rig),
+            Vec::<usize>::new(),
+            "{key:?} focused an item of a menu with no engine"
+        );
+    }
+    assert!(rig.messages.is_empty());
+    rig.tab(false);
+    assert_eq!(focused(&mut rig), vec![0], "the premise: Tab does reach it");
+}
+
+/// **G10 (M-039): opening a menu with the pointer draws no ring.** The frame of a dropdown opened by a click, once the pointer is away,
+/// is the frame after focus is taken off everything: unfocusing changes nothing because nothing in it had focus. The reference is the
+/// same rig, not a second one built the same way (which would be given the same stray focus). Premise: with an item focused by ↓,
+/// unfocusing does change the frame (the ring goes).
+#[test]
+fn opening_a_menu_by_the_pointer_draws_no_ring() {
+    use iced_runtime::core::widget::operation::focusable;
+    let closed = Scene {
+        open: false,
+        ..Scene::new(Host::Dropdown, true)
+    };
+    let open = Scene::new(Host::Dropdown, true);
+    let away = Point::new(790.0, 590.0);
+
+    let c = Counts::default();
+    let mut rig = Rig::new(closed.build(&c));
+    let trigger = rig.targets()[0].bounds.center();
+    rig.click_at(trigger);
+    assert!(
+        rig.messages
+            .contains(&Msg::Menu(MenuAction::MenuPressed(0))),
+        "the premise: the click opened it"
+    );
+    let mut rig = rig.rebuilt(open.build(&c));
+    rig.point_at(Some(away));
+    let shown = rig.frame();
+    rig.run(Box::new(focusable::unfocus::<()>()));
+    assert!(
+        rig.frame() == shown,
+        "a menu opened by the pointer has an item focused: taking focus off it changed the frame"
+    );
+
+    let (mut tabbed, _) = open.rig();
+    tabbed.point_at(Some(away));
+    tabbed.named(ArrowDown, false);
+    let with_ring = tabbed.frame();
+    tabbed.run(Box::new(focusable::unfocus::<()>()));
+    assert!(
+        tabbed.frame() != with_ring,
+        "the premise: an item focused draws a ring, and unfocusing removes it"
+    );
+}
+
+/// **G11 (A-071): the arrows are the menu's, and a shortcut is not a menu key.** The sentences, quoted:
+/// - `keyboard.md`, rule 2: "*A shortcut works unless the focused control uses that key*";
+/// - `menus.md`: "*Only the plain keys.* `Shift+↓` and `Ctrl+Home` are left alone" (a modified arrow is not the menu's);
+/// - `keyboard.md`, rule 4: "*With a dialog, a sheet, or a menu with its outside-click backdrop open, Tab, Enter and every shortcut
+///   reach only the overlay and the toasts.*"
+///
+/// So, with a dropdown open and an item focused, and `Alt+↑` bound to the breadcrumb's parent: ↓ and ↑ move focus, are captured, and
+/// publish nothing (the router is silent whatever the arrow); and **`Alt+↑` publishes nothing when the menu has its backdrop** (rule 4)
+/// **and publishes the parent when it has none** (rule 2: the menu does not use that key, and the page is reachable). A letter is no
+/// shortcut at all ("every shortcut needs a modifier").
+#[test]
+fn an_arrow_on_a_focused_menu_item_is_the_menus_and_a_shortcut_is_not() {
+    static ON_CRUMB: fn(BreadcrumbAction<u8>) -> Msg = |a| {
+        let BreadcrumbAction::Pressed(i) = a;
+        Msg::Crumb(i)
+    };
+    let crumbs = || {
+        vec![
+            Crumb::ancestor(0, "Root"),
+            Crumb::ancestor(1, "Mid"),
+            Crumb::leaf(2, "Here"),
+        ]
+    };
+    let scene = |backdrop: bool| -> Element<'static, Msg> {
+        let body: Element<'static, Msg> = column![
+            snora::widget::app_breadcrumb(crumbs(), &ON_CRUMB, LTR),
+            page(&Counts::default())
+        ]
+        .into();
+        let header =
+            snora::widget::app_header("App", vec![menu(3)], &ON_MENU, Some(&0u8), None, LTR);
+        let mut l = AppLayout::new(body).header(header).shortcuts(
+            Shortcuts::new()
+                .platform(Platform::Other)
+                .crumbs(&crumbs(), &ON_CRUMB),
+        );
+        if backdrop {
+            l = l.on_close_menus(Msg::Close);
+        }
+        snora::render(l)
+    };
+    for backdrop in [true, false] {
+        let what = format!("backdrop {backdrop}");
+        let mut rig = Rig::new(scene(backdrop));
+        rig.named(ArrowDown, false);
+        let n = rig.targets().len();
+        let first = focused(&mut rig);
+        assert_eq!(first.len(), 1, "{what}: the premise: ↓ focused one control");
+        // The dropdown's items are the last three targets.
+        assert!(
+            first[0] + 3 >= n,
+            "{what}: the premise: it is a menu item, not the breadcrumb: {first:?} of {n}"
+        );
+
+        let down = rig.named(ArrowDown, false);
+        assert_eq!(down, Status::Captured, "{what}: ↓ is the menu's");
+        assert_eq!(
+            focused(&mut rig),
+            vec![first[0] + 1],
+            "{what}: ↓ moves to the next item"
+        );
+        rig.named(ArrowUp, false);
+        assert_eq!(focused(&mut rig), first, "{what}: ↑ moves back");
+        assert!(
+            rig.messages.is_empty(),
+            "{what}: an arrow published {:?}",
+            rig.messages
+        );
+
+        assert_eq!(
+            rig.batch(&[letter("p")]),
+            vec![Status::Ignored],
+            "{what}: a letter is not a shortcut"
+        );
+        assert!(
+            rig.messages.is_empty(),
+            "{what}: a letter published {:?}",
+            rig.messages
+        );
+
+        rig.press(keyboard::Key::Named(ArrowUp), Modifiers::ALT);
+        let want: &[Msg] = if backdrop { &[] } else { &[Msg::Crumb(1)] };
+        assert_eq!(rig.messages, want, "{what}: Alt+↑ with an item focused");
+    }
 }

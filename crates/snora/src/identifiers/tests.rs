@@ -107,6 +107,80 @@ fn modal_dim_present_without_close_handler() {
         .expect("dim_without_capture must also carry MODAL_DIM");
 }
 
+/// **0.68 G17 (C3-I-07, C3-I-13): a slot's identifier exists only when its slot is filled.** The menu backdrop is there for a menu
+/// **with** `on_close_menus` and nowhere else (a `header_menu` or a `context_menu` without it, and `on_close_menus` with no menu at
+/// all, have none), and it is the window's size when it is; the toast stack is there for one toast and not for an empty queue.
+/// (That the backdrop is transparent over the page is read on pixels, in `tests/overlay_laws.rs`.)
+#[test]
+fn a_slots_identifier_exists_only_when_its_slot_is_filled() {
+    let window = iced::window::Settings::default().size;
+    let found = |layout: AppLayout<Element<'_, Msg>, Msg>, id: &'static str| {
+        let mut sim = simulator(crate::render::render(layout));
+        sim.find(Id::new(id)).ok().map(|target| target.bounds())
+    };
+    let toast = || Toast::new(7, ToastIntent::Info, "t", "m", Msg::Noop);
+
+    // Without the close message, no backdrop, for either kind of menu.
+    assert_eq!(
+        found(AppLayout::new(el()).header_menu(el()), MENU_BACKDROP),
+        None,
+        "a header_menu with no on_close_menus"
+    );
+    assert_eq!(
+        found(AppLayout::new(el()).context_menu(el()), MENU_BACKDROP),
+        None,
+        "a context_menu with no on_close_menus"
+    );
+    // The close message with no menu to close: nothing to put a backdrop behind.
+    assert_eq!(
+        found(
+            AppLayout::new(el()).on_close_menus(Msg::Noop),
+            MENU_BACKDROP
+        ),
+        None,
+        "on_close_menus with no menu"
+    );
+    // With it, there is one, and it is the whole window.
+    for (what, layout) in [
+        (
+            "header_menu",
+            AppLayout::new(el())
+                .header_menu(el())
+                .on_close_menus(Msg::Noop),
+        ),
+        (
+            "context_menu",
+            AppLayout::new(el())
+                .context_menu(el())
+                .on_close_menus(Msg::Noop),
+        ),
+    ] {
+        let bounds = found(layout, MENU_BACKDROP)
+            .unwrap_or_else(|| panic!("{what} with on_close_menus has no backdrop"));
+        assert_eq!(
+            (bounds.x, bounds.y, bounds.width, bounds.height),
+            (0.0, 0.0, window.width, window.height),
+            "{what}: the backdrop is not the window's size"
+        );
+    }
+
+    // The toast stack: an empty queue has none, a toast makes it.
+    assert_eq!(
+        found(AppLayout::new(el()).toasts(Vec::new()), TOAST_STACK),
+        None,
+        "an empty toast queue"
+    );
+    assert_eq!(
+        found(AppLayout::new(el()), TOAST_STACK),
+        None,
+        "no toasts set"
+    );
+    assert!(
+        found(AppLayout::new(el()).toasts(vec![toast()]), TOAST_STACK).is_some(),
+        "one toast has a stack"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Documentation drift.
 // ---------------------------------------------------------------------------

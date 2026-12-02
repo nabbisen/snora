@@ -65,6 +65,8 @@ enum Msg {
     CloseMenus,
     CloseModals,
     Typed(String),
+    /// A menu's own action (`snora::MenuAction`), for the `app_header` dropdown of G5.
+    Action(snora::MenuAction<u8, u8>),
 }
 
 const WINDOW: Size = Size::new(800.0, 600.0);
@@ -86,6 +88,8 @@ enum Page {
     Buttons,
     /// A scrollable and a text input: the state R-5 says a modal must not reset.
     Rich,
+    /// Three controls, the middle one with an `Id` the application can focus by (0.68 G3): a different count from `Buttons`.
+    Three,
     /// A `tooltip`, whose bubble is an overlay.
     Overlay,
     /// The same label with no tooltip: the reference the overlay is compared with.
@@ -99,6 +103,8 @@ enum Menu {
     WithoutBackdrop,
     /// A `context_menu`, with the backdrop `on_close_menus` gives it.
     ContextWithBackdrop,
+    /// A `context_menu` with **no** `on_close_menus`: no backdrop, so the page stays reachable (0.68 G4).
+    ContextWithoutBackdrop,
 }
 
 /// What is open.
@@ -174,6 +180,15 @@ fn body(page: Page) -> Element<'static, Msg> {
         ]
         .spacing(10)
         .into(),
+        Page::Three => column![
+            btn("Delete", Msg::Delete),
+            snora::control(text("Mid"))
+                .id(Id::new("g3-mid"))
+                .on_press(Msg::Search),
+            btn("Extra", Msg::MenuItem),
+        ]
+        .spacing(8)
+        .into(),
         Page::Overlay => tooltip(
             text("hover me"),
             text("TOOLTIP BUBBLE"),
@@ -199,6 +214,9 @@ fn window(scene: Scene) -> Element<'static, Msg> {
             layout = layout
                 .context_menu(btn("Context item", Msg::MenuItem))
                 .on_close_menus(Msg::CloseMenus);
+        }
+        Menu::ContextWithoutBackdrop => {
+            layout = layout.context_menu(btn("Context item", Msg::MenuItem));
         }
     }
     if scene.dialog {
@@ -1116,4 +1134,310 @@ fn a_covered_text_input_draws_no_caret_and_gets_it_back() {
         differs_somewhere(&back, &never_focused),
         "the caret did not come back when the dialog closed"
     );
+}
+
+// ---- 0.68 tranche 2, commit G: what a dialog, a sheet and a menu do to the page's focus and state ------------------------------
+
+/// A window around `page` with a two-control dialog (OK, Cancel): for the tests that need more than one control to land on.
+fn two_control_dialog(page: Page) -> Element<'static, Msg> {
+    render(
+        AppLayout::new(body(page))
+            .dialog(Dialog::new(
+                column![btn("OK", Msg::DialogOk), btn("Cancel", Msg::CloseModals)].into(),
+            ))
+            .on_close_modals(Msg::CloseModals),
+    )
+}
+
+/// **G1 (O-017, O-018, O-065): a dialog over a focused control sets focus aside at once, and the first Tab reaches the dialog's first
+/// control.** Tab to a page control, rebuild with a two-control dialog: the tree reports the dialog's two controls and the toast-less
+/// layout's nothing else, none focused, and the page control is not a target; one Tab (iced's `focus_next`, and `traverse`) lands on
+/// the dialog's first. On a rebuild that is **redrawn** (what the runtime does before a draw) and on one that is **not** (an
+/// operation arriving first), because the cover must hold in both.
+#[test]
+fn a_dialog_over_a_focused_control_sets_focus_aside_and_tab_reaches_its_first_control() {
+    for redraw in [true, false] {
+        for routed in [false, true] {
+            let what = format!("redraw {redraw}, traverse {routed}");
+            let mut rig = Rig::new(window(Scene::buttons()));
+            rig.tab(); // "Delete"
+            assert_eq!(rig.flags(), vec![true, false], "{what}: the premise");
+
+            let mut rig = rig.rebuilt_with(two_control_dialog(Page::Buttons), redraw);
+            assert_eq!(
+                rig.flags(),
+                vec![false, false],
+                "{what}: the tree reports the dialog's two controls and neither is focused (the page control is not a target)"
+            );
+            // Set aside **at once**, drawn: no ring under the dim. (The page's control is not a target, so no read of the tree can see
+            // its focus; only the pixels, and what comes back at close, can.) Only for a redrawn rebuild: the runtime sends the redraw
+            // request before every draw, so a frame drawn without one is not one a user sees, and the rig's first such frame does
+            // still show the ring.
+            if redraw {
+                let mut never_focused = Rig::new(window(Scene::buttons()))
+                    .rebuilt_with(two_control_dialog(Page::Buttons), true);
+                assert!(
+                    rig.frame() == never_focused.frame(),
+                    "{what}: a ring is drawn under the dim on the page control that had focus"
+                );
+            }
+            if routed {
+                rig.traverse_tab(false);
+            } else {
+                rig.tab();
+            }
+            assert_eq!(
+                rig.flags(),
+                vec![true, false],
+                "{what}: the first Tab is the dialog's first control"
+            );
+            rig.enter();
+            assert_eq!(
+                rig.messages,
+                vec![Msg::DialogOk],
+                "{what}: Enter pressed the dialog's first control, not the page's"
+            );
+        }
+    }
+}
+
+/// **G2 (R-036): no overlay control has focus when an overlay opens**, with nothing focused before and with a page control focused:
+/// a dialog, a sheet and a menu with its backdrop opened by a rebuild with **no focus task**. The overlay's controls are all
+/// unfocused, and the first Tab lands on the overlay's first.
+#[test]
+fn no_overlay_control_has_focus_when_an_overlay_opens() {
+    let overlays = [
+        ("a dialog", Scene::buttons().with_dialog()),
+        ("a sheet", Scene::buttons().with_sheet()),
+        (
+            "a menu with a backdrop",
+            Scene::buttons().with_menu(Menu::WithBackdrop),
+        ),
+    ];
+    for (what, over) in overlays {
+        for page_focused in [false, true] {
+            let mut rig = Rig::new(window(Scene::buttons()));
+            if page_focused {
+                rig.tab();
+                assert_eq!(rig.flags(), vec![true, false], "{what}: the premise");
+            }
+            let mut rig = rig.rebuilt(window(over));
+            let flags = rig.flags();
+            assert!(
+                !flags.is_empty() && flags.iter().all(|f| !f),
+                "{what}, page focused {page_focused}: an overlay control has focus on opening: {flags:?}"
+            );
+            rig.tab();
+            let after = rig.flags();
+            assert_eq!(
+                after.iter().filter(|f| **f).count(),
+                1,
+                "{what}, page focused {page_focused}: the first Tab focuses exactly one control: {after:?}"
+            );
+            assert!(
+                after[0],
+                "{what}, page focused {page_focused}: it is the overlay's first: {after:?}"
+            );
+        }
+    }
+}
+
+/// **G3 (O-058, A-079): focus returns to the opener only if the page is the same, and "nowhere" starts from the top.** Tab to
+/// "Search" on a two-control page, open a dialog, close it **onto a page of three controls**: nothing is focused (the count
+/// changed, which is the rule `inert.rs` states); then one `focus_next` and one `traverse` Tab each reach the first control. And
+/// the application's own focus (on the middle control, by its `Id`) then Tab continues from it, to the last.
+#[test]
+fn focus_returns_to_the_opener_only_if_the_page_is_the_same() {
+    for routed in [false, true] {
+        let mut rig = Rig::new(window(Scene::buttons()));
+        rig.tab();
+        rig.tab(); // "Search"
+        assert_eq!(rig.flags(), vec![false, true], "premise");
+        let rig = rig.rebuilt(window(Scene::buttons().with_dialog()));
+        let mut rig = rig.rebuilt(window(Scene::page(Page::Three)));
+        assert_eq!(
+            rig.flags(),
+            vec![false, false, false],
+            "traverse {routed}: focus was restored onto a page of a different count"
+        );
+        if routed {
+            rig.traverse_tab(false);
+        } else {
+            rig.tab();
+        }
+        assert_eq!(
+            rig.flags(),
+            vec![true, false, false],
+            "traverse {routed}: nowhere starts from the top"
+        );
+
+        // The application's own focus, then Tab continues from it.
+        let mut rig = Rig::new(window(Scene::page(Page::Three)));
+        let _ = rig.run(focusable::focus::<()>(Id::new("g3-mid")));
+        assert_eq!(
+            rig.flags(),
+            vec![false, true, false],
+            "premise: the application focused the middle control"
+        );
+        if routed {
+            rig.traverse_tab(false);
+        } else {
+            rig.tab();
+        }
+        assert_eq!(
+            rig.flags(),
+            vec![false, false, true],
+            "traverse {routed}: Tab continues from the application's focus"
+        );
+    }
+}
+
+/// **G4 (R-128): a context menu with no backdrop leaves the page reachable**: the page's two controls and the menu's one are all
+/// targets, and Tab then Enter publish the page's controls first.
+#[test]
+fn a_context_menu_without_a_backdrop_leaves_the_page_reachable() {
+    let mut rig = Rig::new(window(
+        Scene::buttons().with_menu(Menu::ContextWithoutBackdrop),
+    ));
+    assert_eq!(
+        rig.targets().len(),
+        3,
+        "the page's two controls and the menu's one"
+    );
+    let published = tab_enter(&mut rig, 2);
+    assert_eq!(
+        page_messages(&published),
+        vec![&Msg::Delete, &Msg::Search],
+        "Tab and Enter reach the page under a context menu with no backdrop; got {published:?}"
+    );
+}
+
+/// **G5 (A1-046, L-058, A-080, S-023): opening and closing any overlay keeps the page's scroll offset and its focus.** A dialog, a
+/// sheet, an `app_header` dropdown, a `header_menu` and a `context_menu`, each opened and closed by a rebuild as `view` does, and each
+/// compared with its own closed frame (the header is in both, because a page with no header is a different tree and iced keeps
+/// state by place in the tree).
+///
+/// **The caret goes to the end, and this holds that** (the architect's ruling on the G review, 2026-12-02): a covered text input comes
+/// back focused with its caret at the *end* of the text, on every one of these, because iced's `TextInput::focus` ends in
+/// `move_cursor_to_end` and `operation::TextInput` can set a caret but not read one, so the cover cannot record where it was. The
+/// caret is placed two in (`he|llo`) before the cover; after it a typed `X` makes `helloX`. **It is also the trigger:** the day iced
+/// keeps the caret this fails, and the sentences in the book (they say "its caret returns at the end") are strengthened with it.
+#[test]
+fn opening_and_closing_any_overlay_keeps_the_pages_state() {
+    // The header is in both frames: a page with no header is a different tree, and iced keeps state by place in the tree.
+    let header = |open: bool| -> Element<'static, Msg> {
+        let menu = snora::Menu {
+            id: 0u8,
+            label: "File".into(),
+            icon: None,
+            items: vec![snora::MenuItem {
+                menu_id: 0u8,
+                id: 0u8,
+                label: "Open".into(),
+                icon: None,
+            }],
+        };
+        static ON: fn(snora::MenuAction<u8, u8>) -> Msg = Msg::Action;
+        let opened = 0u8;
+        render(
+            AppLayout::new(body(Page::Rich))
+                .header(snora::widget::app_header(
+                    "App",
+                    vec![menu],
+                    &ON,
+                    open.then_some(&opened),
+                    None,
+                    snora::LayoutDirection::Ltr,
+                ))
+                .on_close_menus(Msg::CloseMenus),
+        )
+    };
+    let plain = || window(Scene::page(Page::Rich));
+    type Frame = Box<dyn Fn() -> Element<'static, Msg>>;
+    let overlays: Vec<(&str, Frame, Frame)> = vec![
+        (
+            "a dialog",
+            Box::new(plain),
+            Box::new(|| window(Scene::page(Page::Rich).with_dialog())),
+        ),
+        (
+            "a sheet",
+            Box::new(plain),
+            Box::new(|| window(Scene::page(Page::Rich).with_sheet())),
+        ),
+        (
+            "an app_header dropdown",
+            Box::new(move || header(false)),
+            Box::new(move || header(true)),
+        ),
+        (
+            "a header_menu",
+            Box::new(plain),
+            Box::new(|| window(Scene::page(Page::Rich).with_menu(Menu::WithBackdrop))),
+        ),
+        (
+            "a context_menu",
+            Box::new(plain),
+            Box::new(|| window(Scene::page(Page::Rich).with_menu(Menu::ContextWithBackdrop))),
+        ),
+    ];
+    // The premise of the caret read: with no cover at all, a character typed at the placed caret lands there.
+    {
+        let mut rig = Rig::new(window(Scene::page(Page::Rich)));
+        rig.tab();
+        let _ = rig.key(iced::keyboard::key::Named::Home);
+        let _ = rig.key(iced::keyboard::key::Named::ArrowRight);
+        let _ = rig.key(iced::keyboard::key::Named::ArrowRight);
+        rig.messages.clear();
+        let _ = rig.deliver(&[character("X")]);
+        assert_eq!(
+            rig.messages,
+            vec![Msg::Typed("heXllo".to_owned())],
+            "the premise: the caret placed two in takes the typed character there"
+        );
+    }
+    for (what, closed, over) in overlays {
+        let mut rig = Rig::new(closed());
+        rig.cursor = mouse::Cursor::Available(Point::new(20.0, 50.0));
+        let _ = rig.deliver(&[Event::Mouse(mouse::Event::WheelScrolled {
+            delta: mouse::ScrollDelta::Lines { x: 0.0, y: -5.0 },
+        })]);
+        // Tab to the text input, the last focus target (a header's trigger comes before it).
+        for _ in 0..4 {
+            if rig.flags().last() != Some(&true) {
+                rig.tab();
+            }
+        }
+        // The caret two in: `he|llo`.
+        let _ = rig.key(iced::keyboard::key::Named::Home);
+        let _ = rig.key(iced::keyboard::key::Named::ArrowRight);
+        let _ = rig.key(iced::keyboard::key::Named::ArrowRight);
+        let before = (rig.scroll_offsets(), rig.flags());
+        assert!(before.0[0] > 0.0, "{what}: premise: the page scrolled");
+        assert_eq!(
+            before.1.last(),
+            Some(&true),
+            "{what}: premise: the input has focus"
+        );
+        assert_eq!(
+            before.1.iter().filter(|f| **f).count(),
+            1,
+            "{what}: premise: and it alone"
+        );
+
+        let rig = rig.rebuilt(over());
+        let mut rig = rig.rebuilt(closed());
+        assert_eq!(
+            (rig.scroll_offsets(), rig.flags()),
+            before,
+            "{what}: opening and closing it changed the scroll or the focus"
+        );
+        rig.messages.clear();
+        let _ = rig.deliver(&[character("X")]);
+        assert_eq!(
+            rig.messages,
+            vec![Msg::Typed("helloX".to_owned())],
+            "{what}: the caret is not at the end after a cover (if iced now keeps it, strengthen this and the book's sentence)"
+        );
+    }
 }
