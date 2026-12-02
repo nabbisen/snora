@@ -781,6 +781,27 @@ fn region(frame: &[u8], r: Rectangle) -> Vec<[u8; 4]> {
 /// With the trigger focused, the ring is the same whether the menu is open or closed. Only
 /// the no-cover case can have both: with a cover the trigger's focus is set aside.
 fn ring_is_unobscured(closed: Element<'static, Msg>, open: Element<'static, Msg>, reach: f32) {
+    ring_band_is_clear(closed, open, reach, false);
+}
+
+/// The same for a list that opened **above** its trigger: the ring's outer edge is where the renderer snaps it (a quad's edge is
+/// drawn on the nearest pixel row), and so is the card's bottom edge, so the band's top row is the rounded one, not the floor: with the
+/// edge at 569.8 the ring starts on row 570 and the card ends on row 569, and the floor would count row 569 (which the ring never
+/// reaches) as the ring's.
+fn ring_is_unobscured_above(
+    closed: Element<'static, Msg>,
+    open: Element<'static, Msg>,
+    reach: f32,
+) {
+    ring_band_is_clear(closed, open, reach, true);
+}
+
+fn ring_band_is_clear(
+    closed: Element<'static, Msg>,
+    open: Element<'static, Msg>,
+    reach: f32,
+    snap_top: bool,
+) {
     let mut closed = Rig::new(closed);
     closed.tab(false);
     assert_eq!(
@@ -797,12 +818,17 @@ fn ring_is_unobscured(closed: Element<'static, Msg>, open: Element<'static, Msg>
         "premise: the trigger is focused under the open menu"
     );
     // The ring lies within `reach` of the control. Its lower edge is where the card begins.
-    let band = Rectangle {
+    let mut band = Rectangle {
         x: trigger.x - reach,
         y: trigger.y - reach,
         width: trigger.width + 2.0 * reach,
         height: trigger.height + 2.0 * reach,
     };
+    if snap_top {
+        let top = band.y.round();
+        band.height -= top - band.y;
+        band.y = top;
+    }
     let (a, b) = (region(&closed.frame(), band), region(&open.frame(), band));
     let differing = a.iter().zip(&b).filter(|(x, y)| x != y).count();
     assert_eq!(
@@ -1132,4 +1158,247 @@ fn a_selects_open_list_does_not_cover_its_triggers_ring() {
         println!("- select, {name}: reach {reach}");
         ring_is_unobscured(scene(false), scene(true), reach);
     }
+}
+
+// ---------------------------------------------------------------------------
+// 0.68 finding 4: a dropdown with no room below opens above
+// ---------------------------------------------------------------------------
+//
+// **The rule** (one sentence): the list opens below its trigger; if it does not fit below and there is more room above, it opens
+// above instead; either way it is no taller than the room on its side, and the rest scrolls.
+
+/// A header menu in the **footer**, `clear` px above the window's bottom edge: the trigger is at the bottom of the window, with the
+/// engine around it (the arrows' walk, the menu cover), and the dropdown has the room above it and little or none below.
+fn footer_menu(open: bool, items: u8, clear: f32) -> Element<'static, Msg> {
+    let active = open.then_some(&0u8);
+    let header = snora::widget::app_header(
+        "App",
+        vec![menu(items)],
+        &ON_MENU,
+        active,
+        None,
+        LayoutDirection::Ltr,
+    );
+    snora::render(AppLayout::new(empty_page()).footer(Element::from(
+        iced::widget::container(header).padding(iced::Padding {
+            bottom: clear,
+            ..iced::Padding::ZERO
+        }),
+    )))
+}
+
+/// A page with nothing to focus, so the menu's trigger is the first focus target.
+fn empty_page() -> Element<'static, Msg> {
+    iced::widget::space()
+        .width(iced::Length::Fill)
+        .height(iced::Length::Fill)
+        .into()
+}
+
+/// The same menu in the header, at the top, where the list fits below it: the case that must not move.
+fn header_menu_at_top(open: bool, items: u8) -> Element<'static, Msg> {
+    header_scene(open, Wiring::Bare, LTR, items)
+}
+
+/// The open list's viewport and its trigger, the focus target at `index`.
+fn list_and_trigger(el: Element<'static, Msg>, index: usize) -> (Rectangle, Rectangle) {
+    let mut rig = Rig::new(el);
+    let viewports = rig.scrollable_viewports();
+    assert_eq!(viewports.len(), 1, "premise: one open list");
+    let trigger = rig.targets()[index].bounds;
+    assert!(
+        trigger.width > 20.0 && trigger.height > 20.0,
+        "premise: target 1 is the menu's trigger ({trigger:?})"
+    );
+    (viewports[0], trigger)
+}
+
+/// **A trigger on the window's bottom edge opens its list above** (finding 4): drawn, inside the window, clear of the trigger, and
+/// taller than one item, for a short list (all of it shows) and a long one (it scrolls in the room above).
+#[test]
+fn a_dropdown_with_no_room_below_opens_above() {
+    for items in [3u8, 40] {
+        let (v, trigger) = list_and_trigger(footer_menu(true, items, 0.0), 0);
+        assert!(
+            v.y >= -0.5 && v.y + v.height <= trigger.y + 0.5,
+            "{items} items: the list's viewport {v:?} is not above the trigger {trigger:?}"
+        );
+        assert!(
+            v.height > 60.0,
+            "{items} items: the list is {} px tall: no better than gone",
+            v.height
+        );
+        if items == 3 {
+            // All of a short list shows: three rows and their padding.
+            assert!(v.height > 3.0 * 20.0, "the short list is cut: {v:?}");
+        }
+    }
+}
+
+/// **A thin room below, and more above, opens above** (a trigger 10 px from the bottom): the same defect, smaller.
+#[test]
+fn a_dropdown_with_a_thin_room_below_opens_above() {
+    let (v, trigger) = list_and_trigger(footer_menu(true, 40, 10.0), 0);
+    assert!(
+        v.y + v.height <= trigger.y + 0.5 && v.height > 60.0,
+        "the list {v:?} should be above the trigger {trigger:?} and tall"
+    );
+}
+
+/// **A list that fits below does not move**: the header's menu at the top of the window, with the list's top as a literal from the
+/// run before the fix (42.8 px: the header's 8 px padding, the trigger's 30.8, then the ring's 2 px reach and the card's own 2 px
+/// edge). The x and the width depend on the face, so only the vertical is a literal.
+#[test]
+fn a_dropdown_that_fits_below_stays_below() {
+    let (v, trigger) = list_and_trigger(header_menu_at_top(true, 3), 0);
+    assert!(
+        (v.y - (trigger.y + trigger.height + 4.0)).abs() < 0.01,
+        "the list's top {} is not 4 px (the ring's reach and the card's edge) below the trigger's bottom {}",
+        v.y,
+        trigger.y + trigger.height
+    );
+    assert!(
+        (v.y - BEFORE_FIX_TOP_OF_A_LIST_THAT_FITS).abs() < 0.01,
+        "the list moved: its top is {}, it was {BEFORE_FIX_TOP_OF_A_LIST_THAT_FITS} before the fix",
+        v.y
+    );
+}
+
+/// The list's top, in a window 800 x 600, for `header_menu_at_top(true, 3)`: read on the tree before the flip was written.
+const BEFORE_FIX_TOP_OF_A_LIST_THAT_FITS: f32 = 42.8;
+
+/// **The ring band is clear when the list is above**: the trigger focused, the list closed and open, the pixels within the ring's
+/// reach of the trigger the same in both (E10's law, for the flipped side).
+#[test]
+fn a_flipped_list_does_not_cover_its_triggers_ring() {
+    ring_is_unobscured_above(footer_menu(false, 3, 0.0), footer_menu(true, 3, 0.0), 2.0);
+    ring_is_unobscured_above(footer_menu(false, 40, 0.0), footer_menu(true, 40, 0.0), 2.0);
+}
+
+/// **The arrows walk a flipped list, and the focused item is drawn**: ↓ from the focused trigger takes the first item, each ↓ the
+/// next, and every one is inside the list's viewport (scrolled into view) and inside the window; the frame changes with each (the
+/// ring is drawn).
+#[test]
+fn the_arrows_walk_a_flipped_list_and_the_focused_item_is_drawn() {
+    let mut rig = Rig::new(footer_menu(true, 40, 0.0));
+    rig.tab(false);
+    assert_eq!(rig.focused(), vec![0], "premise: the trigger is focused");
+    let v = rig.scrollable_viewports()[0];
+    let mut last = rig.frame();
+    for step in 0..12 {
+        rig.named(iced::keyboard::key::Named::ArrowDown, false);
+        rig.redraw();
+        let focused = rig.focused();
+        assert_eq!(focused.len(), 1, "step {step}: one focused target");
+        let item = rig.targets()[focused[0]].bounds;
+        assert!(
+            item.y >= v.y - 0.5 && item.y + item.height <= v.y + v.height + 0.5,
+            "step {step}: the focused item {item:?} is outside the list's viewport {v:?}: not scrolled into view"
+        );
+        assert!(
+            item.y + item.height <= 600.5,
+            "step {step}: the focused item is below the window"
+        );
+        let now = rig.frame();
+        assert_ne!(now, last, "step {step}: moving focus drew nothing");
+        last = now;
+    }
+}
+
+/// A design select in the footer, `clear` px above the window's bottom edge, open or closed, with `n` options.
+#[cfg(feature = "design")]
+fn footer_select(
+    tokens: &'static snora::design::Tokens,
+    open: bool,
+    n: usize,
+    clear: f32,
+) -> Element<'static, Msg> {
+    let options: Vec<String> = (0..n).map(|i| format!("Option {i}")).collect();
+    let select = snora::design::select(tokens, options, None::<&String>, |_| Msg::Page, LTR)
+        .opened(open)
+        .on_open_change(|_| Msg::Page);
+    snora::design::render(
+        AppLayout::new(empty_page()).footer(Element::from(
+            iced::widget::container(select).padding(iced::Padding {
+                bottom: clear,
+                ..iced::Padding::ZERO
+            }),
+        )),
+        tokens,
+    )
+}
+
+/// **A select on the window's bottom edge opens its list above**, drawn, inside the window, taller than one item; a thin room
+/// below and more above, the same; and the ring band is clear on the flipped side, in six presets and a wide `ring_offset` token.
+#[cfg(feature = "design")]
+#[test]
+fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
+    let mut wide = snora::design::Tokens::light();
+    wide.focus.ring_offset = 6.0;
+    let all = snora::design::Tokens::presets()
+        .into_iter()
+        .chain([("light, ring_offset 6", wide)]);
+    for (name, tokens) in all {
+        let reach = tokens.focus.ring_offset;
+        let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        for (n, clear) in [(3usize, 0.0f32), (40, 0.0), (40, 10.0)] {
+            let (v, trigger) = list_and_trigger(footer_select(tokens, true, n, clear), 0);
+            assert!(
+                v.y >= -0.5 && v.y + v.height <= trigger.y + 0.5 && v.height > 60.0,
+                "{name} {n} options, {clear} px clear: the list {v:?} is not above the trigger {trigger:?} and taller than one item"
+            );
+        }
+        println!("- flipped select, {name}: reach {reach}");
+        ring_is_unobscured_above(
+            footer_select(tokens, false, 3, 0.0),
+            footer_select(tokens, true, 3, 0.0),
+            reach,
+        );
+    }
+}
+
+/// **Under the engine's menu cover too** (`menus.md`'s wiring: `on_close_menus` and an empty `Space` in `header_menu`): a list that
+/// opened above is walked by ↓ from nothing focused (the trigger is set aside under the cover), each item inside the list's viewport
+/// and the window, and a click on the cover outside the list closes the menus once. The cover reads the open-menu mark from the
+/// tree, not a position, so it follows the list wherever `place` puts it.
+#[test]
+fn a_flipped_list_works_under_the_menu_cover() {
+    let header = snora::widget::app_header(
+        "App",
+        vec![menu(40)],
+        &ON_MENU,
+        Some(&0u8),
+        None,
+        LayoutDirection::Ltr,
+    );
+    let scene = snora::render(
+        AppLayout::new(empty_page())
+            .footer(header)
+            .on_close_menus(Msg::Close)
+            .header_menu(iced::widget::space().into()),
+    );
+    let mut rig = Rig::new(scene);
+    let v = rig.scrollable_viewports()[0];
+    assert!(
+        v.height > 60.0 && v.y + v.height < 600.0,
+        "premise: the list opened above: {v:?}"
+    );
+    for step in 0..6 {
+        rig.named(iced::keyboard::key::Named::ArrowDown, false);
+        rig.redraw();
+        let focused = rig.focused();
+        assert_eq!(focused.len(), 1, "step {step}: one focused target");
+        let item = rig.targets()[focused[0]].bounds;
+        assert!(
+            item.y >= v.y - 0.5 && item.y + item.height <= v.y + v.height + 0.5,
+            "step {step}: the focused item {item:?} is outside the list's viewport {v:?}"
+        );
+    }
+    rig.messages.clear();
+    rig.click_at(iced::Point::new(700.0, 100.0));
+    assert_eq!(
+        rig.messages,
+        vec![Msg::Close],
+        "a click on the cover outside the list closes the menus once"
+    );
 }

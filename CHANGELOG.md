@@ -37,6 +37,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A dropdown or select near the bottom of the window no longer opens an empty list: it opens above when there is more room there** (found by the 0.68 coverage work).
+  A trigger on the window's bottom edge opened a list 0 px tall (the open select drew the same pixels as the closed one) that the arrow keys could still walk; a trigger 10 px
+  from the bottom opened one too short to show an item. **The list opens below its trigger; if it does not fit below and there is more room above, it opens above instead.
+  Either way it is no taller than the room on its side, and the rest scrolls.** Below wins a tie and wins whenever the whole list fits below, so **nothing that opened normally moves**
+  (every frame of the suites that draws one is identical before and after). Above, the list's bottom edge is one ring's reach over the trigger, the same clearance as below, so a
+  focused trigger's ring is clear on either side. It is one change in `MenuAnchor`'s placement, which both the header menus and the design `select` use, and the arrow keys' walk
+  computes its list with the same function.
+
 - **A labelled side bar's active highlight no longer presses against its longest name** (reported by arama, 2026-11-16, on 0.57).
   A labelled rail item (names beneath or beside their icons) was one button with no padding, so its highlight ended at the name's own box:
   1.5 to 2.5 px from the ink of the longest name, on both sides, on the unstyled and the design path, at the default text size and at 1.5 times it,

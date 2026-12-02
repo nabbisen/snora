@@ -13,13 +13,20 @@
 //!
 //! # Where it opens
 //!
-//! Below the trigger, at its start edge (its end edge under RTL), **one ring's reach
+//! **Below the trigger**, at its start edge (its end edge under RTL), **one ring's reach
 //! lower than the trigger's bottom edge**, so the card never covers the trigger's focus
 //! ring (WCAG 2.4.11, Focus Not Obscured). It is kept inside the window sideways.
 //!
-//! # A dropdown taller than the window scrolls
+//! **If the list does not fit below and there is more room above, it opens above instead**,
+//! its bottom edge one ring's reach over the trigger's top edge (the same clearance). Below
+//! wins a tie, and wins whenever the whole list fits below, so a list that opens normally
+//! does not move. Without the flip, a trigger on the window's bottom edge opened a list of
+//! 0 px that the keyboard could still walk (found by the 0.68 coverage work).
 //!
-//! Its height is capped to the room below the trigger, and the rest scrolls, so no item
+//! # A dropdown taller than the room scrolls
+//!
+//! Its height is capped to the room on its side of the trigger (below, or above when it
+//! opened above), and the rest scrolls, so no item
 //! is out of reach of the pointer or the keyboard. **When an item takes keyboard focus
 //! the dropdown scrolls it into view:** the scroll offset is the dropdown's own
 //! `scrollable` state, kept in this widget's tree for as long as the menu is open, and
@@ -286,10 +293,14 @@ struct Dropdown<'a, 'b, Message> {
     placed: &'b mut Option<Placed>,
 }
 
-/// The dropdown's node: below the trigger (`anchor`, in window coordinates) and one ring's reach
-/// beyond it, at its start edge (the end edge under RTL), inside the window (`bounds`), and no
-/// taller than the room below it. **The one function** the overlay is laid out with and the
+/// The dropdown's node: **below the trigger** (`anchor`, in window coordinates) and one ring's reach beyond it, **or above it**
+/// when the list does not fit below and there is more room above, at the trigger's start edge (the end edge under RTL), inside
+/// the window (`bounds`), and no taller than the room on its side. **The one function** the overlay is laid out with and the
 /// arrows' walk computes its node with, so the two cannot differ.
+///
+/// **Below wins a tie and wins whenever the whole list fits below**, so nothing that opens normally moves. Above, the list's
+/// bottom edge is one ring's reach (`gap`) over the trigger's top edge, the same clearance as below, so a focused trigger's ring is
+/// clear on either side.
 fn place<Message>(
     content: &mut Element<'_, Message>,
     tree: &mut Tree,
@@ -299,14 +310,17 @@ fn place<Message>(
     end_aligned: bool,
     gap: f32,
 ) -> layout::Node {
-    // Below the trigger and one ring's reach beyond it.
-    let top = anchor.y + anchor.height + gap;
-    let room = (bounds.height - top).max(0.0);
+    // Below the trigger and one ring's reach beyond it, or above it and one ring's reach before it.
+    let below = anchor.y + anchor.height + gap;
+    let room_below = (bounds.height - below).max(0.0);
+    let room_above = (anchor.y - gap).max(0.0);
     let natural =
         content
             .as_widget_mut()
             .layout(tree, renderer, &layout::Limits::new(Size::ZERO, bounds));
-    // Taller than the room: laid out again at the room's height, which is what
+    let above = natural.bounds().height > room_below && room_above > room_below;
+    let room = if above { room_above } else { room_below };
+    // Taller than the room on its side: laid out again at the room's height, which is what
     // makes its scrollable scroll.
     let node = if natural.bounds().height > room {
         content.as_widget_mut().layout(
@@ -325,6 +339,11 @@ fn place<Message>(
         anchor.x
     };
     let x = x.min(bounds.width - drawn.width).max(0.0);
+    let top = if above {
+        anchor.y - gap - drawn.height
+    } else {
+        below
+    };
     node.move_to(Point::new(x, top))
 }
 
