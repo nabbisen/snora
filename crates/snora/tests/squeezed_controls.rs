@@ -100,17 +100,20 @@ fn raised(min: Option<f32>, scale: f32) -> &'static Tokens {
     Box::leak(Box::new(tokens))
 }
 
-/// The pill's outer top corner, 10 x 10 px: how many of its pixels are not the page's, and the pill's bounds.
-fn corner(rig: &mut Rig<M>, d: LayoutDirection) -> (usize, Rectangle) {
+/// The pill's outer top corner, 10 x 10 px: how many of its pixels are not the page's, the pill's bounds, and **where the pill's
+/// edges really are in that window** (`x` the start edge, in window pixels, `y` the top edge): the window starts on a whole pixel and
+/// the pill's edge does not, so a reference that assumed they coincide is off by the anti-aliasing of half a pixel, and by a different
+/// amount on a renderer whose font gives the pill another fractional width.
+fn corner(rig: &mut Rig<M>, d: LayoutDirection) -> (usize, Rectangle, (f32, f32)) {
     let pill = rig.targets()[0].bounds;
     let frame = rig.frame();
     let page = frame[0..4].to_vec();
-    let x0 = if d == Ltr {
+    let edge = if d == Ltr {
         pill.x
     } else {
-        pill.x + pill.width - 10.0
-    }
-    .round() as usize;
+        pill.x + pill.width
+    };
+    let x0 = (if d == Ltr { edge } else { edge - 10.0 }).round() as usize;
     let y0 = pill.y.round() as usize;
     let covered = (0..10)
         .flat_map(|dy| (0..10).map(move |dx| (dy, dx)))
@@ -119,18 +122,21 @@ fn corner(rig: &mut Rig<M>, d: LayoutDirection) -> (usize, Rectangle) {
             frame[at..at + 4] != page[..]
         })
         .count();
-    (covered, pill)
+    (covered, pill, (edge - x0 as f32, pill.y - y0 as f32))
 }
 
-/// How many of the corner's 100 pixel centres lie inside a stadium end of radius `r` (the quarter circle, or the rectangle past its
-/// centre), for the corner on the start edge under `d`.
-fn stadium_corner(r: f32, d: LayoutDirection) -> usize {
-    let cx = if d == Ltr { r } else { 10.0 - r };
+/// How many of the corner's 100 pixel centres lie inside a pill whose start edge is at `edge.0` and top edge at `edge.1` (window
+/// pixels, from `corner`) and whose corner has radius `r`.
+fn stadium_corner(r: f32, edge: (f32, f32), d: LayoutDirection) -> usize {
+    let (ex, ey) = edge;
+    let cx = if d == Ltr { ex + r } else { ex - r };
+    let cy = ey + r;
     (0..10)
         .flat_map(|dy| (0..10).map(move |dx| (dy as f32 + 0.5, dx as f32 + 0.5)))
         .filter(|(y, x)| {
+            let on = if d == Ltr { *x >= ex } else { *x <= ex } && *y >= ey;
             let past = if d == Ltr { *x >= cx } else { *x <= cx };
-            past || *y >= r || (x - cx).powi(2) + (y - r).powi(2) <= r * r
+            on && (past || *y >= cy || (x - cx).powi(2) + (y - cy).powi(2) <= r * r)
         })
         .count()
 }
@@ -369,9 +375,13 @@ fn a_select_and_a_chip_stay_shrink() {
 /// `targets.min` at 44 or 60, or the label text at x4, a one-line chip is 44, 60 or 84 px tall and `radius.pill` made it a
 /// stadium (a radius of half its height). A radius worked out from the line alone (13.1) turns it into a rounded rectangle, in every
 /// application that raises the floor, with nothing wrapped. Read: the corner's pixels against the analytic stadium of radius half the
-/// pill's height (give or take 8: the border's anti-aliasing), and the pill's height against the floor, so the case is the one meant.
+/// pill's height (from 4 under to 16 over: the border's anti-aliasing only adds ink), and the pill's height against the floor, so the case is the one meant.
 #[test]
 fn a_one_line_chip_stays_a_stadium_where_the_floor_is_the_taller_thing() {
+    // The border's anti-aliasing only ever adds ink, on the arc: 4 pixels under the analytic count, 16 over (the widest margin seen
+    // was +8 here and +10 on CI's font, against the old reference). A radius worked out from the line alone is 47 and 68 over.
+    const UNDER: usize = 4;
+    const OVER: usize = 16;
     let mut off = Vec::new();
     for (name, tokens, floor) in [
         ("targets.min 44", raised(Some(44.0), 1.0), 44.0),
@@ -383,16 +393,16 @@ fn a_one_line_chip_stays_a_stadium_where_the_floor_is_the_taller_thing() {
     ] {
         for d in [Ltr, Rtl] {
             let mut rig = Rig::new(removable_with(tokens, "Rust", None, d));
-            let (covered, pill) = corner(&mut rig, d);
+            let (covered, pill, edge) = corner(&mut rig, d);
             if (pill.height - floor).abs() > 0.5 {
                 off.push(format!(
                     "{name} {d:?}: the premise: the pill is {:.1} px tall, the floor is {floor}",
                     pill.height
                 ));
             }
-            let want = stadium_corner(pill.height / 2.0, d);
-            let rect = stadium_corner(13.1, d);
-            if covered.abs_diff(want) > 8 {
+            let want = stadium_corner(pill.height / 2.0, edge, d);
+            let rect = stadium_corner(13.1, edge, d);
+            if covered + UNDER < want || covered > want + OVER {
                 off.push(format!(
                     "{name} {d:?}: the corner has {covered} of 100 pixels covered, a stadium of this height {want} (a radius of 13.1 would give {rect})"
                 ));
