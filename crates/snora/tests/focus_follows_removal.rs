@@ -586,3 +586,323 @@ fn a_control_replaced_by_one_of_its_kind_in_its_place_keeps_focus() {
     let mut rig = rig.rebuilt(view(true));
     assert_eq!(rig.focused(), vec![1], "Pause, where Play was");
 }
+
+// ---- 0.68 tranche 2, commit H: the rest of where focus goes, and the toasts' clock ------------------------------------
+
+/// Tab to the control that publishes `removal`, press it from the keyboard, rebuild with `left`, and read where focus is (three
+/// ways: the flags, a ring from pixels, one more Enter).
+fn landing_after(
+    view: &dyn Fn(&[u8]) -> iced::Element<'static, common::removal_scenes::Msg>,
+    ids: &[u8],
+    removal: &str,
+    left: &[u8],
+) -> Landing {
+    let order = names(view, ids);
+    let at = order
+        .iter()
+        .position(|n| n == removal)
+        .unwrap_or_else(|| panic!("no control publishes {removal:?} in {order:?}"));
+    let mut rig = Rig::new(view(ids));
+    for _ in 0..=at {
+        rig.tab(false);
+    }
+    assert_eq!(rig.focused().len(), 1, "the premise: {removal:?} has focus");
+    rig.enter();
+    assert_eq!(
+        rig.messages,
+        vec![msg(removal)],
+        "the premise: Enter pressed it"
+    );
+    rig.messages.clear();
+    let mut rig = rig.rebuilt(view(left));
+    read(&mut rig, left, &view)
+}
+
+/// **H2 (A-087): an emptied application container falls to the control around it.** `container(column![B, C])` between "A" and "Z":
+/// B pressed and removed, the container still there with C in it: focus on C. Then B alone in the container: the container is left with
+/// no control and is treated as gone, so focus goes to the control around it: "Z" after it, and with no "Z", "A" before it.
+#[test]
+fn an_emptied_application_container_falls_to_the_control_around_it() {
+    let view = |ids: &[u8]| {
+        common::removal_scenes::page(
+            common::removal_scenes::emptied_container(ids),
+            snora::LayoutDirection::Ltr,
+        )
+    };
+    assert_eq!(
+        names(view, &[0, 1, 2, 3]),
+        ["a", "remove b", "c", "z"],
+        "the premise: Tab order"
+    );
+    // B goes, C stays in its container.
+    assert_eq!(
+        landing_after(&view, &[0, 1, 2, 3], "remove b", &[0, 2, 3]),
+        Landing::on("c")
+    );
+    // B is alone in its container, and the container is left with no control: "Z", the next one around it.
+    assert_eq!(
+        landing_after(&view, &[0, 1, 3], "remove b", &[0, 3]),
+        Landing::on("z")
+    );
+    // And with nothing after it, the one before.
+    assert_eq!(
+        landing_after(&view, &[0, 1], "remove b", &[0]),
+        Landing::on("a")
+    );
+}
+
+/// **H3 (A-088): a removed non-snora target leaves nothing focused.** An application's `text_input` has focus and is removed in the
+/// next rebuild, with a snora control right after it that could inherit its place: nothing is focused afterwards, no ring is drawn, and
+/// one more Enter publishes nothing.
+#[test]
+fn a_removed_non_snora_target_leaves_nothing_focused() {
+    let view = |ids: &[u8]| {
+        common::removal_scenes::page(
+            common::removal_scenes::input_between(ids),
+            snora::LayoutDirection::Ltr,
+        )
+    };
+    let mut rig = Rig::new(view(&[0]));
+    rig.tab(false); // Top
+    rig.tab(false); // the text input
+    assert_eq!(
+        rig.focused(),
+        vec![1],
+        "the premise: the text input has focus"
+    );
+    let mut rig = rig.rebuilt(view(&[]));
+    assert_eq!(read(&mut rig, &[], &view), Landing::nowhere());
+}
+
+/// **H4 (A-086): a removal in a sheet stays in the sheet.** Two chips in a `Sheet`: the last × pressed lands on the previous chip's ×; one
+/// chip: nothing is focused, and never the page's "Open" button beneath.
+#[test]
+fn a_removal_in_a_sheet_stays_in_the_sheet() {
+    let view = |ids: &[u8]| common::removal_scenes::sheet_with_chips(ids);
+    let ids: &[u8] = &[0, 1];
+    assert_eq!(
+        names(view, ids),
+        ["toggle 0", "remove 0", "toggle 1", "remove 1"],
+        "the premise: the sheet's controls are what Tab reaches"
+    );
+    assert_eq!(
+        landing_after(&view, ids, "remove 1", &[0]),
+        Landing::on("remove 0")
+    );
+    assert_eq!(
+        landing_after(&view, &[0], "remove 0", &[]),
+        Landing::nowhere()
+    );
+}
+
+/// **H5 (A1-075): a toast removed from the keyboard hands focus on, at every anchor and in both directions.** The three-toast scene at
+/// each of the six `ToastPosition`s, LTR and RTL: Tab order is written out by anchor (top anchors list the newest first, bottom anchors
+/// the oldest first), and each × pressed lands on the next toast in that order, or the previous one when it was the last, read three ways.
+#[test]
+fn a_toast_removed_from_the_keyboard_hands_focus_on_at_every_anchor_and_direction() {
+    use snora::{LayoutDirection, ToastPosition};
+    let positions = [
+        (ToastPosition::TopEnd, true),
+        (ToastPosition::TopStart, true),
+        (ToastPosition::TopCenter, true),
+        (ToastPosition::BottomEnd, false),
+        (ToastPosition::BottomStart, false),
+        (ToastPosition::BottomCenter, false),
+    ];
+    let mut failures = Vec::new();
+    for (position, top) in positions {
+        for direction in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+            let view =
+                move |ids: &[u8]| common::removal_scenes::toasts_at(ids, position, direction);
+            let all: &[u8] = &[1, 2, 3];
+            // Written from the book: the toast nearest the anchor's edge is the newest, and Tab goes through the stack in order.
+            let order: [&str; 3] = if top {
+                ["toast 3", "toast 2", "toast 1"]
+            } else {
+                ["toast 1", "toast 2", "toast 3"]
+            };
+            let tab = names(view, all);
+            if tab[1..] != order {
+                failures.push(format!("{position:?} {direction:?}: Tab order {tab:?}, expected the page then {order:?}"));
+                continue;
+            }
+            for (k, pressed) in order.iter().enumerate() {
+                let id: u8 = pressed[6..].parse().unwrap();
+                let want = match (order.get(k + 1), k.checked_sub(1).map(|p| order[p])) {
+                    (Some(next), _) => Landing::on(next),
+                    (None, Some(previous)) => Landing::on(previous),
+                    (None, None) => Landing::nowhere(),
+                };
+                let got = landing_after(&view, all, pressed, &without(all, id));
+                if got != want {
+                    failures.push(format!("{position:?} {direction:?}: pressing {pressed}: expected {want:?}, got {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} row(s) off:\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+}
+
+// ---- the toasts' clock: `Holds`, as an application wires it ----------------------------------------------------------
+
+use snora::toast::Holds;
+use std::time::{Duration, Instant};
+
+/// The toasts of `ids`, toast 2 born an hour ago (so it has expired by any sweep now) and the others now.
+fn aged(ids: &[u8], t0: Instant) -> Vec<Toast<common::removal_scenes::Msg>> {
+    ids.iter()
+        .map(|i| {
+            let born = if *i == 2 {
+                t0 - Duration::from_secs(3600)
+            } else {
+                t0
+            };
+            Toast::new(
+                u64::from(*i),
+                ToastIntent::Info,
+                "Saved",
+                "All good.",
+                msg(format!("toast {i}")),
+            )
+            .with_created_at(born)
+        })
+        .collect()
+}
+
+fn page_with(
+    toasts: Vec<Toast<common::removal_scenes::Msg>>,
+) -> iced::Element<'static, common::removal_scenes::Msg> {
+    let body = common::removal_scenes::tokens();
+    snora::render(
+        AppLayout::new(snora::design::button::ghost(body, "Page", msg("page"))).toasts(toasts),
+    )
+}
+
+/// The ids that stay after `Holds::sweep` at `now`.
+fn swept(ids: &[u8], t0: Instant, now: Instant) -> Vec<u8> {
+    let mut toasts = aged(ids, t0);
+    Holds::default().sweep(&mut toasts, now);
+    toasts.iter().map(|t| u8::try_from(t.id).unwrap()).collect()
+}
+
+/// **H6 (A1-077): a toast that goes leaves focus where it was.** Toast 2 has expired and a `Holds::sweep` takes it out, while focus is
+/// (a) on the page's control: it stays there, with its ring; and (b) on toast 1's ×: it stays there too, whatever moves into the place.
+#[test]
+fn a_toast_that_goes_by_the_clock_leaves_focus_where_it_was() {
+    let t0 = Instant::now();
+    let view = move |ids: &[u8]| page_with(aged(ids, t0));
+    let all: &[u8] = &[1, 2];
+    let left = swept(all, t0, t0);
+    assert_eq!(
+        left,
+        vec![1],
+        "the premise: the sweep takes out toast 2 and only that"
+    );
+    for focus in ["page", "toast 1"] {
+        let at = names(view, all).iter().position(|n| n == focus).unwrap();
+        let mut rig = Rig::new(view(all));
+        for _ in 0..=at {
+            rig.tab(false);
+        }
+        rig.redraw();
+        let mut rig = rig.rebuilt(view(&left));
+        assert_eq!(
+            read(&mut rig, &left, &view),
+            Landing::on(focus),
+            "focus was on {focus:?} and toast 2 expired"
+        );
+    }
+}
+
+// ---- H7: the hold, end to end ----------------------------------------------------------------------------------------
+
+fn attended_view(toasts: &[Toast<Wired>]) -> iced::Element<'static, Wired> {
+    let tokens: &'static snora::design::Tokens =
+        Box::leak(Box::new(snora::design::Tokens::light()));
+    let body: iced::Element<'static, Wired> =
+        container(button::ghost(tokens, "Page", Wired::Closed(0))).into();
+    snora::render(
+        AppLayout::new(body)
+            .toasts(toasts.to_vec())
+            .on_toast_attention(Wired::Attention),
+    )
+}
+
+/// What an application's `update` does with the messages the rig collected: every attention message goes to `Holds::attend`, at `now`.
+fn attend_all(rig: &mut Rig<Wired>, holds: &mut Holds, toasts: &mut [Toast<Wired>], now: Instant) {
+    for m in std::mem::take(&mut rig.messages) {
+        if let Wired::Attention(id, attention) = m {
+            holds.attend(id, attention, toasts, now);
+        }
+    }
+}
+
+/// **H7 (A-026, A1-073): a toast held by the pointer or by focus does not expire, end to end.** `on_toast_attention` wired to
+/// `Holds::attend` as `examples/starter` does, driven by real events: the pointer rests on a toast (a real `CursorMoved`), and
+/// separately Tab goes to its ×. A sweep an hour on leaves it. When the reader moves away the lifetime **restarts**: still there a
+/// second before it ends, gone a second after, counted from the moment they left.
+#[test]
+fn a_toast_held_by_the_pointer_or_by_focus_does_not_expire_end_to_end() {
+    for by in ["the pointer", "focus"] {
+        let t0 = Instant::now();
+        let hour = Duration::from_secs(3600);
+        let mut toasts = vec![
+            Toast::new(7, ToastIntent::Info, "Saved", "All good.", Wired::Closed(7))
+                .with_created_at(t0),
+        ];
+        let lifetime = match toasts[0].lifetime {
+            snora::ToastLifetime::Transient(d) => d,
+            other => panic!("the premise: a toast with a lifetime, got {other:?}"),
+        };
+        let mut holds = Holds::default();
+        let mut rig = Rig::new(attended_view(&toasts));
+
+        // Held.
+        if by == "the pointer" {
+            let on = rig.targets().last().unwrap().bounds.center();
+            rig.point_at(Some(on));
+        } else {
+            rig.tab(false); // the page
+            rig.tab(false); // the toast's ×
+            rig.redraw();
+        }
+        assert!(
+            !rig.messages.is_empty(),
+            "{by}: the premise: the toast reported attention"
+        );
+        attend_all(&mut rig, &mut holds, &mut toasts, t0);
+        let mut held = toasts.clone();
+        holds.sweep(&mut held, t0 + hour);
+        assert_eq!(held.len(), 1, "{by}: a held toast expired an hour on");
+
+        // Released: the lifetime restarts from now.
+        let left_at = t0 + hour;
+        if by == "the pointer" {
+            rig.point_at(None);
+        } else {
+            rig.tab(true);
+            rig.redraw();
+        }
+        attend_all(&mut rig, &mut holds, &mut toasts, left_at);
+        let mut before_end = toasts.clone();
+        holds
+            .clone()
+            .sweep(&mut before_end, left_at + lifetime - Duration::from_secs(1));
+        assert_eq!(
+            before_end.len(),
+            1,
+            "{by}: the toast went before its restarted lifetime ended"
+        );
+        let mut after_end = toasts.clone();
+        holds.sweep(&mut after_end, left_at + lifetime + Duration::from_secs(1));
+        assert!(
+            after_end.is_empty(),
+            "{by}: the toast outlived its restarted lifetime (a hold that was never released)"
+        );
+    }
+}

@@ -921,3 +921,164 @@ fn a_dialogs_or_a_sheets_control_keeps_focus_through_f6() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0.68 tranche 2, commit H: the zones are the four region ids, and the book's handler is the one tested
+// ---------------------------------------------------------------------------
+
+/// The text between two lines of `source`: from the one containing `from` to the one containing `to`.
+fn between<'a>(source: &'a str, from: &str, to: &str) -> &'a str {
+    let start = source
+        .find(from)
+        .unwrap_or_else(|| panic!("{from:?} is not in the source"));
+    let end = start
+        + source[start..]
+            .find(to)
+            .unwrap_or_else(|| panic!("{to:?} is not in the source"));
+    &source[start..end]
+}
+
+/// **H9 (C3-I-39): the zones are keyed on the four region ids, by name.** Two reads:
+///
+/// 1. **The names and the order**, from the source: `focus_zone` passes `[HEADER_REGION, SIDEBAR_REGION, BODY_REGION,
+///    FOOTER_REGION]`, in that order, and the four constants are `snora-header`, `snora-sidebar`, `snora-body` and
+///    `snora-footer`. (The constants are `pub(crate)`, so a test outside the crate reads them as text.)
+/// 2. **The behaviour that follows from keying on a name:** an application element carrying the id `snora-body` **in the header
+///    slot** puts its control in the body zone (the innermost region it sits in). F6 from the header goes to the side bar, and
+///    then to **that** control, not the page's `B1`: the zone is the one found by the name. (The register notes the prefix is
+///    not documented as reserved, a gap in the book; this pins the mechanism.)
+#[test]
+fn the_zones_are_the_four_region_ids_by_name() {
+    let keyboard = include_str!("../src/keyboard.rs");
+    let call = between(
+        keyboard,
+        "snora_interaction::zone_focus::<()>(",
+        "matches!(cycle",
+    );
+    let order: Vec<&str> = call
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|w| w.ends_with("_REGION"))
+        .collect();
+    assert_eq!(
+        order,
+        [
+            "HEADER_REGION",
+            "SIDEBAR_REGION",
+            "BODY_REGION",
+            "FOOTER_REGION"
+        ],
+        "the order F6 walks"
+    );
+
+    let identifiers = include_str!("../src/identifiers.rs");
+    let value = |name: &str| -> String {
+        let line = identifiers
+            .lines()
+            .find(|l| l.starts_with(&format!("pub(crate) const {name}: &str")))
+            .unwrap_or_else(|| panic!("no constant {name}"));
+        line.split('"').nth(1).unwrap().to_owned()
+    };
+    let names: Vec<String> = order.iter().map(|n| value(n)).collect();
+    assert_eq!(
+        names,
+        [
+            "snora-header",
+            "snora-sidebar",
+            "snora-body",
+            "snora-footer"
+        ],
+        "the names the zones are keyed on"
+    );
+
+    // The behaviour: a control inside an application's own `snora-body` container, in the header slot.
+    let header: Element<'static, Msg> = column![
+        ctl("H1"),
+        iced::widget::container(ctl("X")).id("snora-body")
+    ]
+    .into();
+    let side: Element<'static, Msg> = iced::widget::container(column![ctl("S1")])
+        .width(Length::Shrink)
+        .into();
+    let layout = AppLayout::new(ctl("B1"))
+        .header(header)
+        .side_bar(side)
+        .footer(ctl("F1"));
+    let mut rig = Rig::new(snora::render(layout));
+    let tab_order = ["H1", "X", "S1", "B1", "F1"];
+    let mut walk = Vec::new();
+    for _ in 0..5 {
+        press_f6(&mut rig, false);
+        walk.push(held(&mut rig, &tab_order)[0]);
+    }
+    assert_eq!(
+        walk,
+        ["H1", "S1", "X", "F1", "H1"],
+        "header, side bar, then the body zone's first control in tree order (the application's `snora-body`), footer, wrap"
+    );
+}
+
+/// **H10 (A-040): the book's handler, with four real `KeyPressed { repeat: true }` events.** The F6 handler a reader copies is
+/// the compiled snippet `accessibility_f6` in `examples/book_snippets/src/guide_accessibility.rs`. It must be exactly the two
+/// calls (`cycle_zones`, then `focus_zone`) with **no mention of `repeat`**, so a held key is handled as a pressed one; and
+/// driven that way with four real repeated events, it moves one zone per event and presses nothing.
+///
+/// The library cannot make this claim false (`cycle_zones` takes no repeat input), so the test can fail only by a change to
+/// the snippet. That is the point: the snippet is what an application copies. Kept because the register asked for it.
+#[test]
+fn the_books_f6_handler_moves_one_zone_per_repeat() {
+    use common::removal::key_event;
+    let book = include_str!("../../../examples/book_snippets/src/guide_accessibility.rs");
+    let handler = between(
+        book,
+        "// ANCHOR: accessibility_f6",
+        "// ANCHOR_END: accessibility_f6",
+    );
+    assert!(
+        !handler.contains("repeat"),
+        "the book's F6 handler must not look at `repeat`:\n{handler}"
+    );
+    let calls: Vec<&str> = handler
+        .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':'))
+        .filter(|w| w.starts_with("snora::keyboard::"))
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            "snora::keyboard::cycle_zones",
+            "snora::keyboard::focus_zone"
+        ],
+        "the handler is the two calls, in order"
+    );
+
+    let scene = Scene::new();
+    let names = scene.names();
+    let mut rig = scene.rig();
+    let mut walk = Vec::new();
+    for _ in 0..4 {
+        // A real key event, as a held key delivers it; the handler of the book, as written, on its fields.
+        let iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+            key,
+            modifiers,
+            repeat,
+            ..
+        }) = key_event(F6, true, Modifiers::empty())
+        else {
+            unreachable!()
+        };
+        assert!(repeat, "the premise: the event is a repeat");
+        if let Some(cycle) = snora::keyboard::cycle_zones(key, modifiers) {
+            let _ = rig.task::<Msg>(snora::keyboard::focus_zone(cycle));
+        }
+        walk.push(held(&mut rig, &names)[0]);
+    }
+    assert_eq!(
+        walk,
+        vec!["H1", "S1", "B1", "F1"],
+        "four repeats, four zones"
+    );
+    assert!(
+        rig.messages.is_empty(),
+        "a held F6 pressed something: {:?}",
+        rig.messages
+    );
+}

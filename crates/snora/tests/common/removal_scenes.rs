@@ -106,6 +106,94 @@ pub fn notice_between(ids: &[u8]) -> Element<'static, Msg> {
     container(col).padding(24).into()
 }
 
+/// A notice that is **last in its group**: two ghosts before it, nothing after (0.68 H1). The notice holds two controls,
+/// "Undo" and its dismiss, which go together.
+pub fn notice_last(ids: &[u8]) -> Element<'static, Msg> {
+    let t = tokens();
+    let mut col = column![
+        button::ghost(t, "Top", msg("top")),
+        button::ghost(t, "Before", msg("before"))
+    ]
+    .spacing(12);
+    if ids.contains(&0) {
+        col = col.push(
+            Notice::new(t, Tone::Info, "Index rebuilt.", snora::LayoutDirection::Ltr)
+                .action("Undo", msg("notice undo"))
+                .dismiss(msg("notice dismiss"))
+                .render(),
+        );
+    }
+    container(col).padding(24).into()
+}
+
+/// A page of "A" (id 0, before), an application container holding "B" (id 1) and "C" (id 2), and "Z" (id 3, after it), each there
+/// while its id is in `ids` (0.68 H2). With only B in the container, removing B leaves the container with no control.
+pub fn emptied_container(ids: &[u8]) -> Element<'static, Msg> {
+    let t = tokens();
+    let mut inner = column![].spacing(8);
+    if ids.contains(&1) {
+        inner = inner.push(button::ghost(t, "B", msg("remove b")));
+    }
+    if ids.contains(&2) {
+        inner = inner.push(button::ghost(t, "C", msg("c")));
+    }
+    let mut col = column![].spacing(12);
+    if ids.contains(&0) {
+        col = col.push(button::ghost(t, "A", msg("a")));
+    }
+    col = col.push(container(inner));
+    if ids.contains(&3) {
+        col = col.push(button::ghost(t, "Z", msg("z")));
+    }
+    container(col).padding(24).into()
+}
+
+/// Two ghosts around an application's `text_input` (present while `ids` holds 0): a removed non-snora control with a snora one after
+/// it, which a stranger could inherit focus from by position (0.68 H3).
+pub fn input_between(ids: &[u8]) -> Element<'static, Msg> {
+    let t = tokens();
+    let mut col = column![button::ghost(t, "Top", msg("top"))].spacing(12);
+    if ids.contains(&0) {
+        col = col.push(iced::widget::text_input("search", "").on_input(|_| msg("typed")));
+    }
+    col = col.push(button::ghost(t, "After", msg("after")));
+    container(col).padding(24).into()
+}
+
+/// A page with an "Open" button under a **sheet** that holds the chips for `ids` (0.68 H4).
+pub fn sheet_with_chips(ids: &[u8]) -> Element<'static, Msg> {
+    use snora::Sheet;
+    let page = button::ghost(tokens(), "Open", msg("open"));
+    render(AppLayout::new(page).sheet(Sheet::new(chips(ids))))
+}
+
+/// The toast stack of `ids` anchored at `position`, read in `direction` (0.68 H5).
+pub fn toasts_at(
+    ids: &[u8],
+    position: snora::ToastPosition,
+    direction: LayoutDirection,
+) -> Element<'static, Msg> {
+    let body = button::ghost(tokens(), "Page", msg("page"));
+    let toasts = ids
+        .iter()
+        .map(|i| {
+            Toast::new(
+                u64::from(*i),
+                ToastIntent::Info,
+                "Saved",
+                "All good.",
+                msg(format!("toast {i}")),
+            )
+        })
+        .collect();
+    render(
+        AppLayout::new(body)
+            .toasts(toasts)
+            .toast_position(position)
+            .direction(direction),
+    )
+}
+
 pub fn toasts(ids: &[u8]) -> Element<'static, Msg> {
     toasts_in(ids, LayoutDirection::Ltr)
 }
@@ -205,6 +293,18 @@ pub fn cases() -> Vec<Case> {
             removal: |_| msg("notice dismiss"),
             after: without,
             expected: |_| Some("after"),
+            direction: LayoutDirection::Ltr,
+        },
+        Case {
+            name: "notice dismiss (last in its group)",
+            ids: &[0],
+            pressed: &[0],
+            scene: notice_last,
+            engine_only: false,
+            removal: |_| msg("notice dismiss"),
+            after: without,
+            // Tab order: Top, Before, Undo, dismiss. Undo goes with the dismiss; the one before them stays.
+            expected: |_| Some("before"),
             direction: LayoutDirection::Ltr,
         },
         Case {

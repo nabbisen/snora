@@ -336,3 +336,74 @@ fn close_button_draws_the_text_glyph_in_every_build() {
         );
     }
 }
+
+// ---- 0.68 tranche 2, commit H -----------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+enum Heard {
+    Attention(u64, snora::ToastAttention),
+    Dismiss,
+    Body,
+}
+
+/// **H8 (C1-V09): a toast reports all four attention messages**, in the order a reader makes them: the pointer in and out, then
+/// keyboard focus onto its × and off it. And the type says what the book says it does: `#[non_exhaustive]`, with exactly those four
+/// variants (a source check, since a variant added or dropped is not something a behaviour test would notice).
+#[test]
+fn a_toast_reports_all_four_attention_messages_in_order() {
+    let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Heard::Dismiss);
+    let view = snora::render(
+        AppLayout::new(Element::from(
+            iced::widget::button("page").on_press(Heard::Body),
+        ))
+        .toasts(vec![toast])
+        .on_toast_attention(Heard::Attention),
+    );
+    let mut rig = Rig::new(view);
+    let on = rig
+        .targets()
+        .last()
+        .expect("the toast's × is a focus target")
+        .bounds
+        .center();
+    rig.point_at(Some(on));
+    rig.point_at(None);
+    // The page's button is not a focus target (an iced button), so the toast's × is the one Tab reaches.
+    rig.tab(false);
+    rig.redraw();
+    rig.tab(true);
+    rig.redraw();
+    use snora::ToastAttention::{FocusGained, FocusLost, PointerEntered, PointerLeft};
+    assert_eq!(
+        rig.messages,
+        vec![
+            Heard::Attention(7, PointerEntered),
+            Heard::Attention(7, PointerLeft),
+            Heard::Attention(7, FocusGained),
+            Heard::Attention(7, FocusLost),
+        ],
+        "the four attention messages, in order"
+    );
+
+    let source = include_str!("../../snora-core/src/toast.rs");
+    let at = source
+        .find("pub enum ToastAttention {")
+        .expect("the enum is in toast.rs");
+    let before = &source[..at];
+    assert!(
+        before.trim_end().ends_with("#[non_exhaustive]"),
+        "ToastAttention is no longer #[non_exhaustive]: a new source of attention would break every match"
+    );
+    let body = &source[at..source[at..].find('}').map(|e| at + e).unwrap()];
+    let variants: Vec<&str> = body
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with("///") && l.ends_with(',') && !l.starts_with("pub"))
+        .map(|l| l.trim_end_matches(','))
+        .collect();
+    assert_eq!(
+        variants,
+        ["PointerEntered", "PointerLeft", "FocusGained", "FocusLost"],
+        "the variants"
+    );
+}

@@ -144,3 +144,52 @@ fn report_dim_ranges() {
     println!("dim | dark after:  {}", range(&mut dark));
     println!("dim | light after: {}", range(&mut light));
 }
+
+// ---------------------------------------------------------------------------
+// 0.68 tranche 2, H11 (R-136): every shortcut binding has a modifier, on both platforms
+// ---------------------------------------------------------------------------
+
+/// **Every key snora binds carries Ctrl, Alt or Logo** (Shift alone is not a modifier here: it types a capital), for every
+/// action on both platforms. WCAG 2.1.4 (single-character shortcuts) does not apply because of this rule, so it is read
+/// from the table itself, not from a handful of keys through a router. Each action has at least one binding (an action
+/// with none would make this loop vacuous), and the digit actions are all nine.
+#[test]
+fn every_shortcut_binding_has_a_modifier_on_both_platforms() {
+    use snora_core::{Platform, ShortcutAction};
+
+    use super::bindings;
+
+    let actions = [
+        ShortcutAction::NextTab,
+        ShortcutAction::PreviousTab,
+        ShortcutAction::Parent,
+    ]
+    .into_iter()
+    .chain((1..=9).map(ShortcutAction::Digit));
+    let mut bare = Vec::new();
+    let mut checked = 0;
+    for action in actions {
+        for platform in [Platform::Other, Platform::MacOs] {
+            let table = bindings(action, platform);
+            assert!(!table.is_empty(), "{action:?} has no key on {platform:?}");
+            for (key, modifiers) in table {
+                checked += 1;
+                if !(modifiers.control() || modifiers.alt() || modifiers.logo()) {
+                    bare.push(format!(
+                        "{action:?} on {platform:?}: {key:?} with {modifiers:?}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        bare.is_empty(),
+        "bindings with no Ctrl, Alt or Logo: {bare:?}"
+    );
+    // Two platforms, each: next tab 2, previous tab 2, parent 1, nine digits.
+    assert_eq!(
+        checked,
+        2 * (2 + 2 + 1 + 9),
+        "the table's size (a binding added or dropped needs this line read)"
+    );
+}

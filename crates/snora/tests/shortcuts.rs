@@ -90,6 +90,10 @@ enum Content {
     Buttons,
     TextInput,
     TextEditor,
+    /// `a1`, then the application's own `snora::control` (aaai's glyph and label; it publishes `B1`), then `a2`.
+    OwnEngineControl,
+    /// The same, on the design path (`snora::design::control`).
+    OwnDesignControl,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -230,6 +234,20 @@ fn window(sc: &Scene) -> Element<'static, Msg> {
         Content::Buttons => column![btn("b1", Msg::B1), btn("b2", Msg::B2)]
             .spacing(8)
             .into(),
+        Content::OwnEngineControl => column![
+            btn("a1", Msg::A1),
+            common::aaai_cases::glyph_label_engine(Msg::B1),
+            btn("a2", Msg::A2)
+        ]
+        .spacing(8)
+        .into(),
+        Content::OwnDesignControl => column![
+            btn("a1", Msg::A1),
+            common::aaai_cases::glyph_label_design(tokens(), Msg::B1),
+            btn("a2", Msg::A2)
+        ]
+        .spacing(8)
+        .into(),
         Content::TextInput => text_input("", "hello").on_input(|_| Msg::Typed).into(),
         Content::TextEditor => {
             let content = leak(text_editor::Content::with_text("a\nb\nc"));
@@ -1461,4 +1479,209 @@ fn a_shortcut_works_in_a_field_that_does_not_use_its_key() {
         vec![Msg::Crumb(1)],
         "Alt+↑ with a snora control focused"
     );
+}
+
+// ---- 0.68 tranche 2, commit H: modifiers, the Mac table in an editor, and a user's own control -------------------------
+
+/// **H11 (R-136): no key without a modifier fires a route, on either platform's table**, through the rendered router. Every
+/// key either table binds (Tab, PageUp and PageDown, the arrows, the bracket keys, the nine digits), pressed bare and with
+/// Shift only, is `Ignored` and publishes nothing, with nothing focused. (The table itself is checked key by key, in
+/// `render::tests::every_shortcut_binding_has_a_modifier_on_both_platforms`.)
+#[test]
+fn a_bare_or_shift_only_key_fires_no_route_on_either_platform() {
+    let mut caught = Vec::new();
+    let mut tried = 0;
+    for platform in [Platform::Other, Platform::MacOs] {
+        let mut rig = Rig::new(window(&Scene {
+            platform,
+            active_tab: 1,
+            ..Scene::tabs()
+        }));
+        for modifiers in [Modifiers::empty(), Modifiers::SHIFT] {
+            let mut statuses: Vec<(String, Status)> = Vec::new();
+            for key in [Named::Tab, Named::PageDown, Named::PageUp, Named::ArrowUp] {
+                statuses.push((format!("{key:?}"), named(&mut rig, key, modifiers)));
+                if !rig.messages.is_empty() {
+                    caught.push(format!(
+                        "{platform:?} {modifiers:?}+{key:?} published {:?}",
+                        rig.messages
+                    ));
+                }
+            }
+            for (name, code) in [("]", Code::BracketRight), ("[", Code::BracketLeft)] {
+                statuses.push((name.to_owned(), physical(&mut rig, name, code, modifiers)));
+                if !rig.messages.is_empty() {
+                    caught.push(format!(
+                        "{platform:?} {modifiers:?}+{name} published {:?}",
+                        rig.messages
+                    ));
+                }
+            }
+            for n in 1..=9 {
+                statuses.push((n.to_string(), digit(&mut rig, n, modifiers)));
+                if !rig.messages.is_empty() {
+                    caught.push(format!(
+                        "{platform:?} {modifiers:?}+{n} published {:?}",
+                        rig.messages
+                    ));
+                }
+            }
+            for (name, status) in statuses {
+                tried += 1;
+                if status != Status::Ignored {
+                    caught.push(format!("{platform:?} {modifiers:?}+{name}: {status:?}"));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        tried,
+        2 * 2 * (4 + 2 + 9),
+        "the premise: every key was tried on both tables, bare and with Shift"
+    );
+    assert!(
+        caught.is_empty(),
+        "keys that fired with no modifier: {caught:?}"
+    );
+}
+
+/// **H12 (R-061): the Cmd+arrow keys never fire in a text editor on the Mac table.** `Cmd+↑ ↓ ← →` mean start, end and line
+/// edges of the text; with a text control focused, with and without Shift, none takes the reader anywhere: no crumb, tab or
+/// side bar message, and no parent route. **Both text controls**, because two different things protect them: a `text_input` by the
+/// router's text-field rule, and a `text_editor` by capturing the key itself ("a focused control that uses the key wins"; iced's
+/// editor reports no `text_input`, so the rule never sees it). Premise: with nothing focused `Cmd+↑` takes the parent.
+/// (Alt+↑ in an editor on the other table is `a_focused_text_editor_keeps_alt_up`.)
+#[test]
+fn cmd_and_the_arrows_never_fire_in_a_text_editor_on_the_mac_table() {
+    let plain = Scene {
+        content: Content::TextEditor,
+        platform: Platform::MacOs,
+        ..Scene::tabs()
+    };
+    let mut rig = Rig::new(window(&plain));
+    named(&mut rig, Named::ArrowUp, Modifiers::LOGO);
+    assert_eq!(
+        rig.messages,
+        vec![Msg::Crumb(1)],
+        "premise: with nothing focused, Cmd+↑ takes the parent"
+    );
+
+    for (what, content) in [
+        ("text_editor", Content::TextEditor),
+        ("text_input", Content::TextInput),
+    ] {
+        let mut rig = Rig::new(window(&Scene {
+            content,
+            ..plain.clone()
+        }));
+        let last = rig.targets().len() - 1;
+        rig.focus_at(last);
+        assert_eq!(
+            rig.focused(),
+            vec![last],
+            "{what}: the premise: it has focus"
+        );
+        let mut routed = Vec::new();
+        for key in [
+            Named::ArrowUp,
+            Named::ArrowDown,
+            Named::ArrowLeft,
+            Named::ArrowRight,
+        ] {
+            for modifiers in [Modifiers::LOGO, Modifiers::LOGO | Modifiers::SHIFT] {
+                named(&mut rig, key, modifiers);
+                let routes: Vec<_> = rig
+                    .messages
+                    .iter()
+                    .filter(|m| !matches!(m, Msg::Edit | Msg::Typed))
+                    .collect();
+                if !routes.is_empty() {
+                    routed.push(format!("{modifiers:?}+{key:?} published {routes:?}"));
+                }
+            }
+        }
+        assert!(
+            routed.is_empty(),
+            "{what}: keys that left the control: {routed:?}"
+        );
+    }
+}
+
+/// **H13 (K-031): a user's own `snora::control` keeps the shortcuts live**, on both paths (the engine's, and
+/// `snora::design::control`, aaai's glyph and label). With the control focused: `Ctrl+2`, `Alt+↑`, `Ctrl+Tab` and `Ctrl+PgDn`
+/// still route (each publishes what a click on its target does, and **not** the control's own message); `Escape`, with
+/// nothing open, and a `Ctrl+digit` with no target (`Ctrl+7`, four tabs) leave the control focused and publish nothing; and
+/// Tab goes on from the control to the next.
+#[test]
+fn a_users_own_control_keeps_the_shortcuts_live() {
+    for (path, content) in [
+        ("engine", Content::OwnEngineControl),
+        ("design", Content::OwnDesignControl),
+    ] {
+        let sc = Scene {
+            content,
+            ..Scene::tabs()
+        };
+        let fresh = || {
+            let mut rig = Rig::new(window(&sc));
+            // Four tabs, three crumbs, then a1, the control, a2.
+            let own = rig.targets().len() - 2;
+            rig.focus_at(own);
+            assert_eq!(
+                rig.focused(),
+                vec![own],
+                "{path}: the premise: the control has focus"
+            );
+            (rig, own)
+        };
+        for (what, expected) in [
+            ("Ctrl+2", Msg::Tab(1)),
+            ("Alt+↑", Msg::Crumb(1)),
+            ("Ctrl+Tab", Msg::Tab(1)),
+            ("Ctrl+PgDn", Msg::Tab(1)),
+        ] {
+            let (mut rig, _) = fresh();
+            let status = match what {
+                "Ctrl+2" => digit(&mut rig, 2, CTRL),
+                "Alt+↑" => named(&mut rig, Named::ArrowUp, Modifiers::ALT),
+                "Ctrl+Tab" => named(&mut rig, Named::Tab, CTRL),
+                _ => named(&mut rig, Named::PageDown, CTRL),
+            };
+            assert_eq!(
+                rig.messages,
+                vec![expected],
+                "{path}: {what} with the control focused"
+            );
+            assert_eq!(status, Status::Captured, "{path}: {what} is taken");
+        }
+        // Nothing that is not a shortcut moves it.
+        let (mut rig, own) = fresh();
+        let status = named(&mut rig, Named::Escape, Modifiers::empty());
+        assert_eq!(
+            (status, rig.messages.clone(), rig.focused()),
+            (Status::Ignored, vec![], vec![own]),
+            "{path}: Escape with nothing open"
+        );
+        let status = digit(&mut rig, 7, CTRL);
+        assert_eq!(
+            (status, rig.messages.clone(), rig.focused()),
+            (Status::Ignored, vec![], vec![own]),
+            "{path}: Ctrl+7, no such tab"
+        );
+        // Tab goes on from it, and Enter on it presses it.
+        rig.tab(false);
+        assert_eq!(
+            rig.focused(),
+            vec![own + 1],
+            "{path}: Tab continues from the control"
+        );
+        let (mut rig, _) = fresh();
+        rig.messages.clear();
+        rig.enter();
+        assert_eq!(
+            rig.messages,
+            vec![Msg::B1],
+            "{path}: Enter presses the control, and only it"
+        );
+    }
 }
