@@ -327,6 +327,52 @@ impl<M: Clone + 'static> Rig<M> {
         self.key(Named::Enter);
     }
 
+    /// The laid-out bounds of the container with this id (`Operation::container`), if the tree has one.
+    pub fn container_bounds(&mut self, wanted: &'static str) -> Option<Rectangle> {
+        struct Find(
+            &'static str,
+            std::sync::Arc<std::sync::Mutex<Option<Rectangle>>>,
+        );
+        impl Operation for Find {
+            fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+                operate(self);
+            }
+            fn container(&mut self, id: Option<&Id>, bounds: Rectangle) {
+                if id.is_some_and(|i| *i == Id::new(self.0)) {
+                    *self.1.lock().unwrap() = Some(bounds);
+                }
+            }
+        }
+        let out = std::sync::Arc::new(std::sync::Mutex::new(None));
+        self.run(Box::new(Find(wanted, out.clone())));
+        *out.lock().unwrap()
+    }
+
+    /// The viewport of every scrollable in the tree (`Operation::scrollable`): what a reader can see of a list that is taller than
+    /// its room. A control inside it can have bounds beyond the window and still be scrolled out of sight, so "inside the window"
+    /// is read on the viewport.
+    pub fn scrollable_viewports(&mut self) -> Vec<Rectangle> {
+        struct Collect(std::sync::Arc<std::sync::Mutex<Vec<Rectangle>>>);
+        impl Operation for Collect {
+            fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+                operate(self);
+            }
+            fn scrollable(
+                &mut self,
+                _id: Option<&Id>,
+                bounds: Rectangle,
+                _content_bounds: Rectangle,
+                _translation: iced::Vector,
+                _state: &mut dyn operation::Scrollable,
+            ) {
+                self.0.lock().unwrap().push(bounds);
+            }
+        }
+        let out = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        self.run(Box::new(Collect(out.clone())));
+        std::mem::take(&mut *out.lock().unwrap())
+    }
+
     /// Every text run in the tree with its laid-out bounds (`Operation::text`): where a word **is**, for a test that must
     /// hover on it or read around it without a literal position (the 0.68 overlay audit; see `common/mod.rs`).
     pub fn text_runs(&mut self) -> Vec<(String, Rectangle)> {

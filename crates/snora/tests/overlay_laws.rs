@@ -14,6 +14,9 @@ use snora::{AppLayout, Dialog};
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
     CloseModals,
+    CloseMenus,
+    /// A layer's slab, by name (`slab`).
+    Pressed(&'static str),
 }
 
 fn page() -> Element<'static, Msg> {
@@ -238,4 +241,674 @@ fn dialog_card_failures(word: &'static str) -> Vec<String> {
         }
     }
     failures
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// 0.68 tranche 2, commit E: the layers, as drawn (rows of the 0.62 / 0.63 / 0.67 audits named on each test)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+use snora::{LayoutDirection, Sheet, SheetEdge, Toast, ToastIntent};
+
+type Layout = AppLayout<Element<'static, Msg>, Msg>;
+
+/// A named way of making a layout, for the tests that loop over several.
+type Maker = (&'static str, Box<dyn Fn() -> Layout>);
+
+/// A layout rendered by `snora::render`, and (with the `design` feature) by `snora::design::render` over the light tokens: the
+/// two paths compose the same z-stack (`render_with_style`), and every law here is read on both.
+fn on_both_paths(make: impl Fn() -> Layout) -> Vec<(&'static str, Element<'static, Msg>)> {
+    #[cfg_attr(not(feature = "design"), allow(unused_mut))]
+    let mut paths = vec![("engine", snora::render(make()))];
+    #[cfg(feature = "design")]
+    {
+        let t: &'static snora::design::Tokens = Box::leak(Box::new(snora::design::Tokens::light()));
+        paths.push(("design", snora::design::render(make(), t)));
+    }
+    paths
+}
+
+const WINDOW_CENTRE: Point = Point::new(400.0, 300.0);
+
+/// **A dialog is centred in the window** (C1-A25), on both render paths and both directions, with content narrower and shorter
+/// than the window. The word's laid-out bounds (`Operation::text`) are the dialog's content, so the card's own padding and border
+/// cannot move the centre: the centre of what the dialog holds is the window's, to 1 px.
+#[test]
+fn a_dialog_is_centred_on_both_paths_and_both_directions() {
+    for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+        for word in ["dialog", "d"] {
+            for (path, element) in on_both_paths(move || {
+                AppLayout::new(page())
+                    .dialog(dialog_of(word))
+                    .direction(dir)
+            }) {
+                let mut rig = Rig::new(element);
+                let (_, b) = rig
+                    .text_runs()
+                    .into_iter()
+                    .find(|(t, _)| t == word)
+                    .unwrap_or_else(|| panic!("{path} {dir:?}: the dialog's word is laid out"));
+                assert!(
+                    b.width < 200.0 && b.height < 100.0,
+                    "premise: the content ({b:?}) is narrower and shorter than the window"
+                );
+                let c = b.center();
+                assert!(
+                    (c.x - WINDOW_CENTRE.x).abs() <= 1.0 && (c.y - WINDOW_CENTRE.y).abs() <= 1.0,
+                    "{path} {dir:?} {word:?}: the dialog's content is centred at {c:?}, the window's centre is {WINDOW_CENTRE:?}"
+                );
+            }
+        }
+    }
+}
+
+/// **A sheet's dim is a dialog's dim** (V2-029): the same empty page pixel under a sheet-only layout and under a dialog-only
+/// layout, on both paths, with and without a close message. The sheet is on the start edge, so the pixel at the far end is page.
+#[test]
+fn a_sheets_dim_is_a_dialogs_dim() {
+    let sheet = || Sheet::new(text("sheet").into()).at(SheetEdge::Start);
+    for close in [false, true] {
+        let with_close = move |l: Layout| {
+            if close {
+                l.on_close_modals(Msg::CloseModals)
+            } else {
+                l
+            }
+        };
+        let dialogs = on_both_paths(move || with_close(AppLayout::new(page()).dialog(dialog())));
+        let sheets = on_both_paths(move || with_close(AppLayout::new(page()).sheet(sheet())));
+        let bare = on_both_paths(|| AppLayout::new(page()));
+        for (((path, d), (_, s)), (_, b)) in dialogs.into_iter().zip(sheets).zip(bare) {
+            let (pd, ps, pb) = (
+                px(&Rig::new(d).frame()),
+                px(&Rig::new(s).frame()),
+                px(&Rig::new(b).frame()),
+            );
+            assert_ne!(
+                pd, pb,
+                "{path} close={close}: premise: the dialog dims the page pixel"
+            );
+            assert_eq!(
+                ps, pd,
+                "{path} close={close}: the empty page pixel under a sheet is {ps:?}, under a dialog {pd:?}"
+            );
+        }
+    }
+}
+
+/// **A toast is drawn above the dim, undimmed** (A2-040): the same toast alone and with a dialog open. Its card's rectangle (the
+/// container `snora-toast-7`) holds the same pixels in both frames (inset by 8 px, which the rounded corners need), on both paths: the title and the close mark are inside it.
+#[test]
+fn a_toast_is_drawn_above_the_dim_undimmed() {
+    let toast = || Toast::new(7, ToastIntent::Info, "TTitle", "message", Msg::CloseModals);
+    let alone = on_both_paths(move || AppLayout::new(page()).toasts(vec![toast()]));
+    let under = on_both_paths(move || {
+        AppLayout::new(page())
+            .toasts(vec![toast()])
+            .dialog(dialog())
+    });
+    for ((path, a), (_, u)) in alone.into_iter().zip(under) {
+        let (mut a, mut u) = (Rig::new(a), Rig::new(u));
+        let card = a
+            .container_bounds("snora-toast-7")
+            .expect("the toast's card is laid out");
+        assert_eq!(
+            Some(card),
+            u.container_bounds("snora-toast-7"),
+            "{path}: the dialog moved the toast"
+        );
+        let (fa, fu) = (a.frame(), u.frame());
+        let (mut compared, mut ink) = (0, 0);
+        // Inset by 8 px: the card's rounded corners show the page, which is dimmed there, as it should be.
+        let inset = 8.0;
+        for y in (card.y + inset) as usize..(card.y + card.height - inset) as usize {
+            for x in (card.x + inset) as usize..(card.x + card.width - inset) as usize {
+                let i = (y * 800 + x) * 4;
+                assert_eq!(
+                    fa[i..i + 4],
+                    fu[i..i + 4],
+                    "{path}: the toast's pixel ({x},{y}) is dimmed under a dialog"
+                );
+                compared += 1;
+                if fa[i..i + 3] != fa[(card.y as usize * 800 + card.x as usize) * 4..][..3] {
+                    ink += 1;
+                }
+            }
+        }
+        assert!(
+            compared > 1000 && ink > 50,
+            "{path}: premise: the card holds {compared} px and {ink} that differ from its corner (the title, the mark)"
+        );
+        // And the dim is there to be seen: a page pixel changed.
+        assert_ne!(
+            px(&fa),
+            px(&fu),
+            "{path}: premise: the dialog dims the page"
+        );
+    }
+}
+
+/// **The design card exists only with a dialog** (V2-013): `design::render` of a layout with no dialog, and of one with only a
+/// sheet, has no `snora-dialog-card`; with a dialog it has the card, and the dim over the page.
+#[cfg(feature = "design")]
+#[test]
+fn the_design_card_exists_only_with_a_dialog() {
+    let t: &'static snora::design::Tokens = Box::leak(Box::new(snora::design::Tokens::light()));
+    let render = |l: Layout| Rig::new(snora::design::render(l, t));
+    let mut bare = render(AppLayout::new(page()));
+    let mut sheet_only =
+        render(AppLayout::new(page()).sheet(Sheet::new(text("sheet").into()).at(SheetEdge::Start)));
+    let mut dialog_only = render(AppLayout::new(page()).dialog(dialog()));
+    assert_eq!(
+        bare.container_bounds("snora-dialog-card"),
+        None,
+        "a bare page has a dialog card"
+    );
+    assert_eq!(
+        sheet_only.container_bounds("snora-dialog-card"),
+        None,
+        "a sheet alone has a dialog card"
+    );
+    let card = dialog_only
+        .container_bounds("snora-dialog-card")
+        .expect("a dialog has its card");
+    assert!(
+        card.width > 20.0 && card.height > 20.0,
+        "the card has a size: {card:?}"
+    );
+    assert_ne!(
+        px(&dialog_only.frame()),
+        px(&bare.frame()),
+        "premise: the dialog's dim is drawn"
+    );
+    // And the sheet is dimmed too (a modal is a modal): it is the card that is the dialog's alone.
+    assert_ne!(
+        px(&sheet_only.frame()),
+        px(&bare.frame()),
+        "premise: the sheet's dim is drawn"
+    );
+}
+
+/// **The two render paths compose the same elements** (V2-007): one layout with header, side bar, footer, header menu, dialog and
+/// toasts, rendered by `snora::render` and by `snora::design::render`. The focus targets (their order and their bounds) and the
+/// bounds of the skeleton's regions and the dialog are the same; only the colours, the dialog's card and the toast's look differ
+/// (the book's "same everything" sentence is the architect's to correct).
+#[cfg(feature = "design")]
+#[test]
+fn the_two_render_paths_compose_the_same_elements() {
+    let layout = || -> Layout {
+        AppLayout::new(
+            snora::control(text("page button"))
+                .on_press(Msg::CloseModals)
+                .into(),
+        )
+        .header(iced::widget::container(text("header")).padding(20).into())
+        .side_bar(text("side").into())
+        .footer(text("footer").into())
+        .header_menu(iced::widget::space().into())
+        .on_close_menus(Msg::CloseModals)
+        .toasts(vec![Toast::new(
+            7,
+            ToastIntent::Info,
+            "TTitle",
+            "message",
+            Msg::CloseModals,
+        )])
+        .dialog(Dialog::new(
+            snora::control(text("dialog button"))
+                .on_press(Msg::CloseModals)
+                .into(),
+        ))
+    };
+    let mut both = on_both_paths(layout).into_iter().map(|(_, e)| Rig::new(e));
+    let (mut engine, mut design) = (both.next().unwrap(), both.next().unwrap());
+    let ids = [
+        "snora-header",
+        "snora-sidebar",
+        "snora-body",
+        "snora-footer",
+        "snora-dialog",
+        "snora-toast-stack",
+    ];
+    for id in ids {
+        let (e, d) = (engine.container_bounds(id), design.container_bounds(id));
+        assert!(e.is_some(), "premise: the engine path has {id}");
+        assert_eq!(e, d, "{id}: the two paths lay it out differently");
+    }
+    // The focus targets, **outside the toast's card**: the two paths draw the toast's close control differently (the register
+    // found V2-007's "same everything" false as worded), so the toast's own targets are left out and its card's box is not.
+    let outside_toast = |rig: &mut Rig<Msg>| {
+        let card = rig
+            .container_bounds("snora-toast-7")
+            .expect("the toast card");
+        rig.targets()
+            .into_iter()
+            .map(|t| t.bounds)
+            .filter(|b| !card.contains(b.center()))
+            .collect::<Vec<_>>()
+    };
+    let (e, d) = (outside_toast(&mut engine), outside_toast(&mut design));
+    assert!(
+        !e.is_empty(),
+        "premise: {} focus targets outside the toast",
+        e.len()
+    );
+    assert_eq!(e, d, "the focus targets differ in order or bounds");
+}
+
+/// **A layer exists only when its field is populated** (C1-A30, L-003). Every field set to nothing it can hold — no toasts
+/// (`toasts(vec![])`), and the close messages set with no menu and no modal to close — draws the same bytes and has the same focus
+/// targets as the bare page, on both paths, and a press on the page reaches the page even with `on_close_*` set. Each populated
+/// layer (a context menu, a dialog, a sheet, a toast) is shown to change the frame, so that "the same" means something.
+#[test]
+fn a_layer_exists_only_when_its_field_is_populated() {
+    let target_bounds = |rig: &mut Rig<Msg>| {
+        rig.targets()
+            .into_iter()
+            .map(|t| t.bounds)
+            .collect::<Vec<_>>()
+    };
+    let page_button = || -> Element<'static, Msg> {
+        snora::control(text("page button"))
+            .on_press(Msg::CloseModals)
+            .into()
+    };
+    let bare = on_both_paths(move || AppLayout::new(page_button()));
+    let unpopulated: Vec<Maker> = vec![
+        (
+            "toasts(vec![])",
+            Box::new(move || AppLayout::new(page_button()).toasts(Vec::new())),
+        ),
+        (
+            "on_close_menus with no menu",
+            Box::new(move || AppLayout::new(page_button()).on_close_menus(Msg::CloseModals)),
+        ),
+        (
+            "on_close_modals with no modal",
+            Box::new(move || AppLayout::new(page_button()).on_close_modals(Msg::CloseModals)),
+        ),
+    ];
+    let populated: Vec<Maker> = vec![
+        (
+            "a context menu",
+            Box::new(move || {
+                AppLayout::new(page_button())
+                    .context_menu(iced::widget::container(text("ctx")).padding(40).into())
+            }),
+        ),
+        (
+            "a dialog",
+            Box::new(move || AppLayout::new(page_button()).dialog(dialog())),
+        ),
+        (
+            "a sheet",
+            Box::new(move || {
+                AppLayout::new(page_button())
+                    .sheet(Sheet::new(text("sheet").into()).at(SheetEdge::Start))
+            }),
+        ),
+        (
+            "a toast",
+            Box::new(move || {
+                AppLayout::new(page_button()).toasts(vec![Toast::new(
+                    7,
+                    ToastIntent::Info,
+                    "T",
+                    "m",
+                    Msg::CloseModals,
+                )])
+            }),
+        ),
+    ];
+    // The reference that is not itself a layout: **the page element drawn alone**, with nothing around it. A layer that is always
+    // there (an empty stack with a background) would be in the bare layout and in every "unpopulated" one alike, and the
+    // comparisons among them could not see it.
+    let mut alone = Rig::new(page_button());
+    let (alone_frame, alone_targets) = (alone.frame(), target_bounds(&mut alone));
+    for (i, (path, element)) in bare.into_iter().enumerate() {
+        let mut bare = Rig::new(element);
+        let (frame, targets) = (bare.frame(), target_bounds(&mut bare));
+        assert_eq!(
+            frame, alone_frame,
+            "{path}: a layout with no layers draws something the page alone does not"
+        );
+        assert_eq!(
+            targets, alone_targets,
+            "{path}: a layout with no layers changes the page's focus targets"
+        );
+        for (what, make) in &unpopulated {
+            let mut rig = Rig::new(on_both_paths(make).remove(i).1);
+            assert_eq!(rig.frame(), frame, "{path}: {what} draws something");
+            assert_eq!(
+                target_bounds(&mut rig),
+                targets,
+                "{path}: {what} changes the focus targets"
+            );
+            // A press on the page reaches the page.
+            let at = rig.targets()[0].bounds.center();
+            rig.click_at(at);
+            assert_eq!(
+                rig.messages,
+                vec![Msg::CloseModals],
+                "{path}: {what}: a press on the page did not reach it"
+            );
+        }
+        for (what, make) in &populated {
+            let mut rig = Rig::new(on_both_paths(make).remove(i).1);
+            assert_ne!(
+                rig.frame(),
+                frame,
+                "{path}: premise: {what} changes the frame"
+            );
+        }
+    }
+}
+
+/// **A context menu sits at the caller's point** (M-003): `context_menu(container(item).padding(..))` puts the item's laid-out
+/// bounds at the padding's offset, and moves it when the padding does.
+#[test]
+fn a_context_menu_sits_where_the_caller_put_it() {
+    for (top, left) in [(40.0_f32, 60.0_f32), (120.0, 300.0), (0.0, 0.0)] {
+        for (path, element) in on_both_paths(move || {
+            AppLayout::new(page()).context_menu(
+                iced::widget::container(text("ctx item"))
+                    .padding(iced::Padding {
+                        top,
+                        left,
+                        ..iced::Padding::ZERO
+                    })
+                    .into(),
+            )
+        }) {
+            let mut rig = Rig::new(element);
+            let (_, b) = rig
+                .text_runs()
+                .into_iter()
+                .find(|(t, _)| t == "ctx item")
+                .expect("the context menu's item is laid out");
+            assert!(
+                (b.x - left).abs() <= 0.5 && (b.y - top).abs() <= 0.5,
+                "{path}: padding (top {top}, left {left}) put the item at ({}, {})",
+                b.x,
+                b.y
+            );
+        }
+    }
+}
+
+// ---- E1: the whole z-stack, drawn and pressed in order --------------------------------------------------------------------
+
+use iced::widget::{button, space};
+use iced::{Color, Length, Padding, Rectangle};
+
+/// A solid slab of one colour that publishes its own name when pressed: what a layer holds, so one pixel says which layer is on
+/// top at a point and one click says which layer answers there.
+fn slab(name: &'static str, colour: Color, width: Length, height: Length) -> Element<'static, Msg> {
+    button(space().width(width).height(height))
+        .on_press(Msg::Pressed(name))
+        .padding(0)
+        .width(width)
+        .height(height)
+        .style(move |_, _| button::Style {
+            background: Some(colour.into()),
+            ..button::Style::default()
+        })
+        .into()
+}
+
+const RED: Color = Color::from_rgb(1.0, 0.0, 0.0);
+const GREEN: Color = Color::from_rgb(0.0, 1.0, 0.0);
+const BLUE: Color = Color::from_rgb(0.0, 0.0, 1.0);
+const YELLOW: Color = Color::from_rgb(1.0, 1.0, 0.0);
+const MAGENTA: Color = Color::from_rgb(1.0, 0.0, 1.0);
+
+/// The one point every layer covers, and a point only the page and the backdrops cover.
+const STACKED: Point = Point::new(400.0, 320.0);
+const ASIDE: Point = Point::new(100.0, 100.0);
+
+/// Which layers a scene has. Every layer's content is a slab covering [`STACKED`].
+#[derive(Clone, Copy)]
+struct Layers {
+    header_menu: bool,
+    context_menu: bool,
+    dialog: bool,
+    sheet: bool,
+    toast: bool,
+}
+const ALL: Layers = Layers {
+    header_menu: true,
+    context_menu: true,
+    dialog: true,
+    sheet: true,
+    toast: true,
+};
+
+fn stacked(l: Layers) -> Layout {
+    let at = |x: f32, y: f32, content: Element<'static, Msg>| -> Element<'static, Msg> {
+        iced::widget::container(content)
+            .padding(Padding {
+                top: y,
+                left: x,
+                ..Padding::ZERO
+            })
+            .into()
+    };
+    let fixed = |name, c| slab(name, c, Length::Fixed(40.0), Length::Fixed(40.0));
+    let mut layout = AppLayout::new(slab("page", MAGENTA, Length::Fill, Length::Fill))
+        .on_close_menus(Msg::CloseMenus)
+        .on_close_modals(Msg::CloseModals);
+    if l.header_menu {
+        layout = layout.header_menu(at(380.0, 300.0, fixed("header menu", YELLOW)));
+    }
+    if l.context_menu {
+        layout = layout.context_menu(at(380.0, 300.0, fixed("context menu", BLUE)));
+    }
+    if l.dialog {
+        layout = layout.dialog(Dialog::new(slab(
+            "dialog",
+            GREEN,
+            Length::Fixed(120.0),
+            Length::Fixed(80.0),
+        )));
+    }
+    if l.sheet {
+        layout = layout.sheet(
+            Sheet::new(slab("sheet", RED, Length::Fill, Length::Fill))
+                .at(SheetEdge::Bottom)
+                .with_size(snora::SheetSize::Half),
+        );
+    }
+    if l.toast {
+        layout = layout
+            .toasts(vec![Toast::new(
+                7,
+                ToastIntent::Info,
+                "T",
+                "m",
+                Msg::Pressed("toast dismissed"),
+            )])
+            .toast_position(snora::ToastPosition::BottomEnd);
+    }
+    layout
+}
+
+fn pixel_at(frame: &[u8], p: Point) -> [u8; 3] {
+    let i = (p.y as usize * 800 + p.x as usize) * 4;
+    [frame[i], frame[i + 1], frame[i + 2]]
+}
+
+fn bytes_of(c: Color) -> [u8; 3] {
+    [
+        (c.r * 255.0).round() as u8,
+        (c.g * 255.0).round() as u8,
+        (c.b * 255.0).round() as u8,
+    ]
+}
+
+/// **The z-stack is drawn and pressed in the order the book gives** (L-001, L-004, C1-A29, O-046). One scene in which every layer
+/// covers one point; the layers are peeled from the top one at a time, and at each step the pixel there is the top layer's colour and
+/// one click publishes that layer's message. Then the order of what is under a modal: a menu is **drawn under the dim**, the
+/// context menu wins over the header menu where they overlap, the menu backdrop is under both, the dim is under the dialog and
+/// the sheet, and a toast is above all of them.
+#[test]
+fn the_z_stack_is_drawn_and_pressed_in_order() {
+    let top_down: [(&str, Layers, Color); 5] = [
+        ("sheet", ALL, RED),
+        (
+            "dialog",
+            Layers {
+                sheet: false,
+                ..ALL
+            },
+            GREEN,
+        ),
+        (
+            "context menu",
+            Layers {
+                sheet: false,
+                dialog: false,
+                ..ALL
+            },
+            BLUE,
+        ),
+        (
+            "header menu",
+            Layers {
+                sheet: false,
+                dialog: false,
+                context_menu: false,
+                ..ALL
+            },
+            YELLOW,
+        ),
+        (
+            "page",
+            Layers {
+                sheet: false,
+                dialog: false,
+                context_menu: false,
+                header_menu: false,
+                ..ALL
+            },
+            MAGENTA,
+        ),
+    ];
+    for (path_index, _) in on_both_paths(|| stacked(ALL)).iter().enumerate() {
+        for (name, layers, colour) in top_down {
+            let mut rig = Rig::new(on_both_paths(|| stacked(layers)).remove(path_index).1);
+            assert_eq!(
+                pixel_at(&rig.frame(), STACKED),
+                bytes_of(colour),
+                "path {path_index}: with the layers down to the {name}, the pixel there is not the {name}'s"
+            );
+            rig.click_at(STACKED);
+            assert_eq!(
+                rig.messages,
+                vec![Msg::Pressed(name)],
+                "path {path_index}: a click there reaches the {name} and only the {name}"
+            );
+        }
+        // A click away from every layer's content: a modal's dim answers first, then the menu backdrop, then the page.
+        for (what, layers, want) in [
+            ("a modal is up", ALL, Msg::CloseModals),
+            (
+                "only menus are up",
+                Layers {
+                    sheet: false,
+                    dialog: false,
+                    ..ALL
+                },
+                Msg::CloseMenus,
+            ),
+        ] {
+            let mut rig = Rig::new(on_both_paths(|| stacked(layers)).remove(path_index).1);
+            rig.click_at(ASIDE);
+            assert_eq!(
+                rig.messages,
+                vec![want.clone()],
+                "path {path_index}: {what}: a click on empty space answers with {want:?} and nothing else"
+            );
+        }
+        // Menus are drawn **under the dim**: with a dialog whose content is elsewhere, the pixel is the context menu's colour dimmed.
+        let mut under = Rig::new(
+            on_both_paths(|| {
+                stacked(Layers {
+                    sheet: false,
+                    toast: false,
+                    ..ALL
+                })
+                .dialog(Dialog::new(slab(
+                    "dialog",
+                    GREEN,
+                    Length::Fixed(20.0),
+                    Length::Fixed(20.0),
+                )))
+            })
+            .remove(path_index)
+            .1,
+        );
+        // A point of the menu's slab that the dialog (on the design path, its card, which is padded) does not cover.
+        let cover = under
+            .container_bounds("snora-dialog-card")
+            // The engine path draws no card: the dialog is its content, a 20 px slab at the window's centre (the slab is a plain
+            // button, which is no focus target, so its box is the one the test fixed).
+            .unwrap_or_else(|| {
+                Rectangle::new(Point::new(390.0, 290.0), iced::Size::new(20.0, 20.0))
+            });
+        let slab_corners = [
+            (382.0, 302.0),
+            (418.0, 302.0),
+            (382.0, 338.0),
+            (418.0, 338.0),
+        ];
+        let read_at = slab_corners
+            .into_iter()
+            .map(|(x, y)| Point::new(x, y))
+            .find(|p| !cover.contains(*p))
+            .expect("a corner of the menu's slab is outside the dialog");
+        let drawn = pixel_at(&under.frame(), read_at);
+        // The page is light, so the dim is black at 44 %: 56 % of the colour.
+        let want = bytes_of(Color::from_rgb(BLUE.r * 0.56, BLUE.g * 0.56, BLUE.b * 0.56));
+        assert!(
+            drawn.iter().zip(want).all(|(a, b)| a.abs_diff(b) <= 1),
+            "path {path_index}: the context menu under a dialog is drawn {drawn:?}, dimmed 44 % it is {want:?}"
+        );
+        // A toast is above the sheet: over the sheet's panel at the bottom end, it answers, and nothing under it does.
+        let toast_card = Rig::new(on_both_paths(|| stacked(ALL)).remove(path_index).1)
+            .container_bounds("snora-toast-7")
+            .expect("the toast's card");
+        let on_toast = toast_card.center();
+        let mut with = Rig::new(on_both_paths(|| stacked(ALL)).remove(path_index).1);
+        let mut without = Rig::new(
+            on_both_paths(|| {
+                stacked(Layers {
+                    toast: false,
+                    ..ALL
+                })
+            })
+            .remove(path_index)
+            .1,
+        );
+        assert_eq!(
+            pixel_at(&without.frame(), on_toast),
+            bytes_of(RED),
+            "path {path_index}: premise: the sheet is under the toast's place"
+        );
+        assert_ne!(
+            pixel_at(&with.frame(), on_toast),
+            bytes_of(RED),
+            "path {path_index}: the sheet is drawn over the toast"
+        );
+        with.click_at(on_toast);
+        assert_eq!(
+            with.messages,
+            Vec::<Msg>::new(),
+            "path {path_index}: a click on the toast reached something under it"
+        );
+        without.click_at(on_toast);
+        assert_eq!(
+            without.messages,
+            vec![Msg::Pressed("sheet")],
+            "path {path_index}: premise: the sheet answers there without the toast"
+        );
+    }
 }

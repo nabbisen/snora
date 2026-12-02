@@ -314,6 +314,13 @@ impl Rig {
         )]);
     }
 
+    /// The redraw request at a **given instant**, so a test sets the clock the caret blinks by instead of racing the wall's.
+    fn redraw_at(&mut self, now: iced_runtime::core::time::Instant) {
+        let _ = self.deliver(&[Event::Window(
+            iced_runtime::core::window::Event::RedrawRequested(now),
+        )]);
+    }
+
     fn key(&mut self, key: iced::keyboard::key::Named) -> Vec<Status> {
         self.deliver(&[iced_test::simulator::press_key(key, None)])
     }
@@ -1047,5 +1054,66 @@ fn the_toasts_are_reachable_under_a_menu_with_a_backdrop() {
         published,
         vec![Msg::MenuItem, Msg::ToastDismiss],
         "Tab reaches the menu, then the toast"
+    );
+}
+
+/// **A covered `text_input` draws no caret, and gets it back** (L-057). A focused input blinks its caret, which is on for 500 ms and
+/// off for 500 ms **by the clock the redraws carry**, so the test sets the clock: nine redraws 250 ms apart (two whole blink
+/// periods), whatever the instant the input was focused at, so a drawn caret is in at least one of them.
+/// - The premise: the uncovered focused input differs from a never-focused page in at least one of the nine (the caret is there to
+///   be drawn).
+/// - Covered by a dialog, the frames are **equal to those of a never-focused page under the same dialog** in all nine: no caret, and
+///   no focused look.
+/// - The dialog closed again, the caret is back (differs from the never-focused page in at least one of the nine).
+#[test]
+fn a_covered_text_input_draws_no_caret_and_gets_it_back() {
+    use std::time::Duration;
+    let page = Scene::page(Page::Rich);
+    let sweep = |rig: &mut Rig| -> Vec<Vec<u8>> {
+        let t0 = iced_runtime::core::time::Instant::now();
+        (0..9)
+            .map(|k| {
+                rig.redraw_at(t0 + Duration::from_millis(250 * k));
+                rig.frame()
+            })
+            .collect()
+    };
+    let differs_somewhere = |a: &[Vec<u8>], b: &[Vec<u8>]| a.iter().zip(b).any(|(x, y)| x != y);
+
+    let mut never = Rig::new(window(page));
+    let never_focused = sweep(&mut never);
+
+    let mut focused = Rig::new(window(page));
+    focused.tab();
+    assert_eq!(focused.flags(), vec![true], "premise: the input has focus");
+    let uncovered = sweep(&mut focused);
+    assert!(
+        differs_somewhere(&uncovered, &never_focused),
+        "premise: a focused input draws something a never-focused one does not, in some frame of two blink periods"
+    );
+
+    let covered = {
+        let mut rig = focused.rebuilt(window(page.with_dialog()));
+        sweep(&mut rig)
+    };
+    let mut never_under = Rig::new(window(page.with_dialog()));
+    let never_under = sweep(&mut never_under);
+    for (k, (a, b)) in covered.iter().zip(&never_under).enumerate() {
+        assert!(
+            a == b,
+            "redraw {k}: the covered input is drawn differently from a never-focused one under the same dialog (a caret, or a focused look)"
+        );
+    }
+
+    // Closing the dialog: a fresh interface, the same widget state, the page uncovered again.
+    let mut rig = Rig::new(window(page));
+    rig.tab();
+    let mut rig = rig.rebuilt(window(page.with_dialog()));
+    let _ = sweep(&mut rig);
+    let mut rig = rig.rebuilt(window(page));
+    let back = sweep(&mut rig);
+    assert!(
+        differs_somewhere(&back, &never_focused),
+        "the caret did not come back when the dialog closed"
     );
 }

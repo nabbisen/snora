@@ -1030,3 +1030,106 @@ fn a_page_under_an_open_menu_shows_no_hover() {
         "the page shows hover under an open menu"
     );
 }
+
+// ---------------------------------------------------------------------------
+// 0.68 tranche 2, commit E: where a dropdown goes, and what it leaves uncovered
+// ---------------------------------------------------------------------------
+
+/// **A dropdown stays inside the window** (M-013), at either end edge and near the bottom, with a wide list and a tall one. A narrow
+/// trigger (the header's "File") is put against each of the window's left and right edges, with the dropdown start-aligned (LTR) and
+/// end-aligned (RTL): a list wider than the room beyond the trigger is **moved in**, not run off the edge it opened towards. A list
+/// that ran off would still be drawn, so what is read is its viewport (`Operation::scrollable`): the list is a scrollable, whose
+/// controls are laid out past its viewport and scrolled out of sight, so a control's bounds would say "outside" for a list that is
+/// fine. (A trigger **on** the bottom edge has no room below it at all and opens a 0 px list: reported in the E request, not asserted.)
+#[test]
+fn a_dropdown_stays_inside_the_window_at_every_edge() {
+    use iced::{Alignment, Length};
+    for end_aligned in [false, true] {
+        for (edge, ax, ay) in [
+            ("right, near the bottom", Alignment::End, Alignment::End),
+            ("left, near the bottom", Alignment::Start, Alignment::End),
+            ("right, top", Alignment::End, Alignment::Start),
+            ("left, top", Alignment::Start, Alignment::Start),
+        ] {
+            let scene = || -> Element<'static, Msg> {
+                let items = (0..40).map(|i| {
+                    text(format!(
+                        "Item {i}: a label that is far wider than the trigger it hangs from, wide enough to run off an edge"
+                    ))
+                    .into()
+                });
+                let list = iced::widget::scrollable(column(items));
+                let anchor = snora_interaction::MenuAnchor::new(
+                    snora::control(text("File")).on_press(Msg::Page),
+                    Some(list.into()),
+                    end_aligned,
+                    2.0,
+                );
+                // 120 px clear of the bottom edge: the list has room for a few rows and not for the 40.
+                iced::widget::container(Element::from(anchor))
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .padding(iced::Padding {
+                        bottom: 120.0,
+                        ..iced::Padding::ZERO
+                    })
+                    .align_x(ax)
+                    .align_y(ay)
+                    .into()
+            };
+            let mut rig = Rig::new(scene());
+            let trigger = rig.targets()[0].bounds;
+            assert!(
+                trigger.width < 100.0,
+                "premise: the trigger is narrow ({trigger:?})"
+            );
+            let viewports = rig.scrollable_viewports();
+            assert_eq!(viewports.len(), 1, "premise: one list scrolls");
+            let v = viewports[0];
+            assert!(
+                v.width > 400.0,
+                "premise: the list ({} px) is far wider than the room beyond the trigger",
+                v.width
+            );
+            assert!(
+                v.x >= -0.5 && v.y >= -0.5 && v.x + v.width <= 800.5 && v.y + v.height <= 600.5,
+                "end_aligned {end_aligned} {edge}: the open list's viewport is at {v:?}, outside the 800x600 window"
+            );
+            assert!(
+                v.height >= 60.0,
+                "end_aligned {end_aligned} {edge}: the open list's viewport is {} px tall: a list with no room is not clamped, it is gone",
+                v.height
+            );
+        }
+    }
+}
+
+/// **A select's open list clears its trigger's focus ring** (V1-089): the trigger focused, the list closed and open, and the pixels
+/// within the ring's reach of the trigger are the same in both. Six presets and a wide `ring_offset` token, so the gap is the token's
+/// and not a literal. (`ring_is_unobscured` is the header's; this is the select's own placement, `MenuAnchor` with the ring's reach.)
+#[cfg(feature = "design")]
+#[test]
+fn a_selects_open_list_does_not_cover_its_triggers_ring() {
+    let mut wide = snora::design::Tokens::light();
+    wide.focus.ring_offset = 6.0;
+    let all = snora::design::Tokens::presets()
+        .into_iter()
+        .chain([("light, ring_offset 6", wide)]);
+    for (name, tokens) in all {
+        let reach = tokens.focus.ring_offset;
+        let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        let scene = |open: bool| -> Element<'static, Msg> {
+            let options = vec!["Apple", "Banana", "Cherry"];
+            let select =
+                snora::design::select(tokens, options, Some(&"Banana"), |_| Msg::Page, LTR)
+                    .opened(open)
+                    .on_open_change(|_| Msg::Page);
+            snora::design::render(
+                AppLayout::new(iced::widget::container(select).padding(60).into()),
+                tokens,
+            )
+        };
+        println!("- select, {name}: reach {reach}");
+        ring_is_unobscured(scene(false), scene(true), reach);
+    }
+}
