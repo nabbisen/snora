@@ -44,6 +44,9 @@ enum Msg {
     Picked(&'static str),
 }
 
+/// A value whose ink starts far in from the left edge: twenty spaces, then `x`.
+const LATE: &str = "                    x";
+
 fn bytes(c: Color) -> [u8; 3] {
     [
         (c.r * 255.0).round() as u8,
@@ -153,13 +156,14 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
             );
         }
 
-        // text_input
-        {
-            let el: Element<'_, Msg> = text_input("", "hello").on_input(Msg::Typed).into();
+        // text_input, **with a value that starts at the left and with one that starts well in** (twenty spaces first): where the ink
+        // falls is the text's, and the read must not depend on it.
+        for value in ["hello", LATE] {
+            let el: Element<'_, Msg> = text_input("", value).on_input(Msg::Typed).into();
             let (mut ui, frame) = drawn(el, &theme, "stock-text-input");
             // `find` returns the whole input (its value is the box's own), so the layout is read from its corner: a 1 px border,
             // 5 px of padding, then the text.
-            let word = word_bounds(&mut ui, "hello");
+            let word = word_bounds(&mut ui, value);
             let fill = px(&frame, word.x + 3.0, word.center().y);
             check(
                 &mut failures,
@@ -175,30 +179,30 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                 px(&frame, word.x + 0.25, word.center().y),
                 ep.background.strong.color,
             );
-            let text_box = Rectangle {
-                x: word.x + 6.0,
-                y: word.y + 6.0,
-                width: 40.0,
-                height: 18.0,
+            // The ink is read in the **whole inside of the field** (inside its 1 px border), from the bounds `find` reports, not
+            // in a box of the width of one word: the peak is the pixel furthest from the fill, so the border's own pixels are the
+            // only thing the inset has to keep out.
+            let inside = Rectangle {
+                x: word.x + 2.0,
+                y: word.y + 2.0,
+                width: word.width - 4.0,
+                height: word.height - 4.0,
             };
-            let core = peak_colour(
-                &frame,
-                text_box,
-                colour_of([fill[0], fill[1], fill[2], 255]),
-            );
+            let core = peak_colour(&frame, inside, colour_of([fill[0], fill[1], fill[2], 255]));
             check(
                 &mut failures,
                 preset,
-                "text_input value",
+                &format!("text_input value {value:?}"),
                 bytes(core),
                 ep.background.base.text,
             );
         }
 
-        // pick_list: its text is not a `text` widget the simulator can find, so it is read where it is drawn: a fixed box at the
-        // padding's corner (20, 20), its text inside the left padding.
-        {
-            let el: Element<'_, Msg> = pick_list(vec!["Choice"], Some("Choice"), Msg::Picked)
+        // pick_list: its text is not a `text` widget the simulator can find, so it is read where it is drawn. The field's top and
+        // bottom are **walked from the fill** (not assumed from a font's height), and the text is read in everything between them
+        // and inside its left and right edges, for a name that starts at the left and one that starts well in.
+        for choice in ["Choice", LATE] {
+            let el: Element<'_, Msg> = pick_list(vec![choice], Some(choice), Msg::Picked)
                 .width(Length::Fixed(160.0))
                 .into();
             let (_, frame) = drawn(el, &theme, "stock-pick-list");
@@ -218,20 +222,30 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                 edge_left(&frame, 24.0, y, fill),
                 ep.background.strong.color,
             );
+            let step = 1.0 / Frame::SCALE;
+            let (mut top, mut bottom) = (y, y);
+            while top > 1.0 && near(px(&frame, 24.0, top), fill) {
+                top -= step;
+            }
+            while bottom < 100.0 && near(px(&frame, 24.0, bottom), fill) {
+                bottom += step;
+            }
+            // `top` and `bottom` are the border's pixels: the inside is between them, a pixel in from each.
             let core = peak_colour(
                 &frame,
                 Rectangle {
-                    x: 30.0,
-                    y: 24.0,
-                    width: 50.0,
-                    height: 16.0,
+                    x: 24.0,
+                    y: top + 2.0 * step,
+                    // Not as far as the chevron: it is drawn in the text's own role, and would pass for the text.
+                    width: 120.0,
+                    height: (bottom - top - 4.0 * step).max(step),
                 },
                 colour_of([fill[0], fill[1], fill[2], 255]),
             );
             check(
                 &mut failures,
                 preset,
-                "pick_list text",
+                &format!("pick_list text {choice:?}"),
                 bytes(core),
                 ep.background.weak.text,
             );

@@ -774,7 +774,7 @@ pub fn inside(b: Rectangle, outer: Rectangle) -> bool {
 }
 
 /// Every text run in the tree, with its bounds: `Operation::text`.
-pub fn runs(rig: &mut Rig<Msg>) -> Vec<(String, Rectangle)> {
+pub fn runs<M: Clone + 'static>(rig: &mut Rig<M>) -> Vec<(String, Rectangle)> {
     struct Collect(Arc<Mutex<Vec<(String, Rectangle)>>>);
     impl Operation for Collect {
         fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {

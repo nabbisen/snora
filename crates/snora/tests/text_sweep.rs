@@ -234,6 +234,9 @@ fn a_runs_colour_is_the_same_in_both_directions() {
 
 // ---- a tooltip is an overlay `operate` does not report ------------------------------------------------------------------------
 
+/// One enclosed single-colour region: its colour, its area in pixels, and its bounding box.
+type Region = ([u8; 3], usize, (usize, usize, usize, usize));
+
 /// **A tooltip's text** (the rail's, the removable chip's and the notice's dismiss): found by what
 /// changes when the control is hovered, read inside the body. Words, at the level.
 #[test]
@@ -260,6 +263,33 @@ fn a_tooltips_text_holds_the_level() {
                     "Remove tag",
                     snora::LayoutDirection::Ltr,
                 )
+            }),
+        ),
+        // The same two with a one-letter name: the body is as wide as its text, so these are as narrow as a body gets, and the
+        // read must find the word wherever the text puts it.
+        (
+            "removable chip tooltip, narrow",
+            1,
+            Box::new(|t| {
+                chip::removable_with_tooltip(
+                    t,
+                    "Tag",
+                    false,
+                    Msg::Go,
+                    Msg::Go,
+                    "I",
+                    snora::LayoutDirection::Ltr,
+                )
+            }),
+        ),
+        (
+            "notice dismiss tooltip, narrow",
+            0,
+            Box::new(|t| {
+                Notice::new(t, Tone::Info, "Body", snora::LayoutDirection::Ltr)
+                    .dismiss(Msg::Go)
+                    .dismiss_tooltip("I")
+                    .render()
             }),
         ),
         (
@@ -333,13 +363,85 @@ fn a_tooltips_text_holds_the_level() {
                     x1 > x0,
                     "{preset} / {name} / {surface}: hovering opened no tooltip"
                 );
-                // The body's inside: shrink by 6 logical px (border, shadow, padding), then read it like a run.
-                let inset = 6.0;
+                // The body's inside: **the bounding box of the body's fill**, found by flooding the fill's colour (the modal colour of
+                // what changed) outward from a pixel of it. Not a fixed inset from the changed region: that region holds the shadow,
+                // whose reach is a token's and is longer below than above, so an inset reached into the border and the shadow, and
+                // `read_run` takes the pixel furthest from the fill, which could then be the border and not the word. The border and
+                // the shadow are other colours and do not join the fill; the word's pixels are inside it.
+                let row = 800 * SCALE;
+                let px = |x: usize, y: usize| {
+                    let i = (y * row + x) * 4;
+                    [hot[i], hot[i + 1], hot[i + 2]]
+                };
+                // The body's fill is the **colour with the most area in regions of the changed region that do not touch its edge**: the
+                // page around the shadow touches the edge, the border and the word are thin, the shadow is a gradient of one-pixel
+                // bands. (On a high-contrast preset the fill is the page's own colour, so the page's colour cannot be excluded.)
+                let mut visited = std::collections::HashSet::new();
+                let mut enclosed: Vec<Region> = Vec::new();
+                for sy in y0..=y1 {
+                    for sx in x0..=x1 {
+                        if visited.contains(&(sx, sy)) {
+                            continue;
+                        }
+                        let colour = px(sx, sy);
+                        let (mut fx0, mut fy0, mut fx1, mut fy1) = (sx, sy, sx, sy);
+                        let (mut area, mut touches_edge) = (0usize, false);
+                        let mut stack = vec![(sx, sy)];
+                        while let Some((x, y)) = stack.pop() {
+                            if px(x, y) != colour || !visited.insert((x, y)) {
+                                continue;
+                            }
+                            area += 1;
+                            touches_edge |= x == x0 || x == x1 || y == y0 || y == y1;
+                            fx0 = fx0.min(x);
+                            fy0 = fy0.min(y);
+                            fx1 = fx1.max(x);
+                            fy1 = fy1.max(y);
+                            for (nx, ny) in [
+                                (x + 1, y),
+                                (x.wrapping_sub(1), y),
+                                (x, y + 1),
+                                (x, y.wrapping_sub(1)),
+                            ] {
+                                if nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1 {
+                                    stack.push((nx, ny));
+                                }
+                            }
+                        }
+                        if !touches_edge {
+                            enclosed.push((colour, area, (fx0, fy0, fx1, fy1)));
+                        }
+                    }
+                }
+                // The fill's colour is the one with the most enclosed area. A narrow word (a one-letter name) cuts the fill into a
+                // left and a right piece, so the body's inside is the **union of every enclosed piece of that colour**.
+                let mut by_colour: std::collections::HashMap<[u8; 3], usize> = Default::default();
+                for (c, area, _) in &enclosed {
+                    *by_colour.entry(*c).or_default() += area;
+                }
+                let fill = by_colour
+                    .into_iter()
+                    .max_by_key(|(_, n)| *n)
+                    .map(|(c, _)| c)
+                    .unwrap_or_else(|| {
+                        panic!("{preset} / {name} / {surface}: no enclosed fill in the tooltip's region")
+                    });
+                let (mut fx0, mut fy0, mut fx1, mut fy1) = (usize::MAX, usize::MAX, 0, 0);
+                for (_, _, (a, b, c, d)) in enclosed.iter().filter(|(col, ..)| *col == fill) {
+                    fx0 = fx0.min(*a);
+                    fy0 = fy0.min(*b);
+                    fx1 = fx1.max(*c);
+                    fy1 = fy1.max(*d);
+                }
+                assert!(
+                    fx1 > fx0 + 8 && fy1 > fy0 + 8,
+                    "{preset} / {name} / {surface}: the tooltip's fill is not a body ({fx0},{fy0} to {fx1},{fy1})"
+                );
                 let b = Rectangle {
-                    x: x0 as f32 / scale + inset,
-                    y: y0 as f32 / scale + inset,
-                    width: (x1 - x0) as f32 / scale - 2.0 * inset,
-                    height: (y1 - y0) as f32 / scale - 2.0 * inset,
+                    x: fx0 as f32 / scale,
+                    y: fy0 as f32 / scale,
+                    width: (fx1 - fx0 + 1) as f32 / scale,
+                    height: (fy1 - fy0 + 1) as f32 / scale,
                 };
                 let (ink, bg, r) = read_run(&hot, b).unwrap_or_else(|| {
                     panic!("{preset} / {name} / {surface}: no ink in the tooltip")
@@ -357,8 +459,8 @@ fn a_tooltips_text_holds_the_level() {
         }
     }
     assert_eq!(
-        cells, 54,
-        "premise: three tooltips, six presets, three surfaces"
+        cells, 90,
+        "premise: five tooltips (three, two of them again with a one-letter name), six presets, three surfaces"
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

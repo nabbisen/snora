@@ -360,13 +360,22 @@ enum RailMsg {
 /// highlight's contrast is a property of every form, and the tooltip
 /// body's border exists only in [`SideBarLabels::Tooltip`].
 fn side_bar_page_with(labels: snora::widget::SideBarLabels) -> Element<'static, RailMsg> {
+    side_bar_page_named(labels, "first view")
+}
+
+/// The same, with the **first item's name** (its tooltip's text) chosen: the tooltip body's width is the text's, so a read
+/// that depends on where the text's ink falls is moved by it (`assert_tooltip_border`).
+fn side_bar_page_named(
+    labels: snora::widget::SideBarLabels,
+    first: &'static str,
+) -> Element<'static, RailMsg> {
     let rail = snora::widget::app_side_bar_with(
         snora::SideBar {
             items: vec![
                 snora::SideBarItem {
                     view_id: 0,
                     icon: snora::Icon::Text("A".into()),
-                    tooltip: "first view".into(),
+                    tooltip: first.into(),
                     on_press: RailMsg::First,
                 },
                 snora::SideBarItem {
@@ -389,16 +398,21 @@ fn side_bar_page() -> Element<'static, RailMsg> {
     side_bar_page_with(snora::widget::SideBarLabels::Beneath)
 }
 
-/// The icon-only rail, the one form that has a tooltip body to measure.
-fn side_bar_page_tooltip() -> Element<'static, RailMsg> {
-    side_bar_page_with(snora::widget::SideBarLabels::Tooltip)
-}
-
 /// The same rail on the design path, in a named form.
 #[cfg(feature = "design")]
 fn design_side_bar_page_with(
     tokens: &snora::design::Tokens,
     labels: snora::widget::SideBarLabels,
+) -> Element<'static, RailMsg> {
+    design_side_bar_page_named(tokens, labels, RAIL_ACTIVE_NAME)
+}
+
+/// The same, with the first item's name chosen (see `side_bar_page_named`).
+#[cfg(feature = "design")]
+fn design_side_bar_page_named(
+    tokens: &snora::design::Tokens,
+    labels: snora::widget::SideBarLabels,
+    first: &'static str,
 ) -> Element<'static, RailMsg> {
     let rail = snora::design::widget::app_side_bar_with(
         tokens,
@@ -407,7 +421,7 @@ fn design_side_bar_page_with(
                 snora::SideBarItem {
                     view_id: 0,
                     icon: snora::Icon::Text("A".into()),
-                    tooltip: RAIL_ACTIVE_NAME.to_owned(),
+                    tooltip: first.to_owned(),
                     on_press: RailMsg::First,
                 },
                 snora::SideBarItem {
@@ -933,26 +947,43 @@ fn assert_tooltip_border(
     // take the strongest row between there and the top of what
     // appeared. That is the outline — a shadow is a weaker gradient by
     // construction, and the fill is excluded by where the search ends.
-    let centre_x = body.x + body.width / 2.0;
-    let interior = colour_of(hovered.modal_colour(Rectangle {
-        x: centre_x - 4.0,
+    // **Not the body's centre column.** The body's width is its text's, so its centre column falls wherever the text's ink
+    // does ("first view": near the space and the "v"), and a walk up a column that meets ink stops there and would report the
+    // *text* as the outline (a vacuous pass: the text is darker than any border); which glyph it meets follows the machine's
+    // fonts. The walk is made up every column of the body's middle 60 % and **the one that reaches highest is taken**: ink
+    // only stops a walk early, so a column with none reaches the fill's true top (the changed region also holds the design
+    // path's shadow, so no fixed offset from its edge is inside the body).
+    let strip = Rectangle {
+        x: body.x + body.width * 0.2,
         y: body.y + body.height / 2.0 - 2.0,
-        width: 8.0,
+        width: body.width * 0.6,
         height: 4.0,
-    }));
-
-    let px = (centre_x * Frame::SCALE) as u32;
+    };
+    let interior = colour_of(hovered.modal_colour(strip));
     let centre_row = ((body.y + body.height / 2.0) * Frame::SCALE) as u32;
     let top_row = (body.y * Frame::SCALE) as u32;
+    let first_col = (strip.x * Frame::SCALE) as u32;
+    let last_col = ((strip.x + strip.width) * Frame::SCALE) as u32;
     let mut fill_top = centre_row;
-    while fill_top > top_row
-        && colour_of(hovered.pixel(px, fill_top - 1).expect("inside the frame")) == interior
-    {
-        fill_top -= 1;
+    for col in first_col..last_col {
+        let mut top = centre_row;
+        while top > top_row
+            && colour_of(hovered.pixel(col, top - 1).expect("inside the frame")) == interior
+        {
+            top -= 1;
+        }
+        fill_top = fill_top.min(top);
     }
     assert!(
         fill_top > top_row,
         "{context}: the fill reaches the top of the changed region, so there is no outline          between them to measure"
+    );
+    // What lies between the top of the changed region and the fill is the shadow and the border: a few logical px (measured:
+    // five). If the walk stopped on ink instead, the span is about half the body's height and would be read as an outline.
+    let span = (fill_top - top_row) as f32 / Frame::SCALE;
+    assert!(
+        span <= 8.0,
+        "{context}: the outline span is {span:.1} px, more than a shadow and a border: the walk stopped on something other than the fill"
     );
 
     let top = Rectangle {
@@ -987,7 +1018,15 @@ fn assert_tooltip_border(
 fn unstyled_tooltip_body_border_meets_non_text_floor_as_drawn() {
     let mut failures = Vec::new();
     for (context, theme) in stock_themes() {
-        assert_tooltip_border(&mut failures, context, side_bar_page_tooltip, &theme);
+        // A long and a one-letter name: the body is as wide as its text, so the second is as narrow as a body gets.
+        for (key, first) in [("first", "first view"), ("narrow", "I")] {
+            assert_tooltip_border(
+                &mut failures,
+                &format!("{context}-{key}"),
+                move || side_bar_page_named(snora::widget::SideBarLabels::Tooltip, first),
+                &theme,
+            );
+        }
     }
     assert_no_failures(failures);
 }
@@ -1020,35 +1059,19 @@ fn styled_tooltip_body_border_meets_non_text_floor_as_drawn() {
     let mut failures = Vec::new();
     for (context, tokens) in design_presets() {
         let theme = design_theme(&tokens);
-        let build = {
-            let tokens = tokens.clone();
-            move || -> Element<'static, RailMsg> {
-                let rail = snora::design::widget::app_side_bar_with(
-                    &tokens,
-                    snora::SideBar {
-                        items: vec![
-                            snora::SideBarItem {
-                                view_id: 0,
-                                icon: snora::Icon::Text("A".into()),
-                                tooltip: "first view".into(),
-                                on_press: RailMsg::First,
-                            },
-                            snora::SideBarItem {
-                                view_id: 1,
-                                icon: snora::Icon::Text("B".into()),
-                                tooltip: "second view".into(),
-                                on_press: RailMsg::Second,
-                            },
-                        ],
-                        active: 0,
-                    },
-                    snora::LayoutDirection::Ltr,
-                    snora::widget::SideBarLabels::Tooltip,
-                );
-                row![rail, space().width(Length::Fill)].into()
-            }
-        };
-        assert_tooltip_border(&mut failures, &context, build, &theme);
+        for (key, first) in [("first", "first view"), ("narrow", "I")] {
+            let build = {
+                let tokens = tokens.clone();
+                move || {
+                    design_side_bar_page_named(
+                        &tokens,
+                        snora::widget::SideBarLabels::Tooltip,
+                        first,
+                    )
+                }
+            };
+            assert_tooltip_border(&mut failures, &format!("{context}-{key}"), build, &theme);
+        }
     }
     assert_no_failures(failures);
 }

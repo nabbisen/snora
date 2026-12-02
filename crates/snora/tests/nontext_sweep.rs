@@ -779,15 +779,19 @@ fn subjects() -> Vec<Subject> {
             name: "select dropdown card vs the page",
             row: "134",
             scene: "select, open",
-            pick: |e, _| {
+            pick: |e, t| {
+                // The card opens **just under the trigger**: its top is found from the trigger's own bottom (the first focus
+                // target), within a few px for the gap and the ring's reach, not from a literal y that a change of the control's
+                // height or the gap would move (the list's room grew by 2 px at 0.68).
+                let bottom = t[0].y + t[0].height;
                 e.iter()
                     .filter(|(k, r)| {
                         *k == El::Container
                             && r.width < 400.0
                             && r.height >= 40.0
                             && r.height < 300.0
-                            && r.y >= 27.0
-                            && r.y < 40.0
+                            && r.y >= bottom - 2.0
+                            && r.y < bottom + 10.0
                     })
                     .max_by(|a, b| (a.1.width * a.1.height).total_cmp(&(b.1.width * b.1.height)))
                     .and_then(|x| all(x.1, None))
@@ -1299,6 +1303,13 @@ fn ring_cells(out: &mut Vec<Cell>) {
 /// **A tooltip's body border** (rows 26 to 28) against what it covers: found by what changes on hover. The sidebar's
 /// tooltip floats over the page (a neutral surface), and is held to 3:1 there; the chip's and the notice's float over
 /// their own, coloured, content, and are an exception (RFC-135: the tooltip is content, not a control).
+///
+/// **Left as it is, on purpose (0.68 audit, item 4).** The border is read at the first fill pixel less two on the tooltip's
+/// middle row, and `covered` is the pixel under it in the rest frame. What lies there is the page's text only if the tooltip's
+/// left edge falls on a word; it does not today: the page's text row is y 0 to 21 and the tooltip's middle row is about 40
+/// (a y-distance, which does not move with the fonts: `common::mod`'s note), and `snora-body` has no padding
+/// (`render.rs:441`). If a layout change brought the two rows together the cell would read the page's text, and the numbers in
+/// the table would move by a lot, not silently by a little.
 fn tooltip_cells(out: &mut Vec<Cell>) {
     type MakeT = Box<dyn Fn(&'static Tokens) -> Element<'static, Msg> + Send + Sync>;
     let tips: Vec<(&str, &str, usize, MakeT)> = vec![
@@ -1409,6 +1420,11 @@ fn tooltip_cells(out: &mut Vec<Cell>) {
 
 /// **A scrollbar** (row 32), in a menu taller than the window: its thumb against the page it sits on (the dropdown
 /// card) and against its track. The thumb is read where it is (the top of the rail), the track where it is not.
+///
+/// **Left as it is, on purpose (0.68 audit, item 8).** The offsets are fixed against the card (the thumb at its top + 15, the
+/// track at its top + 450, within 9.5 px of its right edge). They depend on the card's height (the window's room, about 540 px,
+/// so 90 px of margin at the bottom) and on its top (the header's height): both **vertical**, so font-independent, and a change
+/// of either fails here first. The right-edge offset is the scrollbar's own width, not a text's.
 fn scrollbar_cells(out: &mut Vec<Cell>) {
     let parts = par::by_preset(|preset, tokens| {
         let mut part = Vec::new();

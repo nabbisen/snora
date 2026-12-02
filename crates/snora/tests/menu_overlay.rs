@@ -631,6 +631,18 @@ fn every_wiring_draws_the_dropdown_on_the_first_frame() {
     }
 }
 
+/// Where a word is drawn: the centre of its laid-out run (`Operation::text`), so a test hovers **on the control it names**,
+/// wherever the header's height and the title's width put it, and not at a point chosen by looking at one frame.
+fn centre_of(scene: Element<'static, Msg>, word: &str) -> iced::Point {
+    let mut rig = Rig::new(scene);
+    let (_, b) = rig
+        .text_runs()
+        .into_iter()
+        .find(|(t, _)| t == word)
+        .unwrap_or_else(|| panic!("the scene draws {word:?}"));
+    iced::Point::new(b.x + b.width / 2.0, b.y + b.height / 2.0)
+}
+
 /// A page overlay that is already showing when a menu opens. `Inert` cannot tell one
 /// overlay in a group from another, so a covered page is given no pointer instead, and a
 /// tooltip that needs one goes. Without that, the bubble floats above the open menu.
@@ -662,7 +674,7 @@ fn a_page_tooltip_showing_when_a_menu_opens() {
                 .on_close_menus(Msg::Close),
         )
     };
-    let hover = iced::Point::new(10.0, 56.0);
+    let hover = centre_of(scene(false, true), "hover me");
     let mut with = Rig::new(scene(false, true));
     with.point_at(Some(hover));
     let mut without = Rig::new(scene(false, false));
@@ -965,17 +977,42 @@ fn a_page_under_an_open_menu_shows_no_hover() {
             .on_close_menus(Msg::Close),
         )
     };
+    // The page button's own centre, read from the layout.
+    let on_button = centre_of(scene(false), "page button");
+    let away = iced::Point::new(700.0, 500.0);
+    let frame = |open: bool, at: iced::Point| {
+        let mut rig = Rig::new(scene(open));
+        rig.point_at(Some(at));
+        rig.redraw();
+        rig.frame()
+    };
+    // The premise that makes a zero mean something: the open menu's dropdown does not cover the point. What the open menu
+    // changed on the page (against the closed one, the pointer away) is the dropdown; the point is outside it.
+    let (shut, open) = (frame(false, away), frame(true, away));
+    let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0usize, 0usize);
+    for (i, (a, b)) in shut
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(open.as_chunks::<4>().0)
+        .enumerate()
+    {
+        if a != b {
+            let (x, y) = (i % 800, i / 800);
+            x0 = x0.min(x);
+            y0 = y0.min(y);
+            x1 = x1.max(x);
+            y1 = y1.max(y);
+        }
+    }
+    assert!(x1 > x0, "premise: the open menu draws a dropdown");
+    assert!(
+        !((x0 as f32..=x1 as f32).contains(&on_button.x)
+            && (y0 as f32..=y1 as f32).contains(&on_button.y)),
+        "premise: the dropdown ({x0},{y0})-({x1},{y1}) covers the page button at {on_button:?}, so a zero would prove nothing"
+    );
     let differing = |open: bool| {
-        let frame = |at: iced::Point| {
-            let mut rig = Rig::new(scene(open));
-            rig.point_at(Some(at));
-            rig.redraw();
-            rig.frame()
-        };
-        let (a, b) = (
-            frame(iced::Point::new(700.0, 500.0)),
-            frame(iced::Point::new(20.0, 60.0)),
-        );
+        let (a, b) = (frame(open, away), frame(open, on_button));
         a.as_chunks::<4>()
             .0
             .iter()

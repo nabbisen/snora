@@ -24,6 +24,18 @@
 //!
 //! Moved here from `dismiss_remove_controls.rs` by RFC-101, which reuses
 //! the first two.
+//!
+//! # Before you read a pixel or a word at a literal position (0.68 overlay audit)
+//!
+//! **What moves with the machine's fonts, and what does not.** iced's default line height is
+//! `LineHeight::Relative(1.3)` (`iced_core-0.14.0`, `text.rs:217`), so the **height** of unwrapped text is `1.3 x size` on every
+//! machine: a y-threshold on one line of text is the same everywhere (it can still break on a token or a layout change, but then it
+//! breaks here first). What the fonts move is the **advances**: a text's width, the x-extent of anything as wide as its text (a
+//! tooltip body, a dropdown card, a dialog card, a chip), wrap points, and **where ink falls inside a box**. So a test must not
+//! hard-code an x-extent, an offset into a text, or a box sized to "about one word": take the position from a laid-out bound
+//! (`Operation::text` runs, `Rig::targets`, `find(..).visible_bounds()`), from a walk to an edge, or from a frame diff, and run
+//! the read on a short text as well as a long one. The audit's fixes (`.git-exclude/review-request/coverage-0-68-t2-efix`)
+//! each show the old read made wrong by a different text width and the new one right.
 
 // Each test binary uses a subset of this module.
 #![allow(dead_code)]

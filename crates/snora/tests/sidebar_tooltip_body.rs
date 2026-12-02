@@ -55,9 +55,14 @@ const UNSTYLED_VERTICAL_PADDING: f32 = 16.0;
 /// patch is deliberately small and well inside the body's footprint, so
 /// that the test measures "the body covers what is behind it" rather
 /// than the body's exact extent.
-const PATCH_X: f32 = 12.0;
+///
+/// **Inside the body for any text.** The body starts one gap (4) from the rail and is the text's width plus 16 of padding, so
+/// whatever the name, it covers x from 4 to at least 20 (and a line's height, 27..53, which does not move with the font:
+/// 1.3 x the size). The patch is therefore at x 6..16, which the narrowest body covers; a wider patch (it was 32 px, x 12..44)
+/// stuck out of the body of a short name and showed through it, and the test reported "no body" for a tooltip that has one.
+const PATCH_X: f32 = 6.0;
 const PATCH_Y: f32 = 34.0;
-const PATCH_WIDTH: f32 = 32.0;
+const PATCH_WIDTH: f32 = 10.0;
 const PATCH_HEIGHT: f32 = 12.0;
 
 /// A window just large enough for the rail and the patch.
@@ -70,12 +75,17 @@ enum Msg {
 }
 
 fn side_bar() -> SideBar<Msg, u8> {
+    side_bar_named("Settings")
+}
+
+/// The same rail with the first item's name (the hovered tooltip's text) chosen: the body is as wide as its text.
+fn side_bar_named(first: &str) -> SideBar<Msg, u8> {
     SideBar {
         items: vec![
             SideBarItem {
                 view_id: 0,
                 icon: Icon::Text("S".into()),
-                tooltip: "Settings".into(),
+                tooltip: first.into(),
                 on_press: Msg::First,
             },
             SideBarItem {
@@ -160,13 +170,28 @@ const PATCH_B: Color = Color {
     a: 1.0,
 };
 
+/// The two names the body is checked with: a long one and the shortest there is.
+const NAMES: [&str; 2] = ["Settings", "I"];
+
 fn assert_tooltip_body_covers_the_page(
     label: &str,
     theme: &Theme,
-    rail: impl Fn() -> Element<'static, Msg>,
+    rail: impl Fn(&'static str) -> Element<'static, Msg>,
 ) {
-    let with_a = hovered_frame_hash(&format!("{label}-a"), rail(), theme, PATCH_A);
-    let with_b = hovered_frame_hash(&format!("{label}-b"), rail(), theme, PATCH_B);
+    for name in NAMES {
+        assert_covers(label, name, theme, &rail);
+    }
+}
+
+fn assert_covers(
+    label: &str,
+    name: &'static str,
+    theme: &Theme,
+    rail: &impl Fn(&'static str) -> Element<'static, Msg>,
+) {
+    let label = format!("{label} / {name:?}");
+    let with_a = hovered_frame_hash(&format!("{label}-a"), rail(name), theme, PATCH_A);
+    let with_b = hovered_frame_hash(&format!("{label}-b"), rail(name), theme, PATCH_B);
 
     assert_eq!(
         with_a, with_b,
@@ -223,8 +248,12 @@ fn control_the_patch_is_visible_when_no_tooltip_is_open() {
 
 #[test]
 fn unstyled_tooltip_has_a_body() {
-    assert_tooltip_body_covers_the_page("unstyled", &Theme::Light, || {
-        snora::widget::app_side_bar_with(side_bar(), LayoutDirection::Ltr, SideBarLabels::Tooltip)
+    assert_tooltip_body_covers_the_page("unstyled", &Theme::Light, |name| {
+        snora::widget::app_side_bar_with(
+            side_bar_named(name),
+            LayoutDirection::Ltr,
+            SideBarLabels::Tooltip,
+        )
     });
 }
 
@@ -247,33 +276,15 @@ mod styled {
     fn styled_tooltip_has_a_body() {
         for (label, tokens) in presets() {
             let theme = snora::design::theme(&tokens);
-            let with_a = hovered_frame_hash(
-                &format!("{label}-a"),
+            let tokens: &'static Tokens = Box::leak(Box::new(tokens));
+            super::assert_tooltip_body_covers_the_page(&label, &theme, |name| {
                 snora::design::widget::app_side_bar_with(
-                    &tokens,
-                    side_bar(),
+                    tokens,
+                    side_bar_named(name),
                     LayoutDirection::Ltr,
                     SideBarLabels::Tooltip,
-                ),
-                &theme,
-                PATCH_A,
-            );
-            let with_b = hovered_frame_hash(
-                &format!("{label}-b"),
-                snora::design::widget::app_side_bar_with(
-                    &tokens,
-                    side_bar(),
-                    LayoutDirection::Ltr,
-                    SideBarLabels::Tooltip,
-                ),
-                &theme,
-                PATCH_B,
-            );
-            assert_eq!(
-                with_a, with_b,
-                "{label}: the page shows through where the tooltip is drawn — the tooltip has no \
-                 body of its own (RFC-102 R-4)",
-            );
+                )
+            });
         }
     }
 }

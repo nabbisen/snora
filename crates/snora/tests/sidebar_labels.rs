@@ -413,7 +413,12 @@ fn every_item_is_one_target_covering_icon_and_name_design() {
 
 /// A name with no space in it, longer than any cap: `Wrapping::Word`
 /// alone would push it past the cap, and `Wrapping::None` would cut it.
-const UNBROKEN: &str = "Konfigurationsverwaltungsoberflaeche";
+///
+/// **Long enough to wrap in any face** (0.68 audit, S1): the Beneath form's room for a name is 224 px, and the earlier 36
+/// characters ("Konfigurationsverwaltungsoberflaeche") were 252.5 px at 14 px on the machine that wrote this, only 12.7 % over,
+/// so a face 11 % narrower would have fitted the name on one line and the assertion below ("it wrapped") would have failed for
+/// a rail that is right. These 61 are 428 px, 1.9 times the room: a face would have to be half as wide.
+const UNBROKEN: &str = "Konfigurationsverwaltungsoberflaechenkonfigurationsverwaltung";
 static UNBROKEN_NAMES: [&str; 1] = [UNBROKEN];
 
 /// The rail stays inside the cap and the long name is still whole: its

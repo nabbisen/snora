@@ -384,14 +384,45 @@ fn a_page_pick_list_left_open_is_not_drawn_above_a_dialogs_dim() {
     fn page() -> Element<'static, Msg> {
         placed(pick_list(vec!["alpha", "beta"], None::<&'static str>, Msg::Picked).into())
     }
-    // Open the list on the uncovered page: a click on the pick_list.
+    // Where the field is, **read from the frame**: the box of what differs between the page with the field and the same page
+    // with nothing in its place. Nothing here is a literal position: the click is at the field's centre and the cut under it is
+    // the field's last row, so a taller field (a larger default text, a token's padding) moves both.
     let mut r = Rig::new(scene(page(), Cover::None));
     r.redraw();
     let closed = r.frame();
-    r.click_at(Point::new(110.0, 155.0));
+    let mut blank = Rig::new(scene(placed(iced::widget::space().into()), Cover::None));
+    blank.redraw();
+    let blank = blank.frame();
+    let (mut fx0, mut fy0, mut fx1, mut fy1) = (usize::MAX, usize::MAX, 0usize, 0usize);
+    for (i, (a, b)) in closed
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(blank.as_chunks::<4>().0)
+        .enumerate()
+    {
+        if a != b {
+            let (x, y) = (i % 800, i / 800);
+            fx0 = fx0.min(x);
+            fy0 = fy0.min(y);
+            fx1 = fx1.max(x);
+            fy1 = fy1.max(y);
+        }
+    }
+    assert!(fx1 > fx0 && fy1 > fy0, "premise: the field is drawn");
+    // The page's own pad puts the field at y = 140 (`placed`): the box found is the field and nothing else.
+    assert!(
+        fy0 >= 140 && fy1 < 140 + 80,
+        "premise: the box found ({fx0},{fy0})-({fx1},{fy1}) is the field, one line high"
+    );
+    let cut = (fy1 + 1) * 800 * 4;
+    r.click_at(Point::new(
+        (fx0 + fx1) as f32 / 2.0,
+        (fy0 + fy1) as f32 / 2.0,
+    ));
     r.redraw();
     assert!(
-        px_diff(&closed[180 * 800 * 4..], &r.frame()[180 * 800 * 4..]) > 0,
+        px_diff(&closed[cut..], &r.frame()[cut..]) > 0,
         "premise: clicking the pick_list opens its list, below the field"
     );
     // The application opens a dialog; the list is still open in the widget's state.
@@ -402,8 +433,8 @@ fn a_page_pick_list_left_open_is_not_drawn_above_a_dialogs_dim() {
     never_opened.point_at(Some(AWAY));
     never_opened.redraw();
     // The field itself may be drawn in its "opened" style; the list is below it. Compare the
-    // rows below the field (it ends well above y = 180), where only the list can differ.
-    let below = |frame: &[u8]| frame[180 * 800 * 4..].to_vec();
+    // rows below the field's last row (read above), where only the list can differ.
+    let below = |frame: &[u8]| frame[cut..].to_vec();
     assert_eq!(
         px_diff(&below(&covered.frame()), &below(&never_opened.frame())),
         0,

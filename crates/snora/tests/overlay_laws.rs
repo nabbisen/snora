@@ -33,7 +33,11 @@ fn px(frame: &[u8]) -> [u8; 3] {
 const DIMMED: u8 = 143;
 
 fn dialog() -> Dialog<Element<'static, Msg>, Msg> {
-    Dialog::new(text("dialog").into())
+    dialog_of("dialog")
+}
+
+fn dialog_of(word: &'static str) -> Dialog<Element<'static, Msg>, Msg> {
+    Dialog::new(text(word).into())
 }
 
 /// A-1 / L-002 / L-009: the dim is 44 % black over a light page, **with** a close message and
@@ -108,6 +112,16 @@ fn the_dim_is_44_percent_with_and_without_a_close_message_on_the_design_path() {
 #[cfg(feature = "design")]
 #[test]
 fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
+    // The word's own width decides the card's: "dialog" is wider than the old fixed read box (60 x 28 logical px around the
+    // window's centre), "d" is **narrower than it**, so the box reached the dim and `max_by` could return the dim's pixel as
+    // "the word". The word is read from its own laid-out bounds now, and this runs both.
+    let mut failures = dialog_card_failures("dialog");
+    failures.extend(dialog_card_failures("d"));
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[cfg(feature = "design")]
+fn dialog_card_failures(word: &'static str) -> Vec<String> {
     const S: usize = 2;
     const W: usize = 800 * S;
     let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
@@ -123,10 +137,16 @@ fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
         let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
         let theme = snora::design::theme(t);
         let mut rig = Rig::new(snora::design::render(
-            AppLayout::new(page()).dialog(dialog()),
+            AppLayout::new(page()).dialog(dialog_of(word)),
             t,
         ));
         let frame = rig.frame_scaled(&theme, S as f32);
+        // Where the word is, from the layout (not from the window's centre): `Operation::text`.
+        let word_box = common::sweep::runs(&mut rig)
+            .into_iter()
+            .find(|(t, _)| t == word)
+            .map(|(_, b)| b)
+            .expect("the dialog's word is laid out");
         let at = |x: usize, y: usize| {
             let i = (y * W + x) * 4;
             [frame[i], frame[i + 1], frame[i + 2]]
@@ -193,8 +213,16 @@ fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
         let lum = |p: [u8; 3]| {
             0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2])
         };
-        let core = (mid - 30 * S..mid + 30 * S)
-            .flat_map(|x| (cy - 14 * S..cy + 14 * S).map(move |y| (x, y)))
+        let (wx0, wx1) = (
+            (word_box.x * S as f32) as usize,
+            ((word_box.x + word_box.width) * S as f32).ceil() as usize,
+        );
+        let (wy0, wy1) = (
+            (word_box.y * S as f32) as usize,
+            ((word_box.y + word_box.height) * S as f32).ceil() as usize,
+        );
+        let core = (wx0..wx1)
+            .flat_map(|x| (wy0..wy1).map(move |y| (x, y)))
             .map(|(x, y)| at(x, y))
             .max_by(|a, b| {
                 (lum(*a) - lum(fill))
@@ -205,9 +233,9 @@ fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
         let want_text = bytes(t.palette.text_primary);
         if !near(core, want_text) {
             failures.push(format!(
-                "{preset}: the word in the card is drawn {core:?}, `text_primary` is {want_text:?}"
+                "{preset} / {word:?}: the word in the card is drawn {core:?}, `text_primary` is {want_text:?}"
             ));
         }
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    failures
 }

@@ -327,6 +327,23 @@ impl<M: Clone + 'static> Rig<M> {
         self.key(Named::Enter);
     }
 
+    /// Every text run in the tree with its laid-out bounds (`Operation::text`): where a word **is**, for a test that must
+    /// hover on it or read around it without a literal position (the 0.68 overlay audit; see `common/mod.rs`).
+    pub fn text_runs(&mut self) -> Vec<(String, Rectangle)> {
+        struct Collect(std::sync::Arc<std::sync::Mutex<Vec<(String, Rectangle)>>>);
+        impl Operation for Collect {
+            fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+                operate(self);
+            }
+            fn text(&mut self, _id: Option<&Id>, bounds: Rectangle, text: &str) {
+                self.0.lock().unwrap().push((text.to_owned(), bounds));
+            }
+        }
+        let out = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        self.run(Box::new(Collect(out.clone())));
+        std::mem::take(&mut *out.lock().unwrap())
+    }
+
     /// Runs an operation to completion, as the window loop does.
     pub fn run(&mut self, operation: Box<dyn Operation<()>>) {
         let mut current = operation;
