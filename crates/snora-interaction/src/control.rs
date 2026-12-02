@@ -88,7 +88,10 @@ pub(crate) const TARGET_PER_TEXT: f32 = 1.5;
 ///
 /// The one place the rule is written: [`Control`] reads it for its own box, and [`MinTarget`](crate::MinTarget)
 /// reads it for a pointer target that is not a focus target (a radio option), so the two cannot drift apart.
-pub(crate) fn target_floor(text: Pixels, min_target: f32) -> f32 {
+///
+/// **Public so that a widget which needs a control's one-line height reads the one function, not a copy** (the removable chip's
+/// corner radius, 0.68); like `MinTarget` and `YieldingRow` it is for snora's own crates, not for applications.
+pub fn target_floor(text: Pixels, min_target: f32) -> f32 {
     MIN_TARGET.max(TARGET_PER_TEXT * text.0).max(min_target)
 }
 

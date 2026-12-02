@@ -89,7 +89,7 @@ mod underlined;
 mod yielding_row;
 mod zones;
 
-pub use control::{Control, Ring, StyleFn};
+pub use control::{Control, Ring, StyleFn, target_floor};
 pub use em::{EmBox, Glyph};
 pub use escape::OnEscape;
 pub use group::Group;

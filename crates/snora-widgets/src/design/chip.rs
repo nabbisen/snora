@@ -92,14 +92,16 @@ use crate::style::design_control;
 // Private helpers
 // ---------------------------------------------------------------------------
 
-/// Half the height of a one-line chip pill, which is what iced's clamp of 999 to half the height gave a one-line pill: the
-/// label's line (iced's own 1.3 relative line height, which the label text uses) and the control's vertical padding, never under
-/// the 24 px target floor.
+/// Half the height of a one-line chip pill, which is what iced's clamp of 999 to half the height gave a one-line pill. **It follows
+/// the control floor**, because the pill is a [`design_control`]: its one-line height is the larger of the label's line plus the
+/// vertical padding (iced's own 1.3 relative line height, which the label text uses) and `target_floor(label size, targets.min)`,
+/// the function `Control` itself reads for its box. With the shipped tokens the two agree (26.2 px, a radius of 13.1); where an
+/// application raises `targets.min` (44 px, say) or the text size, the floor is the taller one and a one-line chip stays a stadium.
 fn unwrapped_pill_radius(tokens: &Tokens) -> f32 {
-    let line =
-        iced::widget::text::LineHeight::default().to_absolute(tokens.typography.label.size.into());
-    let height = (line.0 + 2.0 * tokens.spacing.xs).max(24.0);
-    height / 2.0
+    let label = style::text::label_size(tokens);
+    let line = iced::widget::text::LineHeight::default().to_absolute(label);
+    let natural = line.0 + 2.0 * tokens.spacing.xs;
+    natural.max(snora_interaction::target_floor(label, tokens.targets.min)) / 2.0
 }
 
 /// The `remove` button's square pointer-target size (RFC-061): computed

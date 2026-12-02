@@ -75,10 +75,64 @@ fn select(
 }
 
 fn removable(label: &str, width: Option<f32>, d: LayoutDirection) -> Element<'static, M> {
+    removable_with(t(), label, width, d)
+}
+
+fn removable_with(
+    tokens: &'static Tokens,
+    label: &str,
+    width: Option<f32>,
+    d: LayoutDirection,
+) -> Element<'static, M> {
     boxed(
         width,
-        chip::removable(t(), label.to_owned(), false, M::Go, M::Go, d),
+        chip::removable(tokens, label.to_owned(), false, M::Go, M::Go, d),
     )
+}
+
+/// Tokens with the target floor raised to `min` px and/or the label text scaled by `scale`.
+fn raised(min: Option<f32>, scale: f32) -> &'static Tokens {
+    let mut tokens = Tokens::light();
+    if let Some(min) = min {
+        tokens.targets = snora::design::TargetTokens::new(min);
+    }
+    tokens.typography.label.size *= scale;
+    Box::leak(Box::new(tokens))
+}
+
+/// The pill's outer top corner, 10 x 10 px: how many of its pixels are not the page's, and the pill's bounds.
+fn corner(rig: &mut Rig<M>, d: LayoutDirection) -> (usize, Rectangle) {
+    let pill = rig.targets()[0].bounds;
+    let frame = rig.frame();
+    let page = frame[0..4].to_vec();
+    let x0 = if d == Ltr {
+        pill.x
+    } else {
+        pill.x + pill.width - 10.0
+    }
+    .round() as usize;
+    let y0 = pill.y.round() as usize;
+    let covered = (0..10)
+        .flat_map(|dy| (0..10).map(move |dx| (dy, dx)))
+        .filter(|(dy, dx)| {
+            let at = ((y0 + dy) * W + x0 + dx) * 4;
+            frame[at..at + 4] != page[..]
+        })
+        .count();
+    (covered, pill)
+}
+
+/// How many of the corner's 100 pixel centres lie inside a stadium end of radius `r` (the quarter circle, or the rectangle past its
+/// centre), for the corner on the start edge under `d`.
+fn stadium_corner(r: f32, d: LayoutDirection) -> usize {
+    let cx = if d == Ltr { r } else { 10.0 - r };
+    (0..10)
+        .flat_map(|dy| (0..10).map(move |dx| (dy as f32 + 0.5, dx as f32 + 0.5)))
+        .filter(|(y, x)| {
+            let past = if d == Ltr { *x >= cx } else { *x <= cx };
+            past || *y >= r || (x - cx).powi(2) + (y - r).powi(2) <= r * r
+        })
+        .count()
 }
 
 fn run(rig: &mut Rig<M>, glyph: &str) -> Rectangle {
@@ -268,25 +322,8 @@ fn a_squeezed_chip_keeps_its_cross_and_its_text_stays_inside_the_pill() {
 #[test]
 fn a_squeezed_chip_keeps_the_radius_of_the_unwrapped_pill() {
     for d in [Ltr, Rtl] {
-        let covered = |label: &str, width: Option<f32>| -> usize {
-            let mut rig = Rig::new(removable(label, width, d));
-            let pill = rig.targets()[0].bounds;
-            let frame = rig.frame();
-            let page = frame[0..4].to_vec();
-            let x0 = if d == Ltr {
-                pill.x
-            } else {
-                pill.x + pill.width - 10.0
-            }
-            .round() as usize;
-            let y0 = pill.y.round() as usize;
-            (0..10)
-                .flat_map(|dy| (0..10).map(move |dx| (dy, dx)))
-                .filter(|(dy, dx)| {
-                    let at = ((y0 + dy) * W + x0 + dx) * 4;
-                    frame[at..at + 4] != page[..]
-                })
-                .count()
+        let covered = |label: &str, width: Option<f32>| {
+            corner(&mut Rig::new(removable(label, width, d)), d).0
         };
         let (one, wrapped) = (covered("Rust", None), covered(LONG, Some(NARROW)));
         assert!(
@@ -325,4 +362,47 @@ fn a_select_and_a_chip_stay_shrink() {
             "chip ({d:?}): {own:.1} px alone, {in_wide:.1} px in a container 3 times as wide"
         );
     }
+}
+
+/// **A one-line chip keeps its stadium where the control floor is the taller thing** (the architect's review of finding 5, 2026-12-03).
+/// The pill's one-line height is the control floor, `max(24, 1.5 x text, targets.min)`, not the label's line plus its padding: with
+/// `targets.min` at 44 or 60, or the label text at x4, a one-line chip is 44, 60 or 84 px tall and `radius.pill` made it a
+/// stadium (a radius of half its height). A radius worked out from the line alone (13.1) turns it into a rounded rectangle, in every
+/// application that raises the floor, with nothing wrapped. Read: the corner's pixels against the analytic stadium of radius half the
+/// pill's height (give or take 8: the border's anti-aliasing), and the pill's height against the floor, so the case is the one meant.
+#[test]
+fn a_one_line_chip_stays_a_stadium_where_the_floor_is_the_taller_thing() {
+    let mut off = Vec::new();
+    for (name, tokens, floor) in [
+        ("targets.min 44", raised(Some(44.0), 1.0), 44.0),
+        ("targets.min 60", raised(Some(60.0), 1.0), 60.0),
+        // The text's own floor, 1.5 x text, is the taller thing only above about 40 px of label text (below it the label's line
+        // plus its padding is): x1.5 (21 px) is the line, 35.3 px, and x4 (56 px) is the floor, 84 px.
+        ("label x1.5", raised(None, 1.5), 35.3),
+        ("label x4", raised(None, 4.0), 84.0),
+    ] {
+        for d in [Ltr, Rtl] {
+            let mut rig = Rig::new(removable_with(tokens, "Rust", None, d));
+            let (covered, pill) = corner(&mut rig, d);
+            if (pill.height - floor).abs() > 0.5 {
+                off.push(format!(
+                    "{name} {d:?}: the premise: the pill is {:.1} px tall, the floor is {floor}",
+                    pill.height
+                ));
+            }
+            let want = stadium_corner(pill.height / 2.0, d);
+            let rect = stadium_corner(13.1, d);
+            if covered.abs_diff(want) > 8 {
+                off.push(format!(
+                    "{name} {d:?}: the corner has {covered} of 100 pixels covered, a stadium of this height {want} (a radius of 13.1 would give {rect})"
+                ));
+            }
+        }
+    }
+    assert!(
+        off.is_empty(),
+        "{} row(s) off:\n  {}",
+        off.len(),
+        off.join("\n  ")
+    );
 }
