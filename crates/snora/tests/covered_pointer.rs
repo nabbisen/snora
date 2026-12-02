@@ -410,9 +410,11 @@ fn a_page_pick_list_left_open_is_not_drawn_above_a_dialogs_dim() {
         }
     }
     assert!(fx1 > fx0 && fy1 > fy0, "premise: the field is drawn");
-    // The page's own pad puts the field at y = 140 (`placed`): the box found is the field and nothing else.
+    // The page's own pad puts the field at y = 140 (`placed`): the box found is the field and nothing else. **Two px of slack
+    // above the pad**: on CI's face the field's border antialiases one row above its box (the box found was y 139 to 170), which
+    // is still the field and not what the premise rules out (a second thing drawn elsewhere on the page).
     assert!(
-        fy0 >= 140 && fy1 < 140 + 80,
+        fy0 + 2 >= 140 && fy1 < 140 + 80,
         "premise: the box found ({fx0},{fy0})-({fx1},{fy1}) is the field, one line high"
     );
     let cut = (fy1 + 1) * 800 * 4;
