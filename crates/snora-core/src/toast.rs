@@ -168,7 +168,14 @@ const MINIMUM_READING_SECONDS: usize = 6;
 /// - `PointerEntered`, `FocusGained` and `Waiting` **hold** the toast's
 ///   countdown.
 /// - `PointerLeft`, `FocusLost` and `Shown` release their own hold. When
-///   **none** is left, the countdown **restarts in full**.
+///   **none** is left, the countdown **restarts in full**. A release of a hold
+///   the toast does not have changes nothing.
+///
+/// **A stack just built** (on the application's first frame, or when its `view`
+/// wraps `snora::render` differently from the last one) reports **the whole
+/// state of every toast, once:** `FocusLost` and `PointerLeft` where focus and
+/// the pointer are not on it, and `Waiting` or `Shown`. It cannot know what an
+/// earlier one reported.
 ///
 /// `#[non_exhaustive]`: a third source of attention may come (a screen reader's
 /// cursor, say), and adding it must not break an application's `match`. (Its
@@ -198,9 +205,7 @@ pub enum ToastAttention {
     /// its turn.
     Waiting,
     /// A toast that was waiting is on screen. A toast that never waited is not
-    /// reported, **except by a stack just built** (on the application's first
-    /// frame, or when its `view` wraps `snora::render` differently from the
-    /// last one): that stack reports every toast it has, once.
+    /// reported, except by a stack just built (below).
     Shown,
 }
 

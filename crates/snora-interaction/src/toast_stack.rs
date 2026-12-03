@@ -60,9 +60,21 @@ struct State {
     introduced: bool,
 }
 
-/// What the stack tells the application: the toast's key, and whether it is
-/// waiting (`true`) or shown (`false`).
-type Report<'a, Message> = Box<dyn Fn(u64, bool) -> Message + 'a>;
+/// What a [`ToastStack`] tells about one of its toasts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToastReport {
+    /// There is no room for it.
+    Waiting,
+    /// It is on screen.
+    Shown,
+    /// Keyboard focus is not on it. Said only by a stack just built.
+    FocusLost,
+    /// The pointer is not on it. Said only by a stack just built.
+    PointerLeft,
+}
+
+/// What the stack tells the application: the toast's key, and what about it.
+type Report<'a, Message> = Box<dyn Fn(u64, ToastReport) -> Message + 'a>;
 
 /// A column of toasts that shows those that fit, and follows each by its key.
 pub struct ToastStack<'a, Message> {
@@ -88,10 +100,10 @@ impl<'a, Message> ToastStack<'a, Message> {
         }
     }
 
-    /// Tell the application when a toast starts waiting (`true`) and when a
-    /// waiting one is shown (`false`). A toast that never waited is not told,
-    /// **except by a stack just built,** which tells every toast it has.
-    pub fn report(mut self, report: impl Fn(u64, bool) -> Message + 'a) -> Self {
+    /// Tell the application when a toast starts waiting and when a waiting one
+    /// is shown. A toast that never waited is not told, **except by a stack just
+    /// built,** which tells the whole state of every toast, once.
+    pub fn report(mut self, report: impl Fn(u64, ToastReport) -> Message + 'a) -> Self {
         self.report = Some(Box::new(report));
         self
     }
@@ -367,15 +379,29 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
                     // **A stack just built says all it has.** It cannot know what
                     // an earlier one said (the application's view may wrap
                     // `snora::render` differently from one frame to the next), and a
-                    // toast left waiting in the application's books is never let go.
+                    // hold left in the application's books is never let go: of a
+                    // toast that was waiting, or one the reader was on.
                     let first = !std::mem::replace(&mut state.introduced, true);
                     let mut told = Vec::with_capacity(self.keys.len());
                     for (i, &key) in self.keys.iter().enumerate() {
+                        // Not for the toast the reader is on now: what its controls
+                        // said of that may already be in the application's books.
+                        if first && state.focused != Some(key) {
+                            shell.publish(report(key, ToastReport::FocusLost));
+                        }
+                        if first && state.hovered != Some(key) {
+                            shell.publish(report(key, ToastReport::PointerLeft));
+                        }
                         let waiting = state.shown.get(i) != Some(&true);
                         let was = state.told.iter().find(|(k, _)| *k == key).map(|t| t.1);
                         // After that, news is a change: started waiting, or stopped.
                         if first || waiting != was.unwrap_or(false) {
-                            shell.publish(report(key, waiting));
+                            let news = if waiting {
+                                ToastReport::Waiting
+                            } else {
+                                ToastReport::Shown
+                            };
+                            shell.publish(report(key, news));
                         }
                         told.push((key, waiting));
                     }

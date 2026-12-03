@@ -361,10 +361,14 @@ fn a_toast_reports_all_four_attention_messages_in_order() {
         .on_toast_attention(Heard::Attention),
     );
     let mut rig = Rig::new(view);
-    // A stack just built reports what it has (0.69), before anyone touches it.
+    // A stack just built reports the whole state of the toast (0.69), before anyone touches it.
     assert_eq!(
         std::mem::take(&mut rig.messages),
-        vec![Heard::Attention(7, snora::ToastAttention::Shown)]
+        vec![
+            Heard::Attention(7, snora::ToastAttention::FocusLost),
+            Heard::Attention(7, snora::ToastAttention::PointerLeft),
+            Heard::Attention(7, snora::ToastAttention::Shown),
+        ]
     );
     let on = rig
         .targets()

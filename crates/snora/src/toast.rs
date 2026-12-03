@@ -37,6 +37,7 @@ use iced::{
 use snora_core::{
     LayoutDirection, Toast, ToastAttention, ToastIntent, ToastLifetime, ToastPosition,
 };
+use snora_interaction::ToastReport;
 
 /// How a toast is sized and coloured (RFC-104).
 ///
@@ -230,12 +231,14 @@ where
     // says which toasts start waiting and which are shown.
     let mut stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING);
     if let Some(f) = on_attention {
-        stack = stack.report(move |id, waiting| {
-            if waiting {
-                f(id, ToastAttention::Waiting)
-            } else {
-                f(id, ToastAttention::Shown)
-            }
+        stack = stack.report(move |id, news| {
+            let attention = match news {
+                ToastReport::Waiting => ToastAttention::Waiting,
+                ToastReport::Shown => ToastAttention::Shown,
+                ToastReport::FocusLost => ToastAttention::FocusLost,
+                ToastReport::PointerLeft => ToastAttention::PointerLeft,
+            };
+            f(id, attention)
         });
     }
 
@@ -834,8 +837,9 @@ impl Holds {
     ///   still holds the toast, it stays held**. When **none** does, its
     ///   countdown **restarts in full** from `now`, so the reader gets the
     ///   whole reading time back rather than whatever was left.
-    /// - A [`ToastAttention::Shown`] for a toast that was not waiting changes
-    ///   nothing.
+    /// - **A release of a hold the toast does not have changes nothing:** a
+    ///   `PointerLeft`, `FocusLost` or `Shown` with no hold of its kind before
+    ///   it does not restart the countdown.
     ///
     /// Does nothing if `id` is not in `toasts`, and ignores an attention it does
     /// not know (the enum is `#[non_exhaustive]`).
@@ -849,10 +853,7 @@ impl Holds {
         let source = match attention {
             ToastAttention::PointerEntered | ToastAttention::PointerLeft => &mut self.pointer,
             ToastAttention::FocusGained | ToastAttention::FocusLost => &mut self.focus,
-            ToastAttention::Waiting => &mut self.waiting,
-            // A toast on screen that never waited has nothing to release, and
-            // its countdown must not restart.
-            ToastAttention::Shown if self.waiting.contains(&id) => &mut self.waiting,
+            ToastAttention::Waiting | ToastAttention::Shown => &mut self.waiting,
             // A source this version does not know: not a hold.
             #[allow(unreachable_patterns)]
             _ => return,
@@ -866,7 +867,15 @@ impl Holds {
                 }
                 return;
             }
-            _ => source.retain(|&held| held != id),
+            _ => {
+                let before = source.len();
+                source.retain(|&held| held != id);
+                // Nothing to release: the countdown must not restart. A stack
+                // just built releases what it cannot know was ever held.
+                if source.len() == before {
+                    return;
+                }
+            }
         }
 
         // Released. Only when no source is left does the countdown restart:
@@ -1210,6 +1219,24 @@ mod holds_tests {
         Holds::default().sweep(&mut toasts, base + Duration::from_secs(11));
         assert_eq!(toasts.len(), 1, "the persistent toast should remain");
         assert_eq!(toasts[0].id, 2);
+    }
+
+    /// A release with no hold of its kind before it leaves the countdown where
+    /// it was, whether nothing holds the toast or another kind does.
+    #[test]
+    fn releasing_a_hold_a_toast_does_not_have_restarts_nothing() {
+        for release in [PointerLeft, FocusLost] {
+            let base = Instant::now();
+            let mut toasts = vec![toast(1, base)];
+            let mut holds = Holds::default();
+            holds.attend(1, release, &mut toasts, base + Duration::from_secs(8));
+            assert_eq!(
+                toasts[0].created_at, base,
+                "{release:?} restarted a countdown that nothing had held"
+            );
+            holds.sweep(&mut toasts, base + Duration::from_secs(11));
+            assert!(toasts.is_empty());
+        }
     }
 
     // ---- 0.69: a toast the stack has no room for -------------------------

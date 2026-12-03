@@ -33,14 +33,21 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   at the bottom positions it was the **newest** that vanished, and with enough toasts none was drawn.
   A toast the reader is on is never pushed out, at least one is always shown, and a waiting toast's
   time does not run (wire `on_toast_attention`).
+- A toast held by keyboard focus is released when the view around `snora::render` is rebuilt; before,
+  it never expired.
 - **Opening or closing a menu or a modal no longer rebuilds the toast stack.** Before, focus on a
   toast was lost, and a toast held by keyboard focus was never released and so never expired.
 
 ### Added
 
 - `ToastAttention::Waiting` and `ToastAttention::Shown`, which `Holds::attend` takes. A stack just
-  built reports every toast it has, so toasts queued at start-up arrive as one of the two.
+  built reports the whole state of every toast, once, `FocusLost` and `PointerLeft` included.
 - `snora_interaction::ToastStack`, the widget the engine builds the stack from.
+
+### Changed
+
+- `Holds::attend`: a `PointerLeft` or `FocusLost` for a hold the toast does not have no longer
+  restarts its countdown.
 
 ### Deprecated
 

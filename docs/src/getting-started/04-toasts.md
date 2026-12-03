@@ -121,10 +121,13 @@ toasts to the back of the queue in chronological order.
 - **A waiting toast's time does not run, and when it is shown it gets its whole
   reading time.** `on_toast_attention` reports `ToastAttention::Waiting` when a
   toast starts waiting and `ToastAttention::Shown` when a waiting toast is on
-  screen, and `Holds::attend` takes both. A stack just built (your application's
-  first frame, or a `view` that wraps `snora::render` differently from the last
-  one) reports every toast it has, so you may hear `Shown` for a toast that never
-  waited; `Holds::attend` changes nothing for one.
+  screen, and `Holds::attend` takes both.
+- **A stack just built reports the whole state of every toast, once:**
+  `FocusLost` and `PointerLeft` where focus and the pointer are not on it, and
+  `Waiting` or `Shown`. That is your application's first frame, or a `view` that
+  wraps `snora::render` differently from the last one, which also loses focus.
+  `Holds::attend` changes nothing for a release of a hold the toast does not
+  have, and releases one that was left behind.
 
 **This last point needs the same wiring as the pointer and keyboard holds.** An
 application that does not wire `on_toast_attention` is not told that a toast is
