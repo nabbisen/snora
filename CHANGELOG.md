@@ -26,6 +26,34 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.68.0] — 2026-12-03
+
+**Upgrading from 0.67:** read the [0.67 → 0.68 migration guide](docs/src/guides/migration-0.67-to-0.68.md).
+
+> **In short:** **every keyboard, focus and overlay claim in the book now has a test** (the 0.68 coverage work), and
+> the tests found six defects, all fixed here: **the focus ring sits 2 px off every control** so it can be seen on a
+> filled one; **a dropdown with no room below opens above** instead of opening an empty list; **a select's chevron and
+> a removable chip's × keep their width**; the labelled side bar's names keep an inset from their highlight; every
+> `radio_group` option and the icon-only rail reach the minimum target size; and a saturated page colour's control
+> border clears 1.5:1. The tests also corrected more than twenty sentences of the book.
+>
+> **Code:** none required. Additions in `snora-interaction`, for snora's own crates: `MinTarget`, `YieldingRow`,
+> `target_floor`. `cargo-semver-checks` against 0.67.0 found nothing, on all six crates. Two token values changed:
+> every preset's `FocusTokens::ring_offset` is 4, or 5 in the high-contrast presets (was 2).
+>
+> **Appearance:** a focused control's ring is 2 px further out, and a header menu's open dropdown is 2 px roomier and
+> lower. A labelled side bar with a long name is wider. A long label in a select or removable chip wraps. A dropdown on
+> the window's bottom edge opens above. With `targets.min` above the default, radio options and the icon-only rail are
+> larger. Unfocused frames at the default tokens are otherwise unchanged.
+>
+> **Security:** one third-party crate changed since 0.67.0: `pin-project-lite` 0.2.17 was yanked upstream, so the
+> lockfile takes 0.2.19 (it reaches snora through `zbus`, for the Linux theme detection). If your own `cargo deny` or
+> `cargo audit` reports the yank, run `cargo update -p pin-project-lite`: our lockfile does not bind yours. The advisory
+> gate is clean, with the same accepted advisories. `deny.toml` and the threat model now say that `paste` is absent from **snora's** Linux graph, not from
+> yours.
+
 ### Added
 
 - **`snora_interaction::MinTarget`: a pointer target that is not a focus target, grown to the control floor** (used by `snora-widgets`; applications use `snora`, as the crate's own documentation says). `Control` reaches
@@ -811,7 +839,8 @@ deprecated it.
 - **A wheel over a context menu's or an application `header_menu`'s backdrop scrolled the
   page beneath it.** It no longer does.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.67.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.68.0...HEAD
+[0.68.0]: https://github.com/nabbisen/snora/compare/0.67.0...0.68.0
 [0.67.0]: https://github.com/nabbisen/snora/compare/0.66.0...0.67.0
 [0.66.0]: https://github.com/nabbisen/snora/compare/0.65.0...0.66.0
 [0.65.0]: https://github.com/nabbisen/snora/compare/0.64.0...0.65.0

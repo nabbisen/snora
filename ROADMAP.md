@@ -236,40 +236,6 @@ has no contrast assertion of any kind. Every containment test is positive, so a
 dialog that dismissed itself passed all of them. **The suites' reach ends one
 crate short of the pixels**, and that is RFC-085's real subject.
 
-## Next — 0.68.0: the coverage release
-
-**Scoped by the owner on 2026-11-30.** About 956 rows across the three audits are true but not fully guarded: 0.62's
-106, 0.63's 277 and 0.67's 573. (This page used to count only the first and third.) Each ends with a test shown able
-to fail, or with a stated reason why none can exist.
-- **First, a triage of every row** into six classes:
-  - **T**, snora's own behaviour or API, which gets a test;
-  - **C**, covered since by a named test or guard;
-  - **G**, gone from the book;
-  - **H**, a record of the past;
-  - **N**, rationale, scope or process;
-  - **E**, an example app's wiring.
-
-  H, N and E carry one stated reason per class, the owner's reading of "a stated reason why none can exist".
-- **Then the T rows, by risk, in five named tranches:**
-  1. accessibility floors and contrast across every preset;
-  2. keyboard, focus and the overlay laws;
-  3. right-to-left and layout direction;
-  4. the public API's shape;
-  5. the rest.
-
-  **0.68 ships the triage and tranches 1 and 2.** Tranches 3, 4 and 5 ride alongside 0.69, 0.70 and 0.71, one each.
-- **Also in 0.68:** a raised card's shadow asserted present (audit B); `cargo-semver-checks` measured against 0.67.0,
-  its findings and false positives counted before anyone rules (audit D); RFC-144's step-1 handoff (the architect).
-- **Defects the tranche-1 tests and the letters found, fixed in 0.68:**
-  - the design side bar's tooltip form ignored `targets.min` above 48;
-  - the side bar's active item had a focus ring that could not be seen (reported by arama on 2026-11-19);
-  - a filled control's focus ring touched its fill, so on a primary button it was invisible. Every ring now sits
-    2 px off its control;
-  - `Background.strong` fell under 1.5:1 for some saturated page colours;
-  - each `radio_group` option was below `targets.min` (reported by orbok on 2026-11-30).
-
-No themes code (RFC-144 starts in 0.69).
-
 ## After 0.68
 
 **Ruled by the owner on 2026-11-27: selectable and customizable themes, for older and visually impaired people and for
@@ -290,7 +256,8 @@ everyone.** The shape:
 **The schedule:**
 - **0.67 (done):** the themes RFC written and accepted as
   [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
-- **0.68:** the coverage release above (the triage and tranches 1 and 2). No themes code.
+- **0.68 (done, 2026-12-03):** the coverage release (see Recently shipped). No themes code. The architect's RFC-144
+  step-1 handoff, listed for 0.68, is written before the 0.69 cycle begins.
 - **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
   rustdoc audit runs alongside, read-only, and so does coverage tranche 3 (right-to-left and layout direction).
   Also alongside: [RFC-145](rfcs/proposed/145-snoras-own-marks-depend-on-the-machines-fonts.md), drawing snora's own
@@ -327,6 +294,23 @@ everyone.** The shape:
   `design::control` with the same style takes one.
 
 ## Recently shipped
+
+- **0.68.0** — the coverage release. Nothing breaks at compile time.
+  - **Every keyboard, focus and overlay claim in the book now has a test** (the triage of about 956 audit rows, and
+    tranches 1 and 2: floors and contrast, then keyboard, focus and the overlay laws). Each test was shown able to fail.
+    Tranches 3 to 5 ride alongside 0.69 to 0.71.
+  - **Six defects the tests and the letters found, fixed:**
+    - every control's focus ring sits 2 px off it, so a filled control's ring can be seen;
+    - the side bar's active item shows its ring (arama);
+    - a dropdown with no room below opens above;
+    - a select's chevron and a removable chip's × keep their width (aaai);
+    - a labelled side bar's name keeps an inset from its highlight (arama);
+    - every `radio_group` option (orbok) and the icon-only rail reach the minimum target size, and a saturated page's
+      control border clears 1.5:1.
+  - **The tests corrected more than twenty sentences of the book.** The migration guide lists what to re-check.
+  - **CI's fonts in the local gates (step 46),** and the runner pinned to `ubuntu-26.04`. Four red `main` runs came
+    from tests that passed on the developer's fonts only.
+  - `cargo-semver-checks` runs at the cut. RFC-145, RFC-146 and RFC-147 are proposed, for 0.69 and 0.70.
 
 - **0.67.0** — the third audit and what it found. One compile-time break.
   - **The audit** read 37 pages an adopter relies on (950 claims) and corrected 125. **Nine new guards** keep the

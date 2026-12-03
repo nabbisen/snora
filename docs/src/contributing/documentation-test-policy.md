@@ -130,11 +130,8 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.67.0**, re-counted at the cut (`cargo test --workspace --all-features
---doc`). Against the table's previous figures: `snora-core` +3 (`Icon`'s match with a `_` arm and its
-`compile_fail` partner, RFC-142, and `toast_marks`, RFC-143), `snora` +2 (the shortcut types and
-`TextContrast` named through `snora`), `snora-style` +1 and `snora-widgets` +1 (`chip::tag`, RFC-141).
-No new `ignore`.
+As of **0.68.0**, re-counted at the cut (`cargo test --workspace --all-features
+--doc`): **unchanged from 0.67.0.** The 0.68 coverage work added tests, not doctests. No new `ignore`.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|

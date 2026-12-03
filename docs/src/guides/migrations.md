@@ -37,7 +37,8 @@ test harness's renderer), **0.52** (a record statement about non-colour status),
 published guarantee), **0.54** (the keyboard claims), **0.59** (the header's dropdown),
 **0.62** and **0.63** (two audits of the book,
 each with a *"Re-check if you acted on…"* table), **0.66** (the icons page: a toast's intent, the
-Lucide font, an SVG icon's colours), and **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table).
+Lucide font, an SVG icon's colours), **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table),
+and **0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table).
 
 *(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
 missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
@@ -45,6 +46,10 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
+- [0.67 → 0.68](migration-0.67-to-0.68.md) — **no code change.** The focus ring sits 2 px off every control
+  (`ring_offset` 4 or 5); a dropdown with no room below opens above; a select's chevron and a chip's × keep their
+  width; the labelled side bar's inset, the radio options' and the icon-only rail's sizes; what to re-check after the
+  coverage work.
 - [0.66 → 0.67](migration-0.66-to-0.67.md) — **one compile-time break**: `Icon` is `#[non_exhaustive]`. Every toast
   and status notice carries a mark by shape (a toast is 360 px wide); `chip::tag`, a read-only tag; three more types
   nameable through `snora`; a form control's label no longer cut; what to re-check after the third audit.

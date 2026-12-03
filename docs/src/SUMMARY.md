@@ -65,6 +65,7 @@
   - [0.64 → 0.65](guides/migration-0.64-to-0.65.md)
   - [0.65 → 0.66](guides/migration-0.65-to-0.66.md)
   - [0.66 → 0.67](guides/migration-0.66-to-0.67.md)
+  - [0.67 → 0.68](guides/migration-0.67-to-0.68.md)
   - [0.59 → 0.60](guides/migration-0.59-to-0.60.md)
   - [0.58 → 0.59](guides/migration-0.58-to-0.59.md)
   - [0.57 → 0.58](guides/migration-0.57-to-0.58.md)
