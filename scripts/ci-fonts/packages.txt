@@ -1,0 +1,8 @@
+fontconfig-config 2.17.1-3ubuntu1
+fonts-dejavu-core 2.37-8build1
+fonts-dejavu-extra 2.37-8build1
+fonts-dejavu-mono 2.37-8build1
+fonts-lato 2.015-1build1
+fonts-liberation 1:2.1.5-3build1
+fonts-noto-color-emoji 2.051-1build1
+fonts-ubuntu-console 0.869+git20240321-0ubuntu2

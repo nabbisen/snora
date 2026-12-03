@@ -47,3 +47,21 @@ you are here.
 3. ABDD checklist — required before any layout-affecting PR
 4. Release process — needed before any release
 5. API freeze review — understand where the project stands toward 1.0
+
+## Before you push a test that reads text positions or pixels
+
+A test that reads where text landed, or how many pixels it covers, can pass on your machine and fail on CI, because the two have
+different fonts: the renderer's default font is whatever the system's generic sans-serif is, and CI's runner has DejaVu Sans
+where a desktop often has Noto Sans or Open Sans. Four reds on `main` in 0.68 were exactly that. Run such a test under CI's fonts
+first:
+
+```sh
+FONTCONFIG_FILE=$(scripts/ci-fonts.sh target/ci-fonts) \
+  cargo test -p snora --all-features --test <your test> -- --test-threads=1
+```
+
+`scripts/ci-fonts.sh` downloads the runner's font packages
+at the runner's versions (about 17 MB, once), checks every file against the runner's hashes, and prints a font configuration the
+renderer reads from `FONTCONFIG_FILE`; it needs no root. It reproduces the text layout of the tiny-skia path; the wgpu job reads
+the same fonts but draws on a GPU. CI pins its runner (`ubuntu-26.04`) and checks that the runner still has these fonts, so the
+copy stays true until a commit moves it (`scripts/ci-fonts/README.md` says how).

@@ -1,0 +1,10 @@
+# actionlint's configuration (read from here automatically; `scripts/check-workflows.sh` runs it from the repository root).
+#
+# `ubuntu-26.04` is a real GitHub-hosted runner label (a release of the Ubuntu image, announced as generally available in
+# September 2026), and `ci.yaml` names it so that the fonts `scripts/ci-fonts/` copies stay the runner's until a commit moves
+# them. The actionlint this repository pins (1.7.12, in `scripts/check-workflows.sh`) predates the label and reports it as
+# unknown. This entry tells actionlint the one label; every other unknown label is still an error.
+# Remove it when the pinned actionlint knows `ubuntu-26.04`.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

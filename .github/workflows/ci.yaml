@@ -15,10 +15,17 @@ concurrency:
 permissions:
   contents: read
 
+# The runner is a release, not `ubuntu-latest` (0.68, the architect's ruling 2026-12-03). "latest" moves on GitHub's schedule, and
+# the fonts of the image decide where a test that reads text positions or pixels lands: four reds of 0.68 passed on the
+# developer's fonts and failed on the runner's. A named release keeps its font packages, so `scripts/ci-fonts` (a copy of them,
+# which the gates run the rendered tests under) stays true until a commit moves it: change every label here, regenerate
+# `scripts/ci-fonts` (its README says how), and the "Check the runner's fonts" step below passes again. The other workflows
+# (docs, release, the cost measurements) read no text positions and stay on `ubuntu-latest`.
+
 jobs:
   rust-quality:
     name: Rust quality gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the Rust toolchain
@@ -152,7 +159,7 @@ jobs:
 
   feature-matrix:
     name: Feature matrix (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -232,7 +239,7 @@ jobs:
     # twice. Removed here; it stays exactly once, in `rust-quality`,
     # which already carries the Q4/Q5 rationale comment.
     name: Design feature isolation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the Rust toolchain
@@ -309,7 +316,7 @@ jobs:
     # took aaai reporting zbus in their tree to find it. This job is
     # the gate that would have.
     name: A consumer can turn iced's defaults off
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the Rust toolchain
@@ -332,7 +339,7 @@ jobs:
     # `unpinned-build`'s weekly check on a different schedule instead of a
     # check of the graph we ship.
     name: MSRV holds against the committed lockfile
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Determine the declared MSRV
@@ -376,7 +383,7 @@ jobs:
     # actually needs checking.
     name: Docs-only commit claims are checked, not trusted
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -398,7 +405,7 @@ jobs:
 
   docs:
     name: Docs build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -459,7 +466,7 @@ jobs:
 
   rendered-wgpu:
     name: Rendered tests on wgpu
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # Parallel with every other job. RFC-108 Unit 0 measured the suite
     # at 194-293s on wgpu against tiny-skia's 23-35s, so this is the
     # longest job here and sets the floor on the run's wall time.
@@ -552,7 +559,7 @@ jobs:
 
   rendered-tiny-skia:
     name: Rendered tests on tiny-skia
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # The same tests on the renderer the harness pins by default, so
     # that `renderer-parity` has two files to compare. **It is also the one place the
     # engine's tests run on tiny-skia with every feature** (0.64 Part C): "Test engine,
@@ -564,6 +571,11 @@ jobs:
     # "Rendered targets" step checks that the two lists partition `crates/snora/tests/`. The wgpu job above runs all of it.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the runner's fonts
+        # The premise of `scripts/ci-fonts` (the copy of this runner's fonts that the local gates run the rendered tests
+        # under): the runner has exactly the font packages `scripts/ci-fonts/packages.txt` lists. A difference fails here, and
+        # names the package, before any test runs on fonts the copy no longer describes.
+        run: scripts/check-ci-fonts-premise.sh
       - name: Install the Rust toolchain
         run: scripts/install-rust-toolchain.sh stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -590,7 +602,7 @@ jobs:
 
   rendered-sweeps-tiny-skia:
     name: Rendered sweeps on tiny-skia
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # The three sweeps (`nontext_sweep`, `text_sweep`, `form_unstyled_drawn`: every scene, in every preset, on every
     # surface, in every state), which were part of the job above and about seven minutes of it. A job of its own, beside
     # the others, as the no-lucide combination is (0.64 Part C): the combination (tiny-skia, all features) is still run once
@@ -610,7 +622,7 @@ jobs:
 
   rendered-tiny-skia-no-lucide:
     name: Rendered tests on tiny-skia, design without lucide-icons
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # A job of its own (0.64 Part C) because it is the one place the build without the `lucide-icons` dependency is linked and
     # tested. Since RFC-139 the marks snora draws itself are the same text glyphs in every build, so this job draws the same
     # pixels as the all-features jobs; what it covers is the build (the `Icon::Lucide` variant and `snora::lucide` absent), the
@@ -648,7 +660,7 @@ jobs:
 
   renderer-parity:
     name: The two renderers draw the same elements
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: [rendered-wgpu, rendered-tiny-skia]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
