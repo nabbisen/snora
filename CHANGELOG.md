@@ -26,7 +26,24 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- **A toast stack taller than the window** now shows the newest toasts that fit whole. Before, the
+  rest were squeezed to nothing and could still take focus, so Enter closed a toast nobody had seen;
+  at the bottom positions it was the **newest** that vanished, and with enough toasts none was drawn.
+  A toast the reader is on is never pushed out, at least one is always shown, and a waiting toast's
+  time does not run (wire `on_toast_attention`).
+- **Opening or closing a menu or a modal no longer rebuilds the toast stack.** Before, focus on a
+  toast was lost, and a toast held by keyboard focus was never released and so never expired.
+
+### Added
+
+- `ToastAttention::Waiting` and `ToastAttention::Shown`, which `Holds::attend` takes.
+- `snora_interaction::ToastStack`, the widget the engine builds the stack from.
+
+### Deprecated
+
+- `snora_interaction::Keyed`: nothing in snora uses it.
 
 ## [0.68.0] — 2026-12-03
 

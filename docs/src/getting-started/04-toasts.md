@@ -50,11 +50,13 @@ characters, so 7 s. It counts characters, not words, so Japanese and
 Chinese text, which has no spaces, gets the same margin.
 `ToastLifetime::reading_time(title, message)` is the rule as a function.
 
-**A toast waits while the reader is attending to it, by pointer or by
-keyboard** (0.56, RFC-120), once you wire `on_toast_attention` and `Holds` as
-above. It does not expire while the pointer rests on it, or while the keyboard
-is on its ×. When both have gone, its countdown starts again in full. Still,
-use `.persistent()` for anything a reader must not miss.
+**A toast's time does not run while the reader is attending to it, by pointer
+or by keyboard** (0.56, RFC-120), once you wire `on_toast_attention` and `Holds`
+as above. It does not expire while the pointer rests on it, or while the
+keyboard is on its ×; nor, from 0.69, while the stack has no room for it
+([below](#when-the-stack-does-not-fit)). When none of these holds it, its
+countdown starts again in full. Still, use `.persistent()` for anything a reader
+must not miss.
 
 **Keyboard focus and toasts** (RFC-120). Closing a toast from the keyboard
 moves focus to the next toast's ×, or else the previous one's. With no toast
@@ -97,6 +99,32 @@ toasts to the back of the queue in chronological order.
 |---|---|---|
 | `TopStart` / `TopCenter` / `TopEnd` | newest → oldest | top edge |
 | `BottomStart` / `BottomCenter` / `BottomEnd` | oldest → newest | bottom edge |
+
+## When the stack does not fit
+
+*(0.69.)* A window holds only so many toasts: seven one-line toasts in a window
+600 px high. With more:
+
+- **The newest that fit whole are shown,** counted from the anchor edge. The
+  older ones wait, and come back as you or the reader close a shown one: the
+  newest of the waiting first.
+- **A waiting toast is not on screen at all.** It is not drawn, a click does not
+  reach it, and Tab does not stop on it.
+- **A toast the reader is on is never pushed out,** whether the keyboard is on
+  its × or the pointer rests on it. The oldest toast nobody is on waits instead,
+  so the shown ones may skip one. Focus never moves because a toast started
+  waiting.
+- **At least one toast is always shown:** the one the reader is on, else the
+  newest. A toast taller than the window is cut at the bottom of its box; its ×,
+  half way down the box, stays whole.
+- **A waiting toast's time does not run, and when it is shown it gets its whole
+  reading time.** `on_toast_attention` reports `ToastAttention::Waiting` when a
+  toast starts waiting and `ToastAttention::Shown` when a waiting toast is on
+  screen, and `Holds::attend` takes both.
+
+**This last point needs the same wiring as the pointer and keyboard holds.** An
+application that does not wire `on_toast_attention` is not told that a toast is
+waiting, so a transient toast can expire without ever being seen.
 
 ## Why not store TTL outside the toast?
 

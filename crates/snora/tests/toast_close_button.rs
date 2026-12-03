@@ -348,7 +348,8 @@ enum Heard {
 
 /// **H8 (C1-V09): a toast reports all four attention messages**, in the order a reader makes them: the pointer in and out, then
 /// keyboard focus onto its × and off it. And the type says what the book says it does: `#[non_exhaustive]`, with exactly those four
-/// variants (a source check, since a variant added or dropped is not something a behaviour test would notice).
+/// variants and, from 0.69, the two for a toast the stack has no room for (a source check, since a variant added or dropped is not
+/// something a behaviour test would notice). `Waiting` and `Shown` are driven in `toast_overflow.rs`.
 #[test]
 fn a_toast_reports_all_four_attention_messages_in_order() {
     let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Heard::Dismiss);
@@ -403,7 +404,14 @@ fn a_toast_reports_all_four_attention_messages_in_order() {
         .collect();
     assert_eq!(
         variants,
-        ["PointerEntered", "PointerLeft", "FocusGained", "FocusLost"],
+        [
+            "PointerEntered",
+            "PointerLeft",
+            "FocusGained",
+            "FocusLost",
+            "Waiting",
+            "Shown"
+        ],
         "the variants"
     );
 }

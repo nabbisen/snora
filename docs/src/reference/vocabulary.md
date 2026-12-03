@@ -26,8 +26,9 @@ left/right via `Edge::is_left_under(direction)`.
   (RFC-113). `Error` gets `Persistent`.
 - `ToastLifetime::DEFAULT` — **removed in 0.57.0** (deprecated since 0.54.0); use
   `ToastLifetime::reading_time`, which `Toast::new` uses.
-- `ToastAttention::{PointerEntered, PointerLeft, FocusGained, FocusLost}` —
+- `ToastAttention::{PointerEntered, PointerLeft, FocusGained, FocusLost, Waiting, Shown}` —
   the reader's attention coming to or leaving a toast, by pointer or keyboard,
+  and (0.69) a toast the stack has no room for, then has,
   as `AppLayout::on_toast_attention` reports it and
   `snora::toast::Holds::attend` takes it (0.56, RFC-120). `#[non_exhaustive]`.
 - `ToastHover::{Entered, Left}` — **removed in 0.59.0** (deprecated since 0.56.0), with
@@ -40,7 +41,7 @@ left/right via `Edge::is_left_under(direction)`.
 anchor edge**. Applications push new toasts to the back of their queue
 in chronological order; the engine honors the invariant automatically.
 Top anchors render newest at the top; bottom anchors render newest at
-the bottom.
+the bottom. When they do not all fit, the newest that fit whole are shown (0.69).
 
 `ToastIntent::Warning` takes iced's own warning pair (`extended_palette().warning`),
 as every other intent takes its pair from the theme (RFC-104).

@@ -4,7 +4,7 @@
 //!
 //! **Renamed from `snora-control` in 0.57.0.** Beside `snora-widgets`, "control"
 //! read as another word for widget, and the crate holds far more than the
-//! control now (`Inert`, `OnEscape`, `Keyed`, `Group`, `sequential_focus`, `Glyph`,
+//! control now (`Inert`, `OnEscape`, `ToastStack`, `Group`, `sequential_focus`, `Glyph`,
 //! `EmBox`, `Underlined`, `StatusMark`, `MinTarget`). The widgets are what is drawn; this crate is how it is
 //! operated. The type [`Control`] keeps its name: it is a control. Every item moved
 //! unchanged.
@@ -85,6 +85,7 @@ mod router;
 mod sequence;
 mod slider_bar;
 mod tag;
+mod toast_stack;
 mod underlined;
 mod yielding_row;
 mod zones;
@@ -94,6 +95,7 @@ pub use em::{EmBox, Glyph};
 pub use escape::OnEscape;
 pub use group::Group;
 pub use inert::Inert;
+#[allow(deprecated)]
 pub use keyed::Keyed;
 pub use mark::{StatusKind, StatusMark};
 pub use menu_anchor::MenuAnchor;
@@ -104,6 +106,7 @@ pub use router::{KeyMatch, Route, Router};
 pub use sequence::sequential_focus;
 pub use slider_bar::{BarColors, SliderBar};
 pub use tag::{Role, Tag};
+pub use toast_stack::ToastStack;
 pub use underlined::Underlined;
 pub use yielding_row::YieldingRow;
 pub use zones::zone_focus;

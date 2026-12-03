@@ -27,6 +27,12 @@
 //!
 //! Like [`Inert`](crate::Inert), it is public because the engine builds it, and
 //! it is not for applications.
+//!
+//! **Deprecated in 0.69:** the engine builds [`ToastStack`](crate::ToastStack)
+//! instead, which also handles a stack that does not fit.
+
+// Its own implementations name it.
+#![allow(deprecated)]
 
 use iced::{Element, Length, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
@@ -45,6 +51,10 @@ struct State {
 }
 
 /// A list whose focus follows its items' keys.
+#[deprecated(
+    since = "0.69.0",
+    note = "snora's toast stack is `ToastStack`; nothing in snora uses `Keyed`"
+)]
 pub struct Keyed<'a, Message> {
     content: Element<'a, Message>,
     keys: Vec<u64>,
@@ -62,7 +72,7 @@ impl<'a, Message> Keyed<'a, Message> {
 
 /// Which focus targets are focused, in Tab order.
 #[derive(Default)]
-struct Flags(Vec<bool>);
+pub(crate) struct Flags(pub(crate) Vec<bool>);
 
 impl Operation for Flags {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
@@ -77,7 +87,7 @@ impl Operation for Flags {
 /// Where focus belongs after the keys changed: the item it was on, else its
 /// neighbour that is still there (next in the old order, else previous), else
 /// nowhere.
-fn belongs_on(old: &[u64], now: &[u64], focused: u64) -> Option<usize> {
+pub(crate) fn belongs_on(old: &[u64], now: &[u64], focused: u64) -> Option<usize> {
     if let Some(at) = now.iter().position(|k| *k == focused) {
         return Some(at);
     }

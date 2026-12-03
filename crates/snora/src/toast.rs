@@ -99,6 +99,9 @@ impl ToastIntentColors {
 /// 14pt text at default font sizes.
 const TOAST_WIDTH: f32 = 340.0;
 
+/// The space between two toasts.
+const TOAST_SPACING: f32 = 8.0;
+
 /// What a toast's mark adds to its width (RFC-143): the mark's slot, 1 em, which is 16 px at the
 /// default text size, and the 4 px the row puts between it and the text. **Added**, so a toast
 /// with a mark keeps the message column it had without one (288 px at the default size, against
@@ -211,29 +214,28 @@ where
         }
     };
 
-    // The toasts' ids, in the order they are laid out, which is Tab order:
-    // focus in the stack follows a toast by its id (RFC-120 D-2).
-    let keys: Vec<u64> = match render_order_for(position) {
-        ToastRenderOrder::ReverseChronological => toasts.iter().rev().map(|t| t.id).collect(),
-        ToastRenderOrder::Chronological => toasts.iter().map(|t| t.id).collect(),
+    // In the order they are drawn, top to bottom, which is Tab order; each with
+    // its id, so that state and focus follow a toast and not a place (RFC-120
+    // D-2).
+    let keyed = |toast: Toast<Message>| (toast.id, wrap(toast));
+    let ordered: Vec<(u64, Element<'a, Message>)> = match render_order_for(position) {
+        // Top anchors: newest must be at the top, so the back of the queue first.
+        ToastRenderOrder::ReverseChronological => toasts.into_iter().rev().map(keyed).collect(),
+        // Bottom anchors: newest must be at the bottom, so queue order.
+        ToastRenderOrder::Chronological => toasts.into_iter().map(keyed).collect(),
     };
 
-    let mut stack_col = column![].spacing(8);
-    match render_order_for(position) {
-        // Top anchors: newest must be at the top of the column (first child),
-        // so iterate in reverse — newest (back of queue) is pushed first.
-        ToastRenderOrder::ReverseChronological => {
-            for toast in toasts.into_iter().rev() {
-                stack_col = stack_col.push(wrap(toast));
+    // The stack shows the newest that fit, keeps what the reader is on, and
+    // says which toasts start waiting and which are shown.
+    let mut stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING);
+    if let Some(f) = on_attention {
+        stack = stack.report(move |id, waiting| {
+            if waiting {
+                f(id, ToastAttention::Waiting)
+            } else {
+                f(id, ToastAttention::Shown)
             }
-        }
-        // Bottom anchors: newest must be at the bottom of the column (last child),
-        // so iterate in chronological order — newest (back of queue) is pushed last.
-        ToastRenderOrder::Chronological => {
-            for toast in toasts {
-                stack_col = stack_col.push(wrap(toast));
-            }
-        }
+        });
     }
 
     let horizontal_anchor = horizontal_align(position, direction);
@@ -243,21 +245,15 @@ where
         Vertical::Bottom
     };
 
-    // Focus follows a toast by its id, not by its place in the stack (iced keeps
-    // state by position, so a toast that goes would hand its focus to whichever
-    // moves into its place). `Keyed` does not change what the tree reports.
     Some(
-        snora_interaction::Keyed::new(
-            container(stack_col)
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .padding(24)
-                .align_x(horizontal_anchor)
-                .align_y(vertical_anchor)
-                .id(crate::identifiers::TOAST_STACK),
-            keys,
-        )
-        .into(),
+        container(stack)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .padding(24)
+            .align_x(horizontal_anchor)
+            .align_y(vertical_anchor)
+            .id(crate::identifiers::TOAST_STACK)
+            .into(),
     )
 }
 
@@ -771,9 +767,10 @@ where
 /// mid-sentence, and reaching for a toast with the pointer, or Tabbing to its
 /// ×, is exactly what someone does when they need longer with it.
 ///
-/// **One rule: a toast waits while the reader is attending to it, by pointer
-/// or by keyboard.** It holds while **either** is on it, and its countdown
-/// **restarts in full only when both have gone**.
+/// **One rule: a toast's time does not run while the reader is attending to
+/// it, by pointer or by keyboard, or while it is waiting to be shown** because
+/// the stack has no room for it. It holds while **any** of the three is true,
+/// and its countdown **restarts in full only when none is**.
 ///
 /// Keep one of these in your application state and sweep through it:
 ///
@@ -819,19 +816,23 @@ pub struct Holds {
     pointer: Vec<u64>,
     /// Ids a control of which has keyboard focus. Also pruned on every sweep.
     focus: Vec<u64>,
+    /// Ids the stack has no room for. Also pruned on every sweep.
+    waiting: Vec<u64>,
 }
 
 impl Holds {
     /// The reader's attention reached or left the toast with this id
     /// (RFC-120 R-3).
     ///
-    /// - [`ToastAttention::PointerEntered`] and [`ToastAttention::FocusGained`]
-    ///   hold the toast.
-    /// - [`ToastAttention::PointerLeft`] and [`ToastAttention::FocusLost`]
-    ///   release that source. If **the other source is still on the toast, it
-    ///   stays held**. When **neither** is, its countdown **restarts in full**
-    ///   from `now`, so the reader gets the whole reading time back rather
-    ///   than whatever was left when they arrived.
+    /// - [`ToastAttention::PointerEntered`], [`ToastAttention::FocusGained`]
+    ///   and [`ToastAttention::Waiting`] hold the toast.
+    /// - [`ToastAttention::PointerLeft`], [`ToastAttention::FocusLost`] and
+    ///   [`ToastAttention::Shown`] release that source. If **another source
+    ///   still holds the toast, it stays held**. When **none** does, its
+    ///   countdown **restarts in full** from `now`, so the reader gets the
+    ///   whole reading time back rather than whatever was left.
+    /// - A [`ToastAttention::Shown`] for a toast that was not waiting changes
+    ///   nothing.
     ///
     /// Does nothing if `id` is not in `toasts`, and ignores an attention it does
     /// not know (the enum is `#[non_exhaustive]`).
@@ -845,12 +846,18 @@ impl Holds {
         let source = match attention {
             ToastAttention::PointerEntered | ToastAttention::PointerLeft => &mut self.pointer,
             ToastAttention::FocusGained | ToastAttention::FocusLost => &mut self.focus,
+            ToastAttention::Waiting => &mut self.waiting,
+            // A toast on screen that never waited has nothing to release, and
+            // its countdown must not restart.
+            ToastAttention::Shown if self.waiting.contains(&id) => &mut self.waiting,
             // A source this version does not know: not a hold.
             #[allow(unreachable_patterns)]
             _ => return,
         };
         match attention {
-            ToastAttention::PointerEntered | ToastAttention::FocusGained => {
+            ToastAttention::PointerEntered
+            | ToastAttention::FocusGained
+            | ToastAttention::Waiting => {
                 if !source.contains(&id) {
                     source.push(id);
                 }
@@ -870,10 +877,11 @@ impl Holds {
     }
 
     fn is_held(&self, id: u64) -> bool {
-        self.pointer.contains(&id) || self.focus.contains(&id)
+        self.pointer.contains(&id) || self.focus.contains(&id) || self.waiting.contains(&id)
     }
 
-    /// Drop expired transient toasts, except any being attended to.
+    /// Drop expired transient toasts, except any being attended to or waiting
+    /// to be shown.
     ///
     /// Also forgets held ids whose toast has gone (dismissed while held, say),
     /// so the sets cannot grow without bound.
@@ -881,6 +889,7 @@ impl Holds {
         toasts.retain(|t| self.is_held(t.id) || !t.is_expired(now));
         self.pointer.retain(|id| toasts.iter().any(|t| t.id == *id));
         self.focus.retain(|id| toasts.iter().any(|t| t.id == *id));
+        self.waiting.retain(|id| toasts.iter().any(|t| t.id == *id));
     }
 }
 
@@ -1198,6 +1207,62 @@ mod holds_tests {
         Holds::default().sweep(&mut toasts, base + Duration::from_secs(11));
         assert_eq!(toasts.len(), 1, "the persistent toast should remain");
         assert_eq!(toasts[0].id, 2);
+    }
+
+    // ---- 0.69: a toast the stack has no room for -------------------------
+
+    /// Waiting holds past the deadline; being shown restarts the whole time.
+    #[test]
+    fn waiting_holds_a_toast_and_shown_restarts_its_countdown() {
+        let base = Instant::now();
+        let mut toasts = vec![toast(1, base)];
+        let mut holds = Holds::default();
+        holds.attend(1, ToastAttention::Waiting, &mut toasts, base);
+        holds.sweep(&mut toasts, base + Duration::from_secs(60));
+        assert_eq!(toasts.len(), 1, "a waiting toast expired");
+
+        let shown = base + Duration::from_secs(60);
+        holds.attend(1, ToastAttention::Shown, &mut toasts, shown);
+        holds.sweep(&mut toasts, shown + Duration::from_secs(9));
+        assert_eq!(toasts.len(), 1, "it did not get its whole ten seconds");
+        holds.sweep(&mut toasts, shown + Duration::from_secs(11));
+        assert!(toasts.is_empty());
+    }
+
+    /// An application may pass `Shown` for any toast; one that never waited
+    /// must not get its time again.
+    #[test]
+    fn shown_for_a_toast_that_never_waited_restarts_nothing() {
+        let base = Instant::now();
+        let mut toasts = vec![toast(1, base)];
+        let mut holds = Holds::default();
+        holds.attend(
+            1,
+            ToastAttention::Shown,
+            &mut toasts,
+            base + Duration::from_secs(8),
+        );
+        holds.sweep(&mut toasts, base + Duration::from_secs(11));
+        assert!(toasts.is_empty(), "its countdown was restarted");
+    }
+
+    /// Shown releases only the waiting hold, and a release by another source
+    /// does not end the wait.
+    #[test]
+    fn waiting_and_the_readers_holds_are_separate_sources() {
+        let base = Instant::now();
+        let mut toasts = vec![toast(1, base)];
+        let mut holds = Holds::default();
+        holds.attend(1, PointerEntered, &mut toasts, base);
+        holds.attend(1, ToastAttention::Waiting, &mut toasts, base);
+        holds.attend(1, PointerLeft, &mut toasts, base);
+        holds.sweep(&mut toasts, base + Duration::from_secs(60));
+        assert_eq!(toasts.len(), 1, "the pointer leaving ended the wait");
+
+        holds.attend(1, FocusGained, &mut toasts, base);
+        holds.attend(1, ToastAttention::Shown, &mut toasts, base);
+        holds.sweep(&mut toasts, base + Duration::from_secs(60));
+        assert_eq!(toasts.len(), 1, "being shown ended the focus hold");
     }
 }
 

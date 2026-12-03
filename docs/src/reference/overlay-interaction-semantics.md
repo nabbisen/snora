@@ -32,7 +32,8 @@ drawn 44% since `eb6a544`: an empty page pixel goes from 255 to 143.)*
 
 Layers 1–6 are conditional on the corresponding `AppLayout` fields being
 populated. Layer 7 is always evaluated but emits nothing when the toast
-queue is empty.
+queue is empty. It is composed above layers 0–6 as a whole, so that a menu or a
+modal coming or going does not rebuild the toasts (0.69).
 
 **Checked (RFC-096, 2026-09-06): guarded for four specific boundaries, not
 for the full sequence.** Each is asserted by a test that would fail if the
@@ -173,12 +174,24 @@ Toasts render above modals (layer 7). Operational feedback stays visible
 even during a modal workflow. Use persistent error toasts sparingly — they
 visually compete with a simultaneously open modal.
 
+**When the toasts do not all fit the window (0.69),** "visible" holds for the
+newest: those that fit whole are shown and the older ones wait
+([Toasts](../getting-started/04-toasts.md#when-the-stack-does-not-fit)).
+
 **Checked (RFC-096, 2026-09-06): guarded.** `toast_dismiss_reachable_above_modal`
 (`crates/snora/tests/render_semantics.rs`) — the same test named for Law
 1's toast↔modal boundary, since "toasts are above modal state" and "the
 toast layer is pushed after the modal layers" are the same fact. Swapping
 the push order (this RFC's evidence) makes the dim capture the toast's
 dismiss click instead of the toast's own button receiving it.
+
+**A stack that does not fit** is guarded by
+`the_newest_toast_is_shown_and_can_be_closed_above_a_modal`
+(`crates/snora/tests/toast_overflow.rs`): fourteen toasts above a dialog, the
+newest drawn whole and closed by a click, at a top and a bottom position.
+*(Corrected 2026-12-03: until 0.69 this law was marked guarded and was false
+with a full stack, where at the bottom positions the newest toasts had no
+height.)*
 
 <a id="law-7--an-overlay-that-closes-on-a-click-outside-also-closes-on-escape"></a>
 
