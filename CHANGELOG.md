@@ -38,7 +38,8 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Added
 
-- `ToastAttention::Waiting` and `ToastAttention::Shown`, which `Holds::attend` takes.
+- `ToastAttention::Waiting` and `ToastAttention::Shown`, which `Holds::attend` takes. A stack just
+  built reports every toast it has, so toasts queued at start-up arrive as one of the two.
 - `snora_interaction::ToastStack`, the widget the engine builds the stack from.
 
 ### Deprecated

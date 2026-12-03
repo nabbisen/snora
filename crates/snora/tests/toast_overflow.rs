@@ -498,7 +498,8 @@ fn waiting_and_shown_are_reported_once_each() {
         wired: true,
         ..Stack::at(ToastPosition::TopEnd)
     };
-    let mut rig = stack.rig(&ids(8));
+    // From an empty queue, as an application usually starts.
+    let mut rig = stack.rig(&[]).rebuilt(stack.view(&ids(8)));
     rig.redraw();
     assert_eq!(
         attention(&rig.messages),
@@ -537,7 +538,7 @@ fn a_dialog_opening_and_closing_keeps_the_toast_stack() {
     };
 
     // A toast that waited is released although a dialog opened as room was made.
-    let mut rig = stack.rig(&ids(8));
+    let mut rig = stack.rig(&[]).rebuilt(stack.view(&ids(8)));
     rig.redraw();
     assert_eq!(attention(&rig.messages), vec![(0, ToastAttention::Waiting)]);
     rig.messages.clear();
@@ -632,6 +633,107 @@ fn a_waiting_toast_does_not_expire_and_then_gets_its_whole_time() {
         !app.has(0),
         "it did not expire after its six seconds on screen"
     );
+}
+
+/// A stack that is there from the start, and always has room, says nothing: not when toasts come,
+/// not when they all go, not when more come.
+#[test]
+fn a_stack_that_always_fits_says_nothing() {
+    let stack = Stack {
+        wired: true,
+        ..Stack::at(ToastPosition::TopEnd)
+    };
+    let mut rig = stack.rig(&[]);
+    for queue in [&[0, 1, 2][..], &[], &[3], &[3, 4]] {
+        rig = rig.rebuilt(stack.view(queue));
+        rig.redraw();
+        assert_eq!(
+            seen(&mut rig).shown(),
+            queue,
+            "premise: all of them are shown"
+        );
+    }
+    assert_eq!(attention(&rig.messages), vec![]);
+}
+
+/// An application's `view` may wrap `snora::render` differently on some frames, which rebuilds the
+/// stack: it has no memory of what it said, so it says everything again. A toast that waited before
+/// and is shown after is let go, and expires after its whole time on screen.
+#[test]
+fn a_rebuilt_stack_releases_the_toast_that_had_waited() {
+    use ToastAttention::{Shown, Waiting};
+    let stack = Stack {
+        wired: true,
+        ..Stack::at(ToastPosition::BottomEnd)
+    };
+    let start = Instant::now();
+    let later = |secs: u64, millis: u64| start + Duration::from_millis(secs * 1000 + millis);
+    let toasts: Vec<Toast<Msg>> = ids(9)
+        .into_iter()
+        .map(|i| {
+            let toast = stack.toast(i).with_created_at(start);
+            if i < 2 {
+                toast.with_lifetime(ToastLifetime::seconds(6))
+            } else {
+                toast
+            }
+        })
+        .collect();
+    let mut app = App {
+        toasts,
+        holds: Holds::default(),
+    };
+    let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);
+    let first_frame = attention(&rig.messages);
+    app.hear(&mut rig, start);
+
+    // While something loads, the page is under a thin bar; the newest toast is closed.
+    app.toasts.retain(|t| t.id != 8);
+    let loading = iced::widget::column![space().height(2), stack.of(app.toasts.clone())];
+    let mut rig = rig.rebuilt(loading.into());
+    rig.redraw();
+    assert_eq!(
+        seen(&mut rig).shown(),
+        (1..8).collect::<Vec<_>>(),
+        "premise: toast 1 is shown and toast 0 still waits"
+    );
+    let rebuilt = attention(&rig.messages);
+    app.hear(&mut rig, later(100, 0));
+
+    app.sweep(later(105, 900));
+    assert!(app.has(1), "it did not get its whole six seconds");
+    app.sweep(later(106, 0));
+    assert!(!app.has(1), "a toast that had waited is held for ever");
+    assert!(app.has(0), "the one still waiting expired");
+
+    // What was said. A stack just built reports every toast it has: on the first frame,
+    let mut all = vec![(0, Waiting), (1, Waiting)];
+    all.extend((2..9).map(|i| (i, Shown)));
+    assert_eq!(first_frame, all, "the first frame");
+    // and when the tree around it is rebuilt.
+    let mut again = vec![(0, Waiting)];
+    again.extend((1..8).map(|i| (i, Shown)));
+    assert_eq!(rebuilt, again, "the rebuilt stack");
+}
+
+/// The one case where a toast the reader is on does wait: the window shrinks until the one under
+/// the pointer and the one with the keyboard no longer fit together. The keyboard's stays.
+#[test]
+fn when_the_two_the_reader_is_on_no_longer_fit_together_the_keyboards_stays() {
+    let stack = Stack::at(ToastPosition::TopEnd);
+    let mut rig = stack.rig(&ids(5));
+    tab_to(&mut rig, 1);
+    let pointed = seen(&mut rig).card(3).expect("premise: toast 3 is shown");
+    rig.point_at(Some(centre(pointed)));
+    rig.redraw();
+
+    // A window with room for one toast. (A container keeps the tree: the stack is not rebuilt.)
+    let short = iced::widget::container(stack.view(&ids(5))).height(150);
+    let mut rig = rig.rebuilt(short.into());
+    rig.redraw();
+    let s = seen(&mut rig);
+    assert_eq!(s.shown(), [1], "the keyboard's toast stays");
+    assert_eq!(s.focused().map(|f| f.0), Some(1));
 }
 
 /// Law 6 (operational feedback stays visible) with a stack that does not fit, above a modal.

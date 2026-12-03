@@ -28,3 +28,8 @@ Toasts also keep their state when a menu or a modal opens or closes: focus on a 
 `ToastAttention::Waiting` and `ToastAttention::Shown` arrive through `on_toast_attention`.
 `Holds::attend` handles both: a waiting toast does not expire, and once shown it gets its whole
 reading time. The enum is `#[non_exhaustive]`, so a `match` of yours already has a wildcard arm.
+
+A stack reports changes, with one exception: a stack just built (your application's first frame, or a
+`view` that wraps `snora::render` differently from the last one) reports every toast it has. So toasts
+already queued at start-up arrive as `Shown` or `Waiting`. A `Shown` for a toast that was not waiting
+means nothing; `Holds::attend` ignores it, and your own bookkeeping should too.

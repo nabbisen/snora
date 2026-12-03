@@ -191,13 +191,14 @@ pub(crate) fn render_toasts<'a, Message>(
     style: ToastStyle,
     on_attention: Option<fn(u64, ToastAttention) -> Message>,
     marks: bool,
-) -> Option<Element<'a, Message>>
+) -> Element<'a, Message>
 where
     Message: Clone + 'a,
 {
-    if toasts.is_empty() {
-        return None;
-    }
+    // **Built with no toasts too,** so that the stack's state starts afresh only
+    // when the tree around it is rebuilt: a stack just built reports every toast
+    // it has, and one that was always there reports changes alone.
+    let empty = toasts.is_empty();
 
     // Only when the application asked for it (RFC-113, RFC-120). An unwired
     // layout gets the tree it got before: no `mouse_area`, so nothing
@@ -245,16 +246,18 @@ where
         Vertical::Bottom
     };
 
-    Some(
-        container(stack)
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .padding(24)
-            .align_x(horizontal_anchor)
-            .align_y(vertical_anchor)
-            .id(crate::identifiers::TOAST_STACK)
-            .into(),
-    )
+    let layer = container(stack)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .padding(24)
+        .align_x(horizontal_anchor)
+        .align_y(vertical_anchor);
+    // The identifier says there is a stack of toasts to find.
+    if empty {
+        layer.into()
+    } else {
+        layer.id(crate::identifiers::TOAST_STACK).into()
+    }
 }
 
 /// Resolve the horizontal anchor of a toast position under a given

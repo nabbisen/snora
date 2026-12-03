@@ -113,14 +113,18 @@ toasts to the back of the queue in chronological order.
 - **A toast the reader is on is never pushed out,** whether the keyboard is on
   its × or the pointer rests on it. The oldest toast nobody is on waits instead,
   so the shown ones may skip one. Focus never moves because a toast started
-  waiting.
+  waiting. If the window shrinks until the toast under the pointer and the one
+  with the keyboard no longer fit together, the keyboard's stays.
 - **At least one toast is always shown:** the one the reader is on, else the
   newest. A toast taller than the window is cut at the bottom of its box; its ×,
   half way down the box, stays whole.
 - **A waiting toast's time does not run, and when it is shown it gets its whole
   reading time.** `on_toast_attention` reports `ToastAttention::Waiting` when a
   toast starts waiting and `ToastAttention::Shown` when a waiting toast is on
-  screen, and `Holds::attend` takes both.
+  screen, and `Holds::attend` takes both. A stack just built (your application's
+  first frame, or a `view` that wraps `snora::render` differently from the last
+  one) reports every toast it has, so you may hear `Shown` for a toast that never
+  waited; `Holds::attend` changes nothing for one.
 
 **This last point needs the same wiring as the pointer and keyboard holds.** An
 application that does not wire `on_toast_attention` is not told that a toast is

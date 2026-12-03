@@ -56,6 +56,8 @@ struct State {
     shown: Vec<bool>,
     /// What the application was last told of each key: is it waiting?
     told: Vec<(u64, bool)>,
+    /// Whether this stack has reported yet. One just built has not.
+    introduced: bool,
 }
 
 /// What the stack tells the application: the toast's key, and whether it is
@@ -87,7 +89,8 @@ impl<'a, Message> ToastStack<'a, Message> {
     }
 
     /// Tell the application when a toast starts waiting (`true`) and when a
-    /// waiting one is shown (`false`). A toast that never waited is never told.
+    /// waiting one is shown (`false`). A toast that never waited is not told,
+    /// **except by a stack just built,** which tells every toast it has.
     pub fn report(mut self, report: impl Fn(u64, bool) -> Message + 'a) -> Self {
         self.report = Some(Box::new(report));
         self
@@ -361,12 +364,17 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
                 self.remember(tree, layout, renderer);
                 if let Some(report) = &self.report {
                     let state = tree.state.downcast_mut::<State>();
+                    // **A stack just built says all it has.** It cannot know what
+                    // an earlier one said (the application's view may wrap
+                    // `snora::render` differently from one frame to the next), and a
+                    // toast left waiting in the application's books is never let go.
+                    let first = !std::mem::replace(&mut state.introduced, true);
                     let mut told = Vec::with_capacity(self.keys.len());
                     for (i, &key) in self.keys.iter().enumerate() {
                         let waiting = state.shown.get(i) != Some(&true);
                         let was = state.told.iter().find(|(k, _)| *k == key).map(|t| t.1);
-                        // News is a change: started waiting, or stopped.
-                        if waiting != was.unwrap_or(false) {
+                        // After that, news is a change: started waiting, or stopped.
+                        if first || waiting != was.unwrap_or(false) {
                             shell.publish(report(key, waiting));
                         }
                         told.push((key, waiting));

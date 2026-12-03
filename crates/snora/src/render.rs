@@ -26,8 +26,8 @@
 //! reference page for the normative behavioral rules.
 //!
 //! Layers 1–6 are conditional on the corresponding `AppLayout` fields
-//! being populated. Layer 7 is always evaluated but emits nothing when
-//! the toast queue is empty.
+//! being populated. Layer 7 is always there, so that the toast stack keeps
+//! its state; with an empty queue it draws nothing and has no identifier.
 //!
 //! # Graceful degradation
 //!
@@ -316,17 +316,17 @@ where
     // go with menus and modals. As a later layer of the same stack, the toasts
     // would be built anew whenever one did, losing their focus and what the
     // application had been told of them. Here they are always the second layer.
-    let mut layers = stack![layers];
-    if let Some(toast_layer) = render_toasts(
-        layout.toasts,
-        layout.toast_position,
-        layout.direction,
-        style.toast,
-        layout.on_toast_attention,
-        layout.toast_marks,
-    ) {
-        layers = layers.push(toast_layer);
-    }
+    let layers = stack![
+        layers,
+        render_toasts(
+            layout.toasts,
+            layout.toast_position,
+            layout.direction,
+            style.toast,
+            layout.on_toast_attention,
+            layout.toast_marks,
+        )
+    ];
 
     // ↓ ↑ Home End in an open menu (RFC-123): answered here, around the whole stack, so an
     // application that renders through `snora::render` gets them with no wiring, as it gets

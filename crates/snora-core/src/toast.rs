@@ -198,7 +198,9 @@ pub enum ToastAttention {
     /// its turn.
     Waiting,
     /// A toast that was waiting is on screen. A toast that never waited is not
-    /// reported.
+    /// reported, **except by a stack just built** (on the application's first
+    /// frame, or when its `view` wraps `snora::render` differently from the
+    /// last one): that stack reports every toast it has, once.
     Shown,
 }
 
