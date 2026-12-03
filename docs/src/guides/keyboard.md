@@ -129,7 +129,11 @@ Details: [Accessibility](accessibility.md), and the
 ## Your own content
 
 `snora::control(content)` (engine path) and `snora::design::control(&tokens, content)`
-(design path) make any content of yours a control, under every rule above. They take iced
+(design path) make any content of yours a control: Tab reaches it, Enter and Space press it,
+it draws the ring, it meets the target floor, and an open overlay puts it out of reach, as
+every snora control is. **While it has focus, your shortcuts still work** (rule 2: it uses
+Enter and Space only). Rule 1 is about snora's own shortcut targets, so it does not apply to
+yours. *(Corrected in 0.68: this said "under every rule above".)* They take iced
 `button`'s builder, so a `button` moves over by changing one name (0.58, RFC-122). An iced
 `button` left as it is takes no keyboard input.
 
@@ -185,6 +189,9 @@ no stop" are the ones every snora control has.
 - **Every form control's label wraps** to the room it has, and breaks inside a word only when the
   word cannot fit on a line of its own (0.67; RFC-105's rule for caller text). Before 0.67 such a
   word ran past the control and was cut at the window's edge.
+- **A select's chevron keeps its width.** The label takes what is left, wraps, and the
+  trigger grows taller (0.68). Before 0.68 a label wider than its room took the chevron's
+  width too, and the chevron was not drawn. Reported by aaai.
 - **The select's open state is yours,** as a header menu's is. Choosing publishes `on_select`
   only: close it there. **Its arrows, its cover and its click-outside-to-close work inside
   `snora::render`**, through the one `on_close_menus` your application sets for every open menu.

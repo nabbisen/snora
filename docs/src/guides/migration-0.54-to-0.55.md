@@ -127,7 +127,8 @@ button::link(t, "Choose another folder", Message::ChooseFolder)
   now has a different number of controls, or your application has focused something
   itself. Then focus is wherever you put it, or nowhere.
 - **Opening a modal never resets the page:** scroll offsets and a text input's cursor
-  survive.
+  survive. *(Corrected in 0.68: the cursor comes back at the end of the text. The focus,
+  the text and the scroll offsets survive.)*
 - **The engine's Escape is captured,** so your `keyboard::listen()` does not receive
   it. If you call `dismiss_on_escape` as well, you get one message, not two. Keep
   `dismiss_on_escape` only for an overlay with no click-outside close message.

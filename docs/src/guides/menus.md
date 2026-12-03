@@ -40,7 +40,10 @@ lookup.
 
 **How the open dropdown behaves (0.59, RFC-124):** it floats over the page, anchored
 below its trigger, at the trigger's start edge (the end edge under RTL), and kept inside
-the window.
+the window. **If it does not fit below and there is more room above, it opens above
+instead.** Either way it is no taller than the room on its side, and the rest scrolls. The
+select's list follows the same rule. *(Changed in 0.68: a trigger at the window's bottom
+edge opened a list with no height, which the keyboard could walk and nobody could see.)*
 - **It takes no room,** so opening it moves nothing.
 - **A dropdown taller than the window scrolls,** and the item with keyboard focus is kept
   in view.
@@ -101,6 +104,12 @@ every desktop menu answers:
   without a backdrop, or a toast's ×. Then the key goes on as if no menu were open.
 - **Only the plain keys.** `Shift+↓` and `Ctrl+Home` are left alone, since a text field uses
   them to select.
+- **A shortcut, with a menu item focused** (the three rules above, with [the keyboard's rules
+  2 and 4](keyboard.md#the-rules), put together): ↓ and ↑ are the menu's, and no shortcut takes
+  them. A shortcut with a modifier, such as `Alt+↑` for the parent, does nothing while the menu
+  has its outside-click backdrop, since everything beneath the menu is out of reach. Without a
+  backdrop the page is live, and the shortcut works as it does with no menu open. *(Stated in
+  0.68; guarded by `menu_arrows.rs`.)*
 - **An arrow the menu answers is captured,** so your `iced::keyboard::listen()` never receives
   it.
 - **A long dropdown scrolls** to keep the focused item in view.

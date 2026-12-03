@@ -34,6 +34,12 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   around the content: in height half above and half below, in width at the end only (`align_x` says which end, for a right-to-left
   group), so a column of short and long options keeps its dots in line. `text_size` measures the `1.5 x` term against the text the content carries, as `Control`'s does. The floor is resolved inside the parent's limits, as `Control`'s is: in a room narrower than the floor the box is the room.
   `radio_group`'s options use it (see Fixed).
+- **`snora_interaction::YieldingRow` and `snora_interaction::target_floor`**, for snora's own crates, not for applications,
+  as `MinTarget` is.
+  - `YieldingRow` is a row whose first child takes the room the others leave. The select and the removable chip use it,
+    so their chevron and × keep their width (see Fixed, finding 5).
+  - `target_floor(text, min_target)` is the control floor, `max(24, 1.5 × text, min_target)`: the one function `Control`,
+    `MinTarget` and the chip's corner radius all read.
 
 ### Fixed
 

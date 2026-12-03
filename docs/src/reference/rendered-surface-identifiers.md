@@ -230,3 +230,8 @@ where snora composed it into the skeleton — not the application's
 content inside it, which stays unlabeled and is the application's own to
 identify if it wants to. A test looking for "the sidebar" almost always
 means the region, which is what these identifiers give you.
+
+**F6 finds its four zones by these four names** (`snora::keyboard::focus_zone`). An element
+of yours given one of them, such as `Id::new("snora-body")`, joins that zone wherever it sits,
+so F6 lands on it. **The `snora-` prefix is snora's: give your own elements other
+identifiers.** *(Stated in 0.68; guarded by `f6_zones.rs`.)*

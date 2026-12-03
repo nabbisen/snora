@@ -214,7 +214,9 @@ for.)*
   that had it**, unless the page now has a different number of controls, or
   your application has focused something itself; then focus is wherever you
   put it, or nowhere, and the next Tab starts from the top. Opening a modal
-  never resets the page: scroll offsets and a text input's cursor survive.
+  never resets the page: scroll offsets survive, and a text input keeps its
+  focus and its text. **Its cursor comes back at the end**, because iced cannot
+  report where it was (measured in 0.68; corrected from "the cursor survives").
   The rules are [Laws 7 and 8](../reference/overlay-interaction-semantics.md#law-7--an-overlay-that-closes-on-a-click-outside-also-closes-on-escape).
 - **When the focused control goes away (0.56, RFC-120):**
 
