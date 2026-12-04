@@ -499,13 +499,14 @@ fn rail_item<'a, Message>(
     geometry: ControlGeometry,
     label_size: Option<f32>,
 ) -> snora_interaction::Control<'a, Message> {
-    crate::style::control(
+    // It keeps its place, so it keeps focus after it switches the view (RFC-120).
+    snora_interaction::keeps_place(crate::style::control(
         content,
         move |theme: &Theme, status| sidebar_button_style(theme, status, is_active, button_radius),
         geometry,
         label_size,
         crate::style::page_background,
-    )
+    ))
 }
 
 /// A rail that names its items on the rail itself (RFC-114).

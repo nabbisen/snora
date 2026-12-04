@@ -171,12 +171,30 @@ pub(crate) enum PressEffect {
     /// The control stays, and focus stays on it whatever else the press adds or removes
     /// ([`Control::keeps_focus`]); it is found again by its `Id`.
     KeepsFocus,
+    /// The control stays **where it is in the widget tree**, and focus stays on it ([`keeps_place`]);
+    /// it is found again by its own state, not by an `Id` or a count.
+    KeepsPlace,
 }
 
 impl Default for PressEffect {
     fn default() -> Self {
         Self::Removes(0, 0)
     }
+}
+
+/// Declares that a press of `control` keeps focus on it, **for a control whose place does not
+/// move**: an item of snora's own tab bar or side bar. **Not for applications**, whose own
+/// navigation declares [`Control::keeps_focus`].
+///
+/// After a press from the keyboard, focus is on whatever control now holds the pressed one's
+/// state and declares this too, however many controls the press added or removed elsewhere.
+/// If none does (the bar is gone), nothing is focused.
+///
+/// A function and not a method, and in no re-export of `snora`: an item that moves, which an
+/// application's own control may, would hand its focus to the one that moved into its place.
+pub fn keeps_place<Message>(mut control: Control<'_, Message>) -> Control<'_, Message> {
+    control.effect = PressEffect::KeepsPlace;
+    control
 }
 
 #[derive(Debug, Default)]

@@ -119,6 +119,7 @@ yourself:
 | a modal closes | back to the control that had it, unless the page changed or you moved it |
 | the focused control goes away (a chip removed, a notice dismissed, a toast closed) | its nearest neighbour in the same group: the next, or else the previous; otherwise nothing |
 | a control that keeps focus (`keeps_focus(id)`: a disclosure, a tree node) shows or hides others | **it keeps focus**, wherever it now is (0.66, RFC-137) |
+| a tab or a side bar item of snora's is pressed, and the view switches | **it keeps focus**, however many controls the new view has (0.69). snora finds the item by its place in the bar: if the same press also inserts items before it or reorders the bar, focus is on the item now in that place. If the press takes the bar away, nothing is focused |
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
@@ -149,7 +150,9 @@ from the keyboard, focus stays on it:
   so controls added or removed before it do not matter. A row number would name a different node
   once a folder above it opens.
 - **Without it, nothing is focused** after a press that changes how many controls follow. snora
-  cannot tell a disclosure, which stays, from a control that went.
+  cannot tell a disclosure, which stays, from a control that went. (snora's own tab bar and side
+  bar need no declaration: see [Where focus goes](#where-focus-goes). Navigation you build from
+  `snora::control` does.)
 - **If the declaration is wrong** (the control did go away), or two controls have the id,
   nothing is focused. Focus never goes to whichever control took its place.
 - **It is `.id(id)` plus the declaration,** so `focus(id)` reaches the control too. A click is

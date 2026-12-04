@@ -27,6 +27,7 @@ use iced::{
 };
 
 use snora_core::{LayoutDirection, TabAction, TabBar};
+use snora_interaction::keeps_place;
 
 use crate::direction::{LogicalRow, row_dir};
 use crate::icon::icon_beside_label;
@@ -208,20 +209,23 @@ where
 
     let id_for_msg = tab.id.clone();
     // RFC-116: `control` in place of `button`, so a tab is a focus target
-    // and Enter and Space press it.
-    let pressable = control(
-        content,
-        {
-            let style = Rc::clone(style);
-            move |theme: &Theme, status| style(theme, status, is_active)
-        },
-        geometry.control,
-        label_size,
-        page_background,
-    )
-    .on_press_with(move || on_action(TabAction::Pressed(id_for_msg.clone())))
-    .tag(snora_interaction::Role::Tab, index)
-    .padding(Padding::from([geometry.tab_pad_y, geometry.tab_pad_x]));
+    // and Enter and Space press it. It keeps its place, so it keeps focus
+    // after it switches the view, whatever the new view holds (RFC-120).
+    let pressable = keeps_place(
+        control(
+            content,
+            {
+                let style = Rc::clone(style);
+                move |theme: &Theme, status| style(theme, status, is_active)
+            },
+            geometry.control,
+            label_size,
+            page_background,
+        )
+        .on_press_with(move || on_action(TabAction::Pressed(id_for_msg.clone())))
+        .tag(snora_interaction::Role::Tab, index)
+        .padding(Padding::from([geometry.tab_pad_y, geometry.tab_pad_x])),
+    );
 
     // The underline is its own element (RFC-102 R-1), laid over the
     // bottom of the tab's own box in a `stack`.

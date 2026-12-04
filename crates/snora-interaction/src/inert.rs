@@ -103,8 +103,12 @@
 //!   - **Otherwise** (RFC-120): if the count is unchanged, nothing went and focus returns to the same
 //!     position; if not, the targets that went are the span the control declared
 //!     ([`Control::removes`]), and focus goes to the next target in the same group, or the previous.
-//! - **A control declares one or the other** (`PressEffect`): it goes, with a span, or it stays. Both
-//!   cannot be said of one control.
+//!   - **An item of snora's tab bar or side bar** ([`keeps_place`](crate::keeps_place)): focus goes
+//!     to the target that holds the pressed item's **state** and is itself such an item. A bar's
+//!     items do not move when the page under them changes, so the count is not read, and there is no
+//!     id to double.
+//! - **A control declares one** (`PressEffect`): it goes, with a span, or it stays, by its id or by
+//!   its place. No two can be said of one control.
 //! - **The group** is the innermost container that held the control and is still there, and **never
 //!   wider than this layer**: `Inert` surveys only its own content. With no target left in the group,
 //!   or if the counts do not add up to exactly the declared removal, nothing is focused.
@@ -699,6 +703,13 @@ impl<Message: Clone> Inert<'_, Message> {
                     _ => None,
                 }
             }
+            // An item of snora's own bars ([`crate::keeps_place`]): it is the target that holds
+            // the pressed control's state **and** declares the same. Neither the count nor an id
+            // is read. The second half keeps focus off a control of the page that took the state
+            // over when the bar itself went.
+            PressEffect::KeepsPlace => after
+                .iter()
+                .position(|s| s.inherited && s.effect == PressEffect::KeepsPlace),
             // The count is unchanged: back to where the press was, but only if the pressed control's
             // own state is still at that place in Tab order (the flag says where it went). If a
             // change before it and another after it cancelled out, the place now holds a stranger,

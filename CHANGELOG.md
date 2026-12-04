@@ -28,6 +28,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A tab or a side bar item keeps focus after it switches the view.** Before, if the new view had another number of
+  controls, nothing was focused and the next Tab started again at the header. Both paths. Nothing to change. A press
+  that takes the side bar away now leaves nothing focused; before, a control of the page could receive focus.
+  `snora-interaction` gains `keeps_place` (for snora's own crates).
 - **A toast stack taller than the window** now shows the newest toasts that fit whole. Before, the
   rest were squeezed to nothing and could still take focus, so Enter closed a toast nobody had seen;
   at the bottom positions it was the **newest** that vanished, and with enough toasts none was drawn.
