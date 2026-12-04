@@ -17,8 +17,8 @@
 //! ```
 
 use iced::{
-    Background, Border, Color, Element, Length, Point,
-    widget::{button, column, container, row, space, text},
+    Background, Border, Color, Element, Length, Point, Subscription, Task,
+    widget::{column, container, row, space, text},
 };
 use snora::{AppLayout, render};
 
@@ -27,6 +27,9 @@ enum Message {
     Open(Point),
     PickItem(&'static str),
     CloseMenus,
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    Ignored,
 }
 
 #[derive(Default)]
@@ -36,7 +39,7 @@ struct App {
 }
 
 impl App {
-    fn update(&mut self, msg: Message) {
+    fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::Open(p) => self.open_at = Some(p),
             Message::PickItem(label) => {
@@ -44,7 +47,26 @@ impl App {
                 self.open_at = None;
             }
             Message::CloseMenus => self.open_at = None,
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Message::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::Ignored => {}
         }
+        Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Message> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -61,9 +83,9 @@ impl App {
                 .size(13),
                 space().height(Length::Fixed(16.0)),
                 row![
-                    button(text("Open here").size(13))
+                    snora::control(text("Open here").size(13))
                         .on_press(Message::Open(Point::new(240.0, 220.0))),
-                    button(text("Open elsewhere").size(13))
+                    snora::control(text("Open elsewhere").size(13))
                         .on_press(Message::Open(Point::new(480.0, 160.0))),
                 ]
                 .spacing(8),
@@ -131,7 +153,7 @@ fn menu_at(p: Point) -> Element<'static, Message> {
 }
 
 fn menu_button(label: &'static str) -> Element<'static, Message> {
-    button(text(label).size(13))
+    snora::control(text(label).size(13))
         .width(Length::Fill)
         .on_press(Message::PickItem(label))
         .into()
@@ -140,5 +162,6 @@ fn menu_button(label: &'static str) -> Element<'static, Message> {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — context menu"))
+        .subscription(App::subscription)
         .run()
 }

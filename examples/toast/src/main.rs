@@ -24,7 +24,7 @@ use std::time::Instant;
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
-    widget::{button, column, container, row, space, text},
+    widget::{column, container, row, space, text},
 };
 use snora::{AppLayout, Toast, ToastAttention, ToastIntent, ToastLifetime, ToastPosition, render};
 
@@ -259,7 +259,7 @@ fn position_row() -> Element<'static, Message> {
 }
 
 fn labeled_button(label: &str, msg: Message) -> Element<'static, Message> {
-    button(text(label.to_string()).size(13))
+    snora::control(text(label.to_string()).size(13))
         .on_press(msg)
         .into()
 }

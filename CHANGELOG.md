@@ -55,6 +55,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   Tab and Shift+Tab (`snora::keyboard::traverse`), as `starter`, `tab`, `toast` and `workbench` did: before, Tab reached
   none of their controls. **If your application began as a copy of one of them, add the same arm and subscription:**
   iced binds no Tab of its own.
+- **Every action in the examples can be taken from the keyboard.** `starter`, `tab`, `toast`, `workbench`,
+  `breadcrumb`, `multi_view`, `rtl`, `dialog`, `sheet`, `context_menu` and `responsive_body` used iced's `button`, which
+  takes no keyboard input: in `starter`, no key opened the dialog or added a toast. They use `snora::control` now, and
+  the last four route Tab. **If your application began as a copy of one of them, replace `button(…)` with
+  `snora::control(…)`:** the builder is the same. The book's and the style modules' examples say the same.
 
 ### Deprecated
 

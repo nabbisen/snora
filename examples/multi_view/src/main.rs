@@ -18,7 +18,7 @@
 use iced::{
     Alignment::Center,
     Element, Length, Padding, Subscription, Task,
-    widget::{button, column, container, row, space, text, text_input},
+    widget::{column, container, row, space, text, text_input},
 };
 use snora::{AppLayout, LayoutDirection, SideBar, SideBarItem, render, widget::app_side_bar};
 
@@ -167,7 +167,7 @@ fn search_view<'a>(query: &'a str, last: Option<&'a str>) -> Element<'a, Message
         .on_submit(Message::SubmitSearch)
         .padding(8);
 
-    let submit = button(text("Submit").size(13)).on_press(Message::SubmitSearch);
+    let submit = snora::control(text("Submit").size(13)).on_press(Message::SubmitSearch);
 
     let last_line = match last {
         Some(q) => format!("Last submitted: “{q}”"),
@@ -199,9 +199,9 @@ fn counter_view(count: i32) -> Element<'static, Message> {
             text("A trivial counter — state lives on the App struct.").size(14),
             space().height(Length::Fixed(12.0)),
             row![
-                button(text("−").size(20)).on_press(Message::Decrement),
+                snora::control(text("−").size(20)).on_press(Message::Decrement),
                 text(format!("{count}")).size(24),
-                button(text("+").size(20)).on_press(Message::Increment),
+                snora::control(text("+").size(20)).on_press(Message::Increment),
             ]
             .spacing(12)
             .align_y(Center),

@@ -18,6 +18,10 @@
 //! visibly different from rest, by the rule the buttons use: the fixed darkening where it holds,
 //! another shift where it does not. Disabled is exempt.
 //!
+//! **In an application, give these to `snora::design::control`**, which Tab reaches and Enter
+//! and Space press. iced's own `button` takes no keyboard input in iced 0.14; the example below
+//! uses it only because this crate sits under `snora` and cannot name `control`.
+//!
 //! ```rust,no_run
 //! use snora_design::Tokens;
 //! use snora_style::chip;

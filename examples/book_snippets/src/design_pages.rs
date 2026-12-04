@@ -42,23 +42,6 @@ button::danger_maybe(t, "Delete", self.can_delete.then_some(Message::Delete));
 
 impl App {
     #[rustfmt::skip]
-    fn buttons_iced_button(&self, my_custom_content: Element<'static, Message>) -> impl Into<Element<'_, Message>> {
-// ANCHOR: buttons_iced_button
-use snora::design::style;
-use iced::widget::button;
-
-let t = &self.tokens;
-let tok = t.clone();           // clone into the closure
-
-button(my_custom_content)
-    .on_press(Message::Save)
-    .style(move |_theme, status| style::button::primary(&tok, status))
-// ANCHOR_END: buttons_iced_button
-}
-}
-
-impl App {
-    #[rustfmt::skip]
     fn buttons_control(&self, my_custom_content: Element<'static, Message>) -> impl Into<Element<'_, Message>> {
 use snora::design::style;
 let tok = self.tokens.clone();

@@ -27,7 +27,7 @@
 
 use iced::{
     Element, Length, Subscription, Task, keyboard,
-    widget::{button, column, container, row, text},
+    widget::{column, container, row, text},
 };
 use snora::{AppLayout, LayoutDirection, Tab, TabAction, TabBar, render, widget::app_tab_bar};
 
@@ -131,9 +131,9 @@ impl App {
                         .size(13),
                         text("Direction").size(16),
                         row![
-                            button(text("LTR").size(13))
+                            snora::control(text("LTR").size(13))
                                 .on_press(Message::SetDirection(LayoutDirection::Ltr)),
-                            button(text("RTL").size(13))
+                            snora::control(text("RTL").size(13))
                                 .on_press(Message::SetDirection(LayoutDirection::Rtl)),
                         ]
                         .spacing(8),

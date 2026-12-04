@@ -22,7 +22,7 @@ use std::time::Instant;
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
-    widget::{button, column, container, space, text},
+    widget::{column, container, space, text},
 };
 use snora::{
     AppLayout, LayoutDirection, SideBar, SideBarItem, Toast, ToastAttention, ToastIntent,
@@ -127,7 +127,7 @@ impl App {
         // Header — title on the start edge, a "Flip" button on the end
         // edge. The start / end resolution is done inside `app_header`
         // based on the direction we pass.
-        let end_controls: Element<'_, Message> = button(text("Flip LTR ↔ RTL").size(12))
+        let end_controls: Element<'_, Message> = snora::control(text("Flip LTR ↔ RTL").size(12))
             .on_press(Message::Flip)
             .into();
 
@@ -169,15 +169,16 @@ impl App {
             column![
                 text(format!("Current direction: {:?}", self.direction)).size(22),
                 text(
-                    "Click the header button (or the sidebar item) to flip \
-                     the layout. Header, sidebar, body row below, and toast \
-                     anchor all mirror together.",
+                    "Press the header button to flip the layout. Header, \
+                     sidebar, body row below, and toast anchor all mirror \
+                     together. The sidebar item and the button below show a \
+                     toast.",
                 )
                 .size(13),
                 space().height(Length::Fixed(16.0)),
                 body_row,
                 space().height(Length::Fixed(16.0)),
-                button(text("Show a toast").size(13)).on_press(Message::ShowToast),
+                snora::control(text("Show a toast").size(13)).on_press(Message::ShowToast),
             ]
             .spacing(8),
         )

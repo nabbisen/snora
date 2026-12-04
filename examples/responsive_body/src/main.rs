@@ -53,7 +53,7 @@
 //! ```
 
 use iced::widget::{button, column, container, row, text};
-use iced::{Alignment::Center, Element, Length};
+use iced::{Alignment::Center, Element, Length, Subscription, Task};
 use snora::{AppLayout, LayoutDirection, responsive_render};
 
 /// Below this width, the tab bar switches from a horizontal row to a
@@ -111,6 +111,9 @@ mod tests {
 enum Message {
     Flip,
     SelectTab(usize),
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    Ignored,
 }
 
 struct App {
@@ -128,11 +131,30 @@ impl Default for App {
 }
 
 impl App {
-    fn update(&mut self, msg: Message) {
+    fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::Flip => self.direction = self.direction.flipped(),
             Message::SelectTab(i) => self.active_tab = i,
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Message::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::Ignored => {}
         }
+        Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Message> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -144,7 +166,8 @@ impl App {
             // the logical end. Under `Rtl` the physical order reverses —
             // `row_dir` would do this in one call; here it's a `match`.
             let title = text("snora — responsive body").size(18);
-            let flip_button = button(text("Flip LTR ↔ RTL").size(12)).on_press(Message::Flip);
+            let flip_button =
+                snora::control(text("Flip LTR ↔ RTL").size(12)).on_press(Message::Flip);
             let header_row: Element<'_, Message> = match direction {
                 LayoutDirection::Ltr => row![title, flip_button],
                 LayoutDirection::Rtl => row![flip_button, title],
@@ -169,7 +192,7 @@ impl App {
                 } else {
                     button::secondary
                 };
-                button(text(TABS[i]).size(14))
+                snora::control(text(TABS[i]).size(14))
                     .on_press(Message::SelectTab(i))
                     .style(style)
                     .into()
@@ -209,5 +232,6 @@ impl App {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — responsive body"))
+        .subscription(App::subscription)
         .run()
 }

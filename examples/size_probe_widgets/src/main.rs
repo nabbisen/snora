@@ -16,6 +16,10 @@
 //! ~0 regardless of the feature's real cost, because Rust's linker strips
 //! code that compiles but is never called. See RFC-043 for the full
 //! finding.
+//!
+//! **No keyboard route, on purpose.** This binary is built to be measured, not used:
+//! routing Tab (`snora::keyboard::traverse`) would add bytes the probe is not meant
+//! to measure. For an application, copy `examples/starter`.
 
 use iced::{
     Element, Length,

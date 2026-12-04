@@ -24,6 +24,10 @@ iced boundary visible in code review.
 
 Available functions: `primary`, `secondary`, `ghost`, `danger`.
 
+Give them to `snora::design::control`, as above. They have the signature iced's `button`
+styles with, but **iced's `button` takes no keyboard input** in iced 0.14, so do not use it
+for an action.
+
 All four map `iced::widget::button::Status` — `Active`, `Hovered`,
 `Pressed`, `Disabled`. No `Focused` variant exists in iced 0.14 (see
 [Focus limitation](#focus-state-limitation-iced-014) below).

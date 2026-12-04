@@ -49,8 +49,9 @@ both directions; under `Rtl` they are placed from the right edge.
 Under `Ltr`, "File:" is on the left and the Save button on the right;
 under `Rtl`, they are mirrored. You write the row once. Because the tree order
 does not change:
-- **Tab visits them in reading order** under both directions: "File:" first, then
-  Save. On screen that is right to left under `Rtl`.
+- **Tab follows the order you wrote**, which is reading order under both directions.
+  On screen that is right to left under `Rtl`. ("File:" is text, so Save is the only
+  stop here.)
 - **A live flip keeps their state:** focus, a scroll offset, an open menu.
 
 **Give a mirrored row a width, or align its container to the start edge.** A

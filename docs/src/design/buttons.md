@@ -73,21 +73,17 @@ is not a focus target: Tab skips it.
 
 ## Using the raw style bridge
 
-If you need finer control — custom padding, width, child element — use the
-style bridge directly:
-
-```rust,ignore
-{{#include ../../../examples/book_snippets/src/design_pages.rs:buttons_iced_button}}
-```
-
-**That is iced's `button`, which is pointer and touch only** in iced 0.14. For
-content of your own, use **`snora::design::control`** (0.58, RFC-122). It takes the
-same builder, so only the name changes, and it is keyboard-reachable, with a ring from
-`Tokens::focus` and the floor from `Tokens::targets.min`:
+If you need finer control (custom padding, width, a child element of your own), build the
+button with **`snora::design::control`** (0.58, RFC-122) and a style function:
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/design_pages.rs:buttons_control}}
 ```
+
+It is keyboard-reachable, with a ring from `Tokens::focus` and the floor from
+`Tokens::targets.min`. It takes the builder iced's `button` takes (`on_press`, `padding`,
+`width`, `style`), so code written for that changes only its first line. **iced's own
+`button` takes no keyboard input** in iced 0.14: do not use it for an action.
 
 Without `.style(…)` it looks like `ghost`, so content of your own does not look like a
 call to action unless you say so. **`.id(…)`** (0.61) lets iced's `operation::focus(id)` focus it,

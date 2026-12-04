@@ -24,6 +24,10 @@
 //! **The underline carries the state.** The active tab is told apart by its underline, held at 3:1;
 //! the muted label is a secondary cue, kept only as far as the level allows.
 //!
+//! **In an application, give these to `snora::design::control`**, which Tab reaches and Enter
+//! and Space press. iced's own `button` takes no keyboard input in iced 0.14; the example below
+//! uses it only because this crate sits under `snora` and cannot name `control`.
+//!
 //! ```rust,no_run
 //! use snora_design::Tokens;
 //! use snora_style::tab;

@@ -17,8 +17,8 @@
 
 use iced::{
     Alignment::Center,
-    Background, Border, Color, Element, Length, Padding,
-    widget::{button, column, container, row, space, text},
+    Background, Border, Color, Element, Length, Padding, Subscription, Task,
+    widget::{column, container, row, space, text},
 };
 use snora::{AppLayout, Dialog, render};
 
@@ -26,6 +26,9 @@ use snora::{AppLayout, Dialog, render};
 enum Message {
     Open,
     CloseModals,
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    Ignored,
 }
 
 #[derive(Default)]
@@ -34,11 +37,30 @@ struct App {
 }
 
 impl App {
-    fn update(&mut self, msg: Message) {
+    fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::Open => self.open = true,
             Message::CloseModals => self.open = false,
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Message::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::Ignored => {}
         }
+        Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Message> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -47,7 +69,7 @@ impl App {
                 text("Dialog demo").size(28),
                 text("Click the button to open a centered modal dialog.").size(14),
                 space().height(Length::Fixed(16.0)),
-                button(text("Open dialog").size(13)).on_press(Message::Open),
+                snora::control(text("Open dialog").size(13)).on_press(Message::Open),
             ]
             .spacing(8),
         )
@@ -85,7 +107,7 @@ fn dialog_card() -> Element<'static, Message> {
             space().height(Length::Fixed(8.0)),
             row![
                 container(space()).width(Length::Fill),
-                button(text("Close").size(13)).on_press(Message::CloseModals),
+                snora::control(text("Close").size(13)).on_press(Message::CloseModals),
             ]
             .align_y(Center),
         ]
@@ -115,5 +137,6 @@ fn dialog_card() -> Element<'static, Message> {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — dialog"))
+        .subscription(App::subscription)
         .run()
 }

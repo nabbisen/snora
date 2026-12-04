@@ -32,7 +32,7 @@ use snora::direction::row_dir;
 let bar = row_dir(
     state.direction,
     iced::widget::text("File: untitled"),       // start
-    iced::widget::button("Save")                // end
+    snora::control(iced::widget::text("Save"))  // end
         .on_press(Message::Save),
 );
 // ANCHOR_END: direction_row_dir

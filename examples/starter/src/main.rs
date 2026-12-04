@@ -15,7 +15,8 @@
 //!   with `snora::keyboard::traverse` (iced binds no Tab of its own).
 //! * Your own content as a control: `snora::control` around a glyph and a label
 //!   (the "Pin" row on the Home view), reached by Tab and pressed by Enter or
-//!   Space like any `button`, with the focus ring snora draws.
+//!   Space like every button here, with the focus ring snora draws. iced's own
+//!   `button` takes no keyboard, so no snora example uses it.
 //!
 //! The workbench example (`snora-example-workbench`) covers every surface
 //! in depth. This starter stays small so you can read it in one sitting.
@@ -216,13 +217,13 @@ impl App {
             },
             Some(
                 row![
-                    button(text("Toggle RTL").size(13))
+                    snora::control(text("Toggle RTL").size(13))
                         .on_press(Message::ToggleDirection)
                         .padding([4, 10]),
-                    button(text("Open dialog").size(13))
+                    snora::control(text("Open dialog").size(13))
                         .on_press(Message::OpenDialog)
                         .padding([4, 10]),
-                    button(text("Add toast").size(13))
+                    snora::control(text("Add toast").size(13))
                         .on_press(Message::AddToast)
                         .padding([4, 10]),
                 ]
@@ -281,7 +282,7 @@ impl App {
                 text("Use the header to open menus, dialog, and toasts."),
                 text("Press Escape to close overlays."),
                 // Your own content, reachable by Tab and pressed by Enter or Space:
-                // the one-line move from `button(...)` is `snora::control(...)`.
+                // the one-line move from iced's `button(...)` is `snora::control(...)`.
                 snora::control(
                     row![
                         text(if self.pinned { "★" } else { "☆" }),
@@ -330,7 +331,7 @@ impl App {
                 text("Close with the button below or press Escape."),
                 row![
                     space().width(Length::Fill),
-                    button(text("Close").size(13))
+                    snora::control(text("Close").size(13))
                         .on_press(Message::CloseModals)
                         .padding([4, 10])
                 ],
@@ -344,11 +345,11 @@ impl App {
         // File menu overlay (app-owned element).
         let menu_el: Element<'_, Message> = container(
             column![
-                button(text("New").size(13))
+                snora::control(text("New").size(13))
                     .on_press(Message::CloseMenus)
                     .padding([4, 8])
                     .width(Length::Fill),
-                button(text("Close menu").size(13))
+                snora::control(text("Close menu").size(13))
                     .on_press(Message::CloseMenus)
                     .padding([4, 8])
                     .width(Length::Fill),

@@ -25,12 +25,11 @@ fn color_conversion(tokens: &Tokens) {
 fn button_styles<'a>(
     tokens: &Tokens,
     my_content: impl Into<iced::Element<'a, Message>>,
-) -> iced::widget::Button<'a, Message> {
-    use iced::widget::button as iced_button;
+) -> snora::Control<'a, Message> {
     use snora::design::style::button;
 
     let tok = tokens.clone();
-    iced_button(my_content)
+    snora::design::control(tokens, my_content)
         .on_press(Message::DoIt)
         .style(move |_theme, status| button::primary(&tok, status))
 }

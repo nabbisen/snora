@@ -24,7 +24,7 @@ use std::time::Instant;
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
-    widget::{button, column, container, row, space, text},
+    widget::{column, container, row, space, text},
 };
 use snora::{
     AppLayout, BreadcrumbAction, Crumb, Dialog, LayoutDirection, Menu, MenuAction, Sheet,
@@ -571,7 +571,7 @@ fn menu_style(theme: &iced::Theme) -> iced::widget::container::Style {
 }
 
 fn btn<'a>(label: &'static str, msg: Message) -> Element<'a, Message> {
-    button(text(label).size(13))
+    snora::control(text(label).size(13))
         .on_press(msg)
         .padding([4, 10])
         .into()

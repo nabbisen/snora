@@ -17,8 +17,8 @@
 //! ```
 
 use iced::{
-    Element, Length, Padding,
-    widget::{button, column, container, row, space, text},
+    Element, Length, Padding, Subscription, Task,
+    widget::{column, container, row, space, text},
 };
 use snora::{AppLayout, LayoutDirection, Sheet, SheetEdge, SheetSize, render};
 
@@ -27,6 +27,9 @@ enum Message {
     Open(SheetEdge, SheetSize),
     SetDirection(LayoutDirection),
     CloseModals,
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    Ignored,
 }
 
 #[derive(Default)]
@@ -36,12 +39,31 @@ struct App {
 }
 
 impl App {
-    fn update(&mut self, msg: Message) {
+    fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::Open(edge, size) => self.open = Some((edge, size)),
             Message::SetDirection(d) => self.direction = d,
             Message::CloseModals => self.open = None,
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Message::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::Ignored => {}
         }
+        Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Message> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -122,7 +144,7 @@ fn edge_button(label: &str, edge: SheetEdge, size: SheetSize) -> Element<'static
 }
 
 fn labeled_button(label: &str, msg: Message) -> Element<'static, Message> {
-    button(text(label.to_string()).size(13))
+    snora::control(text(label.to_string()).size(13))
         .on_press(msg)
         .into()
 }
@@ -139,7 +161,7 @@ fn sheet_content(edge: SheetEdge, size: SheetSize) -> Element<'static, Message> 
             )
             .size(13),
             space().height(Length::Fixed(12.0)),
-            button(text("Close from inside").size(13)).on_press(Message::CloseModals),
+            snora::control(text("Close from inside").size(13)).on_press(Message::CloseModals),
         ]
         .spacing(8),
     )
@@ -152,5 +174,6 @@ fn sheet_content(edge: SheetEdge, size: SheetSize) -> Element<'static, Message> 
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — sheet"))
+        .subscription(App::subscription)
         .run()
 }
