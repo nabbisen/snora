@@ -1,6 +1,7 @@
 # RFC-148 — A toast is held only if the application remembers to wire it
 
-**Status.** Proposed.
+**Status.** Accepted 2026-12-04 (owner): Q-1 yes, Q-2 yes (the two waiting variants are removed before the 0.69 cut),
+Q-3 alongside 0.70.
 **Raised.** 2026-12-04, from the dev team's second look at the open rulings
 (`.git-exclude/review-request/open-rulings-2026-12-04/README.md` §4). The owner said yes to writing it on 2026-12-04
 (`.git-exclude/tasks/architect/principles-check-2026-12-04.md`).

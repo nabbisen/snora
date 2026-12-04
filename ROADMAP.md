@@ -260,14 +260,16 @@ everyone.** The shape:
   step-1 handoff, listed for 0.68, is written before the 0.69 cycle begins.
 - **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
   rustdoc audit runs alongside, read-only, and so does coverage tranche 3 (right-to-left and layout direction).
-  Also alongside: [RFC-145](rfcs/proposed/145-snoras-own-marks-depend-on-the-machines-fonts.md), drawing snora's own
-  tick, chevron and × from shapes instead of font characters (owner, 2026-12-01). So is
-  [RFC-147](rfcs/proposed/147-tab-can-focus-a-control-scrolled-out-of-view.md), which scrolls a control that snora
-  focuses into view (owner, 2026-12-03).
+  Also alongside: [RFC-145](rfcs/accepted/145-snoras-own-marks-depend-on-the-machines-fonts.md), drawing snora's own
+  tick, chevron and × from a font of its own instead of the machine's (built; owner, 2026-12-04). So is
+  [RFC-147](rfcs/accepted/147-tab-can-focus-a-control-scrolled-out-of-view.md): focus that moves without the pointer is
+  scrolled into view (owner, 2026-12-04).
 - **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
   and the deferred engine-path floor's trigger (below) is re-examined there. Coverage tranche 4 (the public API's
   shape) alongside. So is [RFC-146](rfcs/proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), which lets one
-  `radio_group` option be disabled (owner, 2026-12-01).
+  `radio_group` option be disabled (owner, 2026-12-01), and
+  [RFC-148](rfcs/accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md): the toast stack keeps
+  each countdown itself, and the attention relay is deprecated (owner, 2026-12-04).
 - **0.71, step 3, following the system:** the opt-in subscription, and the book recommending it from the
   getting-started pages. Coverage tranche 5 (the rest) alongside.
 - **Letters to every team at 0.69 and at 0.71 only.**

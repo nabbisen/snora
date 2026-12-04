@@ -1,6 +1,7 @@
 # RFC-145 — snora's own tick, chevron and × depend on the machine's fonts
 
-**Status.** Proposed.
+**Status.** Accepted 2026-12-04 (owner): Q-1 the font route, Q-2 Lucide's size, with the chevron floor ("I want our app kind
+to the elder and the visually impaired"). Built in `165cc23`; ships in 0.69.
 **Raised.** 2026-12-01, from logolig's letter on 0.67.0
 (`.git-exclude/upstream/receive/0.67.0/logolig-to-snora-text-glyph-marks-2026-11-30.md`). The owner asked for this
 RFC on 2026-12-01.
