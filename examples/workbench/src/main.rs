@@ -85,8 +85,8 @@ enum Message {
     DismissToast(u64),
     SetToastPosition(ToastPosition),
     ToastTick,
-    /// The pointer or keyboard focus came onto a toast or left it, or a toast
-    /// started or stopped waiting for room (`AppLayout::on_toast_attention`).
+    /// The pointer or keyboard focus came onto a toast or left it
+    /// (`AppLayout::on_toast_attention`).
     ToastAttention(u64, ToastAttention),
     KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
     Ignored,
@@ -105,8 +105,7 @@ struct Workbench {
     show_dialog: bool,
     show_sheet: bool,
     toasts: Vec<Toast<Message>>,
-    /// Which toasts the reader is attending to, and which are waiting for
-    /// room. One per application.
+    /// Which toasts the reader is attending to. One per application.
     holds: snora::toast::Holds,
     next_toast_id: u64,
     toast_position: ToastPosition,

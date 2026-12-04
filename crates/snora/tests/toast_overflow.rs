@@ -2,7 +2,7 @@
 //!
 //! The newest toasts that fit whole are shown; the others wait. A toast the
 //! reader is on is never pushed out, at least one is always shown, a waiting
-//! toast's time does not run, and focus follows a toast by its id.
+//! toast's time runs, and focus follows a toast by its id.
 //!
 //! An 800 × 600 window: the stack has 552 px, which holds seven toasts of one
 //! line of title and one of message.
@@ -493,47 +493,44 @@ fn attention(messages: &[Msg]) -> Vec<(u64, ToastAttention)> {
 }
 
 /// What a stack just built says of toasts the reader is not on, in the order it draws them.
-fn just_built(drawn: impl IntoIterator<Item = u64>, waiting: &[u64]) -> Vec<(u64, ToastAttention)> {
-    use ToastAttention::{FocusLost, PointerLeft, Shown, Waiting};
+fn just_built(drawn: impl IntoIterator<Item = u64>) -> Vec<(u64, ToastAttention)> {
+    use ToastAttention::{FocusLost, PointerLeft};
     drawn
         .into_iter()
-        .flat_map(|i| {
-            let there = if waiting.contains(&i) { Waiting } else { Shown };
-            [(i, FocusLost), (i, PointerLeft), (i, there)]
-        })
+        .flat_map(|i| [(i, FocusLost), (i, PointerLeft)])
         .collect()
 }
 
+/// On its first frame, and when the tree around it is rebuilt, the stack says of every toast, shown or waiting,
+/// that neither focus nor the pointer is on it.
 #[test]
-fn waiting_and_shown_are_reported_once_each() {
+fn a_stack_just_built_says_focus_lost_and_pointer_left_of_every_toast() {
     let stack = Stack {
         wired: true,
-        ..Stack::at(ToastPosition::TopEnd)
+        ..Stack::at(ToastPosition::BottomEnd)
     };
-    // From an empty queue, as an application usually starts.
-    let mut rig = stack.rig(&[]).rebuilt(stack.view(&ids(8)));
+    let toasts: Vec<Toast<Msg>> = ids(9).into_iter().map(|i| stack.toast(i)).collect();
+    let mut rig = Rig::sized(stack.of(toasts.clone()), WINDOW);
+    assert!(
+        seen(&mut rig).card(0).is_none(),
+        "premise: toast 0 is waiting"
+    );
+    assert_eq!(
+        attention(&rig.messages),
+        just_built(0..9),
+        "the first frame"
+    );
+
+    let loading = iced::widget::column![space().height(2), stack.of(toasts)];
+    let mut rig = rig.rebuilt(loading.into());
+    rig.messages.clear();
+    rig.redraw();
     rig.redraw();
     assert_eq!(
         attention(&rig.messages),
-        vec![(0, ToastAttention::Waiting)],
-        "only the toast that waits is reported"
+        vec![],
+        "said once, not at each redraw"
     );
-
-    rig.messages.clear();
-    rig.redraw();
-    rig.redraw();
-    assert_eq!(attention(&rig.messages), vec![], "nothing changed");
-
-    // Toast 7 is closed: toast 0 comes back.
-    let mut rig = rig.rebuilt(stack.view(&ids(7)));
-    rig.redraw();
-    assert_eq!(attention(&rig.messages), vec![(0, ToastAttention::Shown)]);
-
-    // A new toast that is shown at once says nothing; the one it displaces waits.
-    rig.messages.clear();
-    let mut rig = rig.rebuilt(stack.view(&ids(8)));
-    rig.redraw();
-    assert_eq!(attention(&rig.messages), vec![(0, ToastAttention::Waiting)]);
 }
 
 /// The layers under the toasts come and go with a dialog. The toast stack must keep its state:
@@ -548,15 +545,6 @@ fn a_dialog_opening_and_closing_keeps_the_toast_stack() {
         dialog: true,
         ..stack.clone()
     };
-
-    // A toast that waited is released although a dialog opened as room was made.
-    let mut rig = stack.rig(&[]).rebuilt(stack.view(&ids(8)));
-    rig.redraw();
-    assert_eq!(attention(&rig.messages), vec![(0, ToastAttention::Waiting)]);
-    rig.messages.clear();
-    let mut rig = rig.rebuilt(behind_a_dialog.view(&ids(7)));
-    rig.redraw();
-    assert_eq!(attention(&rig.messages), vec![(0, ToastAttention::Shown)]);
 
     // Focus on a toast stays, with no report of leaving, through opening and closing.
     let mut rig = stack.rig(&ids(3));
@@ -593,14 +581,17 @@ impl App {
     }
 }
 
+/// **A waiting toast's time runs** (0.69). The stack says nothing of waiting, so an application with the relay wired
+/// removes a transient toast on time whether or not it was ever shown. RFC-148 changes this in 0.70, and this is where
+/// it will show.
 #[test]
-fn a_waiting_toast_does_not_expire_and_then_gets_its_whole_time() {
+fn with_the_relay_wired_a_waiting_toast_still_expires_on_time() {
     let stack = Stack {
         wired: true,
         ..Stack::at(ToastPosition::BottomEnd)
     };
     let start = Instant::now();
-    let later = |secs: u64, millis: u64| start + Duration::from_millis(secs * 1000 + millis);
+    let later = |millis: u64| start + Duration::from_millis(millis);
     let toasts = ids(8)
         .into_iter()
         .map(|i| {
@@ -624,104 +615,28 @@ fn a_waiting_toast_does_not_expire_and_then_gets_its_whole_time() {
         "premise: toast 0 is waiting"
     );
 
-    // Far past its six seconds, still waiting.
-    app.sweep(later(100, 0));
-    assert!(app.has(0), "a waiting toast expired");
-
-    // The newest is closed, and toast 0 is shown.
-    app.toasts.retain(|t| t.id != 7);
-    let mut rig = rig.rebuilt(stack.of(app.toasts.clone()));
-    rig.redraw();
-    assert!(
-        seen(&mut rig).card(0).is_some(),
-        "premise: toast 0 is shown"
-    );
-    app.hear(&mut rig, later(100, 0));
-
-    app.sweep(later(105, 900));
-    assert!(app.has(0), "it did not get its whole six seconds");
-    app.sweep(later(106, 0));
-    assert!(
-        !app.has(0),
-        "it did not expire after its six seconds on screen"
-    );
+    app.sweep(later(5_900));
+    assert!(app.has(0), "it expired before its six seconds");
+    app.sweep(later(6_100));
+    assert!(!app.has(0), "a waiting toast was kept past its time");
 }
 
-/// A stack that is there from the start, and always has room, says nothing: not when toasts come,
-/// not when they all go, not when more come.
+/// A stack that is there from the start says nothing as toasts come, start waiting, are shown and go.
 #[test]
-fn a_stack_that_always_fits_says_nothing() {
+fn a_stack_there_from_the_start_says_nothing_whatever_waits() {
     let stack = Stack {
         wired: true,
         ..Stack::at(ToastPosition::TopEnd)
     };
     let mut rig = stack.rig(&[]);
-    for queue in [&[0, 1, 2][..], &[], &[3], &[3, 4]] {
+    let nine = ids(9);
+    for queue in [&[0, 1, 2][..], &[], &[3], &nine[..], &nine[..8], &[3, 4]] {
         rig = rig.rebuilt(stack.view(queue));
         rig.redraw();
-        assert_eq!(
-            seen(&mut rig).shown(),
-            queue,
-            "premise: all of them are shown"
-        );
+        let shown = seen(&mut rig).shown().len();
+        assert_eq!(shown, queue.len().min(7), "premise: the newest that fit");
     }
     assert_eq!(attention(&rig.messages), vec![]);
-}
-
-/// An application's `view` may wrap `snora::render` differently on some frames, which rebuilds the
-/// stack: it has no memory of what it said, so it says everything again. A toast that waited before
-/// and is shown after is let go, and expires after its whole time on screen.
-#[test]
-fn a_rebuilt_stack_releases_the_toast_that_had_waited() {
-    let stack = Stack {
-        wired: true,
-        ..Stack::at(ToastPosition::BottomEnd)
-    };
-    let start = Instant::now();
-    let later = |secs: u64, millis: u64| start + Duration::from_millis(secs * 1000 + millis);
-    let toasts: Vec<Toast<Msg>> = ids(9)
-        .into_iter()
-        .map(|i| {
-            let toast = stack.toast(i).with_created_at(start);
-            if i < 2 {
-                toast.with_lifetime(ToastLifetime::seconds(6))
-            } else {
-                toast
-            }
-        })
-        .collect();
-    let mut app = App {
-        toasts,
-        holds: Holds::default(),
-    };
-    let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);
-    let first_frame = attention(&rig.messages);
-    app.hear(&mut rig, start);
-
-    // While something loads, the page is under a thin bar; the newest toast is closed.
-    app.toasts.retain(|t| t.id != 8);
-    let loading = iced::widget::column![space().height(2), stack.of(app.toasts.clone())];
-    let mut rig = rig.rebuilt(loading.into());
-    rig.redraw();
-    assert_eq!(
-        seen(&mut rig).shown(),
-        (1..8).collect::<Vec<_>>(),
-        "premise: toast 1 is shown and toast 0 still waits"
-    );
-    let rebuilt = attention(&rig.messages);
-    app.hear(&mut rig, later(100, 0));
-
-    app.sweep(later(105, 900));
-    assert!(app.has(1), "it did not get its whole six seconds");
-    app.sweep(later(106, 0));
-    assert!(!app.has(1), "a toast that had waited is held for ever");
-    assert!(app.has(0), "the one still waiting expired");
-
-    // What was said. A stack just built reports the whole state of every toast: on the first
-    // frame,
-    assert_eq!(first_frame, just_built(0..9, &[0, 1]), "the first frame");
-    // and when the tree around it is rebuilt.
-    assert_eq!(rebuilt, just_built(0..8, &[0]), "the rebuilt stack");
 }
 
 /// Toasts with six seconds each, from `start`, and the application that keeps them.

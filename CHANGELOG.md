@@ -31,8 +31,9 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **A toast stack taller than the window** now shows the newest toasts that fit whole. Before, the
   rest were squeezed to nothing and could still take focus, so Enter closed a toast nobody had seen;
   at the bottom positions it was the **newest** that vanished, and with enough toasts none was drawn.
-  A toast the reader is on is never pushed out, at least one is always shown, and a waiting toast's
-  time does not run (wire `on_toast_attention`).
+  A toast the reader is on is never pushed out, and at least one is always shown. A waiting toast's
+  time runs, as a squeezed toast's did: use `persistent()` for anything the reader must not miss
+  (every error is persistent by default).
 - A toast held by keyboard focus is released when the view around `snora::render` is rebuilt; before,
   it never expired.
 - **Opening or closing a menu or a modal no longer rebuilds the toast stack.** Before, focus on a
@@ -40,8 +41,6 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Added
 
-- `ToastAttention::Waiting` and `ToastAttention::Shown`, which `Holds::attend` takes. A stack just
-  built reports the whole state of every toast, once, `FocusLost` and `PointerLeft` included.
 - `snora_interaction::ToastStack`, the widget the engine builds the stack from.
 
 ### Changed
@@ -52,11 +51,13 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   loads the font, and tests and selectors still find the old characters. At default sizes the ×'s and the chevron's
   boxes are about 3 px wider than before, and the tick's about the same. Windows, macOS and the web are untested. `snora-interaction` gains `MarkGlyph` (for snora's own crates) and names
   `iced_graphics`, already in every dependency tree. About 2 KB.
+- A toast stack just built (an application's first frame, or a rebuilt view) reports `FocusLost` and
+  `PointerLeft` once for every toast the reader is not on.
 - `Holds::attend`: a `PointerLeft` or `FocusLost` for a hold the toast does not have no longer
   restarts its countdown.
 - The `starter`, `workbench` and `rtl` examples wire `on_toast_attention`. **If your application began
   as a copy of one of them, add the same lines:** without them no toast is held, so one can expire while
-  it is read, or before it was shown.
+  it is read.
 - The `rtl`, `breadcrumb`, `design_workbench`, `header_menu`, `multi_view`, `responsive` and `skeleton` examples route
   Tab and Shift+Tab (`snora::keyboard::traverse`), as `starter`, `tab`, `toast` and `workbench` did: before, Tab reached
   none of their controls. **If your application began as a copy of one of them, add the same arm and subscription:**

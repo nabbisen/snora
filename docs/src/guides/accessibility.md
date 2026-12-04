@@ -73,8 +73,8 @@ contributor-facing documents linked below, not duplicated here.
   (0.56), once the application wires `on_toast_attention` and
   `snora::toast::Holds`. Use `.persistent()` for anything that must not be
   missed. From 0.69 a stack that does not fit the window shows the newest toasts
-  that fit whole, never pushes out one the reader is on, and (with the same
-  wiring) does not run a waiting toast's time
+  that fit whole and never pushes out one the reader is on; a waiting toast's
+  time runs
   ([Toasts](../getting-started/04-toasts.md#when-the-stack-does-not-fit)).
 - **The sidebar names its items on the rail (RFC-114).** It no longer
   relies on a hover tooltip that touch users and anyone with an unsteady

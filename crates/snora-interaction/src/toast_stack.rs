@@ -54,22 +54,16 @@ struct State {
     hovered: Option<u64>,
     /// Which children are shown, as the last layout chose.
     shown: Vec<bool>,
-    /// What the application was last told of each key: is it waiting?
-    told: Vec<(u64, bool)>,
     /// Whether this stack has reported yet. One just built has not.
     introduced: bool,
 }
 
-/// What a [`ToastStack`] tells about one of its toasts.
+/// What a [`ToastStack`] just built says of a toast the reader is not on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastReport {
-    /// There is no room for it.
-    Waiting,
-    /// It is on screen.
-    Shown,
-    /// Keyboard focus is not on it. Said only by a stack just built.
+    /// Keyboard focus is not on it.
     FocusLost,
-    /// The pointer is not on it. Said only by a stack just built.
+    /// The pointer is not on it.
     PointerLeft,
 }
 
@@ -100,9 +94,9 @@ impl<'a, Message> ToastStack<'a, Message> {
         }
     }
 
-    /// Tell the application when a toast starts waiting and when a waiting one
-    /// is shown. A toast that never waited is not told, **except by a stack just
-    /// built,** which tells the whole state of every toast, once.
+    /// Tell the application, **once, from a stack just built,** that keyboard focus and the
+    /// pointer are not on the toasts they are not on: a hold an earlier stack reported would
+    /// otherwise never be let go.
     pub fn report(mut self, report: impl Fn(u64, ToastReport) -> Message + 'a) -> Self {
         self.report = Some(Box::new(report));
         self
@@ -374,38 +368,23 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
         match event {
             Event::Window(window::Event::RedrawRequested(_)) => {
                 self.remember(tree, layout, renderer);
-                if let Some(report) = &self.report {
-                    let state = tree.state.downcast_mut::<State>();
-                    // **A stack just built says all it has.** It cannot know what
-                    // an earlier one said (the application's view may wrap
-                    // `snora::render` differently from one frame to the next), and a
-                    // hold left in the application's books is never let go: of a
-                    // toast that was waiting, or one the reader was on.
-                    let first = !std::mem::replace(&mut state.introduced, true);
-                    let mut told = Vec::with_capacity(self.keys.len());
-                    for (i, &key) in self.keys.iter().enumerate() {
+                // **A stack just built releases what it cannot know was held.** The
+                // application's view may wrap `snora::render` differently from one
+                // frame to the next, and a hold left in the application's books is
+                // never let go.
+                let state = tree.state.downcast_mut::<State>();
+                let first = !std::mem::replace(&mut state.introduced, true);
+                if let Some(report) = self.report.as_ref().filter(|_| first) {
+                    for &key in &self.keys {
                         // Not for the toast the reader is on now: what its controls
                         // said of that may already be in the application's books.
-                        if first && state.focused != Some(key) {
+                        if state.focused != Some(key) {
                             shell.publish(report(key, ToastReport::FocusLost));
                         }
-                        if first && state.hovered != Some(key) {
+                        if state.hovered != Some(key) {
                             shell.publish(report(key, ToastReport::PointerLeft));
                         }
-                        let waiting = state.shown.get(i) != Some(&true);
-                        let was = state.told.iter().find(|(k, _)| *k == key).map(|t| t.1);
-                        // After that, news is a change: started waiting, or stopped.
-                        if first || waiting != was.unwrap_or(false) {
-                            let news = if waiting {
-                                ToastReport::Waiting
-                            } else {
-                                ToastReport::Shown
-                            };
-                            shell.publish(report(key, news));
-                        }
-                        told.push((key, waiting));
                     }
-                    state.told = told;
                 }
             }
             // Where focus is when a key is pressed, before the key acts.

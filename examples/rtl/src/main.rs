@@ -37,8 +37,8 @@ enum Message {
     ShowToast,
     Dismiss(u64),
     ToastTick,
-    /// The pointer or keyboard focus came onto a toast or left it, or a toast
-    /// started or stopped waiting for room (`AppLayout::on_toast_attention`).
+    /// The pointer or keyboard focus came onto a toast or left it
+    /// (`AppLayout::on_toast_attention`).
     ToastAttention(u64, ToastAttention),
     // Header has no menus here, so MenuAction uses `()` on both sides.
     // The payload is unused but the variant shape must match
@@ -53,8 +53,7 @@ enum Message {
 struct App {
     direction: LayoutDirection,
     toasts: Vec<Toast<Message>>,
-    /// Which toasts the reader is attending to, and which are waiting for
-    /// room. One per application.
+    /// Which toasts the reader is attending to. One per application.
     holds: snora::toast::Holds,
     next_id: u64,
 }

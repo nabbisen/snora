@@ -53,10 +53,10 @@ Chinese text, which has no spaces, gets the same margin.
 **A toast's time does not run while the reader is attending to it, by pointer
 or by keyboard** (0.56, RFC-120), once you wire `on_toast_attention` and `Holds`
 as above. It does not expire while the pointer rests on it, or while the
-keyboard is on its ×; nor, from 0.69, while the stack has no room for it
-([below](#when-the-stack-does-not-fit)). When none of these holds it, its
-countdown starts again in full. Still, use `.persistent()` for anything a reader
-must not miss.
+keyboard is on its ×. When neither holds it, its countdown starts again in
+full. A toast the stack has no room for is not held: its time runs
+([below](#when-the-stack-does-not-fit)). Use `.persistent()` for anything a
+reader must not miss.
 
 **Keyboard focus and toasts** (RFC-120). Closing a toast from the keyboard
 moves focus to the next toast's ×, or else the previous one's. With no toast
@@ -118,20 +118,18 @@ toasts to the back of the queue in chronological order.
 - **At least one toast is always shown:** the one the reader is on, else the
   newest. A toast taller than the window is cut at the bottom of its box; its ×,
   half way down the box, stays whole.
-- **A waiting toast's time does not run, and when it is shown it gets its whole
-  reading time.** `on_toast_attention` reports `ToastAttention::Waiting` when a
-  toast starts waiting and `ToastAttention::Shown` when a waiting toast is on
-  screen, and `Holds::attend` takes both.
-- **A stack just built reports the whole state of every toast, once:**
-  `FocusLost` and `PointerLeft` where focus and the pointer are not on it, and
-  `Waiting` or `Shown`. That is your application's first frame, or a `view` that
-  wraps `snora::render` differently from the last one, which also loses focus.
-  `Holds::attend` changes nothing for a release of a hold the toast does not
-  have, and releases one that was left behind.
-
-**This last point needs the same wiring as the pointer and keyboard holds.** An
-application that does not wire `on_toast_attention` is not told that a toast is
-waiting, so a transient toast can expire without ever being seen.
+- **A waiting toast's time runs,** as a squeezed toast's did before 0.69, so a
+  transient toast can expire without ever having been seen. **Use
+  `.persistent()` for anything the reader must not miss;** every error is
+  persistent by default. 0.70 is planned to move the countdown into the stack
+  (RFC-148), where a waiting toast's time will not run and this wiring will no
+  longer be needed.
+- **A stack just built releases what it cannot know was held:** `FocusLost` and
+  `PointerLeft`, once, for every toast the reader is not on. That is your
+  application's first frame, or a `view` that wraps `snora::render` differently
+  from the last one, which also loses focus. `Holds::attend` changes nothing for
+  a release of a hold the toast does not have, and releases one that was left
+  behind.
 
 ## Why not store TTL outside the toast?
 

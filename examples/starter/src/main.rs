@@ -70,8 +70,7 @@ struct App {
     view: View,
     // ---- App-managed toasts ----
     toasts: Vec<Toast<Message>>,
-    /// Which toasts the reader is attending to, and which are waiting for
-    /// room. One per application.
+    /// Which toasts the reader is attending to. One per application.
     holds: snora::toast::Holds,
     next_id: u64,
 }
@@ -112,8 +111,8 @@ enum Message {
     AddToast,
     DismissToast(u64),
     ToastTick,
-    /// The pointer or keyboard focus came onto a toast or left it, or a toast
-    /// started or stopped waiting for room (`AppLayout::on_toast_attention`).
+    /// The pointer or keyboard focus came onto a toast or left it
+    /// (`AppLayout::on_toast_attention`).
     ToastAttention(u64, ToastAttention),
     // ---- Keyboard ----
     KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),

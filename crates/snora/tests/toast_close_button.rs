@@ -363,8 +363,7 @@ enum Heard {
 
 /// **H8 (C1-V09): a toast reports all four attention messages**, in the order a reader makes them: the pointer in and out, then
 /// keyboard focus onto its × and off it. And the type says what the book says it does: `#[non_exhaustive]`, with exactly those four
-/// variants and, from 0.69, the two for a toast the stack has no room for (a source check, since a variant added or dropped is not
-/// something a behaviour test would notice). `Waiting` and `Shown` are driven in `toast_overflow.rs`.
+/// variants (a source check, since a variant added or dropped is not something a behaviour test would notice).
 #[test]
 fn a_toast_reports_all_four_attention_messages_in_order() {
     let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Heard::Dismiss);
@@ -376,13 +375,12 @@ fn a_toast_reports_all_four_attention_messages_in_order() {
         .on_toast_attention(Heard::Attention),
     );
     let mut rig = Rig::new(view);
-    // A stack just built reports the whole state of the toast (0.69), before anyone touches it.
+    // A stack just built releases what it cannot know was held (0.69), before anyone touches the toast.
     assert_eq!(
         std::mem::take(&mut rig.messages),
         vec![
             Heard::Attention(7, snora::ToastAttention::FocusLost),
             Heard::Attention(7, snora::ToastAttention::PointerLeft),
-            Heard::Attention(7, snora::ToastAttention::Shown),
         ]
     );
     let on = rig
@@ -428,14 +426,7 @@ fn a_toast_reports_all_four_attention_messages_in_order() {
         .collect();
     assert_eq!(
         variants,
-        [
-            "PointerEntered",
-            "PointerLeft",
-            "FocusGained",
-            "FocusLost",
-            "Waiting",
-            "Shown"
-        ],
+        ["PointerEntered", "PointerLeft", "FocusGained", "FocusLost"],
         "the variants"
     );
 }

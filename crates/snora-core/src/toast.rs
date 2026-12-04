@@ -156,26 +156,22 @@ impl ToastPosition {
 /// text does (RFC-113).
 const MINIMUM_READING_SECONDS: usize = 6;
 
-/// What a reader's attention did to a toast, or whether it can have any: the
-/// pointer crossed its edge, keyboard focus arrived on or left its controls
-/// (RFC-120 R-3), or the toast stack had no room for it and then did.
+/// What a reader's attention did to a toast: the pointer crossed its edge, or
+/// keyboard focus arrived on or left its controls (RFC-120 R-3).
 ///
 /// What [`AppLayout::on_toast_attention`] hands an application, and what
-/// `snora::toast::Holds::attend` takes back. **One rule:** a toast's time does
-/// not run while the reader is attending to it, by pointer or by keyboard, or
-/// while it is waiting to be shown.
+/// `snora::toast::Holds::attend` takes back. **One rule:** a toast waits while
+/// the reader is attending to it, by pointer or by keyboard.
 ///
-/// - `PointerEntered`, `FocusGained` and `Waiting` **hold** the toast's
-///   countdown.
-/// - `PointerLeft`, `FocusLost` and `Shown` release their own hold. When
-///   **none** is left, the countdown **restarts in full**. A release of a hold
-///   the toast does not have changes nothing.
+/// - `PointerEntered` and `FocusGained` **hold** the toast's countdown.
+/// - `PointerLeft` and `FocusLost` release their half of the hold. When
+///   **neither** is left, the countdown **restarts in full**. A release of a
+///   hold the toast does not have changes nothing.
 ///
 /// **A stack just built** (on the application's first frame, or when its `view`
-/// wraps `snora::render` differently from the last one) reports **the whole
-/// state of every toast, once:** `FocusLost` and `PointerLeft` where focus and
-/// the pointer are not on it, and `Waiting` or `Shown`. It cannot know what an
-/// earlier one reported.
+/// wraps `snora::render` differently from the last one) reports, once,
+/// `FocusLost` and `PointerLeft` for every toast the reader is not on. It cannot
+/// know what an earlier one reported.
 ///
 /// `#[non_exhaustive]`: a third source of attention may come (a screen reader's
 /// cursor, say), and adding it must not break an application's `match`. (Its
@@ -201,12 +197,6 @@ pub enum ToastAttention {
     FocusGained,
     /// Keyboard focus left the toast's controls.
     FocusLost,
-    /// The toast is not on screen: the stack has no room for it, and it waits
-    /// its turn.
-    Waiting,
-    /// A toast that was waiting is on screen. A toast that never waited is not
-    /// reported, except by a stack just built (below).
-    Shown,
 }
 
 /// Auto-dismiss policy for a toast.

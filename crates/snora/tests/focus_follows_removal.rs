@@ -369,13 +369,12 @@ fn focus_on_a_toasts_close_control_is_reported() {
 #[test]
 fn a_pointer_crossing_reports_once() {
     let mut rig = Rig::new(wired_view());
-    // A stack just built reports the whole state of the toast (0.69), before anyone touches it.
+    // A stack just built releases what it cannot know was held (0.69), before anyone touches the toast.
     assert_eq!(
         std::mem::take(&mut rig.messages),
         vec![
             Wired::Attention(7, ToastAttention::FocusLost),
             Wired::Attention(7, ToastAttention::PointerLeft),
-            Wired::Attention(7, ToastAttention::Shown),
         ]
     );
     // Onto the toast's × (it is the last focus target; its box is on the toast).
