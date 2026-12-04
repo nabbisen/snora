@@ -35,12 +35,10 @@ exercise `update`; the renderer is never invoked.
 Three things to notice:
 
 1. `Toast`'s fields are `pub`, so the assertion reads naturally.
-2. `Toast::with_created_at` is a public builder method intended for
-   tests — it lets you control the timestamp without freezing the
-   real clock.
-3. `snora::toast::Holds::sweep` is the same call production code makes,
-   so the same logic gets exercised. A test of the hold drives
-   `Holds::attend` with `ToastAttention`'s pointer and focus variants.
+2. snora keeps a toast's time (0.70), so your test needs no clock: assert the
+   lifetime you set.
+3. A toast ends by its `on_dismiss` message, whether the reader pressed its × or
+   its time ran out, so one test of that arm covers both.
 
 ## What is not currently testable this way
 

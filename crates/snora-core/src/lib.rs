@@ -68,4 +68,7 @@ pub use shortcuts::{
 };
 pub use sidebar::{SideBar, SideBarItem};
 pub use tab::{Tab, TabAction, TabBar};
-pub use toast::{Toast, ToastAttention, ToastIntent, ToastLifetime, ToastPosition};
+// The relay's type, deprecated in 0.70 and still exported until it is removed.
+#[allow(deprecated)]
+pub use toast::ToastAttention;
+pub use toast::{Toast, ToastIntent, ToastLifetime, ToastPosition};

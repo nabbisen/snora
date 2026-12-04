@@ -13,8 +13,7 @@ don't.
 | Header menu with close sink | `menu_open` state + `on_close_menus` |
 | Dialog with Escape close | `show_dialog` state + `on_close_modals`: Escape closes it with nothing to wire (Law 7, from 0.55) |
 | Keyboard: Tab between controls | `keyboard::listen()` + `snora::keyboard::traverse` in `update` (iced binds no Tab of its own) |
-| Transient toast | `toasts: Vec<Toast<Message>>` + sweep subscription |
-| A toast held while it is read | `on_toast_attention` + `Holds::attend` in `update` ([toasts](04-toasts.md)) |
+| Transient toast | `toasts: Vec<Toast<Message>>`, removed on its dismiss message; snora keeps its time ([toasts](04-toasts.md)) |
 | LTR/RTL toggle | `direction: LayoutDirection` + `ToggleDirection` message |
 | Tab bar | `TabBar` + `TabAction` message |
 | Sidebar navigation | `SideBar` + `SideBarItem` |
@@ -32,7 +31,7 @@ Message, Update, View and Main.
 
 1. **State** (`struct App`) — only overlay flags, navigation state, and
    the toast queue. Nothing Snora-specific beyond `LayoutDirection` and the
-   toasts' `snora::toast::Holds`.
+   toasts.
 2. **Message** — one variant per user action. `CloseMenus` / `CloseModals`
    are the Snora close-sink messages; everything else is app logic.
 3. **Update** — pure state mutation. Shows the Law 2 pattern (clear menus

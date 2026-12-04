@@ -1,11 +1,14 @@
 //! A toast stack that does not fit the window (0.69).
 //!
 //! The newest toasts that fit whole are shown; the others wait. A toast the
-//! reader is on is never pushed out, at least one is always shown, a waiting
-//! toast's time runs, and focus follows a toast by its id.
+//! reader is on is never pushed out, at least one is always shown, and focus
+//! follows a toast by its id. The stack does not run a waiting toast's time
+//! (0.70, `toast_countdown.rs`); an application that still sweeps does.
 //!
 //! An 800 × 600 window: the stack has 552 px, which holds seven toasts of one
 //! line of title and one of message.
+// These drive the relay, deprecated in 0.70 and still working until it is removed.
+#![allow(deprecated)]
 #![cfg(feature = "widgets")]
 mod common;
 
@@ -581,9 +584,8 @@ impl App {
     }
 }
 
-/// **A waiting toast's time runs** (0.69). The stack says nothing of waiting, so an application with the relay wired
-/// removes a transient toast on time whether or not it was ever shown. RFC-148 changes this in 0.70, and this is where
-/// it will show.
+/// **An application that still sweeps** (deprecated in 0.70) removes a waiting toast on time, as in 0.69: the stack
+/// does not run its time, but the sweep does not ask the stack. The fix reaches an application when its sweep goes.
 #[test]
 fn with_the_relay_wired_a_waiting_toast_still_expires_on_time() {
     let stack = Stack {

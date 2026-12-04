@@ -19,8 +19,6 @@
 //! cargo run -p snora-example-workbench
 //! ```
 
-use std::time::Instant;
-
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
@@ -28,8 +26,8 @@ use iced::{
 };
 use snora::{
     AppLayout, BreadcrumbAction, Crumb, Dialog, LayoutDirection, Menu, MenuAction, Sheet,
-    SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast, ToastAttention,
-    ToastIntent, ToastPosition, render,
+    SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast, ToastIntent,
+    ToastPosition, render,
     widget::{app_breadcrumb, app_footer, app_header, app_side_bar, app_tab_bar},
 };
 
@@ -84,10 +82,6 @@ enum Message {
     AddToast(ToastIntent),
     DismissToast(u64),
     SetToastPosition(ToastPosition),
-    ToastTick,
-    /// The pointer or keyboard focus came onto a toast or left it
-    /// (`AppLayout::on_toast_attention`).
-    ToastAttention(u64, ToastAttention),
     KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
     Ignored,
 }
@@ -105,8 +99,6 @@ struct Workbench {
     show_dialog: bool,
     show_sheet: bool,
     toasts: Vec<Toast<Message>>,
-    /// Which toasts the reader is attending to. One per application.
-    holds: snora::toast::Holds,
     next_toast_id: u64,
     toast_position: ToastPosition,
 }
@@ -122,7 +114,6 @@ impl Default for Workbench {
             show_dialog: false,
             show_sheet: false,
             toasts: Vec::new(),
-            holds: snora::toast::Holds::default(),
             next_toast_id: 1,
             toast_position: ToastPosition::TopEnd,
         }
@@ -187,17 +178,6 @@ impl Workbench {
             }
             Message::DismissToast(id) => self.toasts.retain(|t| t.id != id),
             Message::SetToastPosition(pos) => self.toast_position = pos,
-            Message::ToastTick => {
-                // Drops the toasts whose time is up, but not the held ones.
-                self.holds.sweep(&mut self.toasts, Instant::now());
-            }
-            // With `on_toast_attention` in `view`, this is what holds a toast.
-            // Without the two a toast can expire while it is being read, or, when
-            // the window has no room for it, before it was ever shown.
-            Message::ToastAttention(id, attention) => {
-                self.holds
-                    .attend(id, attention, &mut self.toasts, Instant::now());
-            }
             // iced moves focus only when something runs `focus_next`;
             // `traverse` is that something, for Tab and Shift+Tab
             // (RFC-116). Without this arm no control can be reached by key.
@@ -213,7 +193,6 @@ impl Workbench {
 
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
-            snora::toast::subscription(&self.toasts, || Message::ToastTick),
             // Tab does need a listener: iced binds no Tab of its own, so the
             // application routes it (see `update`). Escape does not: the engine
             // answers it, above.
@@ -380,7 +359,6 @@ impl Workbench {
             .side_bar(sidebar)
             .footer(footer)
             .toasts(self.toasts.clone())
-            .on_toast_attention(Message::ToastAttention)
             .toast_position(self.toast_position)
             .direction(self.direction)
             // Also what Escape answers since 0.55 (RFC-119): the engine closes

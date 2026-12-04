@@ -17,15 +17,13 @@
 //! cargo run -p snora-example-rtl
 //! ```
 
-use std::time::Instant;
-
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
     widget::{column, container, space, text},
 };
 use snora::{
-    AppLayout, LayoutDirection, SideBar, SideBarItem, Toast, ToastAttention, ToastIntent,
+    AppLayout, LayoutDirection, SideBar, SideBarItem, Toast, ToastIntent,
     direction::row_dir,
     render,
     widget::{app_footer, app_header, app_side_bar},
@@ -36,10 +34,6 @@ enum Message {
     Flip,
     ShowToast,
     Dismiss(u64),
-    ToastTick,
-    /// The pointer or keyboard focus came onto a toast or left it
-    /// (`AppLayout::on_toast_attention`).
-    ToastAttention(u64, ToastAttention),
     // Header has no menus here, so MenuAction uses `()` on both sides.
     // The payload is unused but the variant shape must match
     // `app_header`'s callback signature.
@@ -53,8 +47,6 @@ enum Message {
 struct App {
     direction: LayoutDirection,
     toasts: Vec<Toast<Message>>,
-    /// Which toasts the reader is attending to. One per application.
-    holds: snora::toast::Holds,
     next_id: u64,
 }
 
@@ -63,7 +55,6 @@ impl Default for App {
         Self {
             direction: LayoutDirection::Ltr,
             toasts: Vec::new(),
-            holds: snora::toast::Holds::default(),
             next_id: 0,
         }
     }
@@ -85,17 +76,6 @@ impl App {
                 ));
             }
             Message::Dismiss(id) => self.toasts.retain(|t| t.id != id),
-            Message::ToastTick => {
-                // Drops the toasts whose time is up, but not the held ones.
-                self.holds.sweep(&mut self.toasts, Instant::now());
-            }
-            // With `on_toast_attention` in `view`, this is what holds a toast.
-            // Without the two a toast can expire while it is being read, or, when
-            // the window has no room for it, before it was ever shown.
-            Message::ToastAttention(id, attention) => {
-                self.holds
-                    .attend(id, attention, &mut self.toasts, Instant::now());
-            }
             Message::HeaderAction(_) => {}
             // iced binds no Tab of its own: `traverse` moves focus on Tab and
             // Shift+Tab. Without this arm no control can be reached by key.
@@ -111,7 +91,6 @@ impl App {
 
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
-            snora::toast::subscription(&self.toasts, || Message::ToastTick),
             // Key presses, for Tab (see `update`).
             iced::keyboard::listen().map(|event| match event {
                 iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
@@ -203,8 +182,7 @@ impl App {
             .side_bar(sidebar)
             .footer(footer)
             .direction(self.direction)
-            .toasts(self.toasts.clone())
-            .on_toast_attention(Message::ToastAttention);
+            .toasts(self.toasts.clone());
 
         render(layout)
     }

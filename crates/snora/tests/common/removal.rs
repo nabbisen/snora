@@ -15,6 +15,7 @@ use iced::keyboard::key::Named;
 use iced::{Element, Font, Pixels, Point, Rectangle, Size, Theme, mouse};
 use iced_runtime::core::clipboard;
 use iced_runtime::core::renderer::Headless;
+use iced_runtime::core::time::Instant;
 use iced_runtime::core::widget::operation::{self, Outcome, focusable};
 use iced_runtime::core::widget::{Id, Operation};
 use iced_runtime::core::{Event, window};
@@ -130,18 +131,30 @@ impl<M: Clone + 'static> Rig<M> {
 
     /// The same, in a window of another size.
     pub fn sized(root: Element<'static, M>, size: Size) -> Self {
+        let mut rig = Self::built(root, size);
+        rig.redraw();
+        rig
+    }
+
+    /// A first build whose redraw is at a time the test chooses. A widget that keeps time reads it
+    /// from that event, so a test decides what time it is.
+    pub fn at(root: Element<'static, M>, size: Size, at: Instant) -> Self {
+        let mut rig = Self::built(root, size);
+        rig.redraw_at(at);
+        rig
+    }
+
+    fn built(root: Element<'static, M>, size: Size) -> Self {
         let wanted = backend();
         let mut renderer = Lent::take(&wanted);
         let ui = UserInterface::build(root, size, user_interface::Cache::default(), &mut renderer);
-        let mut rig = Self {
+        Self {
             ui,
             renderer,
             messages: Vec::new(),
             cursor: mouse::Cursor::Unavailable,
             size,
-        };
-        rig.redraw();
-        rig
+        }
     }
 
     /// What an application's `view` does after `update`, **keeping the widget
@@ -149,6 +162,13 @@ impl<M: Clone + 'static> Rig<M> {
     pub fn rebuilt(self, root: Element<'static, M>) -> Self {
         let mut rig = self.rebuilt_quiet(root);
         rig.redraw();
+        rig
+    }
+
+    /// [`rebuilt`](Self::rebuilt), with the redraw at a time the test chooses.
+    pub fn rebuilt_at(self, root: Element<'static, M>, at: Instant) -> Self {
+        let mut rig = self.rebuilt_quiet(root);
+        rig.redraw_at(at);
         rig
     }
 
@@ -168,9 +188,27 @@ impl<M: Clone + 'static> Rig<M> {
 
     /// The redraw request the runtime sends before every draw.
     pub fn redraw(&mut self) {
-        self.deliver(&[Event::Window(window::Event::RedrawRequested(
-            iced_runtime::core::time::Instant::now(),
-        ))]);
+        self.redraw_at(Instant::now());
+    }
+
+    /// The same at `at`, and when the interface asked to be drawn next.
+    pub fn redraw_at(&mut self, at: Instant) -> window::RedrawRequest {
+        self.asked(Event::Window(window::Event::RedrawRequested(at)))
+    }
+
+    /// Delivers one event, and says when the interface asked to be drawn next.
+    pub fn asked(&mut self, event: Event) -> window::RedrawRequest {
+        let (state, _) = self.ui.update(
+            &[event],
+            self.cursor,
+            &mut *self.renderer,
+            &mut clipboard::Null,
+            &mut self.messages,
+        );
+        match state {
+            user_interface::State::Updated { redraw_request, .. } => redraw_request,
+            user_interface::State::Outdated => panic!("the interface is outdated"),
+        }
     }
 
     /// The redraw, and when the interface asked for the next one.

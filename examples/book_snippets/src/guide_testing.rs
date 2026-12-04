@@ -57,6 +57,7 @@ impl App {
                 );
             }
             Message::CancelExport => self.show_export_dialog = false,
+            Message::DismissToast(id) => self.toasts.retain(|t| t.id != id),
             // ...
             _ => {}
         }
@@ -98,36 +99,20 @@ mod tests {
     }
 
     #[test]
-    fn ttl_sweep_drops_only_expired_transient() {
-        use snora::ToastLifetime;
-        use std::time::{Duration, Instant};
-
-        let now = Instant::now();
+    fn a_dismiss_message_removes_that_toast_and_no_other() {
         let mut app = App::default();
-        app.toasts.push(
-            snora::Toast::new(
-                1,
+        for id in [1, 2] {
+            app.toasts.push(snora::Toast::new(
+                id,
                 snora::ToastIntent::Info,
-                "old",
+                "Saved",
                 "",
-                Message::DismissToast(1),
-            )
-            .with_lifetime(ToastLifetime::millis(100))
-            .with_created_at(now),
-        );
-        app.toasts.push(
-            snora::Toast::new(
-                2,
-                snora::ToastIntent::Error,
-                "keep",
-                "",
-                Message::DismissToast(2),
-            )
-            .persistent()
-            .with_created_at(now),
-        );
+                Message::DismissToast(id),
+            ));
+        }
 
-        snora::toast::Holds::default().sweep(&mut app.toasts, now + Duration::from_secs(1));
+        // What snora sends when the × is pressed, or the toast's time is up.
+        app.update(Message::DismissToast(1));
 
         let ids: Vec<u64> = app.toasts.iter().map(|t| t.id).collect();
         assert_eq!(ids, vec![2]);

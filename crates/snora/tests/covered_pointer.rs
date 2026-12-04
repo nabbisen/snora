@@ -16,6 +16,8 @@
 //! could.
 //!
 //! Renderer follows `ICED_TEST_BACKEND` (default tiny-skia); wgpu needs `--test-threads=1`.
+// These drive the relay, deprecated in 0.70 and still working until it is removed.
+#![allow(deprecated)]
 #![cfg(feature = "widgets")]
 mod common;
 

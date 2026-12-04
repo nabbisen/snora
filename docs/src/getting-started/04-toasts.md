@@ -1,37 +1,32 @@
 # 4 — Toasts
 
 A toast is a small, auto-stacking notification anchored to one corner
-of the window, or to the middle of its top or bottom edge. snora owns the rendering, the stacking, and the lifetime
-sweep. The application stores `Vec<Toast<Message>>` and one
-`snora::toast::Holds`, and writes three one-liners.
+of the window, or to the middle of its top or bottom edge. snora owns the rendering, the stacking and each
+toast's time. The application stores `Vec<Toast<Message>>`, and removes a toast
+when its dismiss message arrives.
 
-## Three pieces
+## Two pieces
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/getting_started_toasts.rs:toasts_state}}
 ```
 
-### 1. Push a toast
+### 1. Push a toast, and remove it on its message
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/getting_started_toasts.rs:toasts_update}}
 ```
 
-### 2. Subscribe to TTL ticks
+The message is the toast's `on_dismiss`. snora sends it when the reader presses
+the toast's × **and when the toast's time runs out**, so one arm does both.
 
-```rust,ignore
-{{#include ../../../examples/book_snippets/src/getting_started_toasts.rs:toasts_subscription}}
-```
-
-`subscription` returns `Subscription::none()` when the queue holds only
-persistent toasts (or nothing at all), so the runtime does not wake on
-an idle screen.
-
-### 3. Pass the queue to the layout
+### 2. Pass the queue to the layout
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/getting_started_toasts.rs:toasts_view}}
 ```
+
+There is nothing else to wire: no subscription, no tick and no attention message.
 
 ## Lifetime policies
 
@@ -50,23 +45,48 @@ characters, so 7 s. It counts characters, not words, so Japanese and
 Chinese text, which has no spaces, gets the same margin.
 `ToastLifetime::reading_time(title, message)` is the rule as a function.
 
-**A toast's time does not run while the reader is attending to it, by pointer
-or by keyboard** (0.56, RFC-120), once you wire `on_toast_attention` and `Holds`
-as above. It does not expire while the pointer rests on it, or while the
-keyboard is on its ×. When neither holds it, its countdown starts again in
-full. A toast the stack has no room for is not held: its time runs
-([below](#when-the-stack-does-not-fit)). Use `.persistent()` for anything a
-reader must not miss.
+## While a toast is being read
+
+*(0.70, RFC-148.)* **A toast's time runs only while it is on screen and nobody is
+on it.** It stops while
+
+- the pointer rests on it,
+- the keyboard is on its ×, or
+- the stack has no room for it ([below](#when-the-stack-does-not-fit)).
+
+When none of these is so, **the whole time starts again.** A toast that is read,
+left and then not closed stays as long again as a new one. Still, use
+`.persistent()` for anything the reader must not miss.
+
+What follows from the stack keeping the time:
+
+- **A toast can stay a moment past its time** while its window is in the
+  background: snora ends a toast when the window redraws, and a desktop may hold
+  a redraw back for a second or two. It is late, never lost.
+- **A toast your layout does not give snora has no time running.** It gets its
+  whole time when it is shown.
+- **A toast you replace under the same id** by another title, message or lifetime
+  gets its whole time ("Saving…", then "Saved"). **One that says the same is the
+  same toast to snora** and keeps the time it had; if that time has run out, it
+  stays until its × is pressed. Give each toast a new id.
+- **A `view` that wraps `snora::render` differently from the last one rebuilds the
+  stack,** which gives every toast its whole time again. A `view` that does so
+  again and again (an animated wrapper) can keep a toast on screen. Keep the
+  wrapping the same.
+- **Two windows that show the same toasts** each send `on_dismiss`. Removing by id
+  makes the second one do nothing.
+- **An overlay of your own** that takes an event for itself and asks for a later
+  redraw can delay a toast until that redraw. snora's own menus and covers do not.
 
 **Keyboard focus and toasts** (RFC-120). Closing a toast from the keyboard
 moves focus to the next toast's ×, or else the previous one's. With no toast
 left, nothing is focused. A toast that expires or is closed elsewhere leaves
 your focus where it was, because snora follows toasts by their id.
 
-*Moving from 0.54 to 0.58:* `on_toast_hover`, `ToastHover` and `Holds::hover` were
-removed in 0.59.0 (deprecated since 0.56.0). Replace them with `on_toast_attention`,
-`ToastAttention` and `Holds::attend`, as above: `ToastHover::Entered` is
-`ToastAttention::PointerEntered`, and `Left` is `PointerLeft`.
+*Moving from an earlier release:* `on_toast_attention`, `ToastAttention`,
+`snora::toast::Holds` and `snora::toast::subscription` are deprecated in 0.70. See
+[Migration 0.69 → 0.70](../guides/migration-0.69-to-0.70.md) for the lines to
+delete.
 
 Persistent is for messages the user must acknowledge — completed
 exports, failures. Errors are persistent by default.
@@ -118,25 +138,15 @@ toasts to the back of the queue in chronological order.
 - **At least one toast is always shown:** the one the reader is on, else the
   newest. A toast taller than the window is cut at the bottom of its box; its ×,
   half way down the box, stays whole.
-- **A waiting toast's time runs,** as a squeezed toast's did before 0.69, so a
-  transient toast can expire without ever having been seen. **Use
-  `.persistent()` for anything the reader must not miss;** every error is
-  persistent by default. 0.70 is planned to move the countdown into the stack
-  (RFC-148), where a waiting toast's time will not run and this wiring will no
-  longer be needed.
-- **A stack just built releases what it cannot know was held:** `FocusLost` and
-  `PointerLeft`, once, for every toast the reader is not on. That is your
-  application's first frame, or a `view` that wraps `snora::render` differently
-  from the last one, which also loses focus. `Holds::attend` changes nothing for
-  a release of a hold the toast does not have, and releases one that was left
-  behind.
+- **A waiting toast's time does not run** (0.70). When it is shown, it has its
+  whole time. (An application that still calls the deprecated
+  `Holds::sweep` has not got this: [delete the sweep](../guides/migration-0.69-to-0.70.md).)
 
-## Why not store TTL outside the toast?
+## Testing
 
-`Toast` carries `created_at` and `lifetime` so that any single toast
-is self-describing: `Toast::is_expired(now)` is a pure function on the
-struct, easy to test without setting up renderer state. See the
-[testing guide](../guides/testing.md).
+`Toast`'s fields are `pub`, so a test of your `update` reads what you queued: its
+intent, its lifetime, and what a dismiss message removes. The time itself is
+snora's to keep. See the [testing guide](../guides/testing.md).
 
 ## Next
 

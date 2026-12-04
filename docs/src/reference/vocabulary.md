@@ -27,7 +27,8 @@ left/right via `Edge::is_left_under(direction)`.
 - `ToastLifetime::DEFAULT` — **removed in 0.57.0** (deprecated since 0.54.0); use
   `ToastLifetime::reading_time`, which `Toast::new` uses.
 - `ToastAttention::{PointerEntered, PointerLeft, FocusGained, FocusLost}` —
-  the reader's attention coming to or leaving a toast, by pointer or keyboard,
+  **deprecated in 0.70** (RFC-148), with `AppLayout::on_toast_attention` and
+  `snora::toast::Holds`: the stack holds a toast itself. It was: the reader's attention coming to or leaving a toast, by pointer or keyboard,
   as `AppLayout::on_toast_attention` reports it and
   `snora::toast::Holds::attend` takes it (0.56, RFC-120). `#[non_exhaustive]`.
 - `ToastHover::{Entered, Left}` — **removed in 0.59.0** (deprecated since 0.56.0), with

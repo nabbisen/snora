@@ -26,7 +26,21 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **The toast stack keeps each toast's time, and publishes its `on_dismiss` when it runs out** (RFC-148). Nothing needs
+  wiring: no subscription, no attention message, no sweep. A toast's time runs only while it is shown and nobody is on
+  it, by pointer or keyboard, and then starts again in full, so **a toast waiting for room no longer expires unseen**.
+  `on_dismiss` is now sent for expiry as well as for the ×. A toast replaced under its id by another title, message or
+  lifetime gets its whole time; a rebuilt stack gives every toast its whole time. Nothing stops compiling, but
+  **delete your sweep:** while an application still calls it, it expires waiting toasts as before. See the
+  [migration guide](docs/src/guides/migration-0.69-to-0.70.md). The examples drop their wiring.
+
+### Deprecated
+
+- `AppLayout::on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `snora::toast::Holds` (`sweep`,
+  `attend`), `Toast::with_created_at` and `Toast::is_expired`. Each still works. Removed in a later release that
+  breaks something anyway.
 
 ## [0.69.0] — 2026-12-07
 

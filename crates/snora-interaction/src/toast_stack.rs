@@ -16,6 +16,23 @@
 //! A waiting toast is not drawn, takes no event and reports nothing to an
 //! operation, so it is no focus target.
 //!
+//! **The stack keeps each toast's time** (0.70, RFC-148). A toast's time runs only
+//! while it is shown and neither the keyboard nor the pointer is on it; when a hold
+//! ends, the whole of it starts again. When it runs out, the stack publishes the
+//! toast's [`Expiry::publish`] message, once, and the application removes the toast.
+//! So:
+//!
+//! - the time is read **only from the redraw event**, never from a clock, so a test
+//!   decides what time it is;
+//! - a deadline means **at or after**: a late redraw makes a toast late, never lost;
+//! - the stack **asks for its wake-up on every update it gets**. iced keeps one
+//!   pending time for a window and a later request replaces it, so a stack that asked
+//!   only on a redraw would lose its wake-up to any widget that asked for a later one;
+//! - a stack **just built** gives every toast its whole time: it cannot know how much
+//!   was left;
+//! - a toast **replaced under the same id** by another text or lifetime
+//!   ([`Expiry::of`]) gets its whole time.
+//!
 //! **State follows a toast by its id, not by its place** (RFC-120 D-2). iced
 //! keeps a widget's state by position, so when one toast of a stack goes, the
 //! next would move into its place and inherit its focus. Here the child state is
@@ -33,8 +50,11 @@
 //! Like [`Inert`](crate::Inert), it is public because the engine builds it, and
 //! it is not for applications.
 
+use std::time::Duration;
+
 use iced::{Element, Length, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
+use iced_core::time::Instant;
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Point, Shell, Widget};
 use iced_core::{mouse, overlay, renderer, window};
@@ -56,6 +76,33 @@ struct State {
     shown: Vec<bool>,
     /// Whether this stack has reported yet. One just built has not.
     introduced: bool,
+    /// Each toast's countdown, in the order of the child trees.
+    timers: Vec<Timer>,
+    /// What the pointer and the keyboard were on when the timers were last counted.
+    counted: (Option<u64>, Option<u64>),
+}
+
+/// One toast's countdown.
+#[derive(Clone, Copy, Default)]
+struct Timer {
+    /// The [`Expiry::of`] it was started for.
+    of: u64,
+    /// When it runs out; `None` while its time does not run.
+    deadline: Option<Instant>,
+    /// Its message has been published, which happens once.
+    done: bool,
+}
+
+/// What ends a toast that does not stay: how long it is shown for, and what to publish then.
+#[derive(Debug, Clone)]
+pub struct Expiry<Message> {
+    /// The whole time a reader has with it.
+    pub after: Duration,
+    /// Which toast this is, apart from its key: a hash of what it says. When it changes, the time
+    /// starts again.
+    pub of: u64,
+    /// Published once, when the time has run out.
+    pub publish: Message,
 }
 
 /// What a [`ToastStack`] just built says of a toast the reader is not on.
@@ -77,6 +124,8 @@ pub struct ToastStack<'a, Message> {
     newest_first: bool,
     spacing: f32,
     report: Option<Report<'a, Message>>,
+    /// In the order of `keys`; `None` for a toast that stays.
+    expiries: Vec<Option<Expiry<Message>>>,
 }
 
 impl<'a, Message> ToastStack<'a, Message> {
@@ -84,8 +133,10 @@ impl<'a, Message> ToastStack<'a, Message> {
     /// `newest_first` says that the first of them is the newest (a stack at the
     /// top of the window); otherwise the last is.
     pub fn new(toasts: Vec<(u64, Element<'a, Message>)>, newest_first: bool, spacing: f32) -> Self {
-        let (keys, children) = toasts.into_iter().unzip();
+        let (keys, children): (Vec<u64>, Vec<_>) = toasts.into_iter().unzip();
+        let expiries = keys.iter().map(|_| None).collect();
         Self {
+            expiries,
             children,
             keys,
             newest_first,
@@ -100,6 +151,84 @@ impl<'a, Message> ToastStack<'a, Message> {
     pub fn report(mut self, report: impl Fn(u64, ToastReport) -> Message + 'a) -> Self {
         self.report = Some(Box::new(report));
         self
+    }
+
+    /// When each toast ends, in the order given to [`new`](Self::new); `None` for one that stays.
+    /// A stack not told this keeps no time.
+    pub fn expiries(mut self, expiries: Vec<Option<Expiry<Message>>>) -> Self {
+        debug_assert_eq!(expiries.len(), self.keys.len());
+        self.expiries = expiries;
+        self
+    }
+
+    /// The keys of the shown toasts the pointer and the keyboard are on **now**.
+    fn on_now(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+    ) -> (Option<u64>, Option<u64>) {
+        let state = tree.state.downcast_ref::<State>();
+        let (hovered, shown) = (state.hovered, state.shown.clone());
+        let mut focused = None;
+        for (i, ((child, tree), layout)) in self
+            .children
+            .iter_mut()
+            .zip(&mut tree.children)
+            .zip(layout.children())
+            .enumerate()
+        {
+            if shown.get(i) != Some(&true) {
+                continue;
+            }
+            let mut flags = Flags::default();
+            child
+                .as_widget_mut()
+                .operate(tree, layout, renderer, &mut flags);
+            if flags.0.contains(&true) {
+                focused = Some(self.keys[i]);
+                break;
+            }
+        }
+        (hovered, focused)
+    }
+
+    /// At a redraw: start, stop and end the countdowns, by the time the redraw gives.
+    fn count_down(&self, state: &mut State, now: Instant, shell: &mut Shell<'_, Message>)
+    where
+        Message: Clone,
+    {
+        state.counted = (state.hovered, state.focused);
+        state.timers.resize(self.keys.len(), Timer::default());
+        for (i, (timer, expiry)) in state.timers.iter_mut().zip(&self.expiries).enumerate() {
+            let Some(expiry) = expiry else {
+                *timer = Timer::default();
+                continue;
+            };
+            if timer.of != expiry.of {
+                *timer = Timer {
+                    of: expiry.of,
+                    ..Timer::default()
+                };
+            }
+            if timer.done {
+                continue;
+            }
+            let key = Some(self.keys[i]);
+            let runs =
+                state.shown.get(i) == Some(&true) && state.focused != key && state.hovered != key;
+            match timer.deadline {
+                _ if !runs => timer.deadline = None,
+                // At or after. A time too long to add up to never comes.
+                None => timer.deadline = now.checked_add(expiry.after),
+                Some(deadline) if now >= deadline => {
+                    shell.publish(expiry.publish.clone());
+                    timer.done = true;
+                    timer.deadline = None;
+                }
+                Some(_) => {}
+            }
+        }
     }
 
     /// The index of the first child holding focus.
@@ -125,27 +254,7 @@ impl<'a, Message> ToastStack<'a, Message> {
     /// Notes which toast holds focus **now**: a key can press the control that
     /// closes it, and by the next layout it is gone.
     fn remember(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
-        let shown = tree.state.downcast_ref::<State>().shown.clone();
-        let mut focused = None;
-        for (i, ((child, tree), layout)) in self
-            .children
-            .iter_mut()
-            .zip(&mut tree.children)
-            .zip(layout.children())
-            .enumerate()
-        {
-            if shown.get(i) != Some(&true) {
-                continue;
-            }
-            let mut flags = Flags::default();
-            child
-                .as_widget_mut()
-                .operate(tree, layout, renderer, &mut flags);
-            if flags.0.contains(&true) {
-                focused = Some(self.keys[i]);
-                break;
-            }
-        }
+        let (_, focused) = self.on_now(tree, layout, renderer);
         tree.state.downcast_mut::<State>().focused = focused;
     }
 
@@ -193,7 +302,7 @@ fn is_shown(tree: &Tree, i: usize) -> bool {
     tree.state.downcast_ref::<State>().shown.get(i) == Some(&true)
 }
 
-impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message> {
+impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message> {
     fn tag(&self) -> tree::Tag {
         tree::Tag::of::<State>()
     }
@@ -212,22 +321,31 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
     fn diff(&self, tree: &mut Tree) {
         let state = tree.state.downcast_mut::<State>();
         if state.keys != self.keys {
-            let mut old: Vec<(u64, Tree)> = state
+            state.timers.resize(state.keys.len(), Timer::default());
+            let mut old: Vec<(u64, Tree, Timer)> = state
                 .keys
                 .iter()
                 .copied()
                 .zip(tree.children.drain(..))
+                .zip(state.timers.drain(..))
+                .map(|((key, tree), timer)| (key, tree, timer))
                 .collect();
-            tree.children = self
+            let (children, timers) = self
                 .keys
                 .iter()
                 .zip(&self.children)
                 .map(|(key, child)| {
-                    old.iter()
-                        .position(|(old, _)| old == key)
-                        .map_or_else(|| Tree::new(child), |at| old.swap_remove(at).1)
+                    old.iter().position(|(old, ..)| old == key).map_or_else(
+                        || (Tree::new(child), Timer::default()),
+                        |at| {
+                            let (_, tree, timer) = old.swap_remove(at);
+                            (tree, timer)
+                        },
+                    )
                 })
-                .collect();
+                .unzip();
+            tree.children = children;
+            state.timers = timers;
             state.previous = std::mem::replace(&mut state.keys, self.keys.clone());
         }
         for (child, tree) in self.children.iter().zip(&mut tree.children) {
@@ -366,8 +484,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
         tree.state.downcast_mut::<State>().hovered = hovered;
 
         match event {
-            Event::Window(window::Event::RedrawRequested(_)) => {
+            Event::Window(window::Event::RedrawRequested(now)) => {
                 self.remember(tree, layout, renderer);
+                self.count_down(tree.state.downcast_mut::<State>(), *now, shell);
                 // **A stack just built releases what it cannot know was held.** The
                 // application's view may wrap `snora::render` differently from one
                 // frame to the next, and a hold left in the application's books is
@@ -406,6 +525,23 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
                     tree_of, event, layout, cursor, renderer, clipboard, shell, viewport,
                 );
             }
+        }
+
+        if self.expiries.iter().all(Option::is_none) {
+            return;
+        }
+        // The pointer or the keyboard came to a toast or left one: a redraw gives the time by
+        // which the countdowns stop or start. A window may not otherwise draw again.
+        if !matches!(event, Event::Window(window::Event::RedrawRequested(_)))
+            && self.on_now(tree, layout, renderer) != tree.state.downcast_ref::<State>().counted
+        {
+            shell.request_redraw();
+        }
+        // On every update, not only on a redraw: a later request from another widget replaces
+        // the window's one pending time.
+        let state = tree.state.downcast_ref::<State>();
+        if let Some(next) = state.timers.iter().filter_map(|timer| timer.deadline).min() {
+            shell.request_redraw_at(next);
         }
     }
 
@@ -489,7 +625,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, Message>
     }
 }
 
-impl<'a, Message: 'a> From<ToastStack<'a, Message>> for Element<'a, Message> {
+impl<'a, Message: Clone + 'a> From<ToastStack<'a, Message>> for Element<'a, Message> {
     fn from(stack: ToastStack<'a, Message>) -> Self {
         Element::new(stack)
     }

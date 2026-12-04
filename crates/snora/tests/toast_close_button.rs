@@ -22,6 +22,8 @@
 //!   the Lucide font. What the mark draws with no font loaded is pinned by
 //!   `lucide_marks_in_the_starting_state.rs`.
 
+// These drive the relay, deprecated in 0.70 and still working until it is removed.
+#![allow(deprecated)]
 #![cfg(feature = "widgets")]
 
 use iced::{Element, Rectangle, Size};

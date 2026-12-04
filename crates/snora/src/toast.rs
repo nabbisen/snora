@@ -1,28 +1,26 @@
-//! Toast rendering and lifecycle utilities.
+//! Toast rendering and lifecycle.
 //!
-//! This module exposes three concerns:
+//! **A toast needs no wiring beyond its `on_dismiss`** (0.70, RFC-148). The stack
+//! [`crate::render::render`] draws keeps each toast's time and, when it runs out,
+//! publishes the message the toast's × publishes. The application removes the toast
+//! on that message, as it already must for the ×.
 //!
-//! 1. `render_toasts` — internal renderer used by [`crate::render::render`].
-//!    Produces a toast stack at the requested [`ToastPosition`], with logical
-//!    Start/End anchoring resolved by [`LayoutDirection`], and the newest
-//!    toast rendered closest to the anchor edge.
-//! 2. `subscription` — a public helper that emits ticks for TTL sweep.
-//!    Applications wire this into their `iced::Application::subscription`.
-//! 3. [`Holds`](crate::toast::Holds) — the sweep, and the toasts the
-//!    pointer is resting on. `Holds::sweep` drops expired transient
-//!    toasts but keeps a held one, so a toast cannot vanish from under
-//!    someone reading it (RFC-113). It replaced the free function that swept
-//!    without a hold, removed in 0.57.0.
+//! A toast's time runs only while it is shown and nobody is on it, by pointer or by
+//! keyboard; when that ends, the whole time starts again. A persistent toast never
+//! expires.
 //!
-//! The two links above are spelled as full paths on purpose. This
-//! module's `//!` docs are concatenated with the `///` docs on
-//! `pub mod toast;` in `lib.rs`, and the whole is then resolved in
-//! **`lib.rs`'s** scope, where `Holds` is not a name — so a bare
-//! `[`Holds`]` here is a broken link that only `cargo doc` reports.
+//! What is left here from before, **deprecated in 0.70** and kept until a later
+//! release: [`subscription`](crate::toast::subscription), the tick, and
+//! [`Holds`](crate::toast::Holds), the sweep. An application that still sweeps can
+//! remove a toast the stack would have held: today's behaviour, no worse.
 //!
-//! Together, (2) and (3) move toast TTL bookkeeping from application code
-//! into the framework — the app stores a `Vec<Toast<Message>>` and a
-//! [`Holds`](crate::toast::Holds), and calls two one-liners.
+//! The links above are spelled as full paths on purpose. This module's `//!` docs
+//! are concatenated with the `///` docs on `pub mod toast;` in `lib.rs`, and the
+//! whole is then resolved in **`lib.rs`'s** scope, where `Holds` is not a name — so
+//! a bare `[`Holds`]` here is a broken link that only `cargo doc` reports.
+
+// The relay (RFC-113, RFC-120) is deprecated in 0.70 and still works until it is removed.
+#![allow(deprecated)]
 
 use std::time::{Duration, Instant};
 
@@ -220,16 +218,21 @@ where
     // its id, so that state and focus follow a toast and not a place (RFC-120
     // D-2).
     let keyed = |toast: Toast<Message>| (toast.id, wrap(toast));
-    let ordered: Vec<(u64, Element<'a, Message>)> = match render_order_for(position) {
-        // Top anchors: newest must be at the top, so the back of the queue first.
-        ToastRenderOrder::ReverseChronological => toasts.into_iter().rev().map(keyed).collect(),
-        // Bottom anchors: newest must be at the bottom, so queue order.
-        ToastRenderOrder::Chronological => toasts.into_iter().map(keyed).collect(),
-    };
+    // Top anchors: newest must be at the top, so the back of the queue first. Bottom anchors:
+    // newest must be at the bottom, so queue order.
+    let mut toasts = toasts;
+    if render_order_for(position) == ToastRenderOrder::ReverseChronological {
+        toasts.reverse();
+    }
+    // The stack keeps each toast's time and publishes its own `on_dismiss` when it runs out
+    // (RFC-148), so there is nothing for an application to wire.
+    let expiries = toasts.iter().map(expiry).collect();
+    let ordered: Vec<(u64, Element<'a, Message>)> = toasts.into_iter().map(keyed).collect();
 
     // The stack shows the newest that fit and keeps what the reader is on. Just
     // built, it releases the holds an earlier stack may have left.
-    let mut stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING);
+    let mut stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING)
+        .expiries(expiries);
     if let Some(f) = on_attention {
         stack = stack.report(move |id, news| {
             let attention = match news {
@@ -259,6 +262,22 @@ where
     } else {
         layer.id(crate::identifiers::TOAST_STACK).into()
     }
+}
+
+/// What ends a toast that does not stay. Which toast it is, apart from its id, is what it says and
+/// how long it is given: an application that replaces a toast under the same id starts its time again.
+fn expiry<Message: Clone>(toast: &Toast<Message>) -> Option<snora_interaction::Expiry<Message>> {
+    use std::hash::{Hash, Hasher};
+    let ToastLifetime::Transient(after) = toast.lifetime else {
+        return None;
+    };
+    let mut of = std::collections::hash_map::DefaultHasher::new();
+    (&toast.title, &toast.message, after).hash(&mut of);
+    Some(snora_interaction::Expiry {
+        after,
+        of: of.finish(),
+        publish: toast.on_dismiss.clone(),
+    })
 }
 
 /// Resolve the horizontal anchor of a toast position under a given
@@ -732,6 +751,8 @@ fn close_button_style(
 /// is present. An all-persistent or empty queue returns
 /// [`Subscription::none`] so the runtime does not wake for nothing.
 ///
+/// **Deprecated in 0.70** (RFC-148): the toast stack wakes itself, so no tick is needed.
+///
 /// The `tick_message` closure must be `Clone` because iced clones it for
 /// each wake-up. The simplest form is a zero-capture closure like
 /// `|| Message::ToastTick`.
@@ -747,6 +768,10 @@ fn close_button_style(
         clippy::disallowed_types,
         reason = "the function the application calls to install the toast sweep; the only one"
     )
+)]
+#[deprecated(
+    since = "0.70.0",
+    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): the stack wakes itself; remove the tick"
 )]
 pub fn subscription<Message, F>(toasts: &[Toast<Message>], tick_message: F) -> Subscription<Message>
 where
@@ -765,6 +790,10 @@ where
 
 /// The toasts someone is attending to, and the sweep that respects them
 /// (RFC-113, RFC-120).
+///
+/// **Deprecated in 0.70** (RFC-148): the toast stack keeps each toast's time itself and
+/// publishes its `on_dismiss`. Remove this, the sweep and the tick; handle `on_dismiss`
+/// alone.
 ///
 /// A transient toast counts down from the moment it appears. If the
 /// reader is still on it when the deadline passes, it vanishes
@@ -813,6 +842,10 @@ where
 /// functions: a toast held past its deadline would otherwise disappear the
 /// instant the reader left, and an application that forgot the restart would
 /// never see the problem until a user did.
+#[deprecated(
+    since = "0.70.0",
+    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove the sweep and handle on_dismiss alone"
+)]
 #[derive(Debug, Default, Clone)]
 pub struct Holds {
     /// Ids the pointer is currently on. Small by construction: a
@@ -822,6 +855,7 @@ pub struct Holds {
     focus: Vec<u64>,
 }
 
+#[allow(deprecated)]
 impl Holds {
     /// The reader's attention reached or left the toast with this id
     /// (RFC-120 R-3).
@@ -838,6 +872,10 @@ impl Holds {
     ///
     /// Does nothing if `id` is not in `toasts`, and ignores an attention it does
     /// not know (the enum is `#[non_exhaustive]`).
+    #[deprecated(
+        since = "0.70.0",
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): nothing needs to be told what the reader is on"
+    )]
     pub fn attend<M: Clone>(
         &mut self,
         id: u64,
@@ -888,6 +926,10 @@ impl Holds {
     ///
     /// Also forgets held ids whose toast has gone (dismissed while held, say),
     /// so the sets cannot grow without bound.
+    #[deprecated(
+        since = "0.70.0",
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove the sweep and handle on_dismiss alone"
+    )]
     pub fn sweep<M: Clone>(&mut self, toasts: &mut Vec<Toast<M>>, now: Instant) {
         toasts.retain(|t| self.is_held(t.id) || !t.is_expired(now));
         self.pointer.retain(|id| toasts.iter().any(|t| t.id == *id));

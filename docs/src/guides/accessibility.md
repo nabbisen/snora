@@ -73,14 +73,14 @@ contributor-facing documents linked below, not duplicated here.
   from iced", which iced 0.14 does not provide.)*
 - **Toasts stay as long as it takes to read (RFC-113).** An error stays
   until it is dismissed. Every other toast stays 2 s plus 1 s per 6
-  characters, rounded up, and at least 6 s. A toast under a resting
-  pointer does not expire, and nor does one whose × has keyboard focus
-  (0.56), once the application wires `on_toast_attention` and
-  `snora::toast::Holds`. Use `.persistent()` for anything that must not be
-  missed. From 0.69 a stack that does not fit the window shows the newest toasts
-  that fit whole and never pushes out one the reader is on; a waiting toast's
-  time runs
-  ([Toasts](../getting-started/04-toasts.md#when-the-stack-does-not-fit)).
+  characters, rounded up, and at least 6 s. **From 0.70 a toast's time runs
+  only while it is shown and nobody is on it,** with nothing to wire: a toast
+  under a resting pointer, one whose × has keyboard focus, and one waiting for
+  room do not expire, and each then has its whole time again (RFC-148). Use
+  `.persistent()` for anything that must not be missed. From 0.69 a stack that
+  does not fit the window shows the newest toasts that fit whole and never
+  pushes out one the reader is on
+  ([Toasts](../getting-started/04-toasts.md#while-a-toast-is-being-read)).
 - **The sidebar names its items on the rail (RFC-114).** It no longer
   relies on a hover tooltip that touch users and anyone with an unsteady
   hand cannot use. The icon-only form remains as

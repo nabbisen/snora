@@ -5,11 +5,12 @@
 //! * All five [`ToastIntent`] values (Debug / Info / Success / Warning /
 //!   Error) and how they map to theme colors.
 //! * All three lifetime policies:
-//!     - Default (4 s auto-dismiss),
+//!     - Default (a reading time from the length of the text),
 //!     - Custom duration (per-toast override),
 //!     - Persistent (manual dismiss only).
-//! * The framework's TTL subscription + `Holds::sweep` pair — the
-//!   application only writes two one-liners and stores a `Vec<Toast<_>>`.
+//! * Nothing to wire: the application stores a `Vec<Toast<_>>` and removes a
+//!   toast on its dismiss message, which snora sends when its time runs out
+//!   as it does when its × is pressed.
 //! * All six [`ToastPosition`] anchors. Switching position re-anchors the
 //!   stack at the next render with no per-toast change required.
 //!
@@ -19,14 +20,12 @@
 //! cargo run -p snora-example-toast
 //! ```
 
-use std::time::Instant;
-
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
     widget::{column, container, row, space, text},
 };
-use snora::{AppLayout, Toast, ToastAttention, ToastIntent, ToastLifetime, ToastPosition, render};
+use snora::{AppLayout, Toast, ToastIntent, ToastLifetime, ToastPosition, render};
 
 #[derive(Debug, Clone)]
 enum Message {
@@ -36,16 +35,8 @@ enum Message {
     ShowWithDuration(ToastIntent, u64), // millis
     /// Show a persistent toast — dismissable only by the close button.
     ShowPersistent(ToastIntent),
-    /// User clicked a toast's close button.
+    /// A toast's × was pressed, or its time ran out.
     Dismiss(u64),
-    /// Periodic tick from the framework's toast subscription.
-    ToastTick,
-    /// The pointer came onto a toast or left it, or keyboard focus arrived on
-    /// its × or left it. Wired through `AppLayout::on_toast_attention`, and
-    /// handed to `Holds`, which holds the countdown while a toast is being
-    /// read, by either, and restarts it in full when both have gone
-    /// (RFC-113, RFC-120).
-    ToastAttention(u64, ToastAttention),
     /// A key, for Tab: iced binds none, so the application routes it.
     KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
     Ignored,
@@ -59,10 +50,6 @@ enum Message {
 #[derive(Default)]
 struct App {
     toasts: Vec<Toast<Message>>,
-    /// The toasts the pointer is resting on. One per application;
-    /// `sweep` goes through it so a held toast is never dropped
-    /// mid-sentence.
-    holds: snora::toast::Holds,
     next_id: u64,
     position: ToastPosition,
 }
@@ -76,7 +63,7 @@ impl App {
                     id,
                     intent,
                     format!("{intent}"),
-                    "Default lifetime — auto-dismisses in 4 seconds.",
+                    "Default lifetime — as long as it takes to read.",
                     Message::Dismiss(id),
                 ));
             }
@@ -109,16 +96,8 @@ impl App {
             Message::Dismiss(id) => {
                 self.toasts.retain(|t| t.id != id);
             }
-            Message::ToastTick => {
-                // This is the entire TTL bookkeeping — framework-owned.
-                self.holds.sweep(&mut self.toasts, Instant::now());
-            }
-            Message::ToastAttention(id, attention) => {
-                self.holds
-                    .attend(id, attention, &mut self.toasts, Instant::now());
-            }
             // Tab reaches a toast's × (and the buttons); focus there holds
-            // the toast like the pointer does.
+            // the toast like the pointer does, with nothing to wire.
             Message::KeyPressed(key, modifiers) => {
                 if let Some(task) = snora::keyboard::traverse(key, modifiers) {
                     return task;
@@ -133,18 +112,12 @@ impl App {
     }
 
     fn subscription(&self) -> Subscription<Message> {
-        // Subscribe to sweep ticks only while transient toasts exist.
-        // When the queue is empty or all-persistent, this returns
-        // `Subscription::none()` automatically.
-        Subscription::batch([
-            snora::toast::subscription(&self.toasts, || Message::ToastTick),
-            iced::keyboard::listen().map(|event| match event {
-                iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                    Message::KeyPressed(key, modifiers)
-                }
-                _ => Message::Ignored,
-            }),
-        ])
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -154,12 +127,12 @@ impl App {
                 text(
                     "Click any button to enqueue a toast. The framework \
                      paints the toast stack at the chosen anchor; lifetime \
-                     is managed by the framework's subscription + sweep \
-                     helpers.",
+                     is kept by the framework, which sends the toast's \
+                     dismiss message when it runs out.",
                 )
                 .size(13),
                 space().height(Length::Fixed(12.0)),
-                section_label("Default lifetime (4 s auto-dismiss)"),
+                section_label("Default lifetime (a reading time)"),
                 intent_row(Message::ShowDefault),
                 space().height(Length::Fixed(12.0)),
                 section_label("Custom lifetime"),
@@ -197,10 +170,6 @@ impl App {
         // `toast_position` flips the anchor without per-toast change.
         let layout = AppLayout::new(body.into())
             .toasts(self.toasts.clone())
-            // Hold a toast's countdown while the pointer is on it or keyboard
-            // focus is on its ×, and restart it in full when both have gone
-            // (RFC-113, RFC-120).
-            .on_toast_attention(Message::ToastAttention)
             .toast_position(self.position);
         render(layout)
     }

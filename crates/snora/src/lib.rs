@@ -132,8 +132,11 @@
 pub use snora_core::{
     AppLayout, BreadcrumbAction, Crumb, Dialog, Edge, Icon, LayoutDirection, Menu, MenuAction,
     MenuItem, Sheet, SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast,
-    ToastAttention, ToastIntent, ToastLifetime, ToastPosition,
+    ToastIntent, ToastLifetime, ToastPosition,
 };
+// The relay's type, deprecated in 0.70 and still exported until it is removed.
+#[allow(deprecated)]
+pub use snora_core::ToastAttention;
 
 /// Zone-navigation vocabulary (RFC-060): [`focus::Cycle`] is the binding's direction, passed to
 /// [`keyboard::focus_zone`], which moves focus (RFC-126). `FocusZone`, `ZonePresence` and

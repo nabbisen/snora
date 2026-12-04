@@ -51,6 +51,9 @@
 //! application code without any wrapping trait or enum, and all overlay /
 //! close state lives as plain fields here.
 
+// `ToastAttention`'s field and builder stay, deprecated in 0.70, until the relay is removed.
+#![allow(deprecated)]
+
 use crate::{
     direction::LayoutDirection,
     overlay::{Dialog, Sheet},
@@ -201,9 +204,8 @@ where
     /// `f(toast_id, attention)`: what the reader's pointer and keyboard focus
     /// did to a toast (RFC-120 R-3).
     ///
-    /// Wire it to hold a toast's countdown while it is being read, by pointer
-    /// or keyboard: pass the message to `snora::toast::Holds::attend`. Leave it
-    /// unset and the toast layer carries no tracking.
+    /// **Deprecated in 0.70** (RFC-148): the toast stack holds a toast that is being read, with
+    /// nothing wired. Leave it unset.
     pub on_toast_attention: Option<fn(u64, ToastAttention) -> Message>,
 
     /// The shortcuts router (RFC-116 R-2): keys with a modifier that jump, built
@@ -409,7 +411,10 @@ where
         self
     }
 
-    /// Hold a toast's countdown while it is being read: by the pointer **or**
+    /// **Deprecated in 0.70** (RFC-148): the toast stack holds a toast that is being read, by the
+    /// pointer or by keyboard focus, and one waiting for room, with nothing wired. Remove the call.
+    ///
+    /// What it did: hold a toast's countdown while it is being read: by the pointer **or**
     /// by keyboard focus (RFC-120 R-3).
     ///
     /// `f(id, attention)` is emitted with [`ToastAttention::PointerEntered`] and
@@ -433,6 +438,10 @@ where
     /// ```
     ///
     /// Unset, the toast layer carries no tracking at all.
+    #[deprecated(
+        since = "0.70.0",
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this call and handle on_dismiss alone"
+    )]
     #[must_use]
     pub fn on_toast_attention(mut self, f: fn(u64, ToastAttention) -> Message) -> Self {
         self.on_toast_attention = Some(f);

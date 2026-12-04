@@ -154,10 +154,9 @@ This crate binds the vocabulary to iced 0.14:
   card on the default path, a token-styled card via `design::render`
   (RFC-039) opt-in — and `sheet` paints an edge-anchored panel; the dim
   backdrop is owned by `render` itself.
-- Lifecycle helpers — `snora::toast::subscription`,
-  `snora::toast::Holds` (its `sweep`, and `attend` for the hold by pointer
-  or keyboard; `hover` is deprecated since 0.56.0, removed in 0.59.0).
-  `sweep_expired` was removed in 0.57.0 (use `Holds::sweep`).
+- Toast lifetimes — the toast stack keeps each toast's time and publishes its
+  `on_dismiss` when it runs out (0.70, RFC-148). `snora::toast::subscription`
+  and `snora::toast::Holds` are deprecated.
 - Re-exports of `snora-widgets` (when the `widgets` feature is on):
   its widgets under `snora::widget`, and `snora::direction`,
   `snora::style`, `snora::lucide` (with `lucide-icons` too) and the five

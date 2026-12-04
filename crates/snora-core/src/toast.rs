@@ -156,6 +156,9 @@ impl ToastPosition {
 /// text does (RFC-113).
 const MINIMUM_READING_SECONDS: usize = 6;
 
+/// **Deprecated in 0.70:** the toast stack holds a toast itself (RFC-148), and nothing needs
+/// wiring.
+///
 /// What a reader's attention did to a toast: the pointer crossed its edge, or
 /// keyboard focus arrived on or left its controls (RFC-120 R-3).
 ///
@@ -186,6 +189,10 @@ const MINIMUM_READING_SECONDS: usize = 6;
 /// ```
 ///
 /// [`AppLayout::on_toast_attention`]: crate::AppLayout::on_toast_attention
+#[deprecated(
+    since = "0.70.0",
+    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this and handle on_dismiss alone"
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ToastAttention {
@@ -315,8 +322,8 @@ pub struct Toast<Message: Clone> {
     /// every other intent gets
     /// [`ToastLifetime::reading_time`] for its own title and message.
     pub lifetime: ToastLifetime,
-    /// When this toast was enqueued. Used with `lifetime` to compute
-    /// expiration.
+    /// When this toast was made. **The toast stack does not read it** (0.70, RFC-148): it keeps
+    /// its own time, from when the toast is first shown. Only the deprecated sweep reads it.
     pub created_at: Instant,
     /// Emitted when the user clicks the close button.
     pub on_dismiss: Message,
@@ -416,7 +423,14 @@ impl<Message: Clone> Toast<Message> {
         self
     }
 
-    /// Override the creation timestamp. Mainly useful for tests.
+    /// Override the creation timestamp.
+    ///
+    /// **Deprecated in 0.70:** a toast's time starts when the stack first shows it, so this no
+    /// longer shortens or lengthens it (RFC-148).
+    #[deprecated(
+        since = "0.70.0",
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): a toast's time starts when it is first shown, whatever this says"
+    )]
     #[must_use]
     pub fn with_created_at(mut self, created_at: Instant) -> Self {
         self.created_at = created_at;
@@ -425,6 +439,14 @@ impl<Message: Clone> Toast<Message> {
 
     /// True when this toast has outlived its transient deadline.
     /// Persistent toasts always return `false`.
+    ///
+    /// **Deprecated in 0.70:** it counts from [`created_at`](Self::created_at), which is not when
+    /// the reader got the toast. An application does not need to ask: the stack publishes
+    /// [`on_dismiss`](Self::on_dismiss) when a toast's time runs out (RFC-148).
+    #[deprecated(
+        since = "0.70.0",
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): it publishes on_dismiss when the time runs out, so do not sweep"
+    )]
     #[must_use]
     pub fn is_expired(&self, now: Instant) -> bool {
         match self.lifetime {
@@ -435,6 +457,8 @@ impl<Message: Clone> Toast<Message> {
 }
 
 #[cfg(test)]
+// `is_expired` and `with_created_at` are deprecated in 0.70 and still tested until removed.
+#[allow(deprecated)]
 mod tests {
     use super::*;
 

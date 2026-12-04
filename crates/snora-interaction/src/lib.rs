@@ -107,7 +107,7 @@ pub use router::{KeyMatch, Route, Router};
 pub use sequence::sequential_focus;
 pub use slider_bar::{BarColors, SliderBar};
 pub use tag::{Role, Tag};
-pub use toast_stack::{ToastReport, ToastStack};
+pub use toast_stack::{Expiry, ToastReport, ToastStack};
 pub use underlined::Underlined;
 pub use yielding_row::YieldingRow;
 pub use zones::zone_focus;
