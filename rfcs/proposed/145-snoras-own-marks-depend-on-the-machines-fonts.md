@@ -45,8 +45,10 @@ machine's fonts and are small, and both of those matter most for the readers RFC
 
 ## Proposal
 
-**R-1. The tick, the chevron and the × are drawn by snora from shapes, never typed,** in every build, on both
-renderers, in the same pixels. The code lives in `snora-interaction`, beside `mark.rs`, below every caller.
+**R-1. The tick, the chevron and the × never come from the machine's fonts.** snora draws them from a font of its
+own, which it loads itself, in every build and on both renderers. They are identical byte for byte across the two
+(amended 2026-12-04, from the font unit; the first wording, "drawn from shapes, never typed", ruled out the route
+that turned out best). The code lives in `snora-interaction`, below every caller.
 
 **R-2. Each keeps its meaning and its place:**
 - the same size rule as today (the tick and the chevron at the size of the text beside them; the × in its 24 px target
@@ -55,11 +57,12 @@ renderers, in the same pixels. The code lives in `snora-interaction`, beside `ma
 - mirrored under RTL only where the shape has a direction. The tick, the × and a down-pointing chevron have none, so
   they are drawn the same in both directions.
 
-**R-3. The × is made more legible.** Its ink grows from about 7 px to a figure Unit 0 measures and the review rules.
-The suggestion is the ink of Lucide's "X" at the same size, which logolig compared against. The target does not
-change.
+**R-3. The × is made more legible.** Its ink reaches the size of Lucide's "X" at the same text size: 10 to 11 px at the
+toast's size, at scale 1, where today's is 6 to 10 px depending on the font. The target does not change.
 
 **R-4. A shape can only be drawn if both renderers can draw a diagonal line.**
+*(The four candidates below are the RFC's first list. The second unit found a fifth, snora's own font, which
+needs no drawn diagonal: see "Unit 0 results".)*
 - RFC-143's rounded rectangles cannot draw one, and a tick, a chevron and a × all need one.
 - **This is the open technical question, and Unit 0 answers it before anything is designed.** The candidates:
   1. **A custom widget that draws triangles** (iced's `advanced` mesh drawing). It needs to be measured on both wgpu
@@ -80,24 +83,64 @@ change.
 - A test asserts the marks are drawn on a machine with no font for "✓", "▾" or "×". CI can make that machine by
   loading no system fonts.
 
-## Unit 0 (dev team, a measurement, no change promised)
+## Unit 0 results (2026-12-03 and 2026-12-04)
 
-1. **For each of R-4's four candidates:**
-   - crops of the tick, the chevron and the × at 16 px, 24 px and 32 px of text, on both renderers;
-   - the parity check's verdict;
-   - the clean build time, and the change to the binary-size and build-cost budgets, measured against `main`'s last
-     rows.
-2. **The × today and Lucide's "X":** the ink of each, measured at the toast's and the chip's sizes.
-3. **Today's coverage of "✓" and "▾" on CI's runner** (`fc-list ':charset=2713'` and the like), so the RFC states
-   which machines are affected now.
+Two units, reviewed in `.git-exclude/reviewed/rfc145-unit0/` and `.git-exclude/reviewed/rfc145-unit0b/`.
 
-## Questions for the owner (after Unit 0)
+| Route | Both renderers | Clean | Cost | Verdict |
+|---|---|---|---|---|
+| 1. mesh | **no:** tiny-skia draws no meshes | on wgpu | +896 B | out |
+| 2. canvas | yes, with `iced_tiny_skia >= 0.14.1` | yes | `widgets_diff_bytes` at 152 % of the bar; 6 crates | over budget |
+| 3. svg | yes | yes | +1.9 MB in every application; 34 crates | **a security regression:** `rustybuzz`'s advisory onto every build's path |
+| 4. quads | yes | stepped, or seamed at 1.25 and 1.5 | +256 B | rougher than today for every reader |
+| **5. snora's own font** | **yes, byte-identical** | yes, anti-aliased as text | **+2,176 B engine; no crate** | **suggested** |
+| (keep the characters) | yes | where the font has them | nothing | marks differ by machine, and can vanish |
 
-- **Q-1. Which drawing route,** from Unit 0's crops and costs? **Suggest:** the cheapest route that draws a clean
-  diagonal on both renderers and stays inside the budgets. If none does, keep the characters and write the limit down.
-- **Q-2. How large the ×'s ink should be.** **Suggest:** the ink of Lucide's "X" at the same size, inside an unchanged
-  target.
-- **Q-3. When.** **Suggest:** alongside 0.69, as its own commits, reviewed separately from RFC-144's step 1.
+**The font route, as measured:**
+- **The font:** 1,028 bytes, three glyphs. Family `snora-marks`, with a PostScript name, without which it is rejected
+  silently. Code points in plane 16's private use area, U+10FD00 to U+10FD02, outside every font found here. Lucide
+  and iced use the BMP's private area.
+- **Loading:** snora loads it where a mark is first built, once per process (`std::sync::Once`), through
+  `iced_graphics`'s public `font_system().load_font`. The application calls nothing. Measured: several windows, built
+  during layout, text laid out before the first mark, the application loading its own fonts first or after, and the
+  test rig.
+- **With no system fonts** it draws the same pixels; today's tick and chevron draw nothing there.
+- **If loading fails,** a machine with system fonts shows a missing-glyph box, and one without shows nothing. It never
+  shows another font's mark.
+- **Size:** engine +2,176 B. `widgets_diff_bytes` −896 B (73 % of the bar). No new crate; `snora-interaction` names
+  `iced_graphics` directly, and the tree holds one.
+- **Reproducible:** generated by a standard-library Python script holding the outlines. `--check` compares the
+  committed file with the script's output, and was shown failing. Apache-2.0, snora's own shapes.
+- **Not measured:** Windows, macOS and web. The rasterizer is the same crate; loading, hinting and wasm are unproven.
+
+## What the build must do (if Q-1 takes the font)
+
+- **Each mark announces its old character** ("✓", "▾", "×") to operations, so tests and selectors that find these
+  controls by it keep working.
+- **Per-glyph widths**, so each mark's box stays within a few pixels of today's. Today's already differs by machine.
+- **The tests are rewritten against the drawn mark, never against the font's own numbers.** Each asserts, from the
+  frame:
+  - the shape, with ink inside the outline and none outside, which also rejects the missing-glyph box;
+  - its place, centred in its target;
+  - for the ×, R-3's size.
+
+  The reference outline is written in the test, not imported from the generator.
+- **Gates:** the generator's `--check` and `cargo tree -d -i iced_graphics` (one copy only).
+- **A real window** on X11, both renderers, capturing the eight places.
+- **The public name** for the mark is `MarkGlyph` (variants `Tick`, `Chevron`, `Cross`), beside `Glyph`, in the "not
+  for applications" tier.
+- **The book:** `accessibility.md` and `icons.md` say the marks come from snora's own font. The untested platforms
+  are a stated limit.
+
+## Questions for the owner
+
+- **Q-1. Which route. Suggest: snora's own font (route 5).** It is the only route that is the same on every machine
+  and both renderers, clean, small, and adds no dependency. The first suggestion was "keep the characters". It was the
+  best of routes 1 to 4, on cost, and because no desktop reader was known to be affected. A route costing about 2 KB
+  removes that reason. Keeping them leaves marks that differ by machine and can vanish. RFC-143 already ruled that a
+  mark that can vanish cannot be relied on.
+- **Q-2. How large the ×'s ink should be. Suggest: Lucide's "X" at the same size** (R-3). The font reaches it.
+- **Q-3. When. Suggest:** alongside 0.69, as its own commits, reviewed separately from RFC-144's step 1.
 
 ## Correspondence
 
