@@ -9,9 +9,9 @@ set -euo pipefail
 #                      rendered-sweeps-tiny-skia             the sweeps
 #   no lucide-icons    rendered-tiny-skia-no-lucide          the same as the first, and the doc-tests, as the feature set
 #
-# **The sweeps are not run without `lucide-icons`** (RFC-139 round 3). Since RFC-139 the marks snora draws are the same text
-# glyphs in every build, the non-text table the sweeps record is identical row for row with and without the feature, and
-# `lucide_marks_in_the_starting_state.rs` (in `rest`, so it runs in both) guards that they cannot diverge again. Before,
+# **The sweeps are not run without `lucide-icons`** (RFC-139 round 3). Since RFC-139 the marks snora draws are the same
+# glyphs in every build (from snora's own font since RFC-145), the non-text table the sweeps record is identical row for
+# row with and without the feature, and `lucide_marks_in_the_starting_state.rs` (in `rest`, so it runs in both) guards that they cannot diverge again. Before,
 # the two combinations drew different marks and each had its sweeps.
 #
 # **Each integration-test target runs in exactly one job of the all-features set, and every one but the sweeps in the

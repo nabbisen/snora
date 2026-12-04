@@ -170,6 +170,26 @@ cue in 2026-09, to reopen if someone expected one. The book itself did, and the 
 2026-11-27 ruling on serving older and visually impaired people changed who the default is
 for.)*
 
+## Ticks, chevrons and the × (0.69, RFC-145)
+
+**snora's checkbox tick, select chevron and × come from a font that travels with the
+program, not from the machine's fonts.** The × is the one that closes a toast, dismisses a
+notice and removes a chip. A machine with no font for "✓", "▾" or "×" draws them all the
+same. Before 0.69 they were those characters in the machine's fonts: their size differed
+from machine to machine, and where no font had one, nothing was drawn.
+
+- **Larger.** The × is at least the size of Lucide's "X" at the same text size, and no mark
+  is smaller, in either direction, than the character it replaced was in DejaVu.
+- **Nothing to do.** snora loads its font where it first draws a mark. A test or a selector
+  still finds "✓", "▾" and "×".
+- **Asserted** from drawn frames: each mark's shape and size (`snora_marks.rs`), the ×'s
+  place in its control, and, with every other font taken away, that every control draws its
+  mark (`marks_need_no_system_font.rs`).
+- **Seen on Linux only,** on tiny-skia and wgpu. **Windows, macOS and the web are not
+  tested:** the same text engine draws there, but loading the font has not been seen to work
+  on any of them. If it did fail, a missing-glyph box or nothing would be drawn, never
+  another font's character.
+
 ## What snora does not provide
 
 - **States snora draws itself each carry an asserted non-colour cue

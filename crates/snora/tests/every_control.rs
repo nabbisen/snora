@@ -1913,8 +1913,7 @@ fn same_size(a: Rectangle, b: Rectangle) -> bool {
     (a.width - b.width).abs() <= 0.1 && (a.height - b.height).abs() <= 0.1
 }
 
-/// The toast's close mark: "×" in every build (RFC-139). It was lucide's `X` under `lucide-icons`, and the settings above
-/// loaded the Lucide font for it; nothing in this file draws a Lucide glyph any more.
+/// What the toast's close mark announces, in every build (RFC-139); it is drawn from snora's own font (RFC-145).
 const CLOSE_GLYPH: &str = "×";
 
 fn reference_text(content: &str, size: Option<f32>) -> Element<'static, Msg> {
@@ -1982,25 +1981,24 @@ fn every_unstyled_rail_form_draws_its_icons_at_one_em() {
     }
 }
 
-/// **The × is 1.125 em**: 18 px at the default 16, and 27 at 24. A reference
-/// built independently of the production helper, so a wrong ratio there
-/// cannot also be the reference.
+/// The line box of text at `size`: iced's default line height. **The height says what size a mark was asked for**, on
+/// every machine; its width is the mark's own advance in snora's font (RFC-145), so it is not compared with a typed "×".
+/// What the mark looks like at that size is `snora_marks.rs`'s.
+fn line_box(size: f32) -> f32 {
+    1.3 * size
+}
+
+/// **The × is 1.125 em**: 18 px at the default 16, and 27 at 24. The figure is written here, not read from the
+/// production constant, so a wrong ratio there cannot also be the reference.
 #[test]
 fn the_toast_close_mark_is_one_and_an_eighth_em() {
     for host in [16.0_f32, 24.0] {
         let got = bounds_of(render(toast_layout()), CLOSE_GLYPH, host);
-        let want = bounds_of(
-            reference_text(CLOSE_GLYPH, Some(1.125 * host)),
-            CLOSE_GLYPH,
-            host,
-        );
+        let want = line_box(1.125 * host);
         assert!(
-            same_size(got, want),
-            "host {host}px: the close mark is {:.1} x {:.1}, 1.125 em is {:.1} x {:.1}",
-            got.width,
+            (got.height - want).abs() <= 0.1,
+            "host {host}px: the close mark's line is {:.2} tall, 1.125 em's is {want:.2}",
             got.height,
-            want.width,
-            want.height,
         );
     }
 }
@@ -2280,22 +2278,15 @@ mod design_toast_mark {
         )
     }
 
-    fn reference(size: f32) -> Rectangle {
-        bounds_of(reference_text(CLOSE_GLYPH, Some(size)), CLOSE_GLYPH, 16.0)
-    }
-
     #[test]
     fn raising_the_body_text_grows_the_mark_with_it() {
         for body in [14.0_f32, 20.0, 28.0] {
             let got = mark(tokens_with_body(body), 16.0);
-            let want = reference(1.125 * body);
+            let want = line_box(1.125 * body);
             assert!(
-                same_size(got, want),
-                "body {body}px: the mark is {:.2} x {:.2}, 1.125 em of the body is {:.2} x {:.2}",
-                got.width,
+                (got.height - want).abs() <= 0.1,
+                "body {body}px: the mark's line is {:.2} tall, 1.125 em of the body's is {want:.2}",
                 got.height,
-                want.width,
-                want.height,
             );
         }
     }

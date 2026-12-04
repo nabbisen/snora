@@ -51,10 +51,13 @@ your application can, with `.font(..)` on `iced::application`. Without it, every
 
 **snora's own marks do not need the font** (0.66, RFC-139). The toast's close
 mark, a notice's dismiss mark, a chip's remove mark, the checkbox's tick and the
-select's chevron are the text glyphs "×", "✓" and "▾" in every build. Turning on
+select's chevron are drawn from a small font of snora's own in every build (0.69,
+RFC-145; from 0.66 to 0.68 they were the characters "×", "✓" and "▾" in the
+machine's fonts, which a test or a selector still finds). Turning on
 `lucide-icons` adds the Lucide set for *your* icons and changes nothing snora
 draws itself. That matters because a Cargo feature can be turned on by any crate
-in your dependency graph, not only by you. *(Before 0.66, with the feature on and
+in your dependency graph, not only by you. See
+[Accessibility](accessibility.md#ticks-chevrons-and-the--069-rfc-145). *(Before 0.66, with the feature on and
 the font not loaded, those marks drew a box, a "1" in a checked checkbox, and a
 "3" for the select's arrow.)*
 

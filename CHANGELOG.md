@@ -46,6 +46,12 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Changed
 
+- **The checkbox tick, the select chevron and the × are drawn from snora's own font** (RFC-145), not from the machine's.
+  They are there on a machine with no font for "✓", "▾" or "×", where before nothing was drawn; the × is as large as
+  Lucide's "X", and no mark is smaller, in either direction, than its character was in DejaVu. Nothing to change: snora
+  loads the font, and tests and selectors still find the old characters. At default sizes the ×'s and the chevron's
+  boxes are about 3 px wider than before, and the tick's about the same. Windows, macOS and the web are untested. `snora-interaction` gains `MarkGlyph` (for snora's own crates) and names
+  `iced_graphics`, already in every dependency tree. About 2 KB.
 - `Holds::attend`: a `PointerLeft` or `FocusLost` for a hold the toast does not have no longer
   restarts its countdown.
 - The `starter`, `workbench` and `rtl` examples wire `on_toast_attention`. **If your application began

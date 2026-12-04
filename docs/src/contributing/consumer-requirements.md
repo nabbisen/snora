@@ -165,7 +165,7 @@ place and one register:
 - **The five form controls' states** (checked, on, selected, open) carry drawn shapes (a
   tick, a thumb position, a dot, a chevron), asserted by their own tests (`form_controls.rs`
   for the tick and the thumb, the drawn sweeps for the radio dot, and
-  `lucide_marks_in_the_starting_state.rs` for the tick and chevron glyphs), but they are not in
+  `lucide_marks_in_the_starting_state.rs` for the tick and chevron shapes), but they are not in
   the state register.
 - **A selected chip's cue is luminance** (at least 3.0:1), not a word or a shape. tekstide's
   bar is met for chips by the caller putting a mark in the label, which is documented.

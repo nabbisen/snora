@@ -43,13 +43,12 @@ use iced::keyboard::{Key, key::Named};
 use iced::widget::text::Wrapping;
 use iced::widget::{Id, button, column, container, mouse_area, scrollable, space, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Theme};
-use snora_core::{Icon, LayoutDirection};
+use snora_core::LayoutDirection;
 use snora_interaction::{
-    BarColors, EmBox, MenuAnchor, MinTarget, MirroredRow, OnEscape, SliderBar,
+    BarColors, EmBox, MarkGlyph, MenuAnchor, MinTarget, MirroredRow, OnEscape, SliderBar,
 };
 
 use crate::direction::LogicalRow;
-use crate::icon::{icon_element, icon_element_sized};
 use crate::menu::{dropdown_card, scrollbar_style};
 use crate::style::{BUTTON_DEFAULT_PADDING, ControlGeometry, control, page_background};
 
@@ -253,38 +252,15 @@ impl Skin {
         }
     }
 
-    /// A mark drawn as a text glyph at the label's size, in every build (RFC-139: a Cargo feature never
-    /// changes how a mark snora draws itself is drawn).
-    fn mark<'a, Message: 'a>(&self, mark: Mark) -> Element<'a, Message> {
-        let icon = mark.icon();
-        match self.label_size {
-            Some(px) => icon_element_sized(&icon, px),
-            None => icon_element(&icon),
-        }
+    /// A mark from snora's own font at the label's size, the same in every build and on every machine
+    /// (RFC-139, RFC-145).
+    fn mark<'a, Message: 'a>(&self, mark: MarkGlyph) -> Element<'a, Message> {
+        mark.element(1.0, self.label_size, None)
     }
 
     /// The em the bar is drawn in on the design path.
     fn unit(&self) -> Option<f32> {
         self.label_size
-    }
-}
-
-/// The marks drawn as glyphs.
-#[derive(Clone, Copy)]
-enum Mark {
-    Tick,
-    Chevron,
-}
-
-impl Mark {
-    fn icon(self) -> Icon {
-        Icon::Text(
-            match self {
-                Mark::Tick => "\u{2713}",
-                Mark::Chevron => "\u{25be}",
-            }
-            .to_owned(),
-        )
     }
 }
 
@@ -438,7 +414,7 @@ impl<'a, Message: Clone + 'a> From<Checkbox<'a, Message>> for Element<'a, Messag
         let checked = c.is_checked;
 
         let tick = if checked {
-            let inner = skin.mark(Mark::Tick);
+            let inner = skin.mark(MarkGlyph::Tick);
             let for_colors = skin.clone();
             container(inner)
                 .style(move |theme: &Theme| container::Style {
@@ -1237,7 +1213,7 @@ where
                 .align_y(Alignment::Center)
                 .push(skin.label(label))
                 .push(space().width(Length::Fixed(12.0)))
-                .push(skin.mark(Mark::Chevron))
+                .push(skin.mark(MarkGlyph::Chevron))
                 // The label yields (0.68, finding 5): the chevron keeps its width, the label takes what is left and wraps,
                 // and the trigger grows to hold it.
                 .first_yields(),
@@ -1276,7 +1252,7 @@ where
                 let chosen = s.selected == Some(i);
                 let for_tick = skin.clone();
                 let tick: Element<'a, Message> = if chosen {
-                    container(skin.mark(Mark::Tick))
+                    container(skin.mark(MarkGlyph::Tick))
                         .style(move |theme: &Theme| container::Style {
                             text_color: Some(for_tick.colors(theme, true).accent),
                             ..container::Style::default()

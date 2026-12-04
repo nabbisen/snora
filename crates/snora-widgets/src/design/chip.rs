@@ -115,9 +115,9 @@ fn remove_btn_target_size(tokens: &Tokens) -> f32 {
 /// The close glyph shared by the removable chip's remove control and the
 /// notice's dismiss control (RFC-100), sized to the label text.
 ///
-/// One function, so the two controls cannot drift apart. The text `"×"` in every
-/// build (RFC-139: a Cargo feature never changes how a mark snora draws itself is
-/// drawn).
+/// One function, so the two controls cannot drift apart. The × of snora's own font
+/// ([`snora_interaction::MarkGlyph`]), the same in every build and on every machine
+/// (RFC-139, RFC-145); it announces "×".
 ///
 /// `color` of `None` inherits the enclosing button's text colour.
 pub(super) fn close_glyph<'a, Message: 'a>(
@@ -126,11 +126,7 @@ pub(super) fn close_glyph<'a, Message: 'a>(
 ) -> Element<'a, Message> {
     let size = style::text::label_size(tokens);
 
-    let glyph = text("×").size(size);
-    match color {
-        Some(color) => glyph.color(color).into(),
-        None => glyph.into(),
-    }
+    snora_interaction::MarkGlyph::Cross.element(1.0, Some(size.into()), color)
 }
 
 /// Wraps a close control in a visual tooltip, or returns it unchanged when

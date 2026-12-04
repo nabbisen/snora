@@ -20,7 +20,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 # button) and `snora-widgets` (every prefab control), and so imports
 # nothing from either, nor from `snora-core` or `snora-design`. It needs
 # only the iced types its one widget is built from. If a change here ever
-# needs a third dependency, that is a finding, not a routine addition.
+# needs another dependency, that is a finding, not a routine addition.
+# (`iced_graphics` was one: RFC-145, below.)
 [features]
 default = ["iced-default"]
 # Turning this off is how an application takes iced's default features
@@ -40,6 +41,11 @@ iced = { workspace = true }
 # one `iced_core` in the graph (RFC-116 Unit 0, checked with
 # `cargo tree`).
 iced_core = "0.14"
+# For one call: `text::font_system().load_font`, which puts snora's own
+# marks font in iced's font system (RFC-145, accepted as a finding). The
+# same `0.14`, so there is one `iced_graphics` and one font system: two
+# would draw missing glyphs. `scripts/check-marks-font.sh` gates it.
+iced_graphics = "0.14"
 
 [dev-dependencies]
 # `control`'s layout floor is measured through the headless simulator,

@@ -13,10 +13,10 @@
 //! - **The target** is measured by clicking its corners
 //!   ([`common::pointer_target`]), not by reading a rectangle out of the
 //!   tree, because what matters is what a pointer can hit.
-//! - **Centring** is asserted natural-size-then-centre (RFC-099): a
-//!   container that hands its child fixed limits gets a text box that
-//!   fills it and a glyph drawn at that box's top-left, so comparing box
-//!   centres alone cannot fail.
+//! - **Centring** is read from the frame: the mark's **ink** against the
+//!   middle of its control. A container that hands its child fixed limits
+//!   gets a box that fills it and a mark drawn at its top left (RFC-099),
+//!   so comparing box centres alone cannot fail.
 //! - **The close mark is "×" in every build** (RFC-139: a Cargo feature never
 //!   changes how a mark snora draws itself is drawn), so nothing here depends on
 //!   the Lucide font. What the mark draws with no font loaded is pinned by
@@ -30,6 +30,7 @@ use iced_test::Simulator;
 use snora::{AppLayout, Toast, ToastIntent, render};
 
 mod common;
+use common::marks::{ANY, Ink, SOLID, Shape};
 use common::removal::Rig;
 use common::{MIN_TARGET, TOLERANCE, containers, pointer_target, simulator};
 
@@ -51,8 +52,8 @@ const MESSAGE_COLUMN_MIN: f32 = 287.0;
 const GLYPH: &str = "×";
 const NOT_GLYPH: &str = "\u{e1b2}";
 
-/// The size the engine draws the close glyph at.
-const GLYPH_SIZE: f32 = 18.0;
+/// How far the mark's ink may sit from the middle of its control: its edges land on whole pixels.
+const INK_CENTRE: f32 = 0.75;
 
 const TOAST_ID: u64 = 7;
 
@@ -117,19 +118,6 @@ fn close_target(intent: ToastIntent, label: &str) -> Rectangle {
         inside,
         |m: &Msg| *m == Msg::Dismiss(TOAST_ID),
     )
-}
-
-/// The glyph rendered alone at the engine's size, in the text's font — built here rather than taken from the
-/// engine, so a wrong glyph there cannot also be the reference.
-fn reference_glyph_size() -> iced::Size {
-    let element: Element<'static, Msg> = iced::widget::text(GLYPH).size(GLYPH_SIZE).into();
-
-    let mut ui = simulator(element);
-    ui.find(GLYPH)
-        .expect("the reference glyph renders")
-        .visible_bounds()
-        .expect("the reference glyph is visible")
-        .size()
 }
 
 // ---------------------------------------------------------------------------
@@ -284,35 +272,62 @@ fn assert_message_column_keeps_its_width(marks: bool) {
 }
 
 // ---------------------------------------------------------------------------
-// (b) Centring
+// (b) The mark, from the frame
 // ---------------------------------------------------------------------------
 
+/// The close control (the toast's only focus target here) and the ink inside it, in logical px, at `scale`.
+fn mark_in_target(intent: ToastIntent, label: &str, scale: f32, over: i32) -> (Rectangle, Ink) {
+    let mut rig = Rig::new(toast(intent));
+    let targets = rig.targets();
+    assert_eq!(
+        targets.len(),
+        1,
+        "{label}: premise: the toast's close control is the one target"
+    );
+    let target = targets[0].bounds;
+    rig.redraw();
+    let frame = rig.frame_scaled(&iced::Theme::Light, scale);
+    // 2 px in from the control's edge, so only the mark is read.
+    let rect = (
+        ((target.x + 2.0) * scale) as usize,
+        ((target.y + 2.0) * scale) as usize,
+        ((target.width - 4.0) * scale) as usize,
+        ((target.height - 4.0) * scale) as usize,
+    );
+    let ink = Ink::read(&frame, (800.0 * scale) as usize, rect, over)
+        .unwrap_or_else(|| panic!("{label}: nothing is drawn in the close control"));
+    (target, ink)
+}
+
+/// **Its shape and its place** (RFC-145): an ×, in the middle of its target. A box that filled the control, with the mark
+/// drawn at its top left (RFC-099's failure), would put the ink off centre.
 #[test]
-fn close_glyph_is_natural_size_and_centred_in_its_target() {
-    let natural = reference_glyph_size();
+fn close_mark_is_an_x_centred_in_its_target() {
     for (label, intent) in intents() {
-        let target = close_target(intent, label);
-        let glyph = {
-            let mut ui = simulator(toast(intent));
-            glyph_bounds(&mut ui, label)
-        };
-
+        let (target, ink) = mark_in_target(intent, label, 2.0, SOLID);
+        ink.is(Shape::Cross)
+            .unwrap_or_else(|why| panic!("{label}: {why}"));
+        let (x, y) = ink.centre();
+        let (x, y) = (x / 2.0, y / 2.0);
+        let middle = target.center();
         assert!(
-            (glyph.width - natural.width).abs() <= TOLERANCE
-                && (glyph.height - natural.height).abs() <= TOLERANCE,
-            "{label}: the close glyph's box is {}x{} but the glyph's natural size is {}x{} — \
-             it fills its container instead of being centred in it",
-            glyph.width,
-            glyph.height,
-            natural.width,
-            natural.height,
+            (x - middle.x).abs() <= INK_CENTRE && (y - middle.y).abs() <= INK_CENTRE,
+            "{label}: the ink's centre ({x}, {y}) is not within {INK_CENTRE} px of its control's {middle:?}"
         );
+    }
+}
 
-        let (g, t) = (glyph.center(), target.center());
+/// **RFC-145 R-3: the × is at least Lucide's "X" at the same size**, 10 px each way at the toast's 18 px, at scale 1.
+/// The typed "×" was 6 to 10 px, depending on the machine's font.
+#[test]
+fn close_mark_ink_is_at_least_lucides_x() {
+    for (label, intent) in intents() {
+        let (_, ink) = mark_in_target(intent, label, 1.0, ANY);
         assert!(
-            (g.x - t.x).abs() <= TOLERANCE && (g.y - t.y).abs() <= TOLERANCE,
-            "{label}: the close glyph's centre {g:?} is not within {TOLERANCE}px of its \
-             button's centre {t:?} (button {target:?}, glyph {glyph:?})",
+            ink.width >= 10 && ink.height >= 10,
+            "{label}: the ×'s ink is {} x {} px, under 10 x 10",
+            ink.width,
+            ink.height
         );
     }
 }

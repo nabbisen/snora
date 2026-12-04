@@ -57,6 +57,10 @@ jobs:
         # A file under examples/ that calls `.toasts(` also calls `.on_toast_attention(`: forgetting it compiles, and a
         # toast can then expire unread. Retire this step if RFC-148 makes forgetting impossible.
         run: scripts/check-example-toast-wiring.sh
+      - name: The marks font is what its source makes, and one font system loads it
+        # `snora-marks.ttf` is a binary nobody reads in a diff (RFC-145), and two `iced_graphics` in the tree would
+        # draw its glyphs as missing ones.
+        run: scripts/check-marks-font.sh
       - name: Rendered targets (0.65, RFC-134 Unit 1 review)
         # The rendered tiny-skia tests are split in two jobs (`rendered-tiny-skia` and `rendered-sweeps-tiny-skia`). This
         # fails unless every integration-test target of `snora` is in exactly one of them, every sweep the script names is
@@ -628,7 +632,7 @@ jobs:
     name: Rendered tests on tiny-skia, design without lucide-icons
     runs-on: ubuntu-26.04
     # A job of its own (0.64 Part C) because it is the one place the build without the `lucide-icons` dependency is linked and
-    # tested. Since RFC-139 the marks snora draws itself are the same text glyphs in every build, so this job draws the same
+    # tested. Since RFC-139 the marks snora draws itself are the same glyphs in every build, so this job draws the same
     # pixels as the all-features jobs; what it covers is the build (the `Icon::Lucide` variant and `snora::lucide` absent), the
     # doc-tests of that feature set, and R-3's test (`lucide_marks_in_the_starting_state.rs`) in the state with no Lucide
     # dependency at all. It was a step of "Rust quality gate" (RFC-100), 643 s of which 419 s were the two drawn sweeps;

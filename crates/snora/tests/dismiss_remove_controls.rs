@@ -1,8 +1,9 @@
 //! Rendered-layout tests for the notice dismiss control and the removable
 //! chip's remove control (RFC-100).
 //!
-//! Both controls render one shared glyph, the text `"×"`, **in every build** (RFC-139: a Cargo feature never changes how a
-//! mark snora draws itself is drawn; before 0.66 it was lucide `X` under `lucide-icons`). Every test here runs in both
+//! Both controls render one shared mark, the × of snora's own font (RFC-145), which announces `"×"`, **in every build**
+//! (RFC-139: a Cargo feature never changes how a mark snora draws itself is drawn; before 0.66 it was lucide `X` under
+//! `lucide-icons`). Every test here runs in both
 //! feature states for both controls and all four built-in presets.
 //!
 //! The Lucide font is irrelevant to them: `common::simulator` still loads it under `lucide-icons` (other tests draw an
@@ -19,19 +20,24 @@
 
 #![cfg(all(feature = "widgets", feature = "design"))]
 
-use iced::{Element, Event, Rectangle, mouse, widget::text};
+use iced::{Element, Event, Rectangle, mouse};
 use iced_test::Simulator;
 use iced_test::selector::Candidate;
 
 mod common;
-use common::{MIN_TARGET, TOLERANCE, frame_hash, pointer_target, simulator as ui};
+use common::marks::{ANY, Ink, SOLID, Shape};
+use common::removal::Rig;
+use common::{MIN_TARGET, frame_hash, pointer_target, simulator as ui};
 
 use snora::design::style::text::label_size;
 use snora::design::{Tokens, Tone, chip, notice::Notice};
 
-/// The glyph the controls must render, and the one they must not: "×" in every build, never Lucide's `X` (U+E1B2).
+/// What the controls must announce, and what they must not: "×" in every build, never Lucide's `X` (U+E1B2).
 const GLYPH: &str = "×";
 const NOT_GLYPH: &str = "\u{e1b2}";
+
+/// How far the mark's ink may sit from the middle of its control: its edges land on whole pixels.
+const INK_CENTRE: f32 = 0.75;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
@@ -115,14 +121,6 @@ fn presets() -> Vec<(&'static str, Tokens)> {
     Tokens::presets()
 }
 
-/// The glyph rendered alone at the given size, in the text's font
-/// — built independently of the production helper, so a wrong
-/// glyph or font there cannot also be the reference.
-fn reference_glyph<'a>(size: iced::Pixels) -> Element<'a, Msg> {
-    let glyph = text(GLYPH).size(size);
-    glyph.into()
-}
-
 fn glyph_bounds(ui: &mut Simulator<'_, Msg>, label: &str) -> Rectangle {
     ui.find(GLYPH)
         .unwrap_or_else(|_| panic!("{label}: glyph {GLYPH:?} is not rendered"))
@@ -193,40 +191,76 @@ fn controls_clear_the_24px_pointer_target() {
 // (c) Centring
 // ---------------------------------------------------------------------------
 
-/// Natural size first, then centre (RFC-099): a glyph box that fills its
-/// button is centred by construction while the glyph itself is drawn at
-/// the box's top-left, so the size assertion is what gives the centre
-/// assertion meaning.
+/// The control's own focus target and the ink inside it, `inset` px in so that a chip's outline is left out.
+fn mark_in_target(
+    control: Control,
+    tokens: &Tokens,
+    label: &str,
+    scale: f32,
+    over: i32,
+) -> (Rectangle, Ink) {
+    // The second of two targets in both: after the notice's action, and after the chip's label.
+    let inset = match control {
+        Control::NoticeDismiss => 4.0,
+        Control::ChipRemove => 5.0,
+    };
+    // `Rig` keeps its view, so the tokens it borrows live as long as the test run.
+    let tokens: &'static Tokens = Box::leak(Box::new(tokens.clone()));
+    let mut rig = Rig::new(control.render(tokens));
+    let targets = rig.targets();
+    assert_eq!(targets.len(), 2, "{label}: premise: two focus targets");
+    let target = targets[1].bounds;
+    rig.redraw();
+    let frame = rig.frame_scaled(&snora::design::theme(tokens), scale);
+    let rect = (
+        ((target.x + inset) * scale) as usize,
+        ((target.y + inset) * scale) as usize,
+        ((target.width - 2.0 * inset) * scale) as usize,
+        ((target.height - 2.0 * inset) * scale) as usize,
+    );
+    let ink = Ink::read(&frame, (800.0 * scale) as usize, rect, over)
+        .unwrap_or_else(|| panic!("{label}: nothing is drawn in the control"));
+    (target, ink)
+}
+
+/// **Its shape and its place** (RFC-145): an ×, in the middle of its control. A box that filled the control, with the mark
+/// drawn at its top left (RFC-099), would put the ink off centre.
 #[test]
-fn glyph_is_natural_size_and_centred_in_its_target() {
+fn mark_is_an_x_centred_in_its_target() {
     for control in Control::ALL {
         for (preset, tokens) in presets() {
             let label = format!("{control:?} / {preset}");
-
-            let natural = {
-                let mut reference = ui(reference_glyph(label_size(&tokens)));
-                glyph_bounds(&mut reference, &label).size()
-            };
-            let target = control_target(control, &tokens, &label);
-            let glyph = {
-                let mut ui = ui(control.render(&tokens));
-                glyph_bounds(&mut ui, &label)
-            };
-
+            let (target, ink) = mark_in_target(control, &tokens, &label, 2.0, SOLID);
+            ink.is(Shape::Cross)
+                .unwrap_or_else(|why| panic!("{label}: {why}"));
+            let (x, y) = ink.centre();
+            let (x, y) = (x / 2.0, y / 2.0);
+            let middle = target.center();
             assert!(
-                (glyph.width - natural.width).abs() <= TOLERANCE
-                    && (glyph.height - natural.height).abs() <= TOLERANCE,
-                "{label}: glyph box is {}x{} but the glyph's natural size is {}x{}",
-                glyph.width,
-                glyph.height,
-                natural.width,
-                natural.height,
+                (x - middle.x).abs() <= INK_CENTRE && (y - middle.y).abs() <= INK_CENTRE,
+                "{label}: the ink's centre ({x}, {y}) is not within {INK_CENTRE} px of its control's {middle:?}"
             );
-            let (g, t) = (glyph.center(), target.center());
+        }
+    }
+}
+
+/// **RFC-145 R-3 at the label size (14 px):** Lucide's "X" is 14 / 24 of its size, so at least 8 px each way at scale 1.
+#[test]
+fn mark_ink_is_at_least_lucides_x() {
+    for control in Control::ALL {
+        for (preset, tokens) in presets() {
+            let label = format!("{control:?} / {preset}");
+            assert_eq!(
+                label_size(&tokens).0,
+                14.0,
+                "{label}: premise: the label size"
+            );
+            let (_, ink) = mark_in_target(control, &tokens, &label, 1.0, ANY);
             assert!(
-                (g.x - t.x).abs() <= TOLERANCE && (g.y - t.y).abs() <= TOLERANCE,
-                "{label}: glyph centre {g:?} is not within {TOLERANCE}px of the target centre {t:?} \
-                 (target {target:?}, glyph {glyph:?})",
+                ink.width >= 8 && ink.height >= 8,
+                "{label}: the ×'s ink is {} x {} px, under 8 x 8",
+                ink.width,
+                ink.height
             );
         }
     }

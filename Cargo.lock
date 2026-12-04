@@ -3188,6 +3188,7 @@ version = "0.68.0"
 dependencies = [
  "iced",
  "iced_core",
+ "iced_graphics",
  "iced_runtime",
  "iced_test",
  "png 0.18.1",

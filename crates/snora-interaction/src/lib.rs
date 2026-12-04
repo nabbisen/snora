@@ -50,7 +50,7 @@
 //!  snora            snora-widgets
 //!      \                /
 //!       \              /
-//!        snora-interaction          (this crate: iced and iced_core, nothing of snora's)
+//!        snora-interaction          (this crate: iced, iced_core, iced_graphics; nothing of snora's)
 //! ```
 //!
 //! It imports nothing from `snora-core`, `snora-design` or `snora-style`, so
@@ -91,7 +91,7 @@ mod yielding_row;
 mod zones;
 
 pub use control::{Control, Ring, StyleFn, target_floor};
-pub use em::{EmBox, Glyph};
+pub use em::{EmBox, Glyph, MarkGlyph};
 pub use escape::OnEscape;
 pub use group::Group;
 pub use inert::Inert;

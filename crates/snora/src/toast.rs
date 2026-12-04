@@ -328,22 +328,22 @@ where
     }
     let text_col = column![title, message].spacing(4);
 
-    // The close glyph is "×", in the text's own font, in every build: a Cargo feature never changes how a mark snora
-    // draws itself is drawn (RFC-139), because another crate in the graph can turn the feature on. `lucide-icons` adds
-    // Lucide for the application's own icons, and nothing else.
+    // The close mark is the × of snora's own font (RFC-145), announced as "×": the same in every build and on every
+    // machine. A Cargo feature never changes how a mark snora draws itself is drawn (RFC-139), because another crate in
+    // the graph can turn the feature on. `lucide-icons` adds Lucide for the application's own icons, and nothing else.
     //
     // **Sized with the text it sits with** (RFC-115's amendment: × is 1.125 em). Which text that is depends on the path:
     //
-    // - **unstyled:** the host's `default_text_size`, which view code never sees, so `Glyph` reads it when the layout
+    // - **unstyled:** the host's `default_text_size`, which view code never sees, so the glyph reads it when the layout
     //   runs;
     // - **design:** the toast's own message, `Typography::body` (`style.message_size`), so raising the body text grows
     //   the × with it, and raising the host's size with default tokens does not: the two move together or the × would
-    //   follow a size the toast's text does not use. A pixel size is exact here, so `text` does it.
-    let close_content = String::from("×");
-    let close_glyph: Element<'a, Message> = match style.message_size {
-        Some(message) => text(close_content).size(CLOSE_GLYPH_EM * message).into(),
-        None => snora_interaction::Glyph::new(close_content, CLOSE_GLYPH_EM).into(),
-    };
+    //   follow a size the toast's text does not use. A pixel size is exact here, so it is given as one.
+    let close_glyph: Element<'a, Message> = snora_interaction::MarkGlyph::Cross.element(
+        CLOSE_GLYPH_EM,
+        style.message_size.map(|message| CLOSE_GLYPH_EM * message),
+        None,
+    );
 
     // `control` in place of `button` (RFC-116): the close mark is a focus
     // target, Enter and Space dismiss, and the target is `control`'s own
