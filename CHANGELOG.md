@@ -51,6 +51,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - The `starter`, `workbench` and `rtl` examples wire `on_toast_attention`. **If your application began
   as a copy of one of them, add the same lines:** without them no toast is held, so one can expire while
   it is read, or before it was shown.
+- The `rtl`, `breadcrumb`, `design_workbench`, `header_menu`, `multi_view`, `responsive` and `skeleton` examples route
+  Tab and Shift+Tab (`snora::keyboard::traverse`), as `starter`, `tab`, `toast` and `workbench` did: before, Tab reached
+  none of their controls. **If your application began as a copy of one of them, add the same arm and subscription:**
+  iced binds no Tab of its own.
 
 ### Deprecated
 

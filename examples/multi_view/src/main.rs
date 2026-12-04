@@ -17,7 +17,7 @@
 
 use iced::{
     Alignment::Center,
-    Element, Length, Padding,
+    Element, Length, Padding, Subscription, Task,
     widget::{button, column, container, row, space, text, text_input},
 };
 use snora::{AppLayout, LayoutDirection, SideBar, SideBarItem, render, widget::app_side_bar};
@@ -40,6 +40,9 @@ enum Message {
     // Counter view
     Increment,
     Decrement,
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    Ignored,
 }
 
 struct App {
@@ -65,7 +68,7 @@ impl Default for App {
 }
 
 impl App {
-    fn update(&mut self, msg: Message) {
+    fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::Switch(v) => self.active = v,
             Message::SearchChanged(s) => self.query = s,
@@ -77,7 +80,26 @@ impl App {
             }
             Message::Increment => self.count += 1,
             Message::Decrement => self.count -= 1,
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Message::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::Ignored => {}
         }
+        Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Message> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -195,5 +217,6 @@ fn counter_view(count: i32) -> Element<'static, Message> {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — multi view"))
+        .subscription(App::subscription)
         .run()
 }

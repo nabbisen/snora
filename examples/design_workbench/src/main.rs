@@ -6,9 +6,8 @@
 //! - Button variants: vertical centering, text clipping, disabled readability.
 //! - Card variants: padding, border visibility, shadow on raised card.
 //! - High-contrast mode: border clarity, text-on-background legibility.
-//! - Focus: tab through buttons; iced 0.14 does not expose focus state to
-//!   button styles so no custom ring is drawn — documented limitation
-//!   (RFC-025, RFC-027).
+//! - Focus: Tab and Shift+Tab move through the controls; the one with focus
+//!   draws a ring, which must be visible on every preset.
 //! - Typography: size scale, line-height fit, no clipping.
 //! - Palette swatches: swatch colors at each preset.
 //!
@@ -22,7 +21,7 @@
 //! ```
 
 use iced::{
-    Alignment, Element, Length, Task,
+    Alignment, Element, Length, Subscription, Task,
     widget::{column, container, row, scrollable, text},
 };
 use snora::design::widget as styled;
@@ -109,6 +108,8 @@ enum Msg {
     SetPreset(Preset),
     Noop,
     DismissNotice,
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
 }
 
 impl App {
@@ -121,8 +122,25 @@ impl App {
             }
             Msg::DismissNotice => self.notice_dismissed = true,
             Msg::Noop => {}
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Msg::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
         }
         Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Msg> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Msg::KeyPressed(key, modifiers)
+            }
+            _ => Msg::Noop,
+        })
     }
 }
 
@@ -177,29 +195,43 @@ fn preset_toolbar<'a>(t: &'a Tokens, active: Preset) -> Element<'a, Msg> {
 
 fn buttons_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
     let g = t.spacing.sm;
-    card::surface(t, column![
-        heading(t, "Buttons"),
-        note(t, "Inspect: vertical centering, text clipping, disabled alpha."),
-        note(t, "Focus: tab through — iced 0.14 has no focused Status, no custom ring drawn (RFC-025)."),
+    card::surface(
+        t,
         column![
-            note(t, "Enabled"),
-            row![
-                button::primary(t, "Primary", Msg::Noop),
-                button::secondary(t, "Secondary", Msg::Noop),
-                button::ghost(t, "Ghost", Msg::Noop),
-                button::danger(t, "Danger", Msg::Noop),
-            ].spacing(g),
-        ].spacing(g),
-        column![
-            note(t, "Disabled (on_press = None)"),
-            row![
-                button::primary_maybe(t, "Primary", None::<Msg>),
-                button::secondary_maybe(t, "Secondary", None::<Msg>),
-                button::ghost_maybe(t, "Ghost", None::<Msg>),
-                button::danger_maybe(t, "Danger", None::<Msg>),
-            ].spacing(g),
-        ].spacing(g),
-    ].spacing(t.spacing.md))
+            heading(t, "Buttons"),
+            note(
+                t,
+                "Inspect: vertical centering, text clipping, disabled alpha."
+            ),
+            note(
+                t,
+                "Focus: Tab and Shift+Tab move through; the control with focus draws a ring."
+            ),
+            column![
+                note(t, "Enabled"),
+                row![
+                    button::primary(t, "Primary", Msg::Noop),
+                    button::secondary(t, "Secondary", Msg::Noop),
+                    button::ghost(t, "Ghost", Msg::Noop),
+                    button::danger(t, "Danger", Msg::Noop),
+                ]
+                .spacing(g),
+            ]
+            .spacing(g),
+            column![
+                note(t, "Disabled (on_press = None)"),
+                row![
+                    button::primary_maybe(t, "Primary", None::<Msg>),
+                    button::secondary_maybe(t, "Secondary", None::<Msg>),
+                    button::ghost_maybe(t, "Ghost", None::<Msg>),
+                    button::danger_maybe(t, "Danger", None::<Msg>),
+                ]
+                .spacing(g),
+            ]
+            .spacing(g),
+        ]
+        .spacing(t.spacing.md),
+    )
 }
 
 fn cards_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
@@ -660,7 +692,7 @@ impl App {
                     text(
                         "Visual-fit QA for Snora Design. \
                           Use the header buttons to switch presets. \
-                          Tab through controls to test native focus handling."
+                          Tab through controls to test focus and its ring."
                     )
                     .size(style::text::body_size(t))
                     .color(style::color::to_iced_color(t.palette.text_primary)),
@@ -695,5 +727,6 @@ impl App {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("Snora Design Workbench"))
+        .subscription(App::subscription)
         .run()
 }

@@ -53,6 +53,10 @@ jobs:
         # so that a `const` cannot quietly reintroduce what RFC-104
         # removed.
         run: scripts/check-literal-sizes.sh
+      - name: Every example that shows toasts wires their holds
+        # A file under examples/ that calls `.toasts(` also calls `.on_toast_attention(`: forgetting it compiles, and a
+        # toast can then expire unread. Retire this step if RFC-148 makes forgetting impossible.
+        run: scripts/check-example-toast-wiring.sh
       - name: Rendered targets (0.65, RFC-134 Unit 1 review)
         # The rendered tiny-skia tests are split in two jobs (`rendered-tiny-skia` and `rendered-sweeps-tiny-skia`). This
         # fails unless every integration-test target of `snora` is in exactly one of them, every sweep the script names is

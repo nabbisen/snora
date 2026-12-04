@@ -20,7 +20,7 @@
 
 use iced::{
     Alignment::Center,
-    Element, Length,
+    Element, Length, Subscription, Task,
     widget::{column, container, row, space, text},
 };
 use snora::{
@@ -39,6 +39,9 @@ enum Message {
     // allow the dead-code lint locally.
     #[allow(dead_code)]
     HeaderAction(snora::MenuAction<(), ()>),
+    /// A key press, for Tab.
+    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    Ignored,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,11 +64,30 @@ impl Default for App {
 }
 
 impl App {
-    fn update(&mut self, msg: Message) {
+    fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::SelectView(v) => self.active = v,
             Message::HeaderAction(_) => {}
+            // iced binds no Tab of its own: `traverse` moves focus on Tab and
+            // Shift+Tab. Without this arm no control can be reached by key.
+            Message::KeyPressed(key, modifiers) => {
+                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                    return task;
+                }
+            }
+            Message::Ignored => {}
         }
+        Task::none()
+    }
+
+    /// Key presses, for Tab (see `update`).
+    fn subscription(&self) -> Subscription<Message> {
+        iced::keyboard::listen().map(|event| match event {
+            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
+                Message::KeyPressed(key, modifiers)
+            }
+            _ => Message::Ignored,
+        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -148,5 +170,6 @@ impl App {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — skeleton"))
+        .subscription(App::subscription)
         .run()
 }
