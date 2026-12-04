@@ -125,7 +125,13 @@ Two units, reviewed in `.git-exclude/reviewed/rfc145-unit0/` and `.git-exclude/r
   - for the ×, R-3's size.
 
   The reference outline is written in the test, not imported from the generator.
-- **Gates:** the generator's `--check` and `cargo tree -d -i iced_graphics` (one copy only).
+- **No mark's ink is smaller than today's in any direction** (owner, 2026-12-04: "I want our app kind to the elder and
+  the visually impaired"). Measured on CI's fonts at 16, 24 and 32 px and four scales. **The chevron is a filled
+  triangle at least 0.6 em wide and 0.53 em tall.**
+- **Gates:** the generator's `--check`, and `cargo tree --invert iced_graphics --depth 0`, which errors on two copies.
+  The first ruling, `cargo tree -d -i`, lists unrelated duplicates and cannot fail.
+- **Every place is read with the machine's fonts removed.** A shape test cannot tell a typed ▾ from snora's; a typed
+  character draws nothing there.
 - **A real window** on X11, both renderers, capturing the eight places.
 - **The public name** for the mark is `MarkGlyph` (variants `Tick`, `Chevron`, `Cross`), beside `Glyph`, in the "not
   for applications" tier.
