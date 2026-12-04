@@ -56,6 +56,8 @@ Toasts
 [ ] All five intent buttons add a toast with the correct color.
 [ ] All six position buttons reanchor the toast stack.
 [ ] Newest toast is closest to the anchor edge.
+[ ] A toast does not dismiss while the pointer rests on it or the keyboard
+    is on its ×; its whole reading time starts again when both have left.
 [ ] Transient toasts dismiss themselves after their reading time (the
     workbench's are 8 s); an Error toast stays until closed.
 

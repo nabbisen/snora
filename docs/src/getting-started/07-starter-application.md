@@ -14,6 +14,7 @@ don't.
 | Dialog with Escape close | `show_dialog` state + `on_close_modals`: Escape closes it with nothing to wire (Law 7, from 0.55) |
 | Keyboard: Tab between controls | `keyboard::listen()` + `snora::keyboard::traverse` in `update` (iced binds no Tab of its own) |
 | Transient toast | `toasts: Vec<Toast<Message>>` + sweep subscription |
+| A toast held while it is read | `on_toast_attention` + `Holds::attend` in `update` ([toasts](04-toasts.md)) |
 | LTR/RTL toggle | `direction: LayoutDirection` + `ToggleDirection` message |
 | Tab bar | `TabBar` + `TabAction` message |
 | Sidebar navigation | `SideBar` + `SideBarItem` |

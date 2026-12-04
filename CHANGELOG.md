@@ -48,6 +48,9 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 - `Holds::attend`: a `PointerLeft` or `FocusLost` for a hold the toast does not have no longer
   restarts its countdown.
+- The `starter`, `workbench` and `rtl` examples wire `on_toast_attention`. **If your application began
+  as a copy of one of them, add the same lines:** without them no toast is held, so one can expire while
+  it is read, or before it was shown.
 
 ### Deprecated
 

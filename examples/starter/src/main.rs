@@ -7,7 +7,8 @@
 //! * Header menu with click-outside close sink.
 //! * Dialog with button close and Escape dismissal (the engine answers
 //!   Escape, because the layout sets both click-outside close messages).
-//! * Transient toast added by a button.
+//! * Transient toast added by a button, held while the pointer or keyboard
+//!   focus is on it (`on_toast_attention` and `snora::toast::Holds`).
 //! * Live LTR ↔ RTL toggle (ABDD).
 //! * Tab bar for simple view switching.
 //! * Keyboard access: Tab and Shift+Tab move focus between controls, routed
@@ -34,7 +35,7 @@ use iced::{
 };
 use snora::{
     AppLayout, Dialog, LayoutDirection, Menu, MenuAction, SideBar, SideBarItem, Tab, TabAction,
-    TabBar, Toast, ToastIntent, ToastPosition, render,
+    TabBar, Toast, ToastAttention, ToastIntent, ToastPosition, render,
     widget::{app_footer, app_header, app_side_bar, app_tab_bar},
 };
 
@@ -68,8 +69,8 @@ struct App {
     view: View,
     // ---- App-managed toasts ----
     toasts: Vec<Toast<Message>>,
-    /// One `Holds` per application is the sweep path (RFC-113). This
-    /// example does not wire `on_toast_attention`, so nothing is ever held.
+    /// Which toasts the reader is attending to, and which are waiting for
+    /// room. One per application.
     holds: snora::toast::Holds,
     next_id: u64,
 }
@@ -110,6 +111,9 @@ enum Message {
     AddToast,
     DismissToast(u64),
     ToastTick,
+    /// The pointer or keyboard focus came onto a toast or left it, or a toast
+    /// started or stopped waiting for room (`AppLayout::on_toast_attention`).
+    ToastAttention(u64, ToastAttention),
     // ---- Keyboard ----
     KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
     Ignored,
@@ -151,10 +155,15 @@ impl App {
                 ));
             }
             Message::DismissToast(id) => self.toasts.retain(|t| t.id != id),
-            // `Holds::sweep` is the one sweep path (RFC-113). This
-            // example does not wire `on_toast_attention`, so nothing is ever
-            // held and this behaves exactly as the old free sweep did.
+            // Drops the toasts whose time is up, but not the held ones.
             Message::ToastTick => self.holds.sweep(&mut self.toasts, Instant::now()),
+            // With `on_toast_attention` in `view`, this is what holds a toast.
+            // Without the two a toast can expire while it is being read, or, when
+            // the window has no room for it, before it was ever shown.
+            Message::ToastAttention(id, attention) => {
+                self.holds
+                    .attend(id, attention, &mut self.toasts, Instant::now());
+            }
             // iced moves focus only when something runs `focus_next`;
             // `traverse` is that something, for Tab and Shift+Tab
             // (RFC-116). Without this arm no control can be reached by key.
@@ -367,6 +376,7 @@ impl App {
             .side_bar(sidebar)
             .footer(footer)
             .toasts(self.toasts.clone())
+            .on_toast_attention(Message::ToastAttention)
             .toast_position(ToastPosition::TopEnd)
             .direction(self.direction) // ← drives all mirroring
             // Outside-click close sinks. Since 0.55 they are also what Escape

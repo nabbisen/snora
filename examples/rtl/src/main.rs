@@ -25,7 +25,7 @@ use iced::{
     widget::{button, column, container, space, text},
 };
 use snora::{
-    AppLayout, LayoutDirection, SideBar, SideBarItem, Toast, ToastIntent,
+    AppLayout, LayoutDirection, SideBar, SideBarItem, Toast, ToastAttention, ToastIntent,
     direction::row_dir,
     render,
     widget::{app_footer, app_header, app_side_bar},
@@ -37,6 +37,9 @@ enum Message {
     ShowToast,
     Dismiss(u64),
     ToastTick,
+    /// The pointer or keyboard focus came onto a toast or left it, or a toast
+    /// started or stopped waiting for room (`AppLayout::on_toast_attention`).
+    ToastAttention(u64, ToastAttention),
     // Header has no menus here, so MenuAction uses `()` on both sides.
     // The payload is unused but the variant shape must match
     // `app_header`'s callback signature.
@@ -47,8 +50,8 @@ enum Message {
 struct App {
     direction: LayoutDirection,
     toasts: Vec<Toast<Message>>,
-    /// One `Holds` per application is the sweep path (RFC-113). This
-    /// example does not wire `on_toast_attention`, so nothing is ever held.
+    /// Which toasts the reader is attending to, and which are waiting for
+    /// room. One per application.
     holds: snora::toast::Holds,
     next_id: u64,
 }
@@ -81,11 +84,15 @@ impl App {
             }
             Message::Dismiss(id) => self.toasts.retain(|t| t.id != id),
             Message::ToastTick => {
-                // `Holds::sweep` is the one sweep path (RFC-113). This
-                // example does not wire `on_toast_attention`, so nothing is
-                // ever held and this behaves exactly as the old
-                // the old free sweep did.
+                // Drops the toasts whose time is up, but not the held ones.
                 self.holds.sweep(&mut self.toasts, Instant::now());
+            }
+            // With `on_toast_attention` in `view`, this is what holds a toast.
+            // Without the two a toast can expire while it is being read, or, when
+            // the window has no room for it, before it was ever shown.
+            Message::ToastAttention(id, attention) => {
+                self.holds
+                    .attend(id, attention, &mut self.toasts, Instant::now());
             }
             Message::HeaderAction(_) => {}
         }
@@ -176,7 +183,8 @@ impl App {
             .side_bar(sidebar)
             .footer(footer)
             .direction(self.direction)
-            .toasts(self.toasts.clone());
+            .toasts(self.toasts.clone())
+            .on_toast_attention(Message::ToastAttention);
 
         render(layout)
     }
