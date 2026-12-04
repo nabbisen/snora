@@ -77,7 +77,7 @@ introduced in Rust 2018.
 When in doubt, ask: *can this be done without iced?*
 
 - If yes, it belongs in `snora-core`. Examples: enum definitions,
-  struct field shapes, sweep logic on `Vec<Toast>`, the partition
+  struct field shapes, the partition
   helpers `is_top()` / `is_left_under()`.
 - If no, it belongs in `snora`. Examples: anything that returns or
   consumes `iced::Element`, anything that touches `iced::Theme`,

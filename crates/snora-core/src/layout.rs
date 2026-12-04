@@ -158,8 +158,8 @@ where
     // because positions are expressed in logical (Start / End) terms.
     // -----------------------------------------------------------------
     /// The toast queue, owned by the application. snora does not mutate
-    /// this slice — see `snora::toast::Holds::sweep` for in-place
-    /// expiration handling.
+    /// it: a toast goes when the application removes it, on its
+    /// `on_dismiss`.
     pub toasts: Vec<Toast<Message>>,
 
     /// Anchor corner of the toast stack. Defaults to
@@ -321,9 +321,9 @@ where
     }
 
     /// Replace the toast queue. Each frame the application typically passes
-    /// `state.toasts.clone()` here; snora does not mutate the slice. See
-    /// `snora::toast::subscription` and `snora::toast::Holds::sweep` for
-    /// framework-managed lifetime handling.
+    /// `state.toasts.clone()` here; snora does not mutate the slice. The
+    /// toast stack keeps each transient toast's time and publishes its
+    /// `on_dismiss` when it runs out.
     #[must_use]
     pub fn toasts(mut self, toasts: Vec<Toast<Message>>) -> Self {
         self.toasts = toasts;
@@ -414,15 +414,12 @@ where
     /// **Deprecated in 0.70** (RFC-148): the toast stack holds a toast that is being read, by the
     /// pointer or by keyboard focus, and one waiting for room, with nothing wired. Remove the call.
     ///
-    /// What it did: hold a toast's countdown while it is being read: by the pointer **or**
-    /// by keyboard focus (RFC-120 R-3).
-    ///
-    /// `f(id, attention)` is emitted with [`ToastAttention::PointerEntered`] and
-    /// [`ToastAttention::PointerLeft`] as the pointer crosses a toast, and with
-    /// [`ToastAttention::FocusGained`] and [`ToastAttention::FocusLost`] as
-    /// keyboard focus arrives on and leaves the toast's controls. Hand each to
-    /// `snora::toast::Holds::attend`, which holds the toast while either is
-    /// present and restarts its countdown in full when both have gone.
+    /// What it reports: `f(id, attention)` is emitted with
+    /// [`ToastAttention::PointerEntered`] and [`ToastAttention::PointerLeft`] as
+    /// the pointer crosses a toast, and with [`ToastAttention::FocusGained`] and
+    /// [`ToastAttention::FocusLost`] as keyboard focus arrives on and leaves the
+    /// toast's controls. It was for `snora::toast::Holds::attend`, which now does
+    /// nothing: no toast needs this to be held.
     ///
     /// ```
     /// use snora_core::{AppLayout, ToastAttention};

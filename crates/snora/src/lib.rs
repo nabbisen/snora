@@ -173,7 +173,7 @@ mod overlay;
 pub mod render;
 /// Width-aware rendering: [`responsive::responsive_render`] (RFC-046).
 pub mod responsive;
-/// Toast rendering and lifecycle helpers
+/// Toast rendering, and the lifecycle helpers deprecated in 0.70
 /// ([`subscription`](toast::subscription), [`Holds`](toast::Holds)).
 pub mod toast;
 

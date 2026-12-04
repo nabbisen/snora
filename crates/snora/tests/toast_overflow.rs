@@ -584,10 +584,9 @@ impl App {
     }
 }
 
-/// **An application that still sweeps** (deprecated in 0.70) removes a waiting toast on time, as in 0.69: the stack
-/// does not run its time, but the sweep does not ask the stack. The fix reaches an application when its sweep goes.
+/// **An application that still sweeps** (deprecated in 0.70) keeps a waiting toast: the sweep does nothing.
 #[test]
-fn with_the_relay_wired_a_waiting_toast_still_expires_on_time() {
+fn with_the_relay_wired_a_waiting_toast_is_kept_past_its_time() {
     let stack = Stack {
         wired: true,
         ..Stack::at(ToastPosition::BottomEnd)
@@ -617,10 +616,8 @@ fn with_the_relay_wired_a_waiting_toast_still_expires_on_time() {
         "premise: toast 0 is waiting"
     );
 
-    app.sweep(later(5_900));
-    assert!(app.has(0), "it expired before its six seconds");
-    app.sweep(later(6_100));
-    assert!(!app.has(0), "a waiting toast was kept past its time");
+    app.sweep(later(3_600_000));
+    assert!(app.has(0), "the sweep removed a waiting toast");
 }
 
 /// A stack that is there from the start says nothing as toasts come, start waiting, are shown and go.
@@ -663,7 +660,7 @@ fn loading(stack: &Stack, app: &App) -> Element<'static, Msg> {
 }
 
 /// A rebuild also loses focus, and the pointer's toast may no longer be under it. Nothing in the
-/// old tree is left to say so, so the stack just built says it, and the toast expires.
+/// old tree is left to say so, so the stack just built says it, to an application that listens.
 #[test]
 fn a_rebuilt_stack_releases_the_toast_the_reader_was_on() {
     for by in ["the keyboard", "the pointer"] {
@@ -672,19 +669,25 @@ fn a_rebuilt_stack_releases_the_toast_the_reader_was_on() {
             ..Stack::at(ToastPosition::TopEnd)
         };
         let start = Instant::now();
-        let later = |secs: u64, millis: u64| start + Duration::from_millis(secs * 1000 + millis);
-        let mut app = six_second_app(&stack, 3, start);
+        let app = six_second_app(&stack, 3, start);
         let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);
+        let (taken, released) = if by == "the keyboard" {
+            (ToastAttention::FocusGained, ToastAttention::FocusLost)
+        } else {
+            (ToastAttention::PointerEntered, ToastAttention::PointerLeft)
+        };
         if by == "the keyboard" {
             tab_to(&mut rig, 1);
         } else {
             let card = seen(&mut rig).card(1).expect("premise: toast 1 is shown");
             rig.point_at(Some(centre(card)));
         }
-        app.hear(&mut rig, start);
-        app.sweep(later(100, 0));
-        let left: Vec<u64> = app.toasts.iter().map(|t| t.id).collect();
-        assert_eq!(left, [1], "premise: {by} holds toast 1 and nothing else");
+        rig.redraw();
+        let said = attention(&std::mem::take(&mut rig.messages));
+        assert!(
+            said.contains(&(1, taken)),
+            "premise: {by} is on toast 1: {said:?}"
+        );
 
         // The pointer is on the page when the tree is rebuilt, and no event says it moved.
         rig.set_cursor(Point::new(5.0, 5.0));
@@ -695,12 +698,11 @@ fn a_rebuilt_stack_releases_the_toast_the_reader_was_on() {
             None,
             "premise: the rebuild lost focus"
         );
-        app.hear(&mut rig, later(100, 0));
-
-        app.sweep(later(105, 900));
-        assert!(app.has(1), "{by}: it did not get its whole six seconds");
-        app.sweep(later(106, 0));
-        assert!(!app.has(1), "{by}: a toast nobody is on is held for ever");
+        let said = attention(&rig.messages);
+        assert!(
+            said.contains(&(1, released)),
+            "{by}: the toast the reader was on is not released: {said:?}"
+        );
     }
 }
 
@@ -714,16 +716,11 @@ fn a_stack_just_built_does_not_release_what_the_reader_is_on() {
         wired: true,
         ..Stack::at(ToastPosition::TopEnd)
     };
-    let start = Instant::now();
-    let app = six_second_app(&stack, 3, start);
+    let app = six_second_app(&stack, 3, Instant::now());
 
     // Focus.
-    let mut app_focus = App {
-        toasts: app.toasts.clone(),
-        holds: Holds::default(),
-    };
     let rig = Rig::sized(stack.view(&[]), WINDOW);
-    let mut rig = rig.rebuilt_quiet(loading(&stack, &app_focus));
+    let mut rig = rig.rebuilt_quiet(loading(&stack, &app));
     rig.tab(false);
     rig.point_at(None); // an input, before the first redraw
     let on = seen(&mut rig)
@@ -741,9 +738,6 @@ fn a_stack_just_built_does_not_release_what_the_reader_is_on() {
         "released while focus is on it: {:?}",
         attention(&rig.messages)
     );
-    app_focus.hear(&mut rig, start);
-    app_focus.sweep(start + Duration::from_secs(100));
-    assert!(app_focus.has(on), "the toast with focus expired");
 
     // The pointer, still over toast 1 when the tree is rebuilt.
     let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);

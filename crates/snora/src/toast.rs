@@ -10,16 +10,17 @@
 //! expires.
 //!
 //! What is left here from before, **deprecated in 0.70** and kept until a later
-//! release: [`subscription`](crate::toast::subscription), the tick, and
-//! [`Holds`](crate::toast::Holds), the sweep. An application that still sweeps can
-//! remove a toast the stack would have held: today's behaviour, no worse.
+//! release so that applications still compile: [`subscription`](crate::toast::subscription),
+//! the tick, and [`Holds`](crate::toast::Holds), the sweep. **The sweep does nothing
+//! now,** so an application that still calls it loses no toast the stack holds.
 //!
 //! The links above are spelled as full paths on purpose. This module's `//!` docs
 //! are concatenated with the `///` docs on `pub mod toast;` in `lib.rs`, and the
 //! whole is then resolved in **`lib.rs`'s** scope, where `Holds` is not a name — so
 //! a bare `[`Holds`]` here is a broken link that only `cargo doc` reports.
 
-// The relay (RFC-113, RFC-120) is deprecated in 0.70 and still works until it is removed.
+// The relay (RFC-113, RFC-120) is deprecated in 0.70: the layout still reports attention, and
+// `Holds` does nothing.
 #![allow(deprecated)]
 
 use std::time::{Duration, Instant};
@@ -713,49 +714,12 @@ fn close_button_style(
 // Lifecycle helpers
 // =========================================================================
 
-/// Subscribe to periodic ticks for TTL sweep.
+/// The tick the sweep ran on.
 ///
-/// Wire this into your `iced::Application::subscription` like so:
-///
-/// ```rust,no_run
-/// use iced::{Subscription, Task};
-/// use snora::Toast;
-///
-/// #[derive(Debug, Clone)]
-/// enum Message {
-///     ToastTick,
-/// }
-///
-/// struct MyState {
-///     toasts: Vec<Toast<Message>>,
-///     holds: snora::toast::Holds,
-/// }
-///
-/// impl MyState {
-///     fn subscription(&self) -> Subscription<Message> {
-///         snora::toast::subscription(&self.toasts, || Message::ToastTick)
-///     }
-///
-///     fn update(&mut self, msg: Message) -> Task<Message> {
-///         match msg {
-///             Message::ToastTick => {
-///                 self.holds.sweep(&mut self.toasts, std::time::Instant::now());
-///             }
-///         }
-///         Task::none()
-///     }
-/// }
-/// ```
-///
-/// The subscription is only active while at least one *transient* toast
-/// is present. An all-persistent or empty queue returns
-/// [`Subscription::none`] so the runtime does not wake for nothing.
-///
-/// **Deprecated in 0.70** (RFC-148): the toast stack wakes itself, so no tick is needed.
-///
-/// The `tick_message` closure must be `Clone` because iced clones it for
-/// each wake-up. The simplest form is a zero-capture closure like
-/// `|| Message::ToastTick`.
+/// **Deprecated in 0.70** (RFC-148): the toast stack wakes itself, and
+/// [`Holds::sweep`] does nothing, so remove both. Until then this still ticks twice a
+/// second while a transient toast is present, and returns [`Subscription::none`]
+/// otherwise.
 // The one subscription in the snora crates, and the application installs it: snora installs none
 // (`keyboard.md`). `scripts/clippy-claims/clippy.toml` disallows `Subscription` and every listener, and
 // CI's "snora draws no iced button and installs no subscription" step reads it with `--cfg clippy_claims`.
@@ -788,153 +752,48 @@ where
     }
 }
 
-/// The toasts someone is attending to, and the sweep that respects them
-/// (RFC-113, RFC-120).
+/// What held toasts under attention and removed expired ones, until 0.69.
 ///
-/// **Deprecated in 0.70** (RFC-148): the toast stack keeps each toast's time itself and
-/// publishes its `on_dismiss`. Remove this, the sweep and the tick; handle `on_dismiss`
-/// alone.
+/// **Deprecated, and does nothing, since 0.70** (RFC-148): the toast stack keeps each
+/// toast's time, holds the one the reader is on, and publishes its `on_dismiss`. Delete
+/// this, the sweep and the tick; remove the toast on `on_dismiss`.
 ///
-/// A transient toast counts down from the moment it appears. If the
-/// reader is still on it when the deadline passes, it vanishes
-/// mid-sentence, and reaching for a toast with the pointer, or Tabbing to its
-/// ×, is exactly what someone does when they need longer with it.
-///
-/// **One rule: a toast waits while the reader is attending to it, by pointer
-/// or by keyboard.** It holds while **either** is on it, and its countdown
-/// **restarts in full only when both have gone**. A toast the stack has no room
-/// for is not held: its time runs.
-///
-/// Keep one of these in your application state and sweep through it:
-///
-/// ```no_run
-/// # use snora_core::{AppLayout, Toast, ToastIntent, ToastAttention};
-/// # use snora::toast::Holds;
-/// # use std::time::Instant;
-/// # #[derive(Clone, Debug)] enum Message { ToastAttention(u64, ToastAttention), Tick, Dismiss(u64) }
-/// # struct App { toasts: Vec<Toast<Message>>, holds: Holds }
-/// # impl App {
-/// fn update(&mut self, message: Message) {
-///     match message {
-///         Message::ToastAttention(id, what) => {
-///             self.holds.attend(id, what, &mut self.toasts, Instant::now());
-///         }
-///         Message::Tick => self.holds.sweep(&mut self.toasts, Instant::now()),
-///         # Message::Dismiss(_) => {}
-///         // ...
-///     }
-/// }
-/// # }
-/// ```
-///
-/// and tell the layout to report it:
-///
-/// ```no_run
-/// # use snora_core::{AppLayout, Toast, ToastAttention};
-/// # #[derive(Clone, Debug)] enum Message { ToastAttention(u64, ToastAttention) }
-/// # let body: () = ();
-/// # let layout: AppLayout<(), Message> = AppLayout::new(body);
-/// let layout = layout.on_toast_attention(Message::ToastAttention);
-/// ```
-///
-/// **Releasing restarts the countdown in full**, and [`Holds::attend`] does
-/// that itself. That is why this is one type rather than a pair of free
-/// functions: a toast held past its deadline would otherwise disappear the
-/// instant the reader left, and an application that forgot the restart would
-/// never see the problem until a user did.
+/// It is still here so that an application that calls it compiles. Calling it removes
+/// nothing and changes nothing.
 #[deprecated(
     since = "0.70.0",
-    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove the sweep and handle on_dismiss alone"
+    note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes on_dismiss. Delete it."
 )]
 #[derive(Debug, Default, Clone)]
 pub struct Holds {
-    /// Ids the pointer is currently on. Small by construction: a
-    /// pointer is in one place, and the set is pruned on every sweep.
-    pointer: Vec<u64>,
-    /// Ids a control of which has keyboard focus. Also pruned on every sweep.
-    focus: Vec<u64>,
+    /// No state: kept private so that [`Default`] stays the only way to make one.
+    _private: (),
 }
 
 #[allow(deprecated)]
 impl Holds {
-    /// The reader's attention reached or left the toast with this id
-    /// (RFC-120 R-3).
-    ///
-    /// - [`ToastAttention::PointerEntered`] and [`ToastAttention::FocusGained`]
-    ///   hold the toast.
-    /// - [`ToastAttention::PointerLeft`] and [`ToastAttention::FocusLost`]
-    ///   release that source. If **the other source is still on the toast, it
-    ///   stays held**. When **neither** is, its countdown **restarts in full**
-    ///   from `now`, so the reader gets the whole reading time back rather
-    ///   than whatever was left when they arrived.
-    /// - **A release of a hold the toast does not have changes nothing:** it
-    ///   does not restart the countdown.
-    ///
-    /// Does nothing if `id` is not in `toasts`, and ignores an attention it does
-    /// not know (the enum is `#[non_exhaustive]`).
+    /// Does nothing since 0.70: the toast stack holds the toast the reader is on
+    /// (RFC-148).
     #[deprecated(
         since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): nothing needs to be told what the reader is on"
+        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call."
     )]
     pub fn attend<M: Clone>(
         &mut self,
-        id: u64,
-        attention: ToastAttention,
-        toasts: &mut [Toast<M>],
-        now: Instant,
+        _id: u64,
+        _attention: ToastAttention,
+        _toasts: &mut [Toast<M>],
+        _now: Instant,
     ) {
-        let source = match attention {
-            ToastAttention::PointerEntered | ToastAttention::PointerLeft => &mut self.pointer,
-            ToastAttention::FocusGained | ToastAttention::FocusLost => &mut self.focus,
-            // A source this version does not know: not a hold.
-            #[allow(unreachable_patterns)]
-            _ => return,
-        };
-        match attention {
-            ToastAttention::PointerEntered | ToastAttention::FocusGained => {
-                if !source.contains(&id) {
-                    source.push(id);
-                }
-                return;
-            }
-            _ => {
-                let before = source.len();
-                source.retain(|&held| held != id);
-                // Nothing to release: the countdown must not restart. A stack
-                // just built releases what it cannot know was ever held.
-                if source.len() == before {
-                    return;
-                }
-            }
-        }
-
-        // Released. Only when no source is left does the countdown restart:
-        // that restart is the whole point, and it is in here rather than in the
-        // caller's hands.
-        if !self.is_held(id)
-            && let Some(toast) = toasts.iter_mut().find(|t| t.id == id)
-        {
-            toast.created_at = now;
-        }
     }
 
-    fn is_held(&self, id: u64) -> bool {
-        self.pointer.contains(&id) || self.focus.contains(&id)
-    }
-
-    /// Drop expired transient toasts, except any being attended to.
-    ///
-    /// Also forgets held ids whose toast has gone (dismissed while held, say),
-    /// so the sets cannot grow without bound.
+    /// Does nothing since 0.70: no toast is removed, whatever its age (RFC-148). The
+    /// stack publishes a toast's `on_dismiss` when its time is up.
     #[deprecated(
         since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove the sweep and handle on_dismiss alone"
+        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call."
     )]
-    pub fn sweep<M: Clone>(&mut self, toasts: &mut Vec<Toast<M>>, now: Instant) {
-        toasts.retain(|t| self.is_held(t.id) || !t.is_expired(now));
-        self.pointer.retain(|id| toasts.iter().any(|t| t.id == *id));
-        self.focus.retain(|id| toasts.iter().any(|t| t.id == *id));
-    }
+    pub fn sweep<M: Clone>(&mut self, _toasts: &mut Vec<Toast<M>>, _now: Instant) {}
 }
 
 #[cfg(test)]
@@ -1084,190 +943,44 @@ mod tests {
 #[cfg(test)]
 mod holds_tests {
     use super::*;
+    use snora_core::ToastAttention::{FocusGained, FocusLost, PointerEntered, PointerLeft};
     use snora_core::ToastIntent;
 
-    fn toast(id: u64, base: Instant) -> Toast<()> {
-        Toast::new(id, ToastIntent::Info, "t", "m", ())
-            .with_lifetime(ToastLifetime::seconds(10))
-            .with_created_at(base)
+    fn toasts(base: Instant) -> Vec<Toast<()>> {
+        let made = |id| {
+            Toast::new(id, ToastIntent::Info, "t", "m", ())
+                .with_lifetime(ToastLifetime::seconds(10))
+                .with_created_at(base)
+        };
+        vec![made(1), made(2), made(3).persistent()]
     }
 
-    // ---- `Holds::attend`: the pointer and the keyboard hold a toast (RFC-120 R-3) ----
+    fn told(toasts: &[Toast<()>]) -> Vec<(u64, Instant)> {
+        toasts.iter().map(|t| (t.id, t.created_at)).collect()
+    }
 
-    use snora_core::ToastAttention::{FocusGained, FocusLost, PointerEntered, PointerLeft};
-
-    /// Held by the pointer alone, past its deadline.
+    /// RFC-148 S-1: the sweep removes nothing, at the deadline or long after it.
     #[test]
-    fn the_pointer_alone_holds_a_toast() {
+    fn sweep_removes_nothing_past_the_deadline() {
         let base = Instant::now();
-        let mut toasts = vec![toast(1, base)];
-        let mut holds = Holds::default();
-        holds.attend(1, PointerEntered, &mut toasts, base);
-        holds.sweep(&mut toasts, base + Duration::from_secs(3600));
-        assert_eq!(toasts.len(), 1, "a toast under the pointer was swept");
-    }
-
-    /// Held by keyboard focus alone, past its deadline.
-    #[test]
-    fn keyboard_focus_alone_holds_a_toast() {
-        let base = Instant::now();
-        let mut toasts = vec![toast(1, base)];
-        let mut holds = Holds::default();
-        holds.attend(1, FocusGained, &mut toasts, base);
-        holds.sweep(&mut toasts, base + Duration::from_secs(3600));
-        assert_eq!(toasts.len(), 1, "a toast with focus on its × was swept");
-    }
-
-    /// Both, then **one leaves: still held.** The restart must not happen, so
-    /// the deadline stays where it was.
-    #[test]
-    fn with_both_sources_one_leaving_does_not_release() {
-        for (first_leaves, second_stays) in
-            [(PointerLeft, FocusGained), (FocusLost, PointerEntered)]
-        {
-            let base = Instant::now();
-            let mut toasts = vec![toast(1, base)];
-            let mut holds = Holds::default();
-            // Both are on it.
-            holds.attend(1, second_stays, &mut toasts, base);
-            let first_arrives = if first_leaves == PointerLeft {
-                PointerEntered
-            } else {
-                FocusGained
-            };
-            holds.attend(1, first_arrives, &mut toasts, base);
-            // One leaves, long after the deadline.
-            let later = base + Duration::from_secs(30);
-            holds.attend(1, first_leaves, &mut toasts, later);
-
-            holds.sweep(&mut toasts, later + Duration::from_secs(3600));
-            assert_eq!(
-                toasts.len(),
-                1,
-                "{first_leaves:?} released a toast the other source still holds"
-            );
-            assert_eq!(
-                toasts[0].created_at, base,
-                "{first_leaves:?} restarted the countdown while the other source was on it"
-            );
+        for past in [10, 11, 3600] {
+            let mut queue = toasts(base);
+            Holds::default().sweep(&mut queue, base + Duration::from_secs(past));
+            assert_eq!(told(&queue), told(&toasts(base)), "{past} s after");
         }
     }
 
-    /// Both, then **the other leaves too: restarted in full**, from the moment
-    /// the last one went, and not before.
+    /// RFC-148 S-1: telling it what the reader is on changes no toast, a release after a
+    /// hold included, which restarted the countdown until 0.69.
     #[test]
-    fn the_countdown_restarts_in_full_only_when_both_have_gone() {
+    fn attend_changes_no_toast() {
         let base = Instant::now();
-        let mut toasts = vec![toast(1, base)];
+        let later = base + Duration::from_secs(8);
+        let mut queue = toasts(base);
         let mut holds = Holds::default();
-        holds.attend(1, PointerEntered, &mut toasts, base);
-        holds.attend(1, FocusGained, &mut toasts, base);
-        holds.attend(1, PointerLeft, &mut toasts, base + Duration::from_secs(3));
-        let last = base + Duration::from_secs(5);
-        holds.attend(1, FocusLost, &mut toasts, last);
-
-        let mut nearly = toasts.clone();
-        Holds::default().sweep(&mut nearly, last + Duration::from_millis(9_999));
-        assert_eq!(nearly.len(), 1, "it went one millisecond early");
-        let mut due = toasts.clone();
-        Holds::default().sweep(&mut due, last + Duration::from_secs(10));
-        assert!(due.is_empty(), "it outlived its restarted deadline");
-    }
-
-    /// A toast that was dismissed while held is forgotten by both sources.
-    #[test]
-    fn both_sources_forget_a_toast_that_has_gone() {
-        let base = Instant::now();
-        let mut toasts = vec![toast(1, base)];
-        let mut holds = Holds::default();
-        holds.attend(1, PointerEntered, &mut toasts, base);
-        holds.attend(1, FocusGained, &mut toasts, base);
-        toasts.clear();
-        holds.sweep(&mut toasts, base);
-        assert!(!holds.is_held(1), "a dismissed id stayed held");
-    }
-
-    /// **The case `Holds` exists for.** Held past its deadline, then
-    /// left: an immediate sweep must not take it, and a sweep after
-    /// its restarted lifetime must. Without the restart inside
-    /// `attend`, it would go the instant the pointer moved away.
-    ///
-    /// **Both halves are asserted, because one of them alone cannot
-    /// fail for the obvious breakage.** Mapping `Left` to the entered
-    /// branch — the mistake the `bool` invited and the enum is meant to
-    /// prevent — leaves the toast *held for ever*: the first assertion
-    /// passes, since a held toast is never swept. Only the release
-    /// catches it. Measured: with the two arms swapped, the first
-    /// assertion alone passes and the second fails.
-    #[test]
-    fn a_toast_left_after_its_deadline_is_not_swept_immediately() {
-        let base = Instant::now();
-        let long_past = base + Duration::from_secs(600);
-        let mut toasts = vec![toast(1, base)];
-        let mut holds = Holds::default();
-        holds.attend(1, PointerEntered, &mut toasts, base);
-        holds.attend(1, PointerLeft, &mut toasts, long_past);
-        holds.sweep(&mut toasts, long_past);
-        assert_eq!(
-            toasts.len(),
-            1,
-            "the toast vanished the moment the pointer left it",
-        );
-
-        // Released, and counting again from when the pointer left: its
-        // fresh 10 seconds are up, so this sweep takes it.
-        holds.sweep(&mut toasts, long_past + Duration::from_secs(10));
-        assert!(
-            toasts.is_empty(),
-            "the toast outlived its restarted deadline — leaving did not release the hold, so \
-             this toast would sit on screen until the application was closed",
-        );
-    }
-
-    /// Stack order comes from the vector, so a restart must not move
-    /// anything (`snora/src/toast.rs`'s `render_order_for`).
-    #[test]
-    fn leaving_does_not_reorder_the_queue() {
-        let base = Instant::now();
-        let mut toasts = vec![toast(1, base), toast(2, base), toast(3, base)];
-        let before: Vec<u64> = toasts.iter().map(|t| t.id).collect();
-        let mut holds = Holds::default();
-        holds.attend(2, PointerEntered, &mut toasts, base);
-        holds.attend(2, PointerLeft, &mut toasts, base + Duration::from_secs(1));
-        let after: Vec<u64> = toasts.iter().map(|t| t.id).collect();
-        assert_eq!(before, after, "the restart reordered the stack");
-    }
-
-    /// An unheld toast is swept exactly as the old free sweep swept it.
-    #[test]
-    fn sweep_without_any_hold_matches_the_old_behaviour() {
-        let base = Instant::now();
-        let mut toasts = vec![
-            toast(1, base),
-            Toast::new(2, ToastIntent::Info, "t", "m", ())
-                .persistent()
-                .with_created_at(base),
-        ];
-        Holds::default().sweep(&mut toasts, base + Duration::from_secs(11));
-        assert_eq!(toasts.len(), 1, "the persistent toast should remain");
-        assert_eq!(toasts[0].id, 2);
-    }
-
-    /// A release with no hold of its kind before it leaves the countdown where
-    /// it was, whether nothing holds the toast or another kind does.
-    #[test]
-    fn releasing_a_hold_a_toast_does_not_have_restarts_nothing() {
-        for release in [PointerLeft, FocusLost] {
-            let base = Instant::now();
-            let mut toasts = vec![toast(1, base)];
-            let mut holds = Holds::default();
-            holds.attend(1, release, &mut toasts, base + Duration::from_secs(8));
-            assert_eq!(
-                toasts[0].created_at, base,
-                "{release:?} restarted a countdown that nothing had held"
-            );
-            holds.sweep(&mut toasts, base + Duration::from_secs(11));
-            assert!(toasts.is_empty());
+        for what in [PointerEntered, PointerLeft, FocusGained, FocusLost] {
+            holds.attend(1, what, &mut queue, later);
+            assert_eq!(told(&queue), told(&toasts(base)), "{what:?}");
         }
     }
 }
@@ -1275,7 +988,6 @@ mod holds_tests {
 #[cfg(test)]
 mod subscription_tests {
     use super::*;
-    use snora_core::ToastAttention::PointerEntered;
     use snora_core::ToastIntent;
 
     #[derive(Clone, Debug, PartialEq)]
@@ -1309,27 +1021,6 @@ mod subscription_tests {
             .iter()
             .any(|t| matches!(t.lifetime, ToastLifetime::Transient(_)));
         assert!(!has_transient);
-        let _ = subscription(&toasts, || Msg::Tick);
-    }
-
-    /// A held toast is still transient, so the ticks must keep coming:
-    /// it has to expire on time once the pointer leaves, and that
-    /// needs a sweep to run.
-    #[test]
-    fn a_held_toast_keeps_the_subscription_alive() {
-        let base = Instant::now();
-        let mut toasts =
-            vec![Toast::new(1, ToastIntent::Info, "t", "m", Msg::Tick).with_created_at(base)];
-        let mut holds = Holds::default();
-        holds.attend(1, PointerEntered, &mut toasts, base);
-        let has_transient = toasts
-            .iter()
-            .any(|t| matches!(t.lifetime, ToastLifetime::Transient(_)));
-        assert!(
-            has_transient,
-            "a held toast stopped looking transient, so nothing would tick and it \
-             would never expire after the pointer left",
-        );
         let _ = subscription(&toasts, || Msg::Tick);
     }
 }

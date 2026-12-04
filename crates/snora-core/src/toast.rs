@@ -10,18 +10,10 @@
 //! Each [`Toast`] declares a [`ToastLifetime`]:
 //!
 //! * [`ToastLifetime::Transient`] — the toast auto-dismisses after the
-//!   given `Duration`. The engine provides a subscription helper that
-//!   wakes the runtime periodically and the `snora::toast::Holds::sweep`
-//!   helper removes entries whose deadlines have passed.
+//!   given `Duration`: the engine keeps its time and publishes its
+//!   `on_dismiss`, on which the application removes it (0.70, RFC-148).
 //! * [`ToastLifetime::Persistent`] — the toast remains until the user
 //!   clicks the close button.
-//!
-//! # Design note — why does the toast own its creation time?
-//!
-//! Keeping `created_at` inside the struct, rather than outside in an
-//! auxiliary `expires_at` field, means the Toast is a self-describing unit:
-//! sweep logic is one pure function on a `Toast`, and test code can fabricate
-//! a toast with a specific creation time without touching any other state.
 
 use std::time::{Duration, Instant};
 
@@ -162,14 +154,9 @@ const MINIMUM_READING_SECONDS: usize = 6;
 /// What a reader's attention did to a toast: the pointer crossed its edge, or
 /// keyboard focus arrived on or left its controls (RFC-120 R-3).
 ///
-/// What [`AppLayout::on_toast_attention`] hands an application, and what
-/// `snora::toast::Holds::attend` takes back. **One rule:** a toast waits while
-/// the reader is attending to it, by pointer or by keyboard.
-///
-/// - `PointerEntered` and `FocusGained` **hold** the toast's countdown.
-/// - `PointerLeft` and `FocusLost` release their half of the hold. When
-///   **neither** is left, the countdown **restarts in full**. A release of a
-///   hold the toast does not have changes nothing.
+/// What [`AppLayout::on_toast_attention`] hands an application. Until 0.69 it was
+/// handed on to `snora::toast::Holds::attend`, which now does nothing: the stack
+/// holds the toast the reader is on and restarts its time itself.
 ///
 /// **A stack just built** (on the application's first frame, or when its `view`
 /// wraps `snora::render` differently from the last one) reports, once,
@@ -299,8 +286,9 @@ impl ToastLifetime {
 /// around it.
 ///
 /// `Message` is your application's top-level message type. The `on_dismiss`
-/// field is fired when the user clicks the toast's close button. It is *not*
-/// fired when a transient toast expires; expiration is a silent sweep.
+/// message means **this toast is over**: it is published when the user presses
+/// the toast's close button, and when a transient toast's time is up (0.70,
+/// RFC-148). Remove the toast on it.
 #[derive(Debug, Clone)]
 pub struct Toast<Message: Clone> {
     /// Application-assigned id. snora does not interpret or generate ids;
@@ -323,9 +311,11 @@ pub struct Toast<Message: Clone> {
     /// [`ToastLifetime::reading_time`] for its own title and message.
     pub lifetime: ToastLifetime,
     /// When this toast was made. **The toast stack does not read it** (0.70, RFC-148): it keeps
-    /// its own time, from when the toast is first shown. Only the deprecated sweep reads it.
+    /// its own time, from when the toast is first shown. Only the deprecated
+    /// [`Toast::is_expired`] reads it.
     pub created_at: Instant,
-    /// Emitted when the user clicks the close button.
+    /// Published when the user presses the close button, and when a transient
+    /// toast's time is up.
     pub on_dismiss: Message,
 }
 

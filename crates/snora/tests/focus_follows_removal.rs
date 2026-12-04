@@ -758,28 +758,26 @@ fn a_toast_removed_from_the_keyboard_hands_focus_on_at_every_anchor_and_directio
     );
 }
 
-// ---- the toasts' clock: `Holds`, as an application wires it ----------------------------------------------------------
+// ---- the toasts' clock: the stack's (RFC-148) -----------------------------------------------------------------------
 
-use snora::toast::Holds;
 use std::time::{Duration, Instant};
 
-/// The toasts of `ids`, toast 2 born an hour ago (so it has expired by any sweep now) and the others now.
-fn aged(ids: &[u8], t0: Instant) -> Vec<Toast<common::removal_scenes::Msg>> {
+/// The toasts of `ids`: toast 2 lasts a second, the others stay.
+fn timed(ids: &[u8]) -> Vec<Toast<common::removal_scenes::Msg>> {
     ids.iter()
         .map(|i| {
-            let born = if *i == 2 {
-                t0 - Duration::from_secs(3600)
-            } else {
-                t0
-            };
-            Toast::new(
+            let made = Toast::new(
                 u64::from(*i),
                 ToastIntent::Info,
                 "Saved",
                 "All good.",
                 msg(format!("toast {i}")),
-            )
-            .with_created_at(born)
+            );
+            if *i == 2 {
+                made.with_lifetime(snora::ToastLifetime::seconds(1))
+            } else {
+                made.persistent()
+            }
         })
         .collect()
 }
@@ -793,26 +791,14 @@ fn page_with(
     )
 }
 
-/// The ids that stay after `Holds::sweep` at `now`.
-fn swept(ids: &[u8], t0: Instant, now: Instant) -> Vec<u8> {
-    let mut toasts = aged(ids, t0);
-    Holds::default().sweep(&mut toasts, now);
-    toasts.iter().map(|t| u8::try_from(t.id).unwrap()).collect()
-}
-
-/// **H6 (A1-077): a toast that goes leaves focus where it was.** Toast 2 has expired and a `Holds::sweep` takes it out, while focus is
-/// (a) on the page's control: it stays there, with its ring; and (b) on toast 1's ×: it stays there too, whatever moves into the place.
+/// **H6 (A1-077): a toast that goes leaves focus where it was.** Toast 2's time runs out, the stack publishes its `on_dismiss` and the
+/// application removes it, while focus is (a) on the page's control: it stays there, with its ring; and (b) on toast 1's ×: it stays
+/// there too, whatever moves into the place.
 #[test]
 fn a_toast_that_goes_by_the_clock_leaves_focus_where_it_was() {
-    let t0 = Instant::now();
-    let view = move |ids: &[u8]| page_with(aged(ids, t0));
+    let view = |ids: &[u8]| page_with(timed(ids));
     let all: &[u8] = &[1, 2];
-    let left = swept(all, t0, t0);
-    assert_eq!(
-        left,
-        vec![1],
-        "the premise: the sweep takes out toast 2 and only that"
-    );
+    let left: &[u8] = &[1];
     for focus in ["page", "toast 1"] {
         let at = names(view, all).iter().position(|n| n == focus).unwrap();
         let mut rig = Rig::new(view(all));
@@ -820,9 +806,16 @@ fn a_toast_that_goes_by_the_clock_leaves_focus_where_it_was() {
             rig.tab(false);
         }
         rig.redraw();
-        let mut rig = rig.rebuilt(view(&left));
+        rig.messages.clear();
+        rig.redraw_at(Instant::now() + Duration::from_secs(3600));
         assert_eq!(
-            read(&mut rig, &left, &view),
+            std::mem::take(&mut rig.messages),
+            vec![msg("toast 2")],
+            "premise: toast 2's time is up and no other's"
+        );
+        let mut rig = rig.rebuilt(view(left));
+        assert_eq!(
+            read(&mut rig, left, &view),
             Landing::on(focus),
             "focus was on {focus:?} and toast 2 expired"
         );
@@ -831,46 +824,25 @@ fn a_toast_that_goes_by_the_clock_leaves_focus_where_it_was() {
 
 // ---- H7: the hold, end to end ----------------------------------------------------------------------------------------
 
-fn attended_view(toasts: &[Toast<Wired>]) -> iced::Element<'static, Wired> {
-    let tokens: &'static snora::design::Tokens =
-        Box::leak(Box::new(snora::design::Tokens::light()));
-    let body: iced::Element<'static, Wired> =
-        container(button::ghost(tokens, "Page", Wired::Closed(0))).into();
-    snora::render(
-        AppLayout::new(body)
-            .toasts(toasts.to_vec())
-            .on_toast_attention(Wired::Attention),
-    )
-}
-
-/// What an application's `update` does with the messages the rig collected: every attention message goes to `Holds::attend`, at `now`.
-fn attend_all(rig: &mut Rig<Wired>, holds: &mut Holds, toasts: &mut [Toast<Wired>], now: Instant) {
-    for m in std::mem::take(&mut rig.messages) {
-        if let Wired::Attention(id, attention) = m {
-            holds.attend(id, attention, toasts, now);
-        }
-    }
-}
-
-/// **H7 (A-026, A1-073): a toast held by the pointer or by focus does not expire, end to end.** `on_toast_attention` wired to
-/// `Holds::attend` as `examples/starter` does, driven by real events: the pointer rests on a toast (a real `CursorMoved`), and
-/// separately Tab goes to its ×. A sweep an hour on leaves it. When the reader moves away the lifetime **restarts**: still there a
-/// second before it ends, gone a second after, counted from the moment they left.
+/// **H7 (A-026, A1-073): a toast held by the pointer or by focus does not expire, end to end.** Nothing is wired but `on_dismiss`
+/// (RFC-148), and everything is driven by real events: the pointer rests on a toast (a real `CursorMoved`), and separately Tab goes
+/// to its ×. A redraw an hour on publishes nothing. When the reader moves away the lifetime **restarts**: nothing a second before it
+/// ends, dismissed a second after, counted from the moment they left.
 #[test]
 fn a_toast_held_by_the_pointer_or_by_focus_does_not_expire_end_to_end() {
     for by in ["the pointer", "focus"] {
-        let t0 = Instant::now();
+        let t0 = Instant::now() + Duration::from_secs(3600);
         let hour = Duration::from_secs(3600);
-        let mut toasts = vec![
-            Toast::new(7, ToastIntent::Info, "Saved", "All good.", Wired::Closed(7))
-                .with_created_at(t0),
-        ];
-        let lifetime = match toasts[0].lifetime {
+        let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Wired::Closed(7));
+        let lifetime = match toast.lifetime {
             snora::ToastLifetime::Transient(d) => d,
             other => panic!("the premise: a toast with a lifetime, got {other:?}"),
         };
-        let mut holds = Holds::default();
-        let mut rig = Rig::new(attended_view(&toasts));
+        let tokens: &'static snora::design::Tokens =
+            Box::leak(Box::new(snora::design::Tokens::light()));
+        let body: iced::Element<'static, Wired> =
+            container(button::ghost(tokens, "Page", Wired::Closed(0))).into();
+        let mut rig = Rig::new(snora::render(AppLayout::new(body).toasts(vec![toast])));
 
         // Held.
         if by == "the pointer" {
@@ -879,16 +851,14 @@ fn a_toast_held_by_the_pointer_or_by_focus_does_not_expire_end_to_end() {
         } else {
             rig.tab(false); // the page
             rig.tab(false); // the toast's ×
-            rig.redraw();
         }
-        assert!(
-            !rig.messages.is_empty(),
-            "{by}: the premise: the toast reported attention"
+        rig.redraw_at(t0);
+        rig.redraw_at(t0 + hour);
+        assert_eq!(
+            rig.messages,
+            vec![],
+            "{by}: a held toast expired an hour on"
         );
-        attend_all(&mut rig, &mut holds, &mut toasts, t0);
-        let mut held = toasts.clone();
-        holds.sweep(&mut held, t0 + hour);
-        assert_eq!(held.len(), 1, "{by}: a held toast expired an hour on");
 
         // Released: the lifetime restarts from now.
         let left_at = t0 + hour;
@@ -896,22 +866,18 @@ fn a_toast_held_by_the_pointer_or_by_focus_does_not_expire_end_to_end() {
             rig.point_at(None);
         } else {
             rig.tab(true);
-            rig.redraw();
         }
-        attend_all(&mut rig, &mut holds, &mut toasts, left_at);
-        let mut before_end = toasts.clone();
-        holds
-            .clone()
-            .sweep(&mut before_end, left_at + lifetime - Duration::from_secs(1));
+        rig.redraw_at(left_at);
+        rig.redraw_at(left_at + lifetime - Duration::from_secs(1));
         assert_eq!(
-            before_end.len(),
-            1,
+            rig.messages,
+            vec![],
             "{by}: the toast went before its restarted lifetime ended"
         );
-        let mut after_end = toasts.clone();
-        holds.sweep(&mut after_end, left_at + lifetime + Duration::from_secs(1));
-        assert!(
-            after_end.is_empty(),
+        rig.redraw_at(left_at + lifetime + Duration::from_secs(1));
+        assert_eq!(
+            rig.messages,
+            vec![Wired::Closed(7)],
             "{by}: the toast outlived its restarted lifetime (a hold that was never released)"
         );
     }

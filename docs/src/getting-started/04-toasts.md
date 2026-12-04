@@ -84,7 +84,8 @@ left, nothing is focused. A toast that expires or is closed elsewhere leaves
 your focus where it was, because snora follows toasts by their id.
 
 *Moving from an earlier release:* `on_toast_attention`, `ToastAttention`,
-`snora::toast::Holds` and `snora::toast::subscription` are deprecated in 0.70. See
+`snora::toast::Holds` and `snora::toast::subscription` are deprecated in 0.70, and
+`Holds` does nothing. See
 [Migration 0.69 → 0.70](../guides/migration-0.69-to-0.70.md) for the lines to
 delete.
 
@@ -139,8 +140,7 @@ toasts to the back of the queue in chronological order.
   newest. A toast taller than the window is cut at the bottom of its box; its ×,
   half way down the box, stays whole.
 - **A waiting toast's time does not run** (0.70). When it is shown, it has its
-  whole time. (An application that still calls the deprecated
-  `Holds::sweep` has not got this: [delete the sweep](../guides/migration-0.69-to-0.70.md).)
+  whole time.
 
 ## Testing
 

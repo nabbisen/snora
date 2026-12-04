@@ -3,6 +3,8 @@
 //!
 //! Time is whatever the redraw event says, so every instant here is chosen by the test, an hour
 //! from now: a stack that read a clock of its own would fail all of them.
+// `ToastAttention` is the deprecated relay's message.
+#![allow(deprecated)]
 #![cfg(feature = "widgets")]
 mod common;
 
@@ -15,12 +17,13 @@ use iced_runtime::core::window::RedrawRequest;
 use snora::widget::SideBarLabels;
 use snora::{
     AppLayout, Dialog, Icon, LayoutDirection, Menu, MenuAction, MenuItem, Sheet, SideBar,
-    SideBarItem, Toast, ToastIntent, ToastLifetime, ToastPosition,
+    SideBarItem, Toast, ToastAttention, ToastIntent, ToastLifetime, ToastPosition,
 };
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
     Dismiss(u64),
+    Attention(u64, ToastAttention),
     Close,
     Menu(MenuAction<u8, u8>),
     Rail,
@@ -329,43 +332,101 @@ fn a_view_that_rebuilds_the_stack_every_few_seconds_keeps_a_toast() {
 }
 
 /// An application that still sweeps, deprecated, and also handles `on_dismiss`: each toast is removed
-/// once, whichever gets there first.
+/// once, by the message, whichever of the two comes first.
 #[test]
 #[allow(deprecated)]
 fn an_application_that_still_sweeps_sees_each_toast_removed_once() {
     use snora::toast::Holds;
     for sweep_first in [false, true] {
         let clock = Clock::new();
-        let start = clock.at(0);
-        let mut toasts = vec![toast(1, 6).with_created_at(start)];
+        let mut toasts = vec![toast(1, 6).with_created_at(clock.at(0))];
         let mut holds = Holds::default();
-        let mut removed = 0;
         let mut rig = shown(toasts.clone(), clock);
         let now = clock.at(6_000);
-        let mut take = |toasts: &mut Vec<Toast<Msg>>, messages: Vec<Msg>| {
-            for message in messages {
-                if let Msg::Dismiss(id) = message {
-                    let before = toasts.len();
-                    toasts.retain(|t| t.id != id);
-                    removed += before - toasts.len();
-                }
-            }
-        };
         if sweep_first {
-            let before = toasts.len();
             holds.sweep(&mut toasts, now);
-            let by_sweep = before - toasts.len();
-            let mut rig = rig.rebuilt_at(view(toasts.clone()), now);
-            assert_eq!(heard(&mut rig), vec![], "nothing left to dismiss");
-            assert_eq!(by_sweep, 1);
-        } else {
-            rig.redraw_at(now);
-            take(&mut toasts, heard(&mut rig));
-            holds.sweep(&mut toasts, now);
-            assert_eq!(removed, 1);
+            assert_eq!(toasts.len(), 1, "the sweep does nothing");
         }
+        rig.redraw_at(now);
+        let said = heard(&mut rig);
+        assert_eq!(said, vec![Msg::Dismiss(1)], "sweep first: {sweep_first}");
+        toasts.retain(|t| t.id != 1);
+        holds.sweep(&mut toasts, now);
+        let mut rig = rig.rebuilt_at(view(toasts.clone()), now);
+        rig.redraw_at(clock.at(60_000));
+        assert_eq!(heard(&mut rig), vec![], "sweep first: {sweep_first}");
         assert!(toasts.is_empty());
     }
+}
+
+/// **Upgrading alone is enough** (S-1). An application wired as `starter` was until 0.69, sweeping on
+/// every tick, loses neither the toast under the pointer nor a toast waiting for room. With the
+/// attention relay and without it: the sweep removes nothing either way.
+#[test]
+#[allow(deprecated)]
+fn an_application_that_still_sweeps_every_tick_keeps_the_toasts_the_stack_holds() {
+    use snora::toast::Holds;
+    const HOVERED: u64 = 6;
+    const IDLE: u64 = 3;
+    let mut failures = Vec::new();
+    for relay in [true, false] {
+        let clock = Clock::new();
+        // Nine toasts: the newest seven fit, so 0 and 1 wait. Those two, the one under the pointer
+        // and an idle one last six seconds; the rest stay.
+        let mut toasts: Vec<Toast<Msg>> = (0..9)
+            .map(|id| {
+                let made = toast(id, 6).with_created_at(clock.at(0));
+                if [0, 1, IDLE, HOVERED].contains(&id) {
+                    made
+                } else {
+                    made.persistent()
+                }
+            })
+            .collect();
+        let wired = |toasts: &[Toast<Msg>]| {
+            let layout = layout(toasts.to_vec());
+            snora::render(if relay {
+                layout.on_toast_attention(Msg::Attention)
+            } else {
+                layout
+            })
+        };
+        let mut holds = Holds::default();
+        let mut rig = Rig::at(wired(&toasts), WINDOW, clock.at(0));
+        assert!(
+            !rig.text_runs().iter().any(|(text, _)| text == "Toast 1"),
+            "premise: toast 1 waits"
+        );
+        let at = on_toast(&mut rig, HOVERED);
+        rig.point_at(Some(at));
+        for tick in 1..=23 {
+            let now = clock.at(tick * 500);
+            for message in heard(&mut rig) {
+                match message {
+                    Msg::Dismiss(id) => toasts.retain(|t| t.id != id),
+                    Msg::Attention(id, what) => holds.attend(id, what, &mut toasts, now),
+                    _ => {}
+                }
+            }
+            holds.sweep(&mut toasts, now);
+            rig = rig.rebuilt_at(wired(&toasts), now);
+        }
+        let left: Vec<u64> = toasts.iter().map(|t| t.id).collect();
+        assert!(
+            !left.contains(&IDLE),
+            "premise: time passed, and a shown toast nobody was on ended: {left:?}"
+        );
+        for (id, what) in [
+            (0, "waiting"),
+            (1, "waiting"),
+            (HOVERED, "under the pointer"),
+        ] {
+            if !left.contains(&id) {
+                failures.push(format!("relay {relay}: toast {id}, {what}, was removed"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 /// **No menu, cover or tooltip of snora's takes the wake-up away.** iced gives an event to an overlay

@@ -32,15 +32,17 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   wiring: no subscription, no attention message, no sweep. A toast's time runs only while it is shown and nobody is on
   it, by pointer or keyboard, and then starts again in full, so **a toast waiting for room no longer expires unseen**.
   `on_dismiss` is now sent for expiry as well as for the ×. A toast replaced under its id by another title, message or
-  lifetime gets its whole time; a rebuilt stack gives every toast its whole time. Nothing stops compiling, but
-  **delete your sweep:** while an application still calls it, it expires waiting toasts as before. See the
+  lifetime gets its whole time; a rebuilt stack gives every toast its whole time. Nothing stops compiling. See the
   [migration guide](docs/src/guides/migration-0.69-to-0.70.md). The examples drop their wiring.
+- **`snora::toast::Holds::sweep` and `Holds::attend` do nothing:** they remove nothing and change nothing, so upgrading
+  alone is enough. A test that expires toasts through `sweep` now fails, and an application that removes toasts only
+  by sweeping, with nothing on `on_dismiss`, keeps them.
 
 ### Deprecated
 
 - `AppLayout::on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `snora::toast::Holds` (`sweep`,
-  `attend`), `Toast::with_created_at` and `Toast::is_expired`. Each still works. Removed in a later release that
-  breaks something anyway.
+  `attend`), `Toast::with_created_at` and `Toast::is_expired`. Each still compiles; the two `Holds` methods do
+  nothing, and the others work as before. Removed in 0.73, the third minor after this one (the versioning policy).
 
 ## [0.69.0] — 2026-12-07
 
