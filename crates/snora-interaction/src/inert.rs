@@ -69,8 +69,9 @@
 //!
 //! **snora's own bar items and header menu titles** ([`keeps_place`](crate::keeps_place)) do not
 //! move when the page changes, so for them the count is not read: the cover flags the control's own
-//! state on the way in, and on the way out focus goes to the control that holds the flag and still
-//! has the same name. Renamed, moved or gone: nothing. The count rule stays for every other
+//! state on the way in, and on the way out focus goes to the control that holds the flag, if it is
+//! still that item: the same name, or the same place with every other item of the bar named as
+//! before (the item alone was renamed). Otherwise nothing. The count rule stays for every other
 //! control: an opener inside the page may be gone.
 //!
 //! # After a press (RFC-120, RFC-137)
@@ -111,9 +112,10 @@
 //!     ([`Control::removes`]), and focus goes to the next target in the same group, or the previous.
 //!   - **An item of snora's tab bar or side bar, or a header menu's title**
 //!     ([`keeps_place`](crate::keeps_place)): focus goes to the target that holds the pressed one's
-//!     **state** and has the same name. A bar's items do not move when the page under them changes,
-//!     so the count is not read, and there is no id to double. A state slot is a position, so
-//!     without the name a press that reshaped the bar would hand focus to another item.
+//!     **state**, if it is still that item: the same name, or the same place with every other item
+//!     of the bar named as before. A bar's items do not move when the page under them changes, so
+//!     the count is not read, and there is no id to double. A state slot is a position, so without
+//!     the names a press that reshaped the bar would hand focus to another item.
 //! - **A control declares one** (`PressEffect`): it goes, with a span, or it stays, by its id or by
 //!   its place. No two can be said of one control.
 //! - **The group** is the innermost container that held the control and is still there, and **never
@@ -152,7 +154,7 @@ use iced_core::{
     Clipboard, Event, Shell, Widget, keyboard, mouse, overlay, renderer, touch, window,
 };
 
-use crate::control::PressEffect;
+use crate::control::{Place, PressEffect};
 
 /// What `Inert` remembers while its layer is covered.
 #[derive(Default)]
@@ -174,9 +176,9 @@ struct Parked {
     /// Its position among the layer's focus targets, and their count.
     at: usize,
     count: usize,
-    /// The hashed name of an item that keeps its place ([`crate::keeps_place`]): it is found by
-    /// its flagged state and this name, and neither the position nor the count is read.
-    place: Option<u64>,
+    /// Of an item that keeps its place ([`crate::keeps_place`]): it is found by its flagged state
+    /// and this, and neither the position nor the count is read.
+    place: Option<Place>,
 }
 
 /// What `observe` remembers across the application's rebuild.
@@ -359,8 +361,8 @@ struct Survey {
     /// `true` on the way in: flag the focused control if it keeps its place. `false` on the way
     /// out: look for the flag. The flag is cleared on every control either way.
     parking: bool,
-    /// The position and hashed name of the focused (in) or flagged (out) item.
-    place: Option<(usize, u64)>,
+    /// The position of the focused (in) or flagged (out) item, and which item it says it is.
+    place: Option<(usize, Place)>,
 }
 
 impl Operation for Survey {
@@ -384,16 +386,16 @@ impl Operation for Survey {
             return;
         };
         let flagged = std::mem::take(&mut mark.parked);
-        let PressEffect::KeepsPlace(name) = mark.effect else {
+        let PressEffect::KeepsPlace(item) = mark.effect else {
             return;
         };
         if self.parking {
             if self.focused == Some(at) {
                 mark.parked = true;
-                self.place = Some((at, name));
+                self.place = Some((at, item));
             }
         } else if flagged {
-            self.place = Some((at, name));
+            self.place = Some((at, item));
         }
     }
 }
@@ -750,12 +752,13 @@ impl<Message: Clone> Inert<'_, Message> {
                 }
             }
             // snora's own bar items and menu titles ([`crate::keeps_place`]): the target that
-            // holds the pressed control's state **and** declares the same name. Neither the count
-            // nor an id is read. The name keeps focus off whatever took the state over when the
+            // holds the pressed control's state, **if it is still that item**. Neither the count
+            // nor an id is read. The names keep focus off whatever took the state over when the
             // bar was reshaped or went.
-            PressEffect::KeepsPlace(name) => after
-                .iter()
-                .position(|s| s.inherited && s.effect == PressEffect::KeepsPlace(name)),
+            PressEffect::KeepsPlace(item) => after.iter().position(|s| {
+                s.inherited
+                    && matches!(s.effect, PressEffect::KeepsPlace(now) if item.is_still(now))
+            }),
             // The count is unchanged: back to where the press was, but only if the pressed control's
             // own state is still at that place in Tab order (the flag says where it went). If a
             // change before it and another after it cancelled out, the place now holds a stranger,
@@ -814,7 +817,7 @@ impl<Message: Clone> Inert<'_, Message> {
             state.parked = survey.focused.map(|at| Parked {
                 at,
                 count: survey.seen,
-                place: survey.place.map(|(_, name)| name),
+                place: survey.place.map(|(_, item)| item),
             });
             state.engaged = true;
         } else if !inert && state.engaged {
@@ -828,14 +831,14 @@ impl<Message: Clone> Inert<'_, Message> {
                     renderer,
                     &mut survey,
                 );
-                // snora's own bar items and menu titles: the item that holds the
-                // flag and is still named as it was. Anything else: the same
+                // snora's own bar items and menu titles: the control that holds the
+                // flag, if it is still that item. Anything else: the same
                 // position, only if the layer still has the same number of focus
                 // targets (a position means nothing in a different layer).
                 let to = match place {
-                    Some(name) => survey
+                    Some(item) => survey
                         .place
-                        .filter(|(_, found)| *found == name)
+                        .filter(|(_, now)| item.is_still(*now))
                         .map(|(found, _)| found),
                     None => (survey.seen == count).then_some(at),
                 };

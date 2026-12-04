@@ -31,12 +31,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **A tab or side bar item keeps focus after it switches the view, and a header menu's title gets it back when its
   menu closes,** whatever the page gained or lost. Before, if the page then had another number of controls (a view
   switched, or a menu item such as "Open" changed the page), nothing was focused and the next Tab started again at the
-  header. The same holds when one of them led to a dialog or sheet. Both paths. Nothing to change. snora knows them by
-  place and name: if the press, or the menu item, also changes the bar's own items or **renames** the item or title (a
-  count in its label), nothing is focused. Before, such a press could put focus on another item, and a renamed one kept
-  it when the page's number of controls stayed the same. A press that takes the side bar away now leaves nothing
-  focused; before, a control of the page could receive focus. `snora-interaction` gains `keeps_place` (for snora's own
-  crates).
+  header. The same holds when one of them led to a dialog or sheet. Both paths. Nothing to change. One whose own label
+  changes (a count in it) keeps focus. If the press, or the menu item, changes the bar itself, focus stays on the item
+  with the same name in its place, or nowhere; before, such a press could put focus on another item. A press that
+  takes the side bar away now leaves nothing focused; before, a control of the page could receive focus.
+  `snora-interaction` gains `keeps_place` (for snora's own crates).
 - **A toast stack taller than the window** now shows the newest toasts that fit whole. Before, the
   rest were squeezed to nothing and could still take focus, so Enter closed a toast nobody had seen;
   at the bottom positions it was the **newest** that vanished, and with enough toasts none was drawn.

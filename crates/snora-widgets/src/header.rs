@@ -145,7 +145,9 @@ where
         .align_y(Center)
         .spacing(geometry.gap);
 
-    for menu in menus {
+    // What the header's titles are called, which is how one is told apart after a rebuild.
+    let titles: Vec<String> = menus.iter().map(|menu| menu.label.clone()).collect();
+    for (index, menu) in menus.into_iter().enumerate() {
         let is_active = active_menu_id == Some(&menu.id);
         start_group = start_group.push(build_menu(
             menu,
@@ -158,6 +160,7 @@ where
                 anchored: Some(direction == LayoutDirection::Rtl),
                 direction,
             },
+            Some((&titles, index)),
         ));
     }
 

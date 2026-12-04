@@ -65,6 +65,8 @@ struct Scene {
     menu_renamed: bool,
     /// A second menu, "New", before "File".
     menu_before: bool,
+    /// A second menu after "File", by this name.
+    menu_after: Option<&'static str>,
     dialog: bool,
     /// The modal is a sheet and not a dialog.
     sheet: bool,
@@ -85,6 +87,7 @@ impl Scene {
             menu: None,
             menu_renamed: false,
             menu_before: false,
+            menu_after: None,
             dialog: false,
             sheet: false,
             no_close: false,
@@ -200,6 +203,9 @@ impl Scene {
             )];
             if self.menu_before {
                 menus.insert(0, menu(1, "New"));
+            }
+            if let Some(name) = self.menu_after {
+                menus.push(menu(2, name));
             }
             let open_id = open.then_some(0u8);
             let header = if self.which == Which::DesignSide || self.which == Which::DesignTabs {
@@ -458,10 +464,10 @@ fn a_press_that_changes_the_bars_own_items_leaves_nothing_focused_rather_than_an
     );
 }
 
-/// **The cost of telling items apart by name:** an item whose own label changes on its own press (a count in it) cannot
-/// be told from another item, and nothing is focused. The book says so.
+/// **An item renamed by its own press keeps focus** (a count in its label): it is at the same place and every other
+/// item is named as before.
 #[test]
-fn an_item_renamed_by_its_own_press_is_left_with_nothing_focused() {
+fn an_item_renamed_by_its_own_press_keeps_focus() {
     let mut off = Vec::new();
     for which in ALL {
         for after in [2, 3] {
@@ -474,13 +480,91 @@ fn an_item_renamed_by_its_own_press_is_left_with_nothing_focused() {
             s.controls = after;
             s.renamed = true;
             let mut rig = rig.rebuilt(s.view());
-            let now = focused(&mut rig);
-            if now != "nothing" {
-                off.push(format!("{which:?}, page 2 -> {after}: focus {now}"));
+            let (now, next) = (focused(&mut rig), tab_once(&mut rig));
+            if now != s.item(1) || next != s.item(2) {
+                off.push(format!(
+                    "{which:?}, page 2 -> {after}: focus {now}, then Tab {next}"
+                ));
             }
         }
     }
     assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// **A rename together with any other change of the bar** cannot be told from another item: nothing is focused.
+#[test]
+fn an_item_renamed_while_the_bar_changes_too_is_left_with_nothing_focused() {
+    const CHANGES: [(&str, &[u8]); 4] = [
+        ("another item renamed", &[0, 1, 7]),
+        ("the other two swapped", &[2, 1, 0]),
+        ("one inserted before", &[9, 0, 1, 2]),
+        ("one removed after", &[0, 1]),
+    ];
+    let mut off = Vec::new();
+    for which in ALL {
+        for (what, items) in CHANGES {
+            let mut s = Scene::new(which, 2);
+            let mut rig = Rig::new(s.view());
+            tab_to(&mut rig, &s.item(1));
+            rig.enter();
+            pressed_item_1(&rig);
+            s.active = 1;
+            s.renamed = true;
+            s.items = items;
+            let mut rig = rig.rebuilt(s.view());
+            let now = focused(&mut rig);
+            if now != "nothing" {
+                off.push(format!("{which:?}, {what}: focus {now}"));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// **A press that changes the other items, and neither moves nor renames the pressed one,** leaves focus on it.
+#[test]
+fn an_item_keeps_focus_when_the_press_changes_only_the_other_items() {
+    const CHANGES: [(&str, &[u8]); 4] = [
+        ("another replaced", &[0, 1, 7]),
+        ("the other two swapped", &[2, 1, 0]),
+        ("one added after", &[0, 1, 2, 7]),
+        ("one removed after", &[0, 1]),
+    ];
+    let mut off = Vec::new();
+    for which in ALL {
+        for (what, items) in CHANGES {
+            let mut s = Scene::new(which, 2);
+            let mut rig = Rig::new(s.view());
+            tab_to(&mut rig, &s.item(1));
+            rig.enter();
+            pressed_item_1(&rig);
+            s.active = 1;
+            s.items = items;
+            let mut rig = rig.rebuilt(s.view());
+            let now = focused(&mut rig);
+            if now != s.item(1) {
+                off.push(format!("{which:?}, {what}: focus {now}"));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// **An item the press replaces with another, in its place, with nothing else changed, cannot be told from a rename,**
+/// so the one that took the place has focus. The book says so.
+#[test]
+fn an_item_replaced_in_its_place_counts_as_renamed() {
+    for which in ALL {
+        let mut s = Scene::new(which, 2);
+        let mut rig = Rig::new(s.view());
+        tab_to(&mut rig, &s.item(1));
+        rig.enter();
+        pressed_item_1(&rig);
+        s.active = 7;
+        s.items = &[0, 7, 2];
+        let mut rig = rig.rebuilt(s.view());
+        assert_eq!(focused(&mut rig), s.item(7), "{which:?}");
+    }
 }
 
 /// Opens the "File" menu from the keyboard.
@@ -551,13 +635,13 @@ fn a_menu_title_gets_focus_back_when_its_menu_closes_whatever_the_page_gains_or_
     );
 }
 
-/// **The title is not there as it was:** renamed, moved along by a menu added before it, or gone with the header.
-/// Nothing is focused, with the page's count unchanged or not.
+/// **The title is not there as it was:** moved along by a menu added before it, or gone with the header. Nothing is
+/// focused, with the page's count unchanged or not.
 #[test]
 fn a_menu_title_that_changed_is_left_with_nothing_focused() {
     let mut off = Vec::new();
     for which in [Which::EngineSide, Which::DesignSide] {
-        for what in ["renamed", "a menu added before", "no header"] {
+        for what in ["a menu added before", "no header"] {
             for after in [2, 3] {
                 let mut s = Scene::new(which, 2);
                 let mut rig = open_file_menu(&mut s);
@@ -565,7 +649,6 @@ fn a_menu_title_that_changed_is_left_with_nothing_focused() {
                 s.menu = Some(false);
                 s.controls = after;
                 match what {
-                    "renamed" => s.menu_renamed = true,
                     "a menu added before" => s.menu_before = true,
                     _ => s.menu = None,
                 }
@@ -574,6 +657,116 @@ fn a_menu_title_that_changed_is_left_with_nothing_focused() {
                 if now != "nothing" {
                     off.push(format!("{which:?}, {what}, page 2 -> {after}: focus {now}"));
                 }
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// **A menu title renamed while its menu was open** (a count the chosen item changed) gets focus back, as long as every
+/// other title is as it was.
+#[test]
+fn a_menu_title_renamed_alone_gets_focus_back() {
+    let mut off = Vec::new();
+    for which in [Which::EngineSide, Which::DesignSide] {
+        for choose in [false, true] {
+            for (after, second) in [(2, None), (3, None), (2, Some("New")), (3, Some("New"))] {
+                let mut s = Scene::new(which, 2);
+                s.menu_after = second;
+                let mut rig = open_file_menu(&mut s);
+                if choose {
+                    choose_the_item(&mut rig);
+                } else {
+                    rig.key(Named::Escape);
+                }
+                s.menu = Some(false);
+                s.controls = after;
+                s.menu_renamed = true;
+                let mut rig = rig.rebuilt(s.view());
+                let now = focused(&mut rig);
+                if now != "File (1)" {
+                    off.push(format!(
+                        "{which:?}, chosen {choose}, page 2 -> {after}, second {second:?}: focus {now}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        off.is_empty(),
+        "{} of 16:\n  {}",
+        off.len(),
+        off.join("\n  ")
+    );
+}
+
+/// The same with no cover (a menu with no `on_close_menus`): a title renamed by the press that opened its menu
+/// keeps focus.
+#[test]
+fn a_menu_title_renamed_by_its_own_press_keeps_focus() {
+    for which in [Which::EngineSide, Which::DesignSide] {
+        let mut s = Scene::new(which, 2);
+        s.no_close = true;
+        s.menu = Some(false);
+        let mut rig = Rig::new(s.view());
+        tab_to(&mut rig, "File");
+        rig.enter();
+        s.menu = Some(true);
+        s.menu_renamed = true;
+        let mut rig = rig.rebuilt(s.view());
+        assert_eq!(focused(&mut rig), "File (1)", "{which:?}");
+    }
+}
+
+/// **Other titles changing** (renamed, or one added) leaves the unchanged title to get focus back.
+#[test]
+fn a_menu_title_gets_focus_back_when_only_the_other_titles_changed() {
+    let mut off = Vec::new();
+    for which in [Which::EngineSide, Which::DesignSide] {
+        for (before, after) in [(Some("New"), Some("New (1)")), (None, Some("New"))] {
+            let mut s = Scene::new(which, 2);
+            s.menu_after = before;
+            let mut rig = open_file_menu(&mut s);
+            choose_the_item(&mut rig);
+            s.menu = Some(false);
+            s.menu_after = after;
+            let mut rig = rig.rebuilt(s.view());
+            let now = focused(&mut rig);
+            if now != "File" {
+                off.push(format!("{which:?}, {before:?} -> {after:?}: focus {now}"));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// **A title renamed together with any other change of the header's titles:** nothing is focused.
+#[test]
+fn a_menu_title_renamed_while_the_titles_change_too_is_left_with_nothing_focused() {
+    let mut off = Vec::new();
+    for which in [Which::EngineSide, Which::DesignSide] {
+        for what in [
+            "another title renamed",
+            "a menu added before",
+            "a menu added after",
+        ] {
+            let mut s = Scene::new(which, 2);
+            if what == "another title renamed" {
+                s.menu_after = Some("New");
+            }
+            let mut rig = open_file_menu(&mut s);
+            choose_the_item(&mut rig);
+            s.menu = Some(false);
+            s.menu_renamed = true;
+            match what {
+                "another title renamed" => s.menu_after = Some("New (1)"),
+                "a menu added before" => s.menu_before = true,
+                _ => s.menu_after = Some("New"),
+            }
+            let mut rig = rig.rebuilt(s.view());
+            let now = focused(&mut rig);
+            if now != "nothing" {
+                off.push(format!("{which:?}, {what}: focus {now}"));
             }
         }
     }

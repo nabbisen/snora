@@ -396,6 +396,8 @@ where
 
     let mut col = column![].spacing(geometry.gap).align_x(Alignment::Center);
 
+    // What the rail's items are called, which is how a pressed one is told apart after a rebuild.
+    let names: Vec<String> = side_bar.items.iter().map(|i| i.tooltip.clone()).collect();
     for (index, item) in side_bar.items.into_iter().enumerate() {
         let is_active = item.view_id == side_bar.active;
         // 1 em of the label size its name would have (RFC-115's
@@ -429,7 +431,8 @@ where
             button_radius,
             geometry.control,
             tooltip_body.text_size,
-            &item.tooltip,
+            &names,
+            index,
         )
         .on_press(item.on_press.clone())
         // A shortcut to this item finds it by this (RFC-116 R-2).
@@ -499,7 +502,8 @@ fn rail_item<'a, Message>(
     button_radius: f32,
     geometry: ControlGeometry,
     label_size: Option<f32>,
-    name: &str,
+    names: &[String],
+    index: usize,
 ) -> snora_interaction::Control<'a, Message> {
     // It keeps its place, so it keeps focus after it switches the view (RFC-120).
     snora_interaction::keeps_place(
@@ -512,7 +516,8 @@ fn rail_item<'a, Message>(
             label_size,
             crate::style::page_background,
         ),
-        name,
+        names,
+        index,
     )
 }
 
@@ -565,6 +570,8 @@ where
 
     let mut col = column![].spacing(geometry.gap).align_x(align);
 
+    // What the rail's items are called, which is how a pressed one is told apart after a rebuild.
+    let names: Vec<String> = side_bar.items.iter().map(|i| i.tooltip.clone()).collect();
     for (index, item) in side_bar.items.into_iter().enumerate() {
         let is_active = item.view_id == side_bar.active;
         let button_radius = geometry.button_radius;
@@ -580,7 +587,6 @@ where
         // Wrapped, never clipped (RFC-105 R-1). `WordOrGlyph` also
         // breaks a name with no space in it, which a word-only wrap
         // would push past the cap instead.
-        let spoken = item.tooltip.clone();
         let mut name = text(item.tooltip).wrapping(Wrapping::WordOrGlyph);
         if let Some(size) = geometry.label_size {
             name = name.size(size);
@@ -628,7 +634,8 @@ where
             button_radius,
             geometry.control,
             geometry.label_size,
-            &spoken,
+            &names,
+            index,
         )
         .on_press(item.on_press.clone())
         .tag(snora_interaction::Role::SideBarItem, index)

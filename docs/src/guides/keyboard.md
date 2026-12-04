@@ -125,11 +125,14 @@ yourself:
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
 
-**snora knows its own menu titles and bar items by their place and their name.** Where the place now
-holds another item (one was put in or taken out before it, or the bar was reordered), where the item or
-title is **renamed** (a count in its label, say, even by its own press), or where the bar or header is
-gone, **nothing is focused**, rather than an item you did not choose. Two items with the same name
-cannot be told apart.
+**A pressed tab, side bar item or menu title keeps focus, even when its own label changes. If the press
+changes the bar itself, focus stays on the item with the same name, or nowhere.** snora knows them by
+their place and their names, so an item with the same name counts where it is still in its place.
+Where another item has moved into that place (one was put in or taken out before it, or the bar was
+reordered), where a label changed **together with** other items of the bar, or where the bar or header
+is gone, **nothing is focused**, rather than an item you did not choose. An item replaced in its place,
+with every other one named as before, cannot be told from a renamed one, so it has focus. Two items
+with the same name cannot be told apart.
 
 **A limit: rows that arrive on their own can move focus to another row.** When your application
 adds rows above the focused control without a press (a feed, a background load), focus can stay at

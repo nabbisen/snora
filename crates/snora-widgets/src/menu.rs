@@ -97,6 +97,7 @@ where
             direction,
             ..MenuGeometry::unstyled()
         },
+        None,
     )
 }
 
@@ -105,6 +106,8 @@ pub(crate) fn build_menu<'a, Message, MenuId, MenuItemId, F>(
     on_action: &'a F,
     is_active: bool,
     geometry: MenuGeometry,
+    // For a header menu: what the header's titles are called, and which one this is.
+    title_of: Option<(&[String], usize)>,
 ) -> Element<'a, Message>
 where
     Message: Clone + 'a,
@@ -121,8 +124,6 @@ where
     if let Some(ref ic) = menu.icon {
         header_content = header_content.push(icon_beside_label(ic, geometry.label_size));
     }
-    // A header menu's title does not move when the page changes.
-    let name = geometry.anchored.is_some().then(|| menu.label.clone());
     // No literal size (RFC-104): inherited unless the geometry maps it.
     let mut trigger_label = text(menu.label);
     if let Some(size) = geometry.label_size {
@@ -144,9 +145,10 @@ where
     )
     .padding(BUTTON_DEFAULT_PADDING)
     .on_press(trigger_msg);
-    // So it gets focus back when its menu closes, whatever the page gained or lost (RFC-119).
-    let trigger = match name {
-        Some(name) => keeps_place(trigger, &name),
+    // A header menu's title does not move when the page changes, so it gets focus back when its
+    // menu closes, whatever the page gained or lost (RFC-119).
+    let trigger = match title_of {
+        Some((titles, index)) => keeps_place(trigger, titles, index),
         None => trigger,
     };
 

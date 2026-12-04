@@ -238,7 +238,7 @@ from machine to machine, and where no font had one, nothing was drawn.
   your application has focused something itself; then focus is wherever you
   put it, or nowhere, and the next Tab starts from the top. snora's own header
   menu titles and tab and side bar items are given focus back even when the page
-  changed (0.69): see [Where focus goes](keyboard.md#where-focus-goes). Opening a modal
+  changed (0.69), including one renamed meanwhile: see [Where focus goes](keyboard.md#where-focus-goes). Opening a modal
   never resets the page: scroll offsets survive, and a text input keeps its
   focus and its text. **Its cursor comes back at the end**, because iced cannot
   report where it was (measured in 0.68; corrected from "the cursor survives").

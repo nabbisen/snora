@@ -145,12 +145,20 @@ where
         .spacing(geometry.bar_gap)
         .align_y(Center);
 
+    // What the bar's tabs are called, which is how a pressed one is told apart after a rebuild.
+    let names: Vec<String> = bar.tabs.iter().map(|tab| tab.label.clone()).collect();
     // Each tab carries its place in the bar **as declared**, so a shortcut to
     // "tab 3" finds it whichever way the row is mirrored (RFC-116 R-2).
     for (index, tab) in bar.tabs.into_iter().enumerate() {
         let is_active = tab.id == active;
         tab_row = tab_row.push(render_tab(
-            tab, index, is_active, on_action, &geometry, direction, &style,
+            tab,
+            (&names, index),
+            is_active,
+            on_action,
+            &geometry,
+            direction,
+            &style,
         ));
     }
 
@@ -180,7 +188,8 @@ where
 /// its bottom edge; inactive tabs look like flat text buttons.
 fn render_tab<'a, Message, TabId, F>(
     tab: snora_core::Tab<TabId>,
-    index: usize,
+    // What the bar's tabs are called, and which of them this one is.
+    (names, index): (&[String], usize),
     is_active: bool,
     on_action: &'a F,
     geometry: &TabGeometry,
@@ -201,7 +210,6 @@ where
     }
     // No literal size: the label inherits the host's `default_text_size`
     // unless the caller's geometry maps it to a token role (RFC-104).
-    let name = tab.label.clone();
     let mut label = text(tab.label);
     if let Some(size) = label_size {
         label = label.size(size);
@@ -226,7 +234,8 @@ where
         .on_press_with(move || on_action(TabAction::Pressed(id_for_msg.clone())))
         .tag(snora_interaction::Role::Tab, index)
         .padding(Padding::from([geometry.tab_pad_y, geometry.tab_pad_x])),
-        &name,
+        names,
+        index,
     );
 
     // The underline is its own element (RFC-102 R-1), laid over the

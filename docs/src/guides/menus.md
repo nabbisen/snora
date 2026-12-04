@@ -98,8 +98,9 @@ every desktop menu answers:
 **Where focus goes when a header menu closes** (0.69). With `on_close_menus` set, and the menu
 opened from its title by the keyboard: **back to the title**, after Escape or after an item is
 chosen, however many controls the page has by then. If the item opened a dialog, the title gets
-focus when the dialog closes. If the title is renamed meanwhile, another menu has taken its place,
-or the header is gone, nothing is focused. Without `on_close_menus`, choosing an item leaves
+focus when the dialog closes. A title renamed meanwhile (a count in its label) still gets it. If
+another menu has taken its place, if it was renamed while the header's other titles changed too, or if
+the header is gone, nothing is focused. Without `on_close_menus`, choosing an item leaves
 nothing focused.
 
 **The rules a reader can rely on:**

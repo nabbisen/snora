@@ -176,8 +176,9 @@ pub(crate) enum PressEffect {
     /// ([`Control::keeps_focus`]); it is found again by its `Id`.
     KeepsFocus,
     /// The control stays **where it is in the widget tree**, and focus stays on it ([`keeps_place`]);
-    /// it is found again by its own state and its name (hashed), not by an `Id` or a count.
-    KeepsPlace(u64),
+    /// it is found again by its own state and what its bar's items are called, not by an `Id` or a
+    /// count.
+    KeepsPlace(Place),
 }
 
 impl Default for PressEffect {
@@ -186,26 +187,66 @@ impl Default for PressEffect {
     }
 }
 
+/// Which item of its bar a control is, by what the items are called (hashed).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Place {
+    /// What the item is called.
+    name: u64,
+    /// Where it is among the bar's items.
+    index: usize,
+    /// What all the **other** items are called, in order.
+    others: u64,
+}
+
+impl Place {
+    /// The item at `index` of a bar whose items are called `bar`.
+    fn of(bar: &[impl AsRef<str>], index: usize) -> Self {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+        let mut name = DefaultHasher::new();
+        bar.get(index).map(AsRef::as_ref).hash(&mut name);
+        // A string's hash ends itself, so a longer or shorter list cannot read the same.
+        let mut others = DefaultHasher::new();
+        for (i, item) in bar.iter().enumerate() {
+            if i != index {
+                item.as_ref().hash(&mut others);
+            }
+        }
+        Self {
+            name: name.finish(),
+            index,
+            others: others.finish(),
+        }
+    }
+
+    /// Is the control that now holds this item's state, saying `now`, still this item? It is if it
+    /// has the same name, or if it is at the same place and every other item is named as before: the
+    /// item alone was renamed. Otherwise the bar was reshaped and it cannot be told.
+    pub(crate) fn is_still(self, now: Self) -> bool {
+        now.name == self.name || (now.index == self.index && now.others == self.others)
+    }
+}
+
 /// Declares that `control` keeps focus after what it does, **for a control whose place does not
 /// move**: an item of snora's own tab bar or side bar, or a header menu's title. **Not for
 /// applications**, whose own navigation declares [`Control::keeps_focus`].
 ///
-/// After a press from the keyboard, and when a menu or a modal it led to closes, focus is on the
-/// control that now holds this one's state and declares the same `name`, however many controls
-/// the page added or removed meanwhile. If none does (the bar or the header is gone, an item was
-/// put in before it, or it is named differently now), nothing is focused. `name` is what the
-/// control shows: a state slot is a position, so the name is what tells one item from the next.
+/// `bar` is what every item of the control's bar shows, in order, and `index` is this control's
+/// place in it. After a press from the keyboard, and when a menu or a modal it led to closes, focus
+/// is on the control that now holds this one's state, however many controls the page added or
+/// removed meanwhile, **if that control is still this item:** it shows the same name, or it is at
+/// the same place and every other item shows what it did. Otherwise (the bar or the header is gone,
+/// an item was put in or taken out before it, the bar was reshaped) nothing is focused: a state
+/// slot is a position, so the names are what tell one item from the next.
 ///
 /// A function and not a method, and in no re-export of `snora`: an item that moves, which an
 /// application's own control may, would lose its focus whenever it did.
 pub fn keeps_place<'a, Message>(
     mut control: Control<'a, Message>,
-    name: &str,
+    bar: &[impl AsRef<str>],
+    index: usize,
 ) -> Control<'a, Message> {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    name.hash(&mut hasher);
-    control.effect = PressEffect::KeepsPlace(hasher.finish());
+    control.effect = PressEffect::KeepsPlace(Place::of(bar, index));
     control
 }
 
@@ -976,6 +1017,8 @@ where
 
 #[cfg(test)]
 mod behaviour_tests;
+#[cfg(test)]
+mod place_tests;
 #[cfg(test)]
 mod sizing_tests;
 #[cfg(test)]
