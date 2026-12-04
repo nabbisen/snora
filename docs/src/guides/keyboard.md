@@ -124,6 +124,14 @@ yourself:
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
 
+**A limit: rows that arrive on their own can move focus to another row.** When your application
+adds rows above the focused control without a press (a feed, a background load), focus can stay at
+its old position, which is now another row, so the next Enter presses something the reader did not
+choose. iced keeps focus by position. **Focus stays on its row** where the new rows go into a column
+of their own that is already there before they arrive (empty is fine), or are inserted at the start
+of a `keyed_column`. It does not where they are inserted further down a `keyed_column`, or where a
+column for them appears together with them.
+
 Details: [Accessibility](accessibility.md), and the
 [overlay interaction semantics](../reference/overlay-interaction-semantics.md).
 
