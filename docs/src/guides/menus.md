@@ -117,6 +117,11 @@ every desktop menu answers:
   last in reading order.
 - **Under a dialog, an open menu answers nothing,** as it answers no click.
 
+**Opening a context menu from the keyboard is yours:** Shift+F10 and the Menu key, at the control
+that has focus. snora cannot know what opened a context menu, so it binds neither. The
+`context_menu` example shows it: give each such control an id, ask iced which has focus
+(`iced::widget::operation::is_focused`), and open the menu there. Then ↓ is the first item.
+
 **What it needs:** nothing to wire. The arrows come with `snora::render` (or
 `snora::design::render`), as Escape does. **A `render_menu` you draw outside `snora::render`
 gets Tab, Enter and Space, but no arrows.**

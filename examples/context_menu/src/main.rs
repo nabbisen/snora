@@ -1,9 +1,16 @@
 //! # Example: context_menu
 //!
-//! Floating context menu (right-click-style) with click-outside dismissal.
-//! Demonstrates:
+//! Floating context menu (right-click-style) with click-outside dismissal, opened
+//! by pointer and by keyboard. Demonstrates:
 //!
 //! * `AppLayout::context_menu` — a light overlay above the skeleton.
+//! * **Shift+F10 and the Menu key** open the menu at the focused control. snora
+//!   leaves that to the application (it cannot know what opened a context menu),
+//!   so copy it: each opener has an id, the key arm in `update` asks iced which
+//!   of them has focus (`operation::is_focused`), and the menu opens there. Then
+//!   ↓ is the first item, and Escape closes the menu and gives focus back.
+//! * `snora::widget::render_menu` as the menu, so ↓ ↑ Home End move in it with
+//!   nothing to wire. A card you build yourself gets no arrows.
 //! * `AppLayout::on_close_menus` — the transparent backdrop's close sink.
 //!   Separate from `on_close_modals` so that menus and modals can close
 //!   independently.
@@ -18,17 +25,40 @@
 
 use iced::{
     Background, Border, Color, Element, Length, Point, Subscription, Task,
-    widget::{column, container, row, space, text},
+    keyboard::{Key, Modifiers, key::Named},
+    widget::{column, container, operation, row, space, text},
 };
-use snora::{AppLayout, render};
+use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem, render};
+
+/// The page's padding, and the size of the two controls that open the menu: fixed,
+/// so that the menu can be put just under the one that opened it.
+const PADDING: f32 = 32.0;
+const OPENER: (f32, f32) = (140.0, 32.0);
+const GAP: f32 = 8.0;
+
+/// The id of opener `i`, so that iced can be asked whether it has focus.
+fn opener_id(i: usize) -> String {
+    format!("opener-{i}")
+}
+
+/// Where the menu goes for opener `i`: under its start edge.
+fn under_opener(i: usize) -> Point {
+    Point::new(
+        PADDING + i as f32 * (OPENER.0 + GAP),
+        PADDING + OPENER.1 + 4.0,
+    )
+}
 
 #[derive(Debug, Clone)]
 enum Message {
     Open(Point),
-    PickItem(&'static str),
+    /// From the menu itself: an item, or its heading.
+    Menu(MenuAction<(), &'static str>),
     CloseMenus,
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    /// A context-menu key was pressed: does opener `i` have focus?
+    AskedOpener(usize, bool),
+    /// A key press: Tab, and the two keys that open a context menu.
+    KeyPressed(Key, Modifiers),
     Ignored,
 }
 
@@ -42,16 +72,33 @@ impl App {
     fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::Open(p) => self.open_at = Some(p),
-            Message::PickItem(label) => {
-                self.last_pick = Some(label);
+            Message::Menu(MenuAction::MenuItemPressed { menu_item_id, .. }) => {
+                self.last_pick = Some(menu_item_id);
                 self.open_at = None;
             }
-            Message::CloseMenus => self.open_at = None,
+            Message::Menu(MenuAction::MenuPressed(())) | Message::CloseMenus => {
+                self.open_at = None;
+            }
+            Message::AskedOpener(i, focused) => {
+                if focused {
+                    self.open_at = Some(under_opener(i));
+                }
+            }
             // iced binds no Tab of its own: `traverse` moves focus on Tab and
             // Shift+Tab. Without this arm no control can be reached by key.
             Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
+                if let Some(task) = snora::keyboard::traverse(key.clone(), modifiers) {
                     return task;
+                }
+                // The two keys every desktop uses for a context menu, for the
+                // control that has focus.
+                let asks = key == Key::Named(Named::ContextMenu)
+                    || (key == Key::Named(Named::F10) && modifiers == Modifiers::SHIFT);
+                if asks && self.open_at.is_none() {
+                    return Task::batch((0..2).map(|i| {
+                        operation::is_focused(opener_id(i))
+                            .map(move |focused| Message::AskedOpener(i, focused))
+                    }));
                 }
             }
             Message::Ignored => {}
@@ -59,7 +106,7 @@ impl App {
         Task::none()
     }
 
-    /// Key presses, for Tab (see `update`).
+    /// Key presses, for Tab and the context-menu keys (see `update`).
     fn subscription(&self) -> Subscription<Message> {
         iced::keyboard::listen().map(|event| match event {
             iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
@@ -70,26 +117,29 @@ impl App {
     }
 
     fn view(&self) -> Element<'_, Message> {
+        // A click opens it where this opener's keyboard route does.
+        let opener = |i: usize, label: &'static str| {
+            snora::control(text(label).size(13))
+                .width(Length::Fixed(OPENER.0))
+                .height(Length::Fixed(OPENER.1))
+                .id(opener_id(i))
+                .on_press(Message::Open(under_opener(i)))
+        };
+
         let body = container(
             column![
+                row![opener(0, "Open here"), opener(1, "Open elsewhere")].spacing(GAP),
+                space().height(Length::Fixed(160.0)),
                 text("Context menu demo").size(28),
                 text(
-                    "iced 0.14 does not report the pointer coordinate \
-                     alongside a button press, so this demo pins the menu \
-                     at a fixed point. In a real app you would hook into a \
-                     `mouse::Event` via a subscription or the advanced \
-                     widget API to get the real click position.",
+                    "Click a button above, or Tab to it and press Shift+F10 or \
+                     the Menu key. iced 0.14 does not report the pointer \
+                     coordinate alongside a button press, so this demo puts the \
+                     menu under the button. In a real app you would hook into a \
+                     `mouse::Event` via a subscription or the advanced widget \
+                     API to get the real click position.",
                 )
                 .size(13),
-                space().height(Length::Fixed(16.0)),
-                row![
-                    snora::control(text("Open here").size(13))
-                        .on_press(Message::Open(Point::new(240.0, 220.0))),
-                    snora::control(text("Open elsewhere").size(13))
-                        .on_press(Message::Open(Point::new(480.0, 160.0))),
-                ]
-                .spacing(8),
-                space().height(Length::Fixed(12.0)),
                 text(match self.last_pick {
                     Some(p) => format!("Last pick: {p}"),
                     None => "Last pick: (nothing yet)".into(),
@@ -98,7 +148,7 @@ impl App {
             ]
             .spacing(8),
         )
-        .padding(32)
+        .padding(PADDING)
         .width(Length::Fill)
         .height(Length::Fill);
 
@@ -116,14 +166,26 @@ impl App {
 }
 
 fn menu_at(p: Point) -> Element<'static, Message> {
-    let card = container(
-        column![
-            menu_button("Copy"),
-            menu_button("Paste"),
-            menu_button("Delete"),
-        ]
-        .spacing(2),
-    )
+    let menu = Menu {
+        id: (),
+        label: "Actions".into(),
+        icon: None,
+        items: ["Copy", "Paste", "Delete"]
+            .map(|label| MenuItem {
+                menu_id: (),
+                id: label,
+                label: label.into(),
+                icon: None,
+            })
+            .into(),
+    };
+    // `render_menu` draws the heading and the items; the card around them is ours.
+    let card = container(snora::widget::render_menu(
+        menu,
+        &Message::Menu,
+        true,
+        LayoutDirection::Ltr,
+    ))
     .padding(8)
     .width(Length::Fixed(160.0))
     .style(|theme: &iced::Theme| {
@@ -150,13 +212,6 @@ fn menu_at(p: Point) -> Element<'static, Message> {
         row![space().width(Length::Fixed(p.x)), card],
     ]
     .into()
-}
-
-fn menu_button(label: &'static str) -> Element<'static, Message> {
-    snora::control(text(label).size(13))
-        .width(Length::Fill)
-        .on_press(Message::PickItem(label))
-        .into()
 }
 
 fn main() -> iced::Result {

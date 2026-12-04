@@ -49,6 +49,9 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Changed
 
+- **The `context_menu` example opens from the keyboard:** Shift+F10 and the Menu key open it at the focused control, and
+  its menu is snora's `render_menu`, so ↓ ↑ Home End move in it. It now draws a heading above its items. snora binds
+  neither key: copy the example's lines if your application began from it.
 - **The checkbox tick, the select chevron and the × are drawn from snora's own font** (RFC-145), not from the machine's.
   They are there on a machine with no font for "✓", "▾" or "×", where before nothing was drawn; the × is as large as
   Lucide's "X", and no mark is smaller, in either direction, than its character was in DejaVu. Nothing to change: snora

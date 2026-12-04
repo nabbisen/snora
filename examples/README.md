@@ -25,7 +25,7 @@ regardless, since `examples/*` are workspace members.
 | **`snora-example-starter`** | **Recommended starting point** | Header menu, dialog, toast, LTR/RTL toggle, Escape wiring — minimal but complete |
 | `snora-example-skeleton` | Full skeleton | Prefab `app_header`, `app_side_bar`, `app_footer`; slot injection |
 | `snora-example-header-menu` | Header menus | `Menu` + `header_menu` slot; click-outside close sink |
-| `snora-example-context-menu` | Context menus | `context_menu` slot; transparent backdrop |
+| `snora-example-context-menu` | Context menus | `context_menu` slot; transparent backdrop; Shift+F10 and the Menu key |
 | `snora-example-dialog` | Dialog overlay | `Dialog`; modal dim; outside-click and button close |
 | `snora-example-sheet` | Sheet overlay | `Sheet` at all four `SheetEdge` values; `SheetSize` variants |
 | `snora-example-toast` | Toast lifecycle | All five `ToastIntent` values; all six `ToastPosition` anchors; TTL subscription |
