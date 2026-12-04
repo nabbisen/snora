@@ -14,7 +14,7 @@ use iced::{
 };
 
 use snora_core::{LayoutDirection, Menu, MenuAction};
-use snora_interaction::{MenuAnchor, MenuPart};
+use snora_interaction::{MenuAnchor, MenuPart, keeps_place};
 
 use crate::direction::LogicalRow;
 use crate::icon::icon_beside_label;
@@ -121,6 +121,8 @@ where
     if let Some(ref ic) = menu.icon {
         header_content = header_content.push(icon_beside_label(ic, geometry.label_size));
     }
+    // A header menu's title does not move when the page changes.
+    let name = geometry.anchored.is_some().then(|| menu.label.clone());
     // No literal size (RFC-104): inherited unless the geometry maps it.
     let mut trigger_label = text(menu.label);
     if let Some(size) = geometry.label_size {
@@ -142,6 +144,11 @@ where
     )
     .padding(BUTTON_DEFAULT_PADDING)
     .on_press(trigger_msg);
+    // So it gets focus back when its menu closes, whatever the page gained or lost (RFC-119).
+    let trigger = match name {
+        Some(name) => keeps_place(trigger, &name),
+        None => trigger,
+    };
 
     // Dropdown items — only built when this menu is active.
     let mut items: Vec<Element<'a, Message>> = Vec::new();

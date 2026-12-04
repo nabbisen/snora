@@ -95,6 +95,13 @@ every desktop menu answers:
 | `Enter`, `Space` | Presses the focused item, publishing what a click publishes. **Moving never presses** |
 | `Escape` | Closes the menu, and focus returns to the trigger |
 
+**Where focus goes when a header menu closes** (0.69). With `on_close_menus` set, and the menu
+opened from its title by the keyboard: **back to the title**, after Escape or after an item is
+chosen, however many controls the page has by then. If the item opened a dialog, the title gets
+focus when the dialog closes. If the title is renamed meanwhile, another menu has taken its place,
+or the header is gone, nothing is focused. Without `on_close_menus`, choosing an item leaves
+nothing focused.
+
 **The rules a reader can rely on:**
 - **Opening a menu never moves focus,** however it was opened: by the pointer, by Enter on the
   trigger, or by your application for a context menu. So from a focused trigger, **Enter then

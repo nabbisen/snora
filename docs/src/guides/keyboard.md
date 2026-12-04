@@ -116,13 +116,20 @@ yourself:
 
 | After | Focus |
 |---|---|
-| a modal closes | back to the control that had it, unless the page changed or you moved it |
+| a modal closes | back to the control that had it, unless the page changed or you moved it. A header menu title or a tab or side bar item of snora's gets it back **even if the page changed** (0.69) |
+| a header menu with `on_close_menus` closes, by Escape or by an item chosen | back to its title, if the title had it, **however many controls the page has by then** (0.69) |
 | the focused control goes away (a chip removed, a notice dismissed, a toast closed) | its nearest neighbour in the same group: the next, or else the previous; otherwise nothing |
 | a control that keeps focus (`keeps_focus(id)`: a disclosure, a tree node) shows or hides others | **it keeps focus**, wherever it now is (0.66, RFC-137) |
-| a tab or a side bar item of snora's is pressed, and the view switches | **it keeps focus**, however many controls the new view has (0.69). snora finds the item by its place in the bar: if the same press also inserts items before it or reorders the bar, focus is on the item now in that place. If the press takes the bar away, nothing is focused |
+| a tab or a side bar item of snora's is pressed, and the view switches | **it keeps focus**, however many controls the new view has (0.69) |
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
+
+**snora knows its own menu titles and bar items by their place and their name.** Where the place now
+holds another item (one was put in or taken out before it, or the bar was reordered), where the item or
+title is **renamed** (a count in its label, say, even by its own press), or where the bar or header is
+gone, **nothing is focused**, rather than an item you did not choose. Two items with the same name
+cannot be told apart.
 
 **A limit: rows that arrive on their own can move focus to another row.** When your application
 adds rows above the focused control without a press (a feed, a background load), focus can stay at

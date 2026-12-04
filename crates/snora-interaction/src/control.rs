@@ -157,6 +157,10 @@ pub(crate) struct PressMark {
     /// state, so it goes **wherever iced carries that state**: a target that has focus **and** this
     /// flag holds the focus the pressed control had, whatever the targets before it did meanwhile.
     pub(crate) pending: bool,
+    /// The control had focus when its layer was covered, and keeps its place ([`keeps_place`]):
+    /// set by [`crate::Inert`] on the way in, read and cleared by it on the way out. In the
+    /// control's own state for the reason `pending` is.
+    pub(crate) parked: bool,
 }
 
 /// What a control declares about its own press, for the tracker (RFC-120, RFC-137).
@@ -172,8 +176,8 @@ pub(crate) enum PressEffect {
     /// ([`Control::keeps_focus`]); it is found again by its `Id`.
     KeepsFocus,
     /// The control stays **where it is in the widget tree**, and focus stays on it ([`keeps_place`]);
-    /// it is found again by its own state, not by an `Id` or a count.
-    KeepsPlace,
+    /// it is found again by its own state and its name (hashed), not by an `Id` or a count.
+    KeepsPlace(u64),
 }
 
 impl Default for PressEffect {
@@ -182,18 +186,26 @@ impl Default for PressEffect {
     }
 }
 
-/// Declares that a press of `control` keeps focus on it, **for a control whose place does not
-/// move**: an item of snora's own tab bar or side bar. **Not for applications**, whose own
-/// navigation declares [`Control::keeps_focus`].
+/// Declares that `control` keeps focus after what it does, **for a control whose place does not
+/// move**: an item of snora's own tab bar or side bar, or a header menu's title. **Not for
+/// applications**, whose own navigation declares [`Control::keeps_focus`].
 ///
-/// After a press from the keyboard, focus is on whatever control now holds the pressed one's
-/// state and declares this too, however many controls the press added or removed elsewhere.
-/// If none does (the bar is gone), nothing is focused.
+/// After a press from the keyboard, and when a menu or a modal it led to closes, focus is on the
+/// control that now holds this one's state and declares the same `name`, however many controls
+/// the page added or removed meanwhile. If none does (the bar or the header is gone, an item was
+/// put in before it, or it is named differently now), nothing is focused. `name` is what the
+/// control shows: a state slot is a position, so the name is what tells one item from the next.
 ///
 /// A function and not a method, and in no re-export of `snora`: an item that moves, which an
-/// application's own control may, would hand its focus to the one that moved into its place.
-pub fn keeps_place<Message>(mut control: Control<'_, Message>) -> Control<'_, Message> {
-    control.effect = PressEffect::KeepsPlace;
+/// application's own control may, would lose its focus whenever it did.
+pub fn keeps_place<'a, Message>(
+    mut control: Control<'a, Message>,
+    name: &str,
+) -> Control<'a, Message> {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    name.hash(&mut hasher);
+    control.effect = PressEffect::KeepsPlace(hasher.finish());
     control
 }
 

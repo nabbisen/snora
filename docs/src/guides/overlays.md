@@ -216,8 +216,9 @@ blocking (RFC-119): with a dialog or sheet open, Tab and Enter reach only the
 overlay and the toasts. With `on_close_modals` set, Escape closes it, as a click
 on the dim does. When it closes, focus returns to the control that had it, unless
 the page has changed or your application has focused something itself (Laws 7 and
-8). It provides no screen-reader semantics. Before shipping a dialog or sheet,
-check:
+8). snora's own header menu titles and tab and side bar items get it back even if
+the page changed (0.69), if they are still in their place under the same name. It
+provides no screen-reader semantics. Before shipping a dialog or sheet, check:
 
 ```text
 [ ] A visible close/cancel button exists inside the overlay content.

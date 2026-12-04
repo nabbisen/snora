@@ -201,6 +201,7 @@ where
     }
     // No literal size: the label inherits the host's `default_text_size`
     // unless the caller's geometry maps it to a token role (RFC-104).
+    let name = tab.label.clone();
     let mut label = text(tab.label);
     if let Some(size) = label_size {
         label = label.size(size);
@@ -225,6 +226,7 @@ where
         .on_press_with(move || on_action(TabAction::Pressed(id_for_msg.clone())))
         .tag(snora_interaction::Role::Tab, index)
         .padding(Padding::from([geometry.tab_pad_y, geometry.tab_pad_x])),
+        &name,
     );
 
     // The underline is its own element (RFC-102 R-1), laid over the

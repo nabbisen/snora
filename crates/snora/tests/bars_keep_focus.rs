@@ -18,8 +18,8 @@ use iced::keyboard::{Key, Modifiers};
 use iced::widget::{column, row, text};
 use snora::keyboard::{Digits, Shortcuts};
 use snora::{
-    AppLayout, LayoutDirection::Ltr, Menu, MenuAction, MenuItem, SideBar, SideBarItem, Tab,
-    TabAction, TabBar,
+    AppLayout, Dialog, LayoutDirection::Ltr, Menu, MenuAction, MenuItem, Sheet, SideBar,
+    SideBarItem, Tab, TabAction, TabBar,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -50,32 +50,57 @@ const COUNTS: [(usize, usize); 6] = [(0, 0), (2, 2), (0, 2), (2, 0), (2, 3), (3,
 #[derive(Clone, Copy)]
 struct Scene {
     which: Which,
+    /// The bar's items, by id, in the order they are drawn.
+    items: &'static [u8],
+    /// Item 1's label carries a count, as "Inbox (0)" would.
+    renamed: bool,
     active: u8,
     controls: usize,
     bar: bool,
     /// A header with this many controls, which come **before** the bar in Tab order.
     header: Option<usize>,
-    /// A header with one menu, open or closed.
+    /// A header with a "File" menu, open or closed.
     menu: Option<bool>,
+    /// The "File" menu's label carries a count.
+    menu_renamed: bool,
+    /// A second menu, "New", before "File".
+    menu_before: bool,
+    dialog: bool,
+    /// The modal is a sheet and not a dialog.
+    sheet: bool,
+    /// The open menu has no `on_close_menus`.
+    no_close: bool,
 }
 
 impl Scene {
     fn new(which: Which, controls: usize) -> Self {
         Self {
             which,
+            items: &[0, 1, 2],
+            renamed: false,
             active: 0,
             controls,
             bar: true,
             header: None,
             menu: None,
+            menu_renamed: false,
+            menu_before: false,
+            dialog: false,
+            sheet: false,
+            no_close: false,
         }
     }
 
-    /// The name drawn on the bar's item `i`.
+    /// The name drawn on the bar's item with id `i`.
     fn item(&self, i: u8) -> String {
-        match self.which {
+        let name = match self.which {
             Which::EngineTabs | Which::DesignTabs => format!("tab {i}"),
             Which::EngineSide | Which::DesignSide => format!("side {i}"),
+        };
+        if self.renamed && i == 1 {
+            format!("{name} (0)")
+        } else {
+            name
         }
     }
 
@@ -88,21 +113,25 @@ impl Scene {
         }))
         .into();
         let tabs = || TabBar {
-            tabs: (0..3)
-                .map(|i| Tab {
+            tabs: self
+                .items
+                .iter()
+                .map(|&i| Tab {
                     id: i,
-                    label: format!("tab {i}"),
+                    label: self.item(i),
                     icon: None,
                 })
                 .collect(),
             active: self.active,
         };
         let side = || SideBar {
-            items: (0..3)
-                .map(|i| SideBarItem {
+            items: self
+                .items
+                .iter()
+                .map(|&i| SideBarItem {
                     view_id: i,
                     icon: "*".into(),
-                    tooltip: format!("side {i}"),
+                    tooltip: self.item(i),
                     on_press: Msg::Side(i),
                 })
                 .collect(),
@@ -150,29 +179,55 @@ impl Scene {
             ));
         }
         if let Some(open) = self.menu {
-            let menu = Menu {
-                id: 0,
-                label: "File".into(),
+            let menu = |id: u8, label: &str| Menu {
+                id,
+                label: label.into(),
                 icon: None,
                 items: vec![MenuItem {
-                    menu_id: 0,
+                    menu_id: id,
                     id: 0,
                     label: "Item".into(),
                     icon: None,
                 }],
             };
+            let mut menus = vec![menu(
+                0,
+                if self.menu_renamed {
+                    "File (1)"
+                } else {
+                    "File"
+                },
+            )];
+            if self.menu_before {
+                menus.insert(0, menu(1, "New"));
+            }
             let open_id = open.then_some(0u8);
-            layout = layout.header(snora::widget::app_header(
-                "App",
-                vec![menu],
-                &Msg::Menu,
-                open_id.as_ref(),
-                None,
-                Ltr,
-            ));
-            if open {
+            let header = if self.which == Which::DesignSide || self.which == Which::DesignTabs {
+                snora::design::widget::app_header(
+                    &tokens,
+                    "App",
+                    menus,
+                    &Msg::Menu,
+                    open_id.as_ref(),
+                    None,
+                    Ltr,
+                )
+            } else {
+                snora::widget::app_header("App", menus, &Msg::Menu, open_id.as_ref(), None, Ltr)
+            };
+            layout = layout.header(header);
+            if open && !self.no_close {
                 layout = layout.on_close_menus(Msg::Menu(MenuAction::MenuPressed(0)));
             }
+        }
+        if self.dialog {
+            let ok: Element<'static, Msg> = snora::control(text("OK")).on_press(Msg::Other).into();
+            layout = if self.sheet {
+                layout.sheet(Sheet::new(ok))
+            } else {
+                layout.dialog(Dialog::new(ok))
+            }
+            .on_close_modals(Msg::Other);
         }
         snora::render(layout.shortcuts(shortcuts))
     }
@@ -366,48 +421,235 @@ fn controls_coming_and_going_before_the_bar_do_not_move_focus_off_the_item() {
     assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
 }
 
-/// A header menu trigger covers the page while its menu is open, so closing it follows the rule for closing any cover
-/// (RFC-119): focus returns to the trigger, **unless the page now has a different number of controls**. The last row is
-/// that rule, not a choice made here.
+/// **The press changes the bar's own items** (one inserted or removed before the pressed one, or the items reordered).
+/// The pressed item's place now holds another item: nothing is focused, never an item the reader did not choose.
 #[test]
-fn a_menu_trigger_gets_focus_back_when_its_menu_closes() {
-    for which in [Which::EngineSide, Which::DesignSide] {
-        for (choose, after, want) in [(false, 2, "File"), (true, 2, "File"), (true, 3, "nothing")] {
-            let mut s = Scene::new(which, 2);
-            s.menu = Some(false);
-            let mut rig = Rig::new(s.view());
-            tab_to(&mut rig, "File");
-            rig.enter();
-            s.menu = Some(true);
-            let mut rig = rig.rebuilt(s.view());
-            assert_eq!(focused(&mut rig), "nothing", "{which:?}: the menu is open");
-            if choose {
-                rig.key(Named::ArrowDown);
-                rig.redraw();
-                // The dropdown lies over the page, so the page text under the item is named with it.
-                assert!(focused(&mut rig).ends_with("Item"), "{which:?}: premise");
+fn a_press_that_changes_the_bars_own_items_leaves_nothing_focused_rather_than_another_item() {
+    const CHANGES: [(&str, &[u8]); 3] = [
+        ("one inserted before", &[9, 0, 1, 2]),
+        ("one removed before", &[1, 2]),
+        ("reordered", &[1, 2, 0]),
+    ];
+    let mut off = Vec::new();
+    for which in ALL {
+        for (what, items) in CHANGES {
+            for after in [2, 3] {
+                let mut s = Scene::new(which, 2);
+                let mut rig = Rig::new(s.view());
+                tab_to(&mut rig, &s.item(1));
                 rig.enter();
-                assert!(
-                    matches!(
-                        rig.messages.last(),
-                        Some(Msg::Menu(MenuAction::MenuItemPressed { .. }))
-                    ),
-                    "{which:?}: premise: {:?}",
-                    rig.messages.last()
-                );
-            } else {
-                rig.key(Named::Escape);
+                pressed_item_1(&rig);
+                s.active = 1;
+                s.controls = after;
+                s.items = items;
+                let mut rig = rig.rebuilt(s.view());
+                let now = focused(&mut rig);
+                if now != "nothing" {
+                    off.push(format!("{which:?}, {what}, page 2 -> {after}: focus {now}"));
+                }
             }
+        }
+    }
+    assert!(
+        off.is_empty(),
+        "{} of 24:\n  {}",
+        off.len(),
+        off.join("\n  ")
+    );
+}
+
+/// **The cost of telling items apart by name:** an item whose own label changes on its own press (a count in it) cannot
+/// be told from another item, and nothing is focused. The book says so.
+#[test]
+fn an_item_renamed_by_its_own_press_is_left_with_nothing_focused() {
+    let mut off = Vec::new();
+    for which in ALL {
+        for after in [2, 3] {
+            let mut s = Scene::new(which, 2);
+            let mut rig = Rig::new(s.view());
+            tab_to(&mut rig, &s.item(1));
+            rig.enter();
+            pressed_item_1(&rig);
+            s.active = 1;
+            s.controls = after;
+            s.renamed = true;
+            let mut rig = rig.rebuilt(s.view());
+            let now = focused(&mut rig);
+            if now != "nothing" {
+                off.push(format!("{which:?}, page 2 -> {after}: focus {now}"));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// Opens the "File" menu from the keyboard.
+fn open_title(s: &mut Scene) -> Rig<Msg> {
+    s.menu = Some(false);
+    let mut rig = Rig::new(s.view());
+    tab_to(&mut rig, "File");
+    rig.enter();
+    s.menu = Some(true);
+    rig.rebuilt(s.view())
+}
+
+/// The same, over the menu's cover: the title's focus is set aside.
+fn open_file_menu(s: &mut Scene) -> Rig<Msg> {
+    let mut rig = open_title(s);
+    assert_eq!(focused(&mut rig), "nothing", "premise: the menu is open");
+    rig
+}
+
+fn choose_the_item(rig: &mut Rig<Msg>) {
+    rig.key(Named::ArrowDown);
+    rig.redraw();
+    // The dropdown lies over the page, so the page text under the item is named with it.
+    assert!(focused(rig).ends_with("Item"), "premise: {}", focused(rig));
+    rig.enter();
+    assert!(
+        matches!(
+            rig.messages.last(),
+            Some(Msg::Menu(MenuAction::MenuItemPressed { .. }))
+        ),
+        "premise: {:?}",
+        rig.messages.last()
+    );
+}
+
+/// **A header menu title gets focus back when its menu closes,** by Escape or by choosing an item, whatever the page
+/// gained or lost meanwhile: the title is in the header, and a page change cannot take it away.
+#[test]
+fn a_menu_title_gets_focus_back_when_its_menu_closes_whatever_the_page_gains_or_loses() {
+    let mut off = Vec::new();
+    for which in [Which::EngineSide, Which::DesignSide] {
+        for choose in [false, true] {
+            for (before, after) in COUNTS {
+                let mut s = Scene::new(which, before);
+                let mut rig = open_file_menu(&mut s);
+                if choose {
+                    choose_the_item(&mut rig);
+                } else {
+                    rig.key(Named::Escape);
+                }
+                s.menu = Some(false);
+                s.controls = after;
+                let mut rig = rig.rebuilt(s.view());
+                let now = focused(&mut rig);
+                if now != "File" {
+                    off.push(format!(
+                        "{which:?}, chosen {choose}, page {before} -> {after}: focus {now}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        off.is_empty(),
+        "{} of 24:\n  {}",
+        off.len(),
+        off.join("\n  ")
+    );
+}
+
+/// **The title is not there as it was:** renamed, moved along by a menu added before it, or gone with the header.
+/// Nothing is focused, with the page's count unchanged or not.
+#[test]
+fn a_menu_title_that_changed_is_left_with_nothing_focused() {
+    let mut off = Vec::new();
+    for which in [Which::EngineSide, Which::DesignSide] {
+        for what in ["renamed", "a menu added before", "no header"] {
+            for after in [2, 3] {
+                let mut s = Scene::new(which, 2);
+                let mut rig = open_file_menu(&mut s);
+                choose_the_item(&mut rig);
+                s.menu = Some(false);
+                s.controls = after;
+                match what {
+                    "renamed" => s.menu_renamed = true,
+                    "a menu added before" => s.menu_before = true,
+                    _ => s.menu = None,
+                }
+                let mut rig = rig.rebuilt(s.view());
+                let now = focused(&mut rig);
+                if now != "nothing" {
+                    off.push(format!("{which:?}, {what}, page 2 -> {after}: focus {now}"));
+                }
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
+}
+
+/// **A menu with no `on_close_menus` covers nothing,** so nothing is set aside to give back: the arrows take focus into
+/// the dropdown, and choosing the item takes it away with the dropdown. The book says so.
+#[test]
+fn without_a_close_message_choosing_a_menu_item_leaves_nothing_focused() {
+    for which in [Which::EngineSide, Which::DesignSide] {
+        for after in [2, 3] {
+            let mut s = Scene::new(which, 2);
+            s.no_close = true;
+            let mut rig = open_title(&mut s);
+            choose_the_item(&mut rig);
             s.menu = Some(false);
             s.controls = after;
             let mut rig = rig.rebuilt(s.view());
-            assert_eq!(
-                focused(&mut rig),
-                want,
-                "{which:?}, an item chosen: {choose}, page 2 -> {after}"
-            );
+            assert_eq!(focused(&mut rig), "nothing", "{which:?}, page 2 -> {after}");
         }
     }
+}
+
+/// **Through a dialog or a sheet.** A menu item or a bar item that opens one: when it closes, focus is back on the
+/// title or the item, though the page has a different number of controls by then.
+#[test]
+fn a_menu_title_or_bar_item_that_led_to_a_modal_gets_focus_back_when_it_closes() {
+    let mut off = Vec::new();
+    for which in ALL {
+        for (sheet, after) in [(false, 2), (false, 3), (true, 2), (true, 3)] {
+            // Through the menu.
+            if matches!(which, Which::EngineSide | Which::DesignSide) {
+                let mut s = Scene::new(which, 2);
+                let mut rig = open_file_menu(&mut s);
+                choose_the_item(&mut rig);
+                s.menu = Some(false);
+                s.dialog = true;
+                s.sheet = sheet;
+                s.controls = after;
+                let mut rig = rig.rebuilt(s.view());
+                assert_eq!(focused(&mut rig), "nothing", "premise: the dialog is open");
+                rig.key(Named::Escape);
+                s.dialog = false;
+                let mut rig = rig.rebuilt(s.view());
+                let now = focused(&mut rig);
+                if now != "File" {
+                    off.push(format!(
+                        "{which:?}, menu, sheet {sheet}, page 2 -> {after}: focus {now}"
+                    ));
+                }
+            }
+            // From the bar.
+            let mut s = Scene::new(which, 2);
+            let name = s.item(1);
+            let mut rig = Rig::new(s.view());
+            tab_to(&mut rig, &name);
+            rig.enter();
+            pressed_item_1(&rig);
+            s.dialog = true;
+            s.sheet = sheet;
+            let mut rig = rig.rebuilt(s.view());
+            assert_eq!(focused(&mut rig), "nothing", "premise: the dialog is open");
+            rig.key(Named::Escape);
+            s.dialog = false;
+            s.controls = after;
+            let mut rig = rig.rebuilt(s.view());
+            let now = focused(&mut rig);
+            if now != name {
+                off.push(format!(
+                    "{which:?}, bar, sheet {sheet}, page 2 -> {after}: focus {now}"
+                ));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}:\n  {}", off.len(), off.join("\n  "));
 }
 
 /// **snora's own digit shortcut** takes focus away and Tab carries on from its target, as `shortcuts.rs` pins for one

@@ -298,7 +298,9 @@ where
     /// **When a modal closes, focus returns to the control that had it, unless
     /// the page now has a different number of controls, or the application has
     /// focused something itself. Then focus is wherever the application put
-    /// it, or nowhere.**
+    /// it, or nowhere.** snora's own header menu titles and tab and side bar
+    /// items are given focus back even when the page changed, if they are
+    /// still in their place under the same name.
     #[must_use]
     pub fn dialog(mut self, dialog: Dialog<Node, Message>) -> Self {
         self.dialog = Some(dialog);

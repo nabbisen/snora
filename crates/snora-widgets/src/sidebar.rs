@@ -429,6 +429,7 @@ where
             button_radius,
             geometry.control,
             tooltip_body.text_size,
+            &item.tooltip,
         )
         .on_press(item.on_press.clone())
         // A shortcut to this item finds it by this (RFC-116 R-2).
@@ -498,15 +499,21 @@ fn rail_item<'a, Message>(
     button_radius: f32,
     geometry: ControlGeometry,
     label_size: Option<f32>,
+    name: &str,
 ) -> snora_interaction::Control<'a, Message> {
     // It keeps its place, so it keeps focus after it switches the view (RFC-120).
-    snora_interaction::keeps_place(crate::style::control(
-        content,
-        move |theme: &Theme, status| sidebar_button_style(theme, status, is_active, button_radius),
-        geometry,
-        label_size,
-        crate::style::page_background,
-    ))
+    snora_interaction::keeps_place(
+        crate::style::control(
+            content,
+            move |theme: &Theme, status| {
+                sidebar_button_style(theme, status, is_active, button_radius)
+            },
+            geometry,
+            label_size,
+            crate::style::page_background,
+        ),
+        name,
+    )
 }
 
 /// A rail that names its items on the rail itself (RFC-114).
@@ -573,6 +580,7 @@ where
         // Wrapped, never clipped (RFC-105 R-1). `WordOrGlyph` also
         // breaks a name with no space in it, which a word-only wrap
         // would push past the cap instead.
+        let spoken = item.tooltip.clone();
         let mut name = text(item.tooltip).wrapping(Wrapping::WordOrGlyph);
         if let Some(size) = geometry.label_size {
             name = name.size(size);
@@ -620,6 +628,7 @@ where
             button_radius,
             geometry.control,
             geometry.label_size,
+            &spoken,
         )
         .on_press(item.on_press.clone())
         .tag(snora_interaction::Role::SideBarItem, index)
