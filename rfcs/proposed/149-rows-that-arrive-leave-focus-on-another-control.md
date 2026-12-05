@@ -53,6 +53,8 @@ that is, nothing is focused, rather than another control.**
 - **An application's own `focus(id)` always wins.** Following must never undo a move the application asked for.
 - **Nothing to call.** Whatever identity snora uses, an application that forgets to provide it must not get today's
   silent defect. If it cannot follow, nothing is focused: no Enter can then press the wrong control.
+- **Measured (Units 0 and 0b): the last two sentences cannot be met in full.** Twins, and inputs and editors without an
+  id, carry no signal an operation can read. See "What the units found".
 
 ## What snora can see (to be confirmed by Unit 0)
 
@@ -86,13 +88,23 @@ there unless A or B covers it.
 
 **Not an option:** keeping position as identity and documenting the layouts. That is today, and it is the defect.
 
-The suggestion waits for Unit 0. **The architect's lean is B**, because:
-- it is the one option with a safe default when nothing is given;
-- it is the rule the chrome already follows, so a reader meets one behaviour;
-- an id is the way to do better, never a way to avoid harm.
+## What the units found (2026-12-05)
 
-Unit 0 must show whether B's text reading is predictable enough to write as one sentence. If it is not, the lean moves
-to A with "nothing focused" whenever the focused place is known to have changed.
+Reviews: `.git-exclude/reviewed/rfc149-unit0/` and `.git-exclude/reviewed/rfc149-unit0b/`. 390 cells, read by what
+Enter presses.
+- **Today, 206 of 390 cells press another control.**
+- **A (follow an id that stays the same) is exact in every cell.** Without an id, it is today.
+- **No rule without an id holds.** Six candidates were measured: B, a stricter B, "let go where the words change",
+  and the chrome rule extended to content (D, in two readings of "its group"). Each either fails a one-sentence test a
+  reader could check from the screen, or breaks typing that works today (D: 18 of 84 chat cells).
+  - **An operation cannot tell a wrapper from a column of one,** so any "group" depends on nesting the reader cannot
+    see.
+  - **Twins read as before at any place.**
+- **This RFC's earlier claim that "twins then lose focus" under B was wrong.** B compares only the focused place.
+- **An id that is gone counts as none** (architect's ruling): `Id::unique()` in `view` keeps working as today.
+- **Following an input cannot keep its caret.** The caret is in the position-paired state, and no operation reads it.
+- **C is possible** from the code. A widget's own `diff` can reorder its child trees by key before iced pairs them by
+  position, so every state, focus and caret included, stays with its row.
 
 ## Proposal (to be written after Unit 0 and the owner's Q-1)
 
@@ -127,10 +139,21 @@ and "follow undoes `focus(id)`".
 6. **iced upstream, read only:** does anything after 0.14 change how state is paired (keys, a stable tree id)? A
    change there could make this RFC smaller.
 
-## Questions for the owner (after Unit 0)
+## Questions for the owner (after Units 0 and 0b)
 
-- **Q-1. Where identity comes from: A, B or C.** The architect suggests after Unit 0, with the lean above.
-- **Q-2. When.** Suggested after Unit 0, and no earlier than 0.70.
+- **Q-1. How focus stays on the chosen control. Suggest: A.**
+  - An id that stays the same keeps focus wherever its row moves. Nothing scrolls, and the application's `focus(id)`
+    wins.
+  - Without such an id, as today.
+  - A debug-build warning where snora cannot tell, naming the fix. snora's chrome is exempt, twins are reported first,
+    and snora's own examples get ids.
+  - The book states the limit plainly.
+  - **It is an opt-in, and the reader of an application without ids is not protected.** Q-2 is the answer for rows.
+- **Q-2. A list of snora's that keeps each row's state with its key** (the key required). **Suggest: yes, a unit, then a
+  build.** It gives identity with no id at all, twins and inputs included. A plain `column` remains a second way; the
+  book teaches the list for rows that change.
+- **Q-3. When. Suggest:** A, the warning and the book alongside 0.70, after RFC-148. Q-2's unit alongside 0.70, its
+  build in 0.71.
 
 ## Correspondence
 
