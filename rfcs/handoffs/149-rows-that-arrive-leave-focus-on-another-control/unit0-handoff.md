@@ -2,7 +2,7 @@
 
 **Status.** Approved by the owner, 2026-12-05: Unit 0 only. The RFC itself stays proposed; nothing here approves a
 build.
-**RFC.** `rfcs/proposed/149-rows-that-arrive-leave-focus-on-another-control.md`, for the finding, the target and options
+**RFC.** `rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md`, for the finding, the target and options
 A to C. This handoff is what to do; where the two differ, this handoff decides.
 **Kind.** A measurement. **Nothing is pushed:** no commit to `main`, no branch on the remote. Work in a throwaway
 worktree off `main`, with its own target directory.

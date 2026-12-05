@@ -270,11 +270,11 @@ everyone.** The shape:
   `radio_group` option be disabled (owner, 2026-12-01), and
   [RFC-148](rfcs/accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md): the toast stack keeps
   each countdown itself, and the attention relay is deprecated (owner, 2026-12-04).
-  [RFC-149](rfcs/proposed/149-rows-that-arrive-leave-focus-on-another-control.md), focus left on another control when
-  rows arrive, is proposed: its Unit 0 runs alongside 0.69, and its build is set by the owner's Q-1, no earlier than
-  0.70.
+  So is [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md), part 1: when rows arrive,
+  focus stays on a control whose id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05).
+  Its part 2, a list of snora's that keeps each row's state with its key, is measured alongside 0.70.
 - **0.71, step 3, following the system:** the opt-in subscription, and the book recommending it from the
-  getting-started pages. Coverage tranche 5 (the rest) alongside.
+  getting-started pages. Coverage tranche 5 (the rest) alongside. So is RFC-149 part 2's build, the keyed list.
 - **Letters to every team at 0.69 and at 0.71 only.**
 
 - **The next audit: the public rustdoc** outside keyboard and overlays (0.62 read those), alongside 0.69. It is what

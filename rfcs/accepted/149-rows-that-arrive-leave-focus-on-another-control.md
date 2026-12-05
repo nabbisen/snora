@@ -1,13 +1,12 @@
 # RFC-149 — Rows that arrive leave focus on another control
 
-**Status.** Proposed. Unit 0 approved by the owner, 2026-12-05:
-`rfcs/handoffs/149-rows-that-arrive-leave-focus-on-another-control/unit0-handoff.md`. Unit 0b approved by the owner,
-2026-12-05: `unit0b-handoff.md` beside it.
+**Status.** Accepted 2026-12-05 (owner): Q-1 A, Q-2 yes, Q-3 as suggested. Units 0 and 0b ran from handoffs the owner
+approved, in `rfcs/handoffs/149-rows-that-arrive-leave-focus-on-another-control/`. The build handoffs are beside them.
 **Raised.** 2026-12-04, from the third RFC-147 unit
 (`.git-exclude/reviewed/rfc147-unit0c/review-result.md`, round 2, R2.2). Its scope was widened on 2026-12-05 by the
 RFC-147 build (`.git-exclude/reviewed/rfc147-build/review-result.md`, rounds 1 and 4).
-**Release target.** Unit 0 can run now, alongside 0.69. The build target is set when the owner has ruled Q-1, and is
-no earlier than 0.70.
+**Release target.** Part 1 (following an id, the warning, the book) alongside 0.70, after RFC-148. Part 2 (the keyed
+list): its unit alongside 0.70, its build in 0.71. Nothing lands before the 0.69 cut.
 **Priority.** **A keyboard reader can press a control they did not choose.** Rows arriving from a feed or a
 background load are enough to cause it, with no action of the reader's. If the control is a row's Delete, the press
 destroys the wrong thing. That breaks WCAG 2.4.3 (focus order) in spirit, and it falls hardest on the readers the
@@ -106,16 +105,63 @@ Enter presses.
 - **C is possible** from the code. A widget's own `diff` can reorder its child trees by key before iced pairs them by
   position, so every state, focus and caret included, stays with its row.
 
-## Proposal (to be written after Unit 0 and the owner's Q-1)
+## Proposal (accepted 2026-12-05)
 
-**R-1. Follow.** By the identity Q-1 rules, after a rebuild with no press and no focus operation since the last frame.
-**R-2. Never the wrong control.** Where the identity is lost or ambiguous, nothing is focused.
-**R-3. The application's `focus(id)` wins**, including onto an input that took the old one's place (RFC-147's miss).
-**R-4. Keyboard route.** No new key. Tab continues from the followed control, or, where nothing is focused, as Tab
-does today when nothing is focused.
-**R-5. The book and the tests.** The `keyboard.md` limit is replaced by the rule. Tests are failing first: every row
-of the inventory (Unit 0, item 1), and the two RFC-147 limits this closes. Breakage rows include "follow by position"
-and "follow undoes `focus(id)`".
+### Part 1: an id that stays the same is followed (Q-1)
+
+**R-1. Follow a stable id.** This applies at each uncovered redraw where, since the last frame, there was no pointer
+press and no focus operation. If the chosen control's id is now on another focus target, focus moves to it.
+- Only an id the application gave counts. A `Control` without one makes `Id::unique()` each build, and snora tells the
+  two apart.
+- Letting go (Escape) is read from the key, not from a state's address, which can be reused (Unit 0b).
+
+**R-2. An id that is gone counts as none,** and focus stays where iced left it, as today. So `Id::unique()` made in
+`view` keeps working, and a control replaced in its place keeps focus (the toggle of the chrome ruling).
+
+**R-3. A focus operation or a pointer press always wins,** and becomes the new choice. `Inert` sees every operation, an
+application's `focus(id)` included.
+
+**R-4. Following never scrolls.** RFC-147's sentence stands: "Rows added around the focused control never move the
+page."
+
+**R-5. A warning in debug builds, where snora cannot tell.**
+- **When:** focus is on a control without a stable id, and the focus targets around it changed.
+- **What it says:** "Focus is on a control without a stable id, and the controls around it changed: snora cannot tell
+  whether it is the one the reader chose. Give it an id that stays the same."
+- **Not for snora's chrome:** `keeps_place` items follow the chrome rule.
+- **Reported first:** a control whose words another focus target shares (twins).
+- **Release builds are silent.**
+- snora's own examples give ids where it fires, rather than being silenced.
+
+**R-6. Keyboard route.** No new key.
+
+**R-7. The book and the tests.**
+- **The book:** `keyboard.md` replaces its rows limit with the rule and its plain limit. "A control without an id that
+  stays the same, above all one of several with the same words, can keep focus on another row when rows arrive." The
+  caret of a followed input goes to its end.
+- **Tests, failing first:**
+  - every inventory cell where an id makes A right and today wrong;
+  - Unit 0b's ten typing cells for inputs with an id;
+  - `Id::unique()` in `view` as today;
+  - the warning, and its silence for chrome and in release.
+- **RFC-147's suites stay green,** including `rows_added_above_a_focused_input_never_move_the_page`. The pinned
+  `focus(id)` miss is updated for the order this closes.
+- **Breakage rows:**
+  - follow by position;
+  - follow undoes `focus(id)`;
+  - a gone id unfocuses;
+  - follow scrolls;
+  - the warning fires for chrome.
+- **Cost:** a steady frame stays near RFC-147's walk; the page is searched only when the chosen id is not at the focused
+  place.
+
+### Part 2: a list of snora's that keeps each row's state with its key (Q-2)
+
+**R-8.** A list widget whose key is required pairs each row's state with its key, at every insert, removal, move and
+swap. Focus, the caret and every widget's state stay with their row, with no id on any control.
+- **Its unit comes first:** the name and the key's bound, duplicate keys, the 390 cells and the chat cells, cost, and
+  whether it replaces iced's `keyed_column` in the book and the examples.
+- **Then the build.** The book teaches it for rows that change, and R-5's warning names it as the fix for rows.
 
 ## Unit 0 (dev team, a measurement, no change promised)
 
