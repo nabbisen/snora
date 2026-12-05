@@ -65,9 +65,15 @@ them, or before ever seeing them. That is most applications, judging by snora's 
   no regression, and 0.69's book says so. The pointer and keyboard holds keep working for applications that wire the
   relay.
 
-**R-3. An application that still sweeps during the deprecation** can remove a toast that the stack is holding: today's
-behaviour, no worse. The deprecation warning is what points it away. **Test:** an application that both sweeps and
-handles `on_dismiss` sees each toast removed once.
+**R-3. `Holds::sweep` and `Holds::attend` do nothing from the release that ships R-1** (amended 2026-12-05). An
+application that upgrades without editing still gets every hold the stack keeps: nothing can be forgotten.
+- **The cost, named:** an application that expired toasts snora does not draw (its own widgets, or a queue it does not
+  give the layout) through `sweep` alone has nothing expiring them, and its own tests that expire through `sweep` fail.
+  The migration guide has a row for each.
+- `subscription` keeps ticking until the application deletes it: making it inert could silently stop other work an
+  application hangs on that tick.
+- **Tests:** an application that still sweeps every tick keeps the toasts the stack holds, with the relay and without;
+  one that both sweeps and handles `on_dismiss` sees each toast removed once.
 
 **R-4. Keyboard route.** No new key. The × and its focus behave as now. A toast with keyboard focus on its × never
 expires, whatever the application wired.

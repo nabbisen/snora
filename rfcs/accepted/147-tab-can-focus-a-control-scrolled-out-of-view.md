@@ -24,7 +24,7 @@ a regression, and no claim in the book says otherwise.
   operation (`snora-interaction/src/menu_anchor.rs`, `offset_to_show`). iced 0.14's scrollable operation can set the
   offset without an `Id`.
 
-## Proposal (amended 2026-12-04, from three units)
+## Proposal (amended 2026-12-04, from three units; 2026-12-05, from the build)
 
 **R-1. Focus that moves without the pointer is scrolled into view, whoever moved it.**
 - That covers snora's own movers (`traverse`, `focus_zone`, the neighbour rule after a removal, the opener after a
@@ -35,6 +35,16 @@ a regression, and no claim in the book says otherwise.
 - **How it is noticed:** snora's root (`Inert`) reads, at each `RedrawRequested`, which widget state holds focus. A
   different state from the last frame is a move. Reading the focused control's **position** was measured and rejected:
   a reader who scrolled away was pulled back when rows were added above.
+- **"Another state" is another address or another serial** (2026-12-05). A freed state's address can be reused by
+  the next one, so `Control`'s state carries a serial taken when it is created. For iced's `text_input` and
+  `text_editor`, the address alone decides.
+- **A removal from the keyboard that changes the number of focus targets is a move,** even at the same address: iced
+  hands a removed row's state to the row that moves up.
+- **A one-for-one replacement is not a move** (2026-12-05). A press that removes the focused control and puts one
+  back in its place leaves the same state focused, and from the tree it is Enter on a control that changed nothing. It
+  is a toggle, as the chrome-focus ruling has it. Following the control itself is RFC-149's.
+- **A task that moves focus asks for a redraw.** `traverse` and `focus_zone` return their operation and a redraw, so
+  the move is seen even when the task completes after the frame (iced requests none after a widget operation).
 - **A pointer press never scrolls:** the reader pressed what they could see. The guard records what is focused right
   after a left or touch press.
 - **A cover closing counts as a move:** the page scrolls back to the restored control, even if the reader had scrolled
@@ -47,8 +57,9 @@ a regression, and no claim in the book says otherwise.
 - Every scrollable that holds the focused control moves by the smallest distance that brings the control's bounds,
   grown by the ring's reach, inside its viewport. **A control already in view does not move anything.**
 - **The reach is the control's own** (Q-2): `Control` reports its ring's offset through an operation. A widget that
-  reports nothing (iced's `text_input` and `text_editor`, an application's own) gets 0. The control reports its layout
-  direction the same way, for RTL.
+  reports nothing (iced's `text_input` and `text_editor`, an application's own) gets 0.
+- **The direction comes from `snora::render`,** which tells the root whether the page is right-to-left. A subtree laid
+  out in the other direction takes the page's direction for an oversize control's start edge. Trigger: a report.
 - Nested scrollables move from the innermost outwards.
 - Both axes move. Under RTL, "start" is the right-hand edge.
 - **A control larger than its viewport shows its start edge:** the top, and the start side.
@@ -74,6 +85,7 @@ F6 and the removal and restore rules behave as now, and then the focused control
   - **2.4.11 is not claimed in full:** a layer (the toast stack, a menu) can still cover a focused control.
   - **A ring outside a widget's bounds is cut** at the viewport's edge when the widget reports no reach.
   - **Focus inside an application's own overlay** is not seen.
+  - **A press that puts back as many focus targets as it removed** does not scroll (R-1).
   - **A widget that registers a temporary focus target** could be pulled into view repeatedly. Neither iced's nor
     snora's do. Trigger: a report.
   - **Every widget's `operate` is called once per frame.** An `operate` with side effects is the application's
