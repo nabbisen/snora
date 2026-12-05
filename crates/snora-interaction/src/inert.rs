@@ -770,8 +770,14 @@ impl<Message: Clone> Inert<'_, Message> {
 
     /// Takes what holds focus now as seen: it is not a move at the next redraw (RFC-147).
     fn settle(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
-        let now = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer)
-            .map(|focused| focused.identity);
+        let now = into_view::find(
+            None,
+            &mut self.content,
+            &mut tree.children[0],
+            layout,
+            renderer,
+        )
+        .map(|focused| focused.identity);
         tree.state.downcast_mut::<State>().focus_seen = now;
     }
 
@@ -790,11 +796,17 @@ impl<Message: Clone> Inert<'_, Message> {
             state.show = false;
             return;
         }
-        let focused = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer);
+        let focused = into_view::find(
+            tree.state.downcast_ref::<State>().focus_seen.as_ref(),
+            &mut self.content,
+            &mut tree.children[0],
+            layout,
+            renderer,
+        );
         let state = tree.state.downcast_mut::<State>();
-        let now = focused.as_ref().map(|focused| focused.identity.clone());
-        let moved = std::mem::take(&mut state.show) || now != state.focus_seen;
-        state.focus_seen = now;
+        let moved = std::mem::take(&mut state.show)
+            || focused.as_ref().is_some_and(|focused| focused.moved);
+        state.focus_seen = focused.as_ref().map(|focused| focused.identity.clone());
         if let Some(focused) = focused.filter(|_| moved)
             && into_view::scroll(
                 &focused,

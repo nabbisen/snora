@@ -44,7 +44,7 @@ contributor-facing documents linked below, not duplicated here.
 - **Focus that moves without the pointer is scrolled into view** (0.69, RFC-147), your own
   `focus(id)` included, with nothing to call. Rows added around the focused control never move the
   page. The one exception: a `keeps_focus` control you press from the keyboard is in view
-  afterwards. (A focused `text_input` can be an exception: see the limits.) This answers the common case of WCAG 2.4.11, which is **not claimed in full**: a toast
+  afterwards. This answers the common case of WCAG 2.4.11, which is **not claimed in full**: a toast
   or a menu can still cover a focused control. [The rule and its limits](keyboard.md#focus-is-scrolled-into-view).
 - **Every control snora draws is reachable from the keyboard (0.55,
   RFC-116).** Tabs, breadcrumb ancestors, menu triggers and items, the

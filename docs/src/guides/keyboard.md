@@ -164,24 +164,25 @@ too large for its scrollable shows its top and its start side (the right under r
 - **An `on_scroll` handler of yours** hears snora's scroll as it hears the reader's: it cannot tell
   them apart.
 - **An input of yours (`text_input`, `text_editor`) is told from another by its `id`,** and by where
-  iced keeps it. So moving focus to another input shows it, even one that takes a removed input's
-  place in the same `update`. **Make an input's id once, in your state, not in `view`:** an id made
-  anew on every `view` makes the focused input another one each time, and it is pulled back into view
-  after each message though you had scrolled away. (A fixed name, `Id::new("search")`, is the same id
-  each time.) An input with no `.id(..)` is told by its place alone, so one that takes a removed
-  one's place can go unnoticed; `focus(id)` cannot reach it either. snora's own controls carry a
-  number of their own, and their ids change none of this. A focus target of your own widget is like
-  an input here.
-- **Rows added above a focused input can move the page,** against the sentence about added rows
-  above: they do where they change which id sits at the focused place. That is a plain `column` whose
-  inputs each have their own id, and a `keyed_column` with ids built from the row's place. A
-  `keyed_column` with one id per item keeps focus on its row and does not move the page.
+  iced keeps it. Another id at the focused place means another input once the old id is nowhere on the
+  page. So moving focus to another input shows it, even one that takes a removed input's place in the
+  same `update`; and rows added above a focused input move nothing, because its id is still there.
+  **Make an input's id once, in your state, not in `view`:** an id made anew on every `view` makes the
+  focused input another one each time, and it is pulled back into view after each message though you
+  had scrolled away. (A fixed name, `Id::new("search")`, is the same id each time.) An input with no
+  `.id(..)` is told by its place, so another with none that takes its place can go unnoticed;
+  `focus(id)` cannot reach it either. snora's own controls carry a number of their own, and their ids
+  change none of this. A focus target of your own widget is like an input here.
 
 The limits:
 
 - **A focus task of yours that completes later, with no message in front of it, is not drawn until
   the next event:** no ring, and no scroll. iced asks for no redraw after an operation. (`traverse`
   and `focus_zone` ask for one.) snora will look again when iced does.
+- **`focus(id)` on an input that has taken the focused one's place does not scroll while the old one
+  is still on the page:** you swapped or re-sorted inputs and named the one now where focus already
+  was. snora cannot tell that from rows added. Inputs with no id count as one id here. We will look
+  again if you report it, or when focus can stay on its row as rows arrive (RFC-149).
 - **A toast or a menu can still cover a focused control,** so WCAG 2.4.11 is not claimed in full.
 - **A widget that is not snora's reports no ring,** so a ring it draws outside its bounds is cut at
   the edge of the scrollable. A control flush with the edge of the scrolled content cannot show that

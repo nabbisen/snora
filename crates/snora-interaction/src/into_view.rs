@@ -1,8 +1,8 @@
 //! Bringing the focused control into view (RFC-147).
 //!
 //! [`Inert`](crate::Inert) asks, at each redraw, which widget state holds focus ([`find`]). When it
-//! is another one than before ([`Identity`]), focus has moved, and [`scroll`] moves every scrollable
-//! that holds the control by the least distance that shows it, grown by its ring's reach.
+//! is another one than before ([`Focused::moved`]), focus has moved, and [`scroll`] moves every
+//! scrollable that holds the control by the least distance that shows it, grown by its ring's reach.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -34,9 +34,11 @@ pub(crate) struct FocusReport {
 /// Which focus target a widget state is. iced keeps a widget's state in place while the widget stays
 /// in the tree, so the same address has not moved, whatever was added above it. Another address, or
 /// another serial, is another target. A widget that reports no serial (not a
-/// [`Control`](crate::Control): iced's `text_input` and `text_editor`) is told by its address and the
-/// id it registers with.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// [`Control`](crate::Control): iced's `text_input` and `text_editor`) is also another target where
+/// the id registered at its address is another one **and no focus target registers the old one any
+/// more**: while the old id is on the page, rows were put in or moved around the same inputs. Having
+/// no id counts as an id here.
+#[derive(Clone, Debug)]
 pub(crate) struct Identity {
     address: usize,
     serial: Option<Serial>,
@@ -47,6 +49,8 @@ pub(crate) struct Identity {
 /// The focused widget, and what holds it.
 pub(crate) struct Focused {
     pub(crate) identity: Identity,
+    /// It is another target than the one [`find`] was told it saw last.
+    pub(crate) moved: bool,
     /// Its laid-out bounds, which no scrolling moves.
     bounds: Rectangle,
     /// 0 for a widget that reports none.
@@ -65,7 +69,11 @@ struct Area {
 }
 
 #[derive(Default)]
-struct Find {
+struct Find<'a> {
+    /// The target seen last, if it is one that is told by its id.
+    last: Option<&'a Identity>,
+    /// Some focus target still registers `last`'s id.
+    last_id_met: bool,
     /// The scrollables around what is being walked.
     around: Vec<Area>,
     /// A scrollable just met: what it traverses next is inside it.
@@ -76,7 +84,7 @@ struct Find {
     awaiting_report: bool,
 }
 
-impl Operation for Find {
+impl Operation for Find<'_> {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
         let entered = self.entering.take();
         if let Some(area) = entered {
@@ -107,6 +115,9 @@ impl Operation for Find {
 
     fn focusable(&mut self, id: Option<&Id>, bounds: Rectangle, state: &mut dyn Focusable) {
         self.awaiting_report = false;
+        if let Some(last) = self.last {
+            self.last_id_met |= id == last.id.as_ref();
+        }
         if self.found.is_none() && state.is_focused() {
             self.found = Some(Focused {
                 identity: Identity {
@@ -114,6 +125,7 @@ impl Operation for Find {
                     serial: None,
                     id: id.cloned(),
                 },
+                moved: true,
                 bounds,
                 reach: 0.0,
                 areas: self.around.clone(),
@@ -135,18 +147,29 @@ impl Operation for Find {
     }
 }
 
-/// The focused widget in `content`, if one is.
+/// The focused widget in `content`, if one is. [`Focused::moved`] compares it with `last`.
 pub(crate) fn find<Message>(
+    last: Option<&Identity>,
     content: &mut iced::Element<'_, Message>,
     tree: &mut Tree,
     layout: Layout<'_>,
     renderer: &iced::Renderer,
 ) -> Option<Focused> {
-    let mut walk = Find::default();
+    let mut walk = Find {
+        last: last.filter(|last| last.serial.is_none()),
+        ..Find::default()
+    };
     content
         .as_widget_mut()
         .operate(tree, layout, renderer, &mut walk);
-    walk.found
+    let mut found = walk.found?;
+    found.moved = last.is_none_or(|last| {
+        let now = &found.identity;
+        now.address != last.address
+            || now.serial != last.serial
+            || (now.id != last.id && !walk.last_id_met)
+    });
+    Some(found)
 }
 
 /// How far one axis has to scroll for `lo..hi` to be inside `from..to`. A span longer than the

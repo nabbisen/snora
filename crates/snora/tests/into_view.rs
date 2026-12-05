@@ -159,6 +159,31 @@ fn scroll_away(rig: &mut Rig<Msg>) {
     rig.redraw();
 }
 
+/// The page is scrolled down without the pointer: a wheel over a `text_editor` is the editor's.
+fn scroll_page_away(rig: &mut Rig<Msg>) {
+    struct Down;
+    impl Operation for Down {
+        fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+            operate(self);
+        }
+        fn scrollable(
+            &mut self,
+            _id: Option<&Id>,
+            _bounds: Rectangle,
+            _content: Rectangle,
+            _translation: Vector,
+            state: &mut dyn Scrollable,
+        ) {
+            state.scroll_to(ops::AbsoluteOffset {
+                x: None,
+                y: Some(720.0),
+            });
+        }
+    }
+    rig.run(Box::new(Down));
+    rig.redraw();
+}
+
 // ---- the list -----------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -545,6 +570,20 @@ fn input(editor: bool, id: Id) -> Element<'static, Msg> {
     }
 }
 
+/// An input the application gave no id.
+fn unnamed_input(editor: bool) -> Element<'static, Msg> {
+    if editor {
+        let content: &'static text_editor::Content<iced::Renderer> =
+            Box::leak(Box::new(text_editor::Content::new()));
+        text_editor(content)
+            .on_action(|_| Msg::Edit)
+            .height(40)
+            .into()
+    } else {
+        text_input("type", "").on_input(Msg::Typed).into()
+    }
+}
+
 /// An input at the top, or another far below it, each in a column of its own.
 fn swapped_inputs(editor: bool, bottom: bool) -> Element<'static, Msg> {
     let end = |on: bool, n: u32| column(on.then(|| input(editor, id(n))));
@@ -756,11 +795,26 @@ fn rows_added_around_the_focused_control_never_move_the_page() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// Forty inputs, `added` more above them. Their ids are one per item, or built from the row's place.
-fn input_rows(added: u32, keyed: bool, id_by_place: bool) -> Element<'static, Msg> {
+/// How [`input_rows`] names its inputs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Names {
+    ByItem,
+    /// The id is built from the row's place, so it names another item after rows are added.
+    ByPlace,
+    /// Even items have one, odd items none.
+    EveryOther,
+    None,
+}
+
+/// Forty inputs, `added` more above them.
+fn input_rows(editor: bool, added: u32, keyed: bool, names: Names) -> Element<'static, Msg> {
     let rows = (100..100 + added).chain(0..40).enumerate();
-    let one =
-        |place: usize, item: u32| input(false, id(if id_by_place { place as u32 } else { item }));
+    let one = |place: usize, item: u32| match names {
+        Names::ByItem => input(editor, id(item)),
+        Names::ByPlace => input(editor, id(place as u32)),
+        Names::EveryOther if item & 1 == 0 => input(editor, id(item)),
+        Names::EveryOther | Names::None => unnamed_input(editor),
+    };
     let body: Element<'static, Msg> = if keyed {
         keyed_column(rows.map(|(place, item)| (item, one(place, item))))
             .spacing(8)
@@ -778,31 +832,120 @@ fn input_rows(added: u32, keyed: bool, id_by_place: bool) -> Element<'static, Ms
     ))
 }
 
-/// **A stated limit, for inputs:** rows added above move the page where they change which id sits at
-/// the focused input's place, because the id is what an input is told by.
+/// Rows added above a focused input never move the page: another id at its place is not another
+/// input while the old one is still on the page, and no id counts like any other.
 #[test]
-fn rows_added_above_a_focused_input_move_the_page_where_its_id_changes() {
+fn rows_added_above_a_focused_input_never_move_the_page() {
     let mut failures = Vec::new();
-    for (keyed, id_by_place, moves) in [
-        (false, false, true),
-        (false, true, false),
-        (true, false, false),
-        (true, true, true),
-    ] {
-        let mut rig = Rig::new(input_rows(0, keyed, id_by_place));
-        for _ in 0..4 {
-            rig.tab(false);
-            rig.redraw();
+    for editor in [false, true] {
+        for keyed in [false, true] {
+            for names in [
+                Names::ByItem,
+                Names::ByPlace,
+                Names::EveryOther,
+                Names::None,
+            ] {
+                for (tabs, added) in [(3, 1), (4, 1), (3, 3), (4, 3)] {
+                    let mut rig = Rig::new(input_rows(editor, 0, keyed, names));
+                    for _ in 0..tabs {
+                        rig.tab(false);
+                        rig.redraw();
+                    }
+                    scroll_page_away(&mut rig);
+                    let before = offset(&mut rig);
+                    assert!(before > 0.0, "premise: scrolled");
+                    assert!(!shown(&mut rig, 0.0), "premise: scrolled away");
+                    let mut rig = rig.rebuilt(input_rows(editor, added, keyed, names));
+                    rig.redraw();
+                    assert!(focused(&mut rig).is_some(), "premise: still focused");
+                    let after = offset(&mut rig);
+                    if after != before {
+                        failures.push(format!(
+                            "editor {editor}, keyed {keyed}, {names:?}, {tabs} tabs, {added} added: {before} -> {after}"
+                        ));
+                    }
+                }
+            }
         }
-        scroll_away(&mut rig);
-        let before = offset(&mut rig);
-        let mut rig = rig.rebuilt(input_rows(3, keyed, id_by_place));
-        rig.redraw();
-        let moved = offset(&mut rig) != before;
-        if moved != moves {
-            failures.push(format!(
-                "keyed {keyed}, id by place {id_by_place}: moved = {moved}"
-            ));
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Two inputs far apart, in one column, in either order. `names` are their ids.
+fn two_inputs(
+    editor: bool,
+    keyed: bool,
+    names: [Option<u32>; 3],
+    after: bool,
+) -> Element<'static, Msg> {
+    // Which of the three is at the top, in the middle of the page, and far below.
+    let one = |n: usize| match names[n] {
+        Some(name) => input(editor, id(name)),
+        None => unnamed_input(editor),
+    };
+    let order: [usize; 2] = if after { [1, 0] } else { [0, 2] };
+    let [top, bottom] = order;
+    let body: Element<'static, Msg> = if keyed {
+        keyed_column([
+            (top, one(top)),
+            (9, space().height(900).into()),
+            (bottom, one(bottom)),
+        ])
+        .into()
+    } else {
+        column![one(top), space().height(900), one(bottom)].into()
+    };
+    snora::render(AppLayout::new(
+        scrollable(body)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+    ))
+}
+
+/// **A pinned limit.** The focused input moves elsewhere on the page, another takes its place, and
+/// `focus(id)` names the new one: it is on the state that was already focused, and the old id is
+/// still on the page, as it is when rows are added. So nothing scrolls. In a `keyed_column` too:
+/// iced's keys follow rows put in or taken out, not rows swapped. The same where neither the old
+/// input nor a third one has an id. Looked at again on a report, or with RFC-149.
+#[test]
+fn a_focus_by_id_on_an_input_that_took_the_old_ones_place_scrolls_nothing() {
+    let mut failures = Vec::new();
+    // [the one focused first, the one that takes its place, a third far below at first]
+    let named = [Some(1), Some(2), Some(3)];
+    let unnamed = [None, Some(2), None];
+    for editor in [false, true] {
+        for (names, keyed) in [
+            (named, false),
+            (named, true),
+            (unnamed, false),
+            (unnamed, true),
+        ] {
+            for task_first in [false, true] {
+                let mut rig = Rig::new(two_inputs(editor, keyed, names, false));
+                rig.tab(false);
+                rig.redraw();
+                let old = focused(&mut rig).expect("premise: the first").address;
+                scroll_away(&mut rig);
+                assert!(
+                    !focused(&mut rig).expect("premise").in_view(0.0),
+                    "premise: away"
+                );
+
+                let mut rig = rig.rebuilt_quiet(two_inputs(editor, keyed, names, true));
+                if !task_first {
+                    rig.redraw();
+                }
+                focus(&mut rig, 2);
+                rig.redraw();
+                let new = focused(&mut rig).expect("premise: the new one");
+                assert_eq!(new.address, old, "premise: the same state");
+                if new.in_view(0.0) {
+                    failures.push(format!(
+                        "editor {editor}, {names:?}, keyed {keyed}, task first {task_first}: shown"
+                    ));
+                }
+            }
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");

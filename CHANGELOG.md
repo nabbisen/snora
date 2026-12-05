@@ -34,8 +34,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   that a `keeps_focus` control pressed from the keyboard is in view afterwards. Closing a dialog or a menu scrolls to
   the control focus returns to, even if the reader had scrolled away. An `on_scroll` handler hears snora's scroll too.
   A `text_input` or `text_editor` is told from another by its id: make it once, in your state, not in `view`, or the
-  focused input is pulled back into view after each message. For the same reason, rows added above a focused input can
-  move the page where they change which id sits at its place.
+  focused input is pulled back into view after each message.
   See [the keyboard guide](docs/src/guides/keyboard.md#focus-is-scrolled-into-view) for the limits.
 - `traverse` and `focus_zone` ask for a redraw after they move focus, so a move made by a task with no message in front
   of it is drawn. **Their task now has two actions:** a test that runs it by hand must let the second pass.
