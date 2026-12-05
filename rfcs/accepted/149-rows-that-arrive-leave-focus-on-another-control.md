@@ -114,6 +114,12 @@ press and no focus operation. If the chosen control's id is now on another focus
 - Only an id the application gave counts. A `Control` without one makes `Id::unique()` each build, and snora tells the
   two apart.
 - Letting go (Escape) is read from the key, not from a state's address, which can be reused (Unit 0b).
+- **It runs at each redraw, and before an operation or a key** that reaches the layer after a rebuild and before its
+  redraw. Otherwise a Tab there starts from the wrong control (build, Q-4).
+- **An id on two controls focuses nothing** (build, Q-3).
+- **No rule second-guesses a focus that moved by itself.** A rule that left alone "focus on another state than the one
+  chosen" was removed (build, B-2): nothing tested it alone, and with a list it pressed another row. Limit: a widget
+  that moves focus between its own states in `update`, with no operation and no press, may be moved back.
 
 **R-2. An id that is gone counts as none,** and focus stays where iced left it, as today. So `Id::unique()` made in
 `view` keeps working, and a control replaced in its place keeps focus (the toggle of the chrome ruling).
@@ -132,6 +138,10 @@ page."
 - **Reported first:** a control whose words another focus target shares (twins).
 - **Release builds are silent.**
 - snora's own examples give ids where it fires, rather than being silenced.
+- **Every focusable control snora ships can take the fix the warning names** (build, B-1). `design::button` and
+  `design::chip` take `.id(Id)`, and the breadcrumb's crumbs follow the chrome rule. A guard test fails on a new
+  control that is neither.
+- The warning prints with `eprintln!` in debug builds only. A logger would hide it from most developers (build, Q-5).
 
 **R-6. Keyboard route.** No new key.
 
@@ -162,6 +172,13 @@ swap. Focus, the caret and every widget's state stay with their row, with no id 
 - **Its unit comes first:** the name and the key's bound, duplicate keys, the 390 cells and the chat cells, cost, and
   whether it replaces iced's `keyed_column` in the book and the examples.
 - **Then the build.** The book teaches it for rows that change, and R-5's warning names it as the fix for rows.
+- **Ruled from the unit (2026-12-06):**
+  - **The name is `snora::list(items, key, view)`,** with `.push(key, element)` for rows that are not items. The key is
+    `Hash + Eq + Clone + 'static`.
+  - **`Inert` restores a cover by list and key,** not by position.
+  - **Duplicate keys give their rows fresh state** and a debug warning. An unchanged key list takes a fast path.
+  - **A row moving between two lists is let go,** and an id follows it.
+  - **The book says to build the list always,** empty or not.
 
 ## Unit 0 (dev team, a measurement, no change promised)
 

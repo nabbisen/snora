@@ -294,9 +294,9 @@ everyone.** The shape:
   L-5; owner, 2026-11-08). Not scheduled.
 - F6 returning to the control last focused in a zone, rather than its first (RFC-126 Q-2).
   Built when an adopter asks.
-- An id on the `design::button` variants and on snora's prefab controls (tabs, sidebar items,
-  the header's trigger) (RFC-127 Q-2, Q-3). Built when an adopter asks; until then,
-  `design::control` with the same style takes one.
+- An id on snora's prefab chrome (tabs, sidebar items, the header's trigger) (RFC-127 Q-3). Built when an adopter
+  asks; the chrome rule follows them by name. (`design::button` and `design::chip` take an id from 0.70: RFC-149's
+  warning is the trigger.)
 
 ## Recently shipped
 
