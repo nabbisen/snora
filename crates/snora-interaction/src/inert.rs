@@ -135,10 +135,11 @@
 //! > **Focus that moves without the pointer is scrolled into view.**
 //!
 //! At each redraw `Inert` reads which widget **state** holds focus in its content: its address, and
-//! the serial a `Control`'s state carries. Another one than at the last redraw is a move, whoever made it (Tab, F6, a removal, a cover closing, a menu's
-//! arrows, an application's own focus task), and the scrollables around it move by the least
-//! distance that shows the control and its ring. The same state is not a move, wherever the rows
-//! around it went: a reader who scrolled away is not pulled back.
+//! the serial a `Control`'s state carries, or else the id it registers with. Another one than at the
+//! last redraw is a move, whoever made it (Tab, F6, a removal, a cover closing, a menu's arrows, an
+//! application's own focus task), and the scrollables around it move by the least distance that
+//! shows the control and its ring. The same state is not a move, wherever the rows around it went: a
+//! reader who scrolled away is not pulled back.
 //!
 //! - **A pointer press never scrolls:** what holds focus right after a left or touch press is taken
 //!   as seen, and so is where a pointer press of the focused control leaves it.
@@ -791,7 +792,7 @@ impl<Message: Clone> Inert<'_, Message> {
         }
         let focused = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer);
         let state = tree.state.downcast_mut::<State>();
-        let now = focused.as_ref().map(|focused| focused.identity);
+        let now = focused.as_ref().map(|focused| focused.identity.clone());
         let moved = std::mem::take(&mut state.show) || now != state.focus_seen;
         state.focus_seen = now;
         if let Some(focused) = focused.filter(|_| moved)

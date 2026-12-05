@@ -163,6 +163,19 @@ too large for its scrollable shows its top and its start side (the right under r
   appended): snora cannot see that anything went, so focus stays at its place and nothing scrolls.
 - **An `on_scroll` handler of yours** hears snora's scroll as it hears the reader's: it cannot tell
   them apart.
+- **An input of yours (`text_input`, `text_editor`) is told from another by its `id`,** and by where
+  iced keeps it. So moving focus to another input shows it, even one that takes a removed input's
+  place in the same `update`. **Make an input's id once, in your state, not in `view`:** an id made
+  anew on every `view` makes the focused input another one each time, and it is pulled back into view
+  after each message though you had scrolled away. (A fixed name, `Id::new("search")`, is the same id
+  each time.) An input with no `.id(..)` is told by its place alone, so one that takes a removed
+  one's place can go unnoticed; `focus(id)` cannot reach it either. snora's own controls carry a
+  number of their own, and their ids change none of this. A focus target of your own widget is like
+  an input here.
+- **Rows added above a focused input can move the page,** against the sentence about added rows
+  above: they do where they change which id sits at the focused place. That is a plain `column` whose
+  inputs each have their own id, and a `keyed_column` with ids built from the row's place. A
+  `keyed_column` with one id per item keeps focus on its row and does not move the page.
 
 The limits:
 
@@ -174,11 +187,6 @@ The limits:
   the edge of the scrollable. A control flush with the edge of the scrolled content cannot show that
   side of its ring either: give the content some padding. snora's own
   dropdown insets its items by the ring's reach for this reason.
-- **A `text_input` or `text_editor` you focus in the same `update` that removes the focused one is
-  usually not scrolled to.** The new one's state is put where the old one's was, and snora knows these
-  two by that place alone. (Measured: a `text_input` in a real window, none of 20 times.) snora's own
-  controls carry a number and are not affected. A focus target of your own widget is like a text
-  input here.
 - **A control too wide for its scrollable shows the page's start side,** even inside a part of your
   own laid out the other way (a `row_dir` section). Tell us if that matters to you.
 - **Focus inside an overlay of your own widget** is not seen.

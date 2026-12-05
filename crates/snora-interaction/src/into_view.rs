@@ -34,11 +34,14 @@ pub(crate) struct FocusReport {
 /// Which focus target a widget state is. iced keeps a widget's state in place while the widget stays
 /// in the tree, so the same address has not moved, whatever was added above it. Another address, or
 /// another serial, is another target. A widget that reports no serial (not a
-/// [`Control`](crate::Control)) is known by its address alone.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// [`Control`](crate::Control): iced's `text_input` and `text_editor`) is told by its address and the
+/// id it registers with.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Identity {
     address: usize,
     serial: Option<Serial>,
+    /// Kept only where there is no serial: a `Control`'s id may be new on every `view`.
+    id: Option<Id>,
 }
 
 /// The focused widget, and what holds it.
@@ -102,13 +105,14 @@ impl Operation for Find {
         self.scrollables += 1;
     }
 
-    fn focusable(&mut self, _id: Option<&Id>, bounds: Rectangle, state: &mut dyn Focusable) {
+    fn focusable(&mut self, id: Option<&Id>, bounds: Rectangle, state: &mut dyn Focusable) {
         self.awaiting_report = false;
         if self.found.is_none() && state.is_focused() {
             self.found = Some(Focused {
                 identity: Identity {
                     address: std::ptr::from_mut(state).cast::<u8>().addr(),
                     serial: None,
+                    id: id.cloned(),
                 },
                 bounds,
                 reach: 0.0,
@@ -125,6 +129,7 @@ impl Operation for Find {
         {
             found.reach = report.reach;
             found.identity.serial = Some(report.serial);
+            found.identity.id = None;
             self.awaiting_report = false;
         }
     }

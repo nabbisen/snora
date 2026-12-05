@@ -13,6 +13,7 @@
 | `on_toast_attention` with your own bookkeeping | The same releases reach your handler | Ignore a release you hold nothing for (§2) |
 | `snora_interaction::Keyed` directly | Deprecated | It is not meant for applications |
 | Controls inside a `scrollable` | Focus moved without the pointer scrolls them into view (§3) | Delete any scrolling of your own that did this; re-check screenshot tests |
+| A `text_input` or `text_editor` whose id is made anew in `view` | Focused, it is pulled back into view after each message (§3) | Make the id once, in your state |
 | An `on_scroll` handler that takes every call as the reader's | It also hears snora's scroll (§3) | Check what it does then |
 | A test that runs `traverse`'s or `focus_zone`'s task by hand | The task has a second action, a redraw (§3) | Skip it |
 | Anything else | Nothing | Nothing |
@@ -45,5 +46,9 @@ own bookkeeping should ignore it too.
 `focus(id)` included. A pointer press never scrolls. Closing a dialog or a menu shows the control
 focus returns to, even if the reader had scrolled away. See
 [Focus is scrolled into view](keyboard.md#focus-is-scrolled-into-view), with its limits.
+
+**Make an input's id once, in your state, not in `view`.** snora tells one `text_input` or `text_editor`
+from another by its id, so an id made anew on every `view` makes the focused input another one each
+time, and it is pulled back into view after each message.
 
 `traverse` and `focus_zone` now return a task of two actions: the focus operation, then a redraw.

@@ -13,7 +13,7 @@ use common::removal::Rig;
 use iced::keyboard::key::Named;
 use iced::widget::scrollable::{Anchor, Direction, Scrollbar};
 use iced::widget::{
-    column, container, keyed_column, row, scrollable, text, text_editor, text_input,
+    column, container, keyed_column, row, scrollable, space, text, text_editor, text_input,
 };
 use iced::{Element, Length, Point, Rectangle, Vector};
 use iced_runtime::core::widget::operation::{Focusable, Scrollable, focusable, scrollable as ops};
@@ -530,6 +530,108 @@ fn a_new_control_focused_where_the_old_state_was_is_shown() {
     assert_eq!(missed, 0, "same address {same_address} of {TRIES}");
 }
 
+/// An input of iced's with this id.
+fn input(editor: bool, id: Id) -> Element<'static, Msg> {
+    if editor {
+        let content: &'static text_editor::Content<iced::Renderer> =
+            Box::leak(Box::new(text_editor::Content::new()));
+        text_editor(content)
+            .id(id)
+            .on_action(|_| Msg::Edit)
+            .height(40)
+            .into()
+    } else {
+        text_input("type", "").id(id).on_input(Msg::Typed).into()
+    }
+}
+
+/// An input at the top, or another far below it, each in a column of its own.
+fn swapped_inputs(editor: bool, bottom: bool) -> Element<'static, Msg> {
+    let end = |on: bool, n: u32| column(on.then(|| input(editor, id(n))));
+    snora::render(AppLayout::new(
+        scrollable(column![
+            end(!bottom, 1),
+            column![space().height(900), end(bottom, 2)]
+        ])
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into(),
+    ))
+}
+
+/// The same with iced's own inputs, which carry no serial: here the allocator does give the new
+/// state the old address, nearly every time, and the id is what tells the two apart.
+#[test]
+fn a_new_input_focused_where_the_old_state_was_is_shown() {
+    const TRIES: u32 = 200;
+    let mut failures = Vec::new();
+    for editor in [false, true] {
+        let (mut same_address, mut missed) = (0, 0);
+        let mut rig = Rig::new(swapped_inputs(editor, false));
+        for _ in 0..TRIES {
+            let mut top = rig.rebuilt_quiet(swapped_inputs(editor, false));
+            focus(&mut top, 1);
+            top.redraw();
+            let old = focused(&mut top).expect("premise: the top one").address;
+
+            let mut bottom = top.rebuilt_quiet(swapped_inputs(editor, true));
+            focus(&mut bottom, 2);
+            bottom.redraw();
+            let new = focused(&mut bottom).expect("premise: the bottom one");
+            same_address += u32::from(new.address == old);
+            missed += u32::from(!new.in_view(0.0));
+            rig = bottom;
+        }
+        let line =
+            format!("editor {editor}: same address {same_address} of {TRIES}; not shown {missed}");
+        println!("{line}");
+        if missed > 0 {
+            failures.push(line);
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// One focus target above a long space, with **an id made here, in `view`**.
+fn renamed_each_time(what: &str) -> Element<'static, Msg> {
+    let target: Element<'static, Msg> = match what {
+        "control" => snora::control(text("a control"))
+            .id(Id::unique())
+            .on_press(Msg::Press(0))
+            .into(),
+        "text_editor" => input(true, Id::unique()),
+        _ => input(false, Id::unique()),
+    };
+    snora::render(AppLayout::new(
+        scrollable(column![target, space().height(900)].padding(8))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+    ))
+}
+
+/// **The documented cost:** an id made in `view` is another id each time, so an input is another one
+/// each time and is scrolled back to though the reader had scrolled away. A `Control` is not: it is
+/// known by its serial, whatever id it is given.
+#[test]
+fn an_id_made_in_view_pulls_a_focused_input_back_and_not_a_control() {
+    let mut failures = Vec::new();
+    for what in ["text_input", "text_editor", "control"] {
+        let mut rig = Rig::new(renamed_each_time(what));
+        rig.tab(false);
+        rig.redraw();
+        scroll_away(&mut rig);
+        assert!(!shown(&mut rig, 0.0), "premise, {what}: scrolled away");
+        let before = offset(&mut rig);
+        let mut rig = rig.rebuilt(renamed_each_time(what));
+        let pulled_back = offset(&mut rig) != before;
+        if pulled_back != (what != "control") {
+            failures.push(format!("{what}: pulled back = {pulled_back}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
 // ---- rows added around the focused control ------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -649,6 +751,58 @@ fn rows_added_around_the_focused_control_never_move_the_page() {
             if !ok {
                 failures.push(format!("{press:?} {layout:?}: {before} -> {after}"));
             }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Forty inputs, `added` more above them. Their ids are one per item, or built from the row's place.
+fn input_rows(added: u32, keyed: bool, id_by_place: bool) -> Element<'static, Msg> {
+    let rows = (100..100 + added).chain(0..40).enumerate();
+    let one =
+        |place: usize, item: u32| input(false, id(if id_by_place { place as u32 } else { item }));
+    let body: Element<'static, Msg> = if keyed {
+        keyed_column(rows.map(|(place, item)| (item, one(place, item))))
+            .spacing(8)
+            .into()
+    } else {
+        column(rows.map(|(place, item)| one(place, item)))
+            .spacing(8)
+            .into()
+    };
+    snora::render(AppLayout::new(
+        scrollable(body)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+    ))
+}
+
+/// **A stated limit, for inputs:** rows added above move the page where they change which id sits at
+/// the focused input's place, because the id is what an input is told by.
+#[test]
+fn rows_added_above_a_focused_input_move_the_page_where_its_id_changes() {
+    let mut failures = Vec::new();
+    for (keyed, id_by_place, moves) in [
+        (false, false, true),
+        (false, true, false),
+        (true, false, false),
+        (true, true, true),
+    ] {
+        let mut rig = Rig::new(input_rows(0, keyed, id_by_place));
+        for _ in 0..4 {
+            rig.tab(false);
+            rig.redraw();
+        }
+        scroll_away(&mut rig);
+        let before = offset(&mut rig);
+        let mut rig = rig.rebuilt(input_rows(3, keyed, id_by_place));
+        rig.redraw();
+        let moved = offset(&mut rig) != before;
+        if moved != moves {
+            failures.push(format!(
+                "keyed {keyed}, id by place {id_by_place}: moved = {moved}"
+            ));
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
