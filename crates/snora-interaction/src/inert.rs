@@ -134,8 +134,8 @@
 //!
 //! > **Focus that moves without the pointer is scrolled into view.**
 //!
-//! At each redraw `Inert` reads which widget **state** holds focus in its content. Another one than
-//! at the last redraw is a move, whoever made it (Tab, F6, a removal, a cover closing, a menu's
+//! At each redraw `Inert` reads which widget **state** holds focus in its content: its address, and
+//! the serial a `Control`'s state carries. Another one than at the last redraw is a move, whoever made it (Tab, F6, a removal, a cover closing, a menu's
 //! arrows, an application's own focus task), and the scrollables around it move by the least
 //! distance that shows the control and its ring. The same state is not a move, wherever the rows
 //! around it went: a reader who scrolled away is not pulled back.
@@ -186,9 +186,9 @@ struct State {
     pending: Option<Pending>,
     /// What the last survey for an open menu found (RFC-124).
     menu: menu_cover::Seen,
-    /// Where the focused widget's state was at the last redraw or pointer press (RFC-147). `None`
-    /// while covered.
-    focus_seen: Option<usize>,
+    /// Which focus target held focus at the last redraw or pointer press (RFC-147). `None` while
+    /// covered.
+    focus_seen: Option<into_view::Identity>,
     /// The next redraw shows the focused control even if its state is the one last seen.
     show: bool,
 }
@@ -770,7 +770,7 @@ impl<Message: Clone> Inert<'_, Message> {
     /// Takes what holds focus now as seen: it is not a move at the next redraw (RFC-147).
     fn settle(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
         let now = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer)
-            .map(|focused| focused.state);
+            .map(|focused| focused.identity);
         tree.state.downcast_mut::<State>().focus_seen = now;
     }
 
@@ -791,7 +791,7 @@ impl<Message: Clone> Inert<'_, Message> {
         }
         let focused = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer);
         let state = tree.state.downcast_mut::<State>();
-        let now = focused.as_ref().map(|focused| focused.state);
+        let now = focused.as_ref().map(|focused| focused.identity);
         let moved = std::mem::take(&mut state.show) || now != state.focus_seen;
         state.focus_seen = now;
         if let Some(focused) = focused.filter(|_| moved)

@@ -1,26 +1,52 @@
 //! Bringing the focused control into view (RFC-147).
 //!
 //! [`Inert`](crate::Inert) asks, at each redraw, which widget state holds focus ([`find`]). When it
-//! is another one than before, focus has moved, and [`scroll`] moves every scrollable that holds the
-//! control by the least distance that shows it, grown by its ring's reach.
+//! is another one than before ([`Identity`]), focus has moved, and [`scroll`] moves every scrollable
+//! that holds the control by the least distance that shows it, grown by its ring's reach.
+
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use iced::{Rectangle, Size, Vector};
 use iced_core::layout::Layout;
 use iced_core::widget::operation::{Focusable, Operation, Scrollable, scrollable::AbsoluteOffset};
 use iced_core::widget::{Id, Tree};
 
-/// How far a control's focus ring reaches outside its bounds. A [`Control`](crate::Control) reports
-/// it to an operation right after it registers as a focus target; a widget that reports none gets 0.
-pub(crate) struct RingReach(pub(crate) f32);
+/// A number no other control state has had, taken when one is made. The address of a freed state
+/// can be the next one's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Serial(u64);
+
+impl Default for Serial {
+    fn default() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        Self(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
+
+/// What a [`Control`](crate::Control) reports to an operation right after it registers as a focus
+/// target.
+pub(crate) struct FocusReport {
+    /// How far its focus ring reaches outside its bounds.
+    pub(crate) reach: f32,
+    pub(crate) serial: Serial,
+}
+
+/// Which focus target a widget state is. iced keeps a widget's state in place while the widget stays
+/// in the tree, so the same address has not moved, whatever was added above it. Another address, or
+/// another serial, is another target. A widget that reports no serial (not a
+/// [`Control`](crate::Control)) is known by its address alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Identity {
+    address: usize,
+    serial: Option<Serial>,
+}
 
 /// The focused widget, and what holds it.
 pub(crate) struct Focused {
-    /// Where its state lives. iced keeps a widget's state in place while the widget stays in the
-    /// tree, so another address is another focus target, and the same one has not moved, whatever
-    /// was added above it.
-    pub(crate) state: usize,
+    pub(crate) identity: Identity,
     /// Its laid-out bounds, which no scrolling moves.
     bounds: Rectangle,
+    /// 0 for a widget that reports none.
     reach: f32,
     /// The scrollables around it, outermost first.
     areas: Vec<Area>,
@@ -43,8 +69,8 @@ struct Find {
     entering: Option<Area>,
     scrollables: usize,
     found: Option<Focused>,
-    /// The last focus target seen is the focused one: a reach reported now is its.
-    awaiting_reach: bool,
+    /// The last focus target seen is the focused one: what is reported now is its.
+    awaiting_report: bool,
 }
 
 impl Operation for Find {
@@ -77,25 +103,29 @@ impl Operation for Find {
     }
 
     fn focusable(&mut self, _id: Option<&Id>, bounds: Rectangle, state: &mut dyn Focusable) {
-        self.awaiting_reach = false;
+        self.awaiting_report = false;
         if self.found.is_none() && state.is_focused() {
             self.found = Some(Focused {
-                state: std::ptr::from_mut(state).cast::<u8>().addr(),
+                identity: Identity {
+                    address: std::ptr::from_mut(state).cast::<u8>().addr(),
+                    serial: None,
+                },
                 bounds,
                 reach: 0.0,
                 areas: self.around.clone(),
             });
-            self.awaiting_reach = true;
+            self.awaiting_report = true;
         }
     }
 
     fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
-        if self.awaiting_reach
-            && let Some(reach) = state.downcast_mut::<RingReach>()
+        if self.awaiting_report
+            && let Some(report) = state.downcast_mut::<FocusReport>()
             && let Some(found) = self.found.as_mut()
         {
-            found.reach = reach.0;
-            self.awaiting_reach = false;
+            found.reach = report.reach;
+            found.identity.serial = Some(report.serial);
+            self.awaiting_report = false;
         }
     }
 }

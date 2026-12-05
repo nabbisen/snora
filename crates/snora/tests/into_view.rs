@@ -49,6 +49,8 @@ struct Seen {
     views: Vec<Rectangle>,
     /// Its place among the focus targets.
     index: usize,
+    /// Where its widget state is.
+    address: usize,
 }
 
 impl Seen {
@@ -116,6 +118,7 @@ impl Operation for Looking {
                 drawn: bounds - moved,
                 views,
                 index: look.targets,
+                address: std::ptr::from_mut(state).cast::<u8>().addr(),
             });
         }
         look.targets += 1;
@@ -477,6 +480,54 @@ fn an_on_scroll_handler_hears_the_scroll() {
     rig.redraw();
     rig.redraw();
     assert!(rig.messages.contains(&Msg::Scrolled), "{:?}", rig.messages);
+}
+
+// ---- a new state where the old one was ----------------------------------------------------------
+
+/// A control at the top, or one at the bottom of a long list, each in a column of its own, so that
+/// iced frees the first one's state before it makes the second's.
+fn swapped(bottom: bool) -> Element<'static, Msg> {
+    let end = |on: bool, n: u32| column(on.then(|| item(Kind::Control, n)));
+    snora::render(AppLayout::new(
+        scrollable(
+            column![
+                end(!bottom, 1),
+                column((10..50).map(|n| item(Kind::Control, n))).spacing(8),
+                end(bottom, 2),
+            ]
+            .spacing(8)
+            .padding(8),
+        )
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into(),
+    ))
+}
+
+/// One `update` takes the focused control away, brings another and focuses it. The allocator may
+/// give the new state the old one's address, and that is still another focus target. How often it
+/// does is the allocator's affair, so the count is printed and not asserted.
+#[test]
+fn a_new_control_focused_where_the_old_state_was_is_shown() {
+    const TRIES: u32 = 200;
+    let (mut same_address, mut missed) = (0, 0);
+    let mut rig = Rig::new(swapped(false));
+    for _ in 0..TRIES {
+        let mut top = rig.rebuilt_quiet(swapped(false));
+        focus(&mut top, 1);
+        top.redraw();
+        let old = focused(&mut top).expect("premise: the top one").address;
+
+        let mut bottom = top.rebuilt_quiet(swapped(true));
+        focus(&mut bottom, 2);
+        bottom.redraw();
+        let new = focused(&mut bottom).expect("premise: the bottom one");
+        same_address += u32::from(new.address == old);
+        missed += u32::from(!new.in_view(RING));
+        rig = bottom;
+    }
+    println!("same address {same_address} of {TRIES}; not shown {missed}");
+    assert_eq!(missed, 0, "same address {same_address} of {TRIES}");
 }
 
 // ---- rows added around the focused control ------------------------------------------------------
@@ -1046,6 +1097,29 @@ fn a_horizontal_scrollable_moves_and_a_control_too_wide_shows_its_start() {
         };
         assert!(off.abs() <= 1.0, "{direction:?}: its start is {off} off");
     }
+}
+
+/// **A stated limit:** the direction is the page's. A part laid out the other way takes the page's
+/// start side for a control too wide for its scrollable.
+#[test]
+fn a_part_laid_out_the_other_way_takes_the_pages_start_side() {
+    let wide = snora::control(container(text("wide")).width(500))
+        .id(id(50))
+        .on_press(Msg::Press(50));
+    let part = snora::direction::row_dir(
+        LayoutDirection::Rtl,
+        wide,
+        container(text("end")).width(100),
+    );
+    let body = scrollable(row![container(text("before")).width(400), part])
+        .direction(Direction::Horizontal(Scrollbar::default()))
+        .width(300);
+    let mut rig = Rig::new(snora::render(AppLayout::new(body.into())));
+    focus(&mut rig, 50);
+    rig.redraw();
+    let seen = focused(&mut rig).expect("focused");
+    let off = seen.drawn.expand(RING).x - seen.views[0].x;
+    assert!(off.abs() <= 1.0, "not the page's start side: {off} off");
 }
 
 #[test]

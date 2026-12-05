@@ -174,6 +174,13 @@ The limits:
   the edge of the scrollable. A control flush with the edge of the scrolled content cannot show that
   side of its ring either: give the content some padding. snora's own
   dropdown insets its items by the ring's reach for this reason.
+- **A `text_input` or `text_editor` you focus in the same `update` that removes the focused one is
+  usually not scrolled to.** The new one's state is put where the old one's was, and snora knows these
+  two by that place alone. (Measured: a `text_input` in a real window, none of 20 times.) snora's own
+  controls carry a number and are not affected. A focus target of your own widget is like a text
+  input here.
+- **A control too wide for its scrollable shows the page's start side,** even inside a part of your
+  own laid out the other way (a `row_dir` section). Tell us if that matters to you.
 - **Focus inside an overlay of your own widget** is not seen.
 - **A widget of yours that registers a temporary value as its focus target** would be scrolled to
   again at every frame. iced's and snora's do not; tell us if one you use does.

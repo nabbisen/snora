@@ -605,3 +605,102 @@ mod reach {
         assert_eq!(wanted_through(true, false, false), Wants::Nothing, "inert");
     }
 }
+
+/// **The same address with another control in it is a move** (RFC-147). A freed state's address can
+/// be the next state's, and no test can make the allocator do that on demand; so a new state is put
+/// into the very box the focused one is in.
+#[test]
+fn another_control_state_at_the_same_address_is_a_move() {
+    let list = scrollable(column((0..20).map(|n| Element::from(ctl(n))))).height(100);
+    let mut inert: Inert<'_, Msg> = Inert::new(list, false);
+    let renderer = headless();
+    let mut tree = Tree::new(&inert as &dyn Widget<Msg, Theme, iced::Renderer>);
+    let node = inert.layout(
+        &mut tree,
+        &renderer,
+        &layout::Limits::new(Size::ZERO, WINDOW),
+    );
+    let layout = Layout::new(&node);
+
+    /// How far the list is scrolled.
+    struct Offset(f32);
+    impl Operation for Offset {
+        fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+            operate(self);
+        }
+        fn scrollable(
+            &mut self,
+            _id: Option<&Id>,
+            _bounds: Rectangle,
+            _content: Rectangle,
+            translation: iced::Vector,
+            _state: &mut dyn iced_core::widget::operation::Scrollable,
+        ) {
+            self.0 = translation.y;
+        }
+    }
+    /// Scrolls the list back to its top.
+    struct ToTop;
+    impl Operation for ToTop {
+        fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+            operate(self);
+        }
+        fn scrollable(
+            &mut self,
+            _id: Option<&Id>,
+            _bounds: Rectangle,
+            _content: Rectangle,
+            _translation: iced::Vector,
+            state: &mut dyn iced_core::widget::operation::Scrollable,
+        ) {
+            state.scroll_to(operation::scrollable::AbsoluteOffset {
+                x: None,
+                y: Some(0.0),
+            });
+        }
+    }
+    let offset = |inert: &mut Inert<'_, Msg>, tree: &mut Tree| {
+        let mut read = Offset(0.0);
+        inert.operate(tree, layout, &renderer, &mut read);
+        read.0
+    };
+    // The inert's content, the scrollable, its column, the control.
+    fn state_of(tree: &mut Tree) -> &mut crate::control::State {
+        tree.children[0].children[0].children[15]
+            .state
+            .downcast_mut::<crate::control::State>()
+    }
+    let follow = |inert: &mut Inert<'_, Msg>, tree: &mut Tree| {
+        let mut messages = Vec::new();
+        let mut shell = Shell::new(&mut messages);
+        inert.follow(tree, layout, &renderer, &mut shell);
+    };
+
+    Focusable::focus(state_of(&mut tree));
+    follow(&mut inert, &mut tree);
+    assert!(
+        offset(&mut inert, &mut tree) > 0.0,
+        "premise: scrolled to it"
+    );
+    inert.operate(&mut tree, layout, &renderer, &mut ToTop);
+    follow(&mut inert, &mut tree);
+    assert_eq!(
+        offset(&mut inert, &mut tree),
+        0.0,
+        "premise: the same one is not a move"
+    );
+
+    let at = std::ptr::from_mut(state_of(&mut tree)).addr();
+    *state_of(&mut tree) = Default::default();
+    Focusable::focus(state_of(&mut tree));
+    assert_eq!(
+        std::ptr::from_mut(state_of(&mut tree)).addr(),
+        at,
+        "premise"
+    );
+    follow(&mut inert, &mut tree);
+    assert!(
+        offset(&mut inert, &mut tree) > 0.0,
+        "another control at the same address was not scrolled to"
+    );
+}

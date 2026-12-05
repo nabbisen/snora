@@ -251,7 +251,7 @@ pub fn keeps_place<'a, Message>(
 }
 
 #[derive(Debug, Default)]
-struct State {
+pub(crate) struct State {
     is_pressed: bool,
     is_focused: bool,
     /// The focus the control last **told the application about**
@@ -264,6 +264,8 @@ struct State {
     /// Tab's starting point (RFC-121 R-2): set by a click on this control,
     /// cleared by a press anywhere else. It is not focus, and draws nothing.
     start_here: bool,
+    /// Tells this state from one that had its address before it (RFC-147).
+    serial: crate::into_view::Serial,
 }
 
 impl Focusable for State {
@@ -676,13 +678,17 @@ where
         let state = tree.state.downcast_mut::<State>();
         if self.on_press.is_some() {
             operation.focusable(Some(&self.id), bounds, state);
-            // How far past the bounds a scroll into view has to reach (RFC-147).
-            let mut reach = crate::into_view::RingReach(if self.ring.width > 0.0 {
-                self.ring.offset
-            } else {
-                0.0
-            });
-            operation.custom(Some(&self.id), bounds, &mut reach);
+            // Which state this is, and how far past the bounds a scroll into view has to reach
+            // (RFC-147).
+            let mut report = crate::into_view::FocusReport {
+                reach: if self.ring.width > 0.0 {
+                    self.ring.offset
+                } else {
+                    0.0
+                },
+                serial: state.serial,
+            };
+            operation.custom(Some(&self.id), bounds, &mut report);
             // Tab's starting point, for `sequential_focus`, keyed by the
             // same id so a hidden focus target takes no part.
             operation.custom(Some(&self.id), bounds, &mut state.start_here);
