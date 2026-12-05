@@ -145,6 +145,42 @@ column for them appears together with them.
 Details: [Accessibility](accessibility.md), and the
 [overlay interaction semantics](../reference/overlay-interaction-semantics.md).
 
+## Focus is scrolled into view
+
+**Focus that moves without the pointer is scrolled into view.** (0.69.) Tab and Shift+Tab, F6, a
+removal, a closing dialog or menu, a menu's arrows, and your own `focus(id)`, `focus_next` and
+`focus_previous`: there is nothing to call. Every scrollable around the focused control moves by the
+least distance that shows the control and its focus ring. A control already in view moves nothing. One
+too large for its scrollable shows its top and its start side (the right under right-to-left).
+
+- **A pointer press never scrolls.** You pressed what you could see.
+- **Closing a dialog or a menu is a move,** even when you closed it with the pointer. Focus goes back
+  to the control that had it, and the page scrolls to show it, though you had scrolled away meanwhile.
+- **Rows added around the focused control never move the page. The one exception: a `keeps_focus`
+  control you press from the keyboard is in view afterwards.**
+- **After a removal from the keyboard,** the control focus goes to is in view. **Unless the same press
+  puts as many controls back as it took** (a control that replaces itself, a row removed as another is
+  appended): snora cannot see that anything went, so focus stays at its place and nothing scrolls.
+- **An `on_scroll` handler of yours** hears snora's scroll as it hears the reader's: it cannot tell
+  them apart.
+
+The limits:
+
+- **A focus task of yours that completes later, with no message in front of it, is not drawn until
+  the next event:** no ring, and no scroll. iced asks for no redraw after an operation. (`traverse`
+  and `focus_zone` ask for one.) snora will look again when iced does.
+- **A toast or a menu can still cover a focused control,** so WCAG 2.4.11 is not claimed in full.
+- **A widget that is not snora's reports no ring,** so a ring it draws outside its bounds is cut at
+  the edge of the scrollable. A control flush with the edge of the scrolled content cannot show that
+  side of its ring either: give the content some padding. snora's own
+  dropdown insets its items by the ring's reach for this reason.
+- **Focus inside an overlay of your own widget** is not seen.
+- **A widget of yours that registers a temporary value as its focus target** would be scrolled to
+  again at every frame. iced's and snora's do not; tell us if one you use does.
+- **Every widget's `operate` runs once per frame,** your own included, to see where focus is. It must
+  have no side effects.
+- **Not measured:** Wayland, Windows, macOS, the web, touch.
+
 ## Your own content
 
 `snora::control(content)` (engine path) and `snora::design::control(&tokens, content)`

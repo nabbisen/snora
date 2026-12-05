@@ -1,0 +1,303 @@
+//! Bringing the focused control into view (RFC-147).
+//!
+//! [`Inert`](crate::Inert) asks, at each redraw, which widget state holds focus ([`find`]). When it
+//! is another one than before, focus has moved, and [`scroll`] moves every scrollable that holds the
+//! control by the least distance that shows it, grown by its ring's reach.
+
+use iced::{Rectangle, Size, Vector};
+use iced_core::layout::Layout;
+use iced_core::widget::operation::{Focusable, Operation, Scrollable, scrollable::AbsoluteOffset};
+use iced_core::widget::{Id, Tree};
+
+/// How far a control's focus ring reaches outside its bounds. A [`Control`](crate::Control) reports
+/// it to an operation right after it registers as a focus target; a widget that reports none gets 0.
+pub(crate) struct RingReach(pub(crate) f32);
+
+/// The focused widget, and what holds it.
+pub(crate) struct Focused {
+    /// Where its state lives. iced keeps a widget's state in place while the widget stays in the
+    /// tree, so another address is another focus target, and the same one has not moved, whatever
+    /// was added above it.
+    pub(crate) state: usize,
+    /// Its laid-out bounds, which no scrolling moves.
+    bounds: Rectangle,
+    reach: f32,
+    /// The scrollables around it, outermost first.
+    areas: Vec<Area>,
+}
+
+#[derive(Clone, Copy)]
+struct Area {
+    /// Its place among the tree's scrollables, in walk order.
+    at: usize,
+    bounds: Rectangle,
+    content: Size,
+    translation: Vector,
+}
+
+#[derive(Default)]
+struct Find {
+    /// The scrollables around what is being walked.
+    around: Vec<Area>,
+    /// A scrollable just met: what it traverses next is inside it.
+    entering: Option<Area>,
+    scrollables: usize,
+    found: Option<Focused>,
+    /// The last focus target seen is the focused one: a reach reported now is its.
+    awaiting_reach: bool,
+}
+
+impl Operation for Find {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        let entered = self.entering.take();
+        if let Some(area) = entered {
+            self.around.push(area);
+        }
+        operate(self);
+        if entered.is_some() {
+            self.around.pop();
+        }
+    }
+
+    fn scrollable(
+        &mut self,
+        _id: Option<&Id>,
+        bounds: Rectangle,
+        content_bounds: Rectangle,
+        translation: Vector,
+        _state: &mut dyn Scrollable,
+    ) {
+        self.entering = Some(Area {
+            at: self.scrollables,
+            bounds,
+            content: Size::new(content_bounds.width, content_bounds.height),
+            translation,
+        });
+        self.scrollables += 1;
+    }
+
+    fn focusable(&mut self, _id: Option<&Id>, bounds: Rectangle, state: &mut dyn Focusable) {
+        self.awaiting_reach = false;
+        if self.found.is_none() && state.is_focused() {
+            self.found = Some(Focused {
+                state: std::ptr::from_mut(state).cast::<u8>().addr(),
+                bounds,
+                reach: 0.0,
+                areas: self.around.clone(),
+            });
+            self.awaiting_reach = true;
+        }
+    }
+
+    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+        if self.awaiting_reach
+            && let Some(reach) = state.downcast_mut::<RingReach>()
+            && let Some(found) = self.found.as_mut()
+        {
+            found.reach = reach.0;
+            self.awaiting_reach = false;
+        }
+    }
+}
+
+/// The focused widget in `content`, if one is.
+pub(crate) fn find<Message>(
+    content: &mut iced::Element<'_, Message>,
+    tree: &mut Tree,
+    layout: Layout<'_>,
+    renderer: &iced::Renderer,
+) -> Option<Focused> {
+    let mut walk = Find::default();
+    content
+        .as_widget_mut()
+        .operate(tree, layout, renderer, &mut walk);
+    walk.found
+}
+
+/// How far one axis has to scroll for `lo..hi` to be inside `from..to`. A span longer than the
+/// viewport shows its start: `lo`, or `hi` where reading starts at the far side.
+fn needed(lo: f32, hi: f32, from: f32, to: f32, start_is_far: bool) -> f32 {
+    if hi - lo > to - from {
+        if start_is_far { hi - to } else { lo - from }
+    } else if lo < from {
+        lo - from
+    } else if hi > to {
+        hi - to
+    } else {
+        0.0
+    }
+}
+
+/// iced draws a scrollable at its translation rounded to whole pixels: round away from where it
+/// is, or a fraction of the ring stays outside.
+fn whole(now: f32, by: f32) -> f32 {
+    if by > 0.0 {
+        (now + by - 0.001).ceil()
+    } else if by < 0.0 {
+        (now + by + 0.001).floor()
+    } else {
+        now
+    }
+}
+
+/// One scrollable's move, as translations: where its content is, and where it should be.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Move {
+    at: usize,
+    from: Vector,
+    to: Vector,
+}
+
+/// The moves that bring `focused` into view, innermost scrollable first. None for one that shows it
+/// already.
+fn plan(focused: &Focused, right_to_left: bool) -> Vec<Move> {
+    let mut moves = Vec::new();
+    // Where the scrollables inside the one at hand will have their content.
+    let mut inside = Vector::ZERO;
+    for area in focused.areas.iter().rev() {
+        // As this scrollable's viewport sees it: the translations further out move both alike.
+        let seen = (focused.bounds - (inside + area.translation)).expand(focused.reach);
+        let view = area.bounds;
+        let by = Vector::new(
+            needed(
+                seen.x,
+                seen.x + seen.width,
+                view.x,
+                view.x + view.width,
+                right_to_left,
+            ),
+            needed(
+                seen.y,
+                seen.y + seen.height,
+                view.y,
+                view.y + view.height,
+                false,
+            ),
+        );
+        let most = Vector::new(
+            (area.content.width - view.width).max(0.0),
+            (area.content.height - view.height).max(0.0),
+        );
+        let to = Vector::new(
+            whole(area.translation.x, by.x).clamp(0.0, most.x),
+            whole(area.translation.y, by.y).clamp(0.0, most.y),
+        );
+        // Less than half a pixel is the rounding of what is already there.
+        if (to.x - area.translation.x).abs() >= 0.5 || (to.y - area.translation.y).abs() >= 0.5 {
+            moves.push(Move {
+                at: area.at,
+                from: area.translation,
+                to,
+            });
+        }
+        inside += to;
+    }
+    moves
+}
+
+/// What is left to scroll one axis by, after `scroll_by` was given `to - from` and the translation
+/// reads `now`. An operation is not told a scrollable's anchor, and on an end-anchored one
+/// `scroll_by` runs backwards: if the content did not go the way it was sent, the rest, in the
+/// sense an end anchor takes it.
+fn still_to_go(from: f32, to: f32, now: f32) -> f32 {
+    let (wanted, went) = (to - from, now - from);
+    if wanted.abs() >= 0.5 && went * wanted <= 0.0 {
+        went - wanted
+    } else {
+        0.0
+    }
+}
+
+/// Moves each planned scrollable; with `correcting`, only what ran backwards.
+struct Apply<'a> {
+    moves: &'a [Move],
+    seen: usize,
+    correcting: bool,
+}
+
+impl Operation for Apply<'_> {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn scrollable(
+        &mut self,
+        _id: Option<&Id>,
+        bounds: Rectangle,
+        content_bounds: Rectangle,
+        translation: Vector,
+        state: &mut dyn Scrollable,
+    ) {
+        if let Some(planned) = self.moves.iter().find(|m| m.at == self.seen) {
+            let (from, to) = (planned.from, planned.to);
+            let by = if self.correcting {
+                AbsoluteOffset {
+                    x: still_to_go(from.x, to.x, translation.x),
+                    y: still_to_go(from.y, to.y, translation.y),
+                }
+            } else {
+                AbsoluteOffset {
+                    x: to.x - from.x,
+                    y: to.y - from.y,
+                }
+            };
+            if by.x != 0.0 || by.y != 0.0 {
+                state.scroll_by(by, bounds, content_bounds);
+            }
+        }
+        self.seen += 1;
+    }
+}
+
+/// Brings `focused` into view. `true` if anything was scrolled.
+pub(crate) fn scroll<Message>(
+    focused: &Focused,
+    right_to_left: bool,
+    content: &mut iced::Element<'_, Message>,
+    tree: &mut Tree,
+    layout: Layout<'_>,
+    renderer: &iced::Renderer,
+) -> bool {
+    let moves = plan(focused, right_to_left);
+    if moves.is_empty() {
+        return false;
+    }
+    for correcting in [false, true] {
+        let mut apply = Apply {
+            moves: &moves,
+            seen: 0,
+            correcting,
+        };
+        content
+            .as_widget_mut()
+            .operate(tree, layout, renderer, &mut apply);
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A span in view needs nothing; one outside needs the least; one longer than the viewport
+    /// shows its start, which under right-to-left is its right-hand end.
+    #[test]
+    fn the_least_scroll_that_shows_a_span() {
+        assert_eq!(needed(10.0, 20.0, 0.0, 100.0, false), 0.0);
+        assert_eq!(needed(0.0, 100.0, 0.0, 100.0, false), 0.0);
+        assert_eq!(needed(-5.0, 5.0, 0.0, 100.0, false), -5.0);
+        assert_eq!(needed(95.0, 105.0, 0.0, 100.0, false), 5.0);
+        assert_eq!(needed(40.0, 240.0, 0.0, 100.0, false), 40.0);
+        assert_eq!(needed(40.0, 240.0, 0.0, 100.0, true), 140.0);
+    }
+
+    /// `scroll_by` that went the way it was sent needs no correction; one that went the other way,
+    /// or was stopped at the end it was not sent to, is moved by what is missing, reversed.
+    #[test]
+    fn only_a_scroll_that_ran_backwards_is_corrected() {
+        assert_eq!(still_to_go(10.0, 30.0, 30.0), 0.0);
+        assert_eq!(still_to_go(30.0, 10.0, 10.0), 0.0);
+        assert_eq!(still_to_go(100.0, 120.0, 80.0), -40.0);
+        assert_eq!(still_to_go(100.0, 80.0, 100.0), 20.0);
+    }
+}

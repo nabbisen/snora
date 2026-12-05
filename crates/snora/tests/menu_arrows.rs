@@ -920,7 +920,14 @@ fn measured_how_often_the_base_tree_is_surveyed() {
         println!(
             "- {name}: building the interface {base}; one redraw update {redraw}; a key that is not ours {other_key}; ↓ {arrow}; a draw {draw}"
         );
-        assert_eq!(redraw, 0, "{name}: a redraw walks the page");
+        // One walk per frame to notice focus that moved without the pointer (RFC-147), and none of
+        // a page that a menu covers: what is covered is not read.
+        let covered = open && close;
+        assert_eq!(
+            redraw,
+            usize::from(!covered),
+            "{name}: a redraw walks the page"
+        );
         assert_eq!(
             other_key, 0,
             "{name}: a key that is not ours walks the page"

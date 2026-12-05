@@ -74,6 +74,7 @@ mod em;
 mod escape;
 mod group;
 mod inert;
+mod into_view;
 mod keyed;
 mod mark;
 mod menu_anchor;

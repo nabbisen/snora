@@ -41,6 +41,11 @@ contributor-facing documents linked below, not duplicated here.
   some contrast value, that is not a guarantee snora makes; see
   [API governance § Permitted without reopening the gate](../contributing/api-governance.md#permitted-without-reopening-the-gate)
   for the full statement.
+- **Focus that moves without the pointer is scrolled into view** (0.69, RFC-147), your own
+  `focus(id)` included, with nothing to call. Rows added around the focused control never move the
+  page. The one exception: a `keeps_focus` control you press from the keyboard is in view
+  afterwards. This answers the common case of WCAG 2.4.11, which is **not claimed in full**: a toast
+  or a menu can still cover a focused control. [The rule and its limits](keyboard.md#focus-is-scrolled-into-view).
 - **Every control snora draws is reachable from the keyboard (0.55,
   RFC-116).** Tabs, breadcrumb ancestors, menu triggers and items, the
   notice's buttons, chips and their remove buttons, every
@@ -240,7 +245,8 @@ from machine to machine, and where no font had one, nothing was drawn.
   menu titles and tab and side bar items are given focus back even when the page
   changed (0.69), including one renamed meanwhile: see [Where focus goes](keyboard.md#where-focus-goes). Opening a modal
   never resets the page: scroll offsets survive, and a text input keeps its
-  focus and its text. **Its cursor comes back at the end**, because iced cannot
+  focus and its text. (When the modal closes, the page scrolls as far as it
+  takes to show the control focus returns to.) **Its cursor comes back at the end**, because iced cannot
   report where it was (measured in 0.68; corrected from "the cursor survives").
   The rules are [Laws 7 and 8](../reference/overlay-interaction-semantics.md#law-7--an-overlay-that-closes-on-a-click-outside-also-closes-on-escape).
 - **When the focused control goes away (0.56, RFC-120):**

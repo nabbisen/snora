@@ -196,6 +196,8 @@ where
     // -----------------------------------------------------------------
     // Layer 0 — skeleton.
     // -----------------------------------------------------------------
+    // Every layer is told which way it reads, for what it scrolls into view (RFC-147).
+    let rtl = layout.direction == LayoutDirection::Rtl;
     let has_menu = layout.header_menu.is_some() || layout.context_menu.is_some();
     let has_modal = layout.dialog.is_some() || layout.sheet.is_some();
 
@@ -243,7 +245,9 @@ where
         layout.on_close_menus.clone()
     };
     let mut layers = stack![
-        Inert::new(skeleton, skeleton_inert).beneath_menus(menu_cover, layout.escape.menu.clone())
+        Inert::new(skeleton, skeleton_inert)
+            .right_to_left(rtl)
+            .beneath_menus(menu_cover, layout.escape.menu.clone())
     ];
 
     // -----------------------------------------------------------------
@@ -256,16 +260,22 @@ where
         // Escape on a menu's own layer (RFC-116 R-2), inside the `Inert`, so it is
         // silent while a modal covers the menu. The layer is built either way.
         if let Some(header_menu) = layout.header_menu {
-            layers = layers.push(Inert::new(
-                OnEscape::maybe(header_menu, layout.escape.menu.clone()),
-                menus_inert,
-            ));
+            layers = layers.push(
+                Inert::new(
+                    OnEscape::maybe(header_menu, layout.escape.menu.clone()),
+                    menus_inert,
+                )
+                .right_to_left(rtl),
+            );
         }
         if let Some(context_menu) = layout.context_menu {
-            layers = layers.push(Inert::new(
-                OnEscape::maybe(context_menu, layout.escape.menu.clone()),
-                menus_inert,
-            ));
+            layers = layers.push(
+                Inert::new(
+                    OnEscape::maybe(context_menu, layout.escape.menu.clone()),
+                    menus_inert,
+                )
+                .right_to_left(rtl),
+            );
         }
     }
 
@@ -289,22 +299,28 @@ where
         // message if one is set; otherwise nothing here, and the backdrop's own
         // answer (its click-outside message) is reached.
         if let Some(dialog) = layout.dialog {
-            layers = layers.push(Inert::new(
-                OnEscape::maybe(
-                    render_dialog(dialog, style.dialog_card.as_ref()),
-                    layout.escape.modal.clone(),
-                ),
-                false,
-            ));
+            layers = layers.push(
+                Inert::new(
+                    OnEscape::maybe(
+                        render_dialog(dialog, style.dialog_card.as_ref()),
+                        layout.escape.modal.clone(),
+                    ),
+                    false,
+                )
+                .right_to_left(rtl),
+            );
         }
         if let Some(sheet) = layout.sheet {
-            layers = layers.push(Inert::new(
-                OnEscape::maybe(
-                    render_sheet(sheet, layout.direction),
-                    layout.escape.modal.clone(),
-                ),
-                false,
-            ));
+            layers = layers.push(
+                Inert::new(
+                    OnEscape::maybe(
+                        render_sheet(sheet, layout.direction),
+                        layout.escape.modal.clone(),
+                    ),
+                    false,
+                )
+                .right_to_left(rtl),
+            );
         }
     }
 

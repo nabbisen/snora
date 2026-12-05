@@ -152,12 +152,21 @@ pub fn cycle_zones(key: Key, modifiers: Modifiers) -> Option<Cycle> {
 /// [`traverse`]: crate::keyboard::traverse
 pub fn focus_zone<Message: 'static>(cycle: Cycle) -> iced::Task<Message> {
     use crate::identifiers::{BODY_REGION, FOOTER_REGION, HEADER_REGION, SIDEBAR_REGION};
-    iced_runtime::task::effect(iced_runtime::Action::widget(
-        snora_interaction::zone_focus::<()>(
-            [HEADER_REGION, SIDEBAR_REGION, BODY_REGION, FOOTER_REGION],
-            matches!(cycle, Cycle::Forward),
-        ),
+    then_redraw(snora_interaction::zone_focus::<()>(
+        [HEADER_REGION, SIDEBAR_REGION, BODY_REGION, FOOTER_REGION],
+        matches!(cycle, Cycle::Forward),
     ))
+}
+
+/// A focus operation, and a redraw after it. iced asks for none after an operation, so focus moved
+/// by a task that completes with no message in front of it would not be drawn, ringed or scrolled
+/// into view until the next event (RFC-147).
+fn then_redraw<Message: 'static>(
+    operation: impl iced_runtime::core::widget::Operation<()> + 'static,
+) -> iced::Task<Message> {
+    let redraw = iced_runtime::Action::Window(iced_runtime::window::Action::RedrawAll);
+    iced_runtime::task::effect(iced_runtime::Action::widget(operation))
+        .chain(iced_runtime::task::effect(redraw))
 }
 
 #[cfg(test)]
@@ -168,6 +177,30 @@ mod tests {
     const ENTER: Key = Key::Named(Named::Enter);
 
     const F6: Key = Key::Named(Named::F6);
+
+    /// RFC-147: a focus task is its operation and then a redraw, so that a move made with no message
+    /// in front of it is drawn.
+    #[test]
+    fn a_focus_task_asks_for_a_redraw_after_its_operation() {
+        use iced::futures::StreamExt;
+        use iced_runtime::{Action, window};
+        let tab = traverse::<()>(Key::Named(Named::Tab), Modifiers::empty()).expect("claimed");
+        for (name, task) in [
+            ("traverse", tab),
+            ("focus_zone", focus_zone(Cycle::Forward)),
+        ] {
+            let stream = iced_runtime::task::into_stream(task).expect("work");
+            let actions: Vec<Action<()>> = iced::futures::executor::block_on(stream.collect());
+            assert!(
+                matches!(
+                    actions[..],
+                    [Action::Widget(_), Action::Window(window::Action::RedrawAll)]
+                ),
+                "{name}: {} action(s), the last not a redraw",
+                actions.len()
+            );
+        }
+    }
 
     #[test]
     fn f6_without_shift_cycles_forward() {
@@ -278,8 +311,8 @@ pub fn traverse<Message: 'static>(key: Key, modifiers: Modifiers) -> Option<iced
     // that when nothing has focus they start from the control last clicked
     // (RFC-121 R-2) and not from the top. With something focused they behave
     // exactly as iced's do.
-    Some(iced_runtime::task::effect(iced_runtime::Action::widget(
-        snora_interaction::sequential_focus::<()>(!modifiers.shift()),
+    Some(then_redraw(snora_interaction::sequential_focus::<()>(
+        !modifiers.shift(),
     )))
 }
 

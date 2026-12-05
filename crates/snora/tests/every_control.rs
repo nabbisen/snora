@@ -457,8 +457,11 @@ impl Rig {
         let task = snora::keyboard::focus_zone::<Msg>(cycle);
         let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
         while let Some(action) = iced::futures::executor::block_on(stream.next()) {
-            let iced_runtime::Action::Widget(mut op) = action else {
-                panic!("focus_zone produced something other than a widget operation");
+            let mut op = match action {
+                iced_runtime::Action::Widget(op) => op,
+                // The redraw a focus task asks for after its operation (RFC-147).
+                iced_runtime::Action::Window(iced_runtime::window::Action::RedrawAll) => continue,
+                _ => panic!("focus_zone produced something other than a focus move and a redraw"),
             };
             loop {
                 self.ui

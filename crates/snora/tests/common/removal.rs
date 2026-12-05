@@ -173,6 +173,23 @@ impl<M: Clone + 'static> Rig<M> {
         ))]);
     }
 
+    /// The redraw, and when the interface asked for the next one.
+    pub fn redraw_asking(&mut self) -> window::RedrawRequest {
+        let (state, _) = self.ui.update(
+            &[Event::Window(window::Event::RedrawRequested(
+                iced_runtime::core::time::Instant::now(),
+            ))],
+            self.cursor,
+            &mut *self.renderer,
+            &mut clipboard::Null,
+            &mut self.messages,
+        );
+        match state {
+            user_interface::State::Updated { redraw_request, .. } => redraw_request,
+            user_interface::State::Outdated => panic!("the interface is outdated"),
+        }
+    }
+
     fn deliver(&mut self, events: &[Event]) {
         let _ = self.ui.update(
             events,
@@ -602,6 +619,8 @@ impl<M: Clone + 'static> Rig<M> {
             match action {
                 iced_runtime::Action::Widget(operation) => self.run(operation),
                 iced_runtime::Action::Output(value) => out.push(value),
+                // The redraw a focus task asks for after its operation (RFC-147).
+                iced_runtime::Action::Window(iced_runtime::window::Action::RedrawAll) => {}
                 _ => panic!("a task with an action the rig does not run"),
             }
         }

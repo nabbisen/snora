@@ -130,6 +130,23 @@
 //! (a "Show more" that goes and leaves new items in its place) is not a disclosure; the application
 //! focuses the first new item by its id in the same `update`.
 //!
+//! # Focus that moved (RFC-147)
+//!
+//! > **Focus that moves without the pointer is scrolled into view.**
+//!
+//! At each redraw `Inert` reads which widget **state** holds focus in its content. Another one than
+//! at the last redraw is a move, whoever made it (Tab, F6, a removal, a cover closing, a menu's
+//! arrows, an application's own focus task), and the scrollables around it move by the least
+//! distance that shows the control and its ring. The same state is not a move, wherever the rows
+//! around it went: a reader who scrolled away is not pulled back.
+//!
+//! - **A pointer press never scrolls:** what holds focus right after a left or touch press is taken
+//!   as seen, and so is where a pointer press of the focused control leaves it.
+//! - **A keyboard press** of a control that keeps focus, and one that removed controls, scroll to
+//!   where focus is afterwards even if its state is the same one (iced hands a removed row's state
+//!   to the row that moves up).
+//! - **A cover closing is a move:** what is covered is not read, so what is restored is new.
+//!
 //! # Overlays
 //!
 //! iced draws overlays above every layer and delivers events to them first. A
@@ -155,6 +172,7 @@ use iced_core::{
 };
 
 use crate::control::{Place, PressEffect};
+use crate::into_view;
 
 /// What `Inert` remembers while its layer is covered.
 #[derive(Default)]
@@ -168,6 +186,11 @@ struct State {
     pending: Option<Pending>,
     /// What the last survey for an open menu found (RFC-124).
     menu: menu_cover::Seen,
+    /// Where the focused widget's state was at the last redraw or pointer press (RFC-147). `None`
+    /// while covered.
+    focus_seen: Option<usize>,
+    /// The next redraw shows the focused control even if its state is the one last seen.
+    show: bool,
 }
 
 /// The focus target that held focus when the layer was covered.
@@ -192,6 +215,8 @@ struct Pending {
     id: Option<Id>,
     /// The containers that were groups which stay ([`crate::Group`]).
     stays: Vec<usize>,
+    /// The press came from the keyboard, so where it leaves focus is to be seen (RFC-147).
+    by_key: bool,
 }
 
 /// One focus target, the containers it sits in (outermost first), and what the
@@ -282,6 +307,8 @@ pub struct Inert<'a, Message> {
     /// The cover an open menu in the content puts over it, if this layer has one
     /// (RFC-124): see [`beneath_menus`](Self::beneath_menus).
     menu: Option<menu_cover::Cover<Message>>,
+    /// The layer reads from the right (RFC-147).
+    right_to_left: bool,
 }
 
 impl<'a, Message> Inert<'a, Message> {
@@ -291,7 +318,16 @@ impl<'a, Message> Inert<'a, Message> {
             content: content.into(),
             inert,
             menu: None,
+            right_to_left: false,
         }
+    }
+
+    /// The layer reads from the right: a control too wide for its scrollable is shown from its
+    /// right-hand end (RFC-147).
+    #[must_use]
+    pub fn right_to_left(mut self, right_to_left: bool) -> Self {
+        self.right_to_left = right_to_left;
+        self
     }
 }
 
@@ -566,6 +602,7 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
         if let Event::Window(window::Event::RedrawRequested(_)) = event {
             self.sync(tree, layout, renderer);
             self.resolve(tree, layout, renderer);
+            self.follow(tree, layout, renderer, shell);
         }
 
         // Covered by an open menu: the menu's own overlay was offered the event first
@@ -599,6 +636,17 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
             viewport,
         );
 
+        // The reader pressed what they could see: focus the press put somewhere is not to be
+        // scrolled to (RFC-147).
+        if matches!(
+            event,
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left))
+                | Event::Touch(touch::Event::FingerPressed { .. })
+        ) && !self.covered(tree)
+        {
+            self.settle(tree, layout, renderer);
+        }
+
         // Only a press can make a control go away, and only these events
         // publish one: Enter or Space without a chord modifier (not a repeat; `press::is_press`, the
         // control's own predicate), a release, a lift.
@@ -614,7 +662,7 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
             _ => false,
         };
         if publishes && !self.covered(tree) {
-            self.observe(tree, layout, renderer);
+            self.observe(tree, layout, renderer, matches!(event, Event::Keyboard(_)));
         }
     }
 
@@ -690,7 +738,13 @@ impl<Message: Clone> Inert<'_, Message> {
     /// A press of a control that is not focused (a click, which no longer
     /// focuses) is not the focused control going away, and is left alone: that
     /// is the stated limit.
-    fn observe(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
+    fn observe(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        by_key: bool,
+    ) {
         let mut track = Track {
             marking: true,
             ..Track::default()
@@ -709,7 +763,50 @@ impl<Message: Clone> Inert<'_, Message> {
             effect,
             id,
             stays: track.stays,
+            by_key,
         });
+    }
+
+    /// Takes what holds focus now as seen: it is not a move at the next redraw (RFC-147).
+    fn settle(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
+        let now = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer)
+            .map(|focused| focused.state);
+        tree.state.downcast_mut::<State>().focus_seen = now;
+    }
+
+    /// At a redraw: if focus has moved since the last one, scrolls it into view (RFC-147).
+    fn follow(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        shell: &mut Shell<'_, Message>,
+    ) {
+        // A covered layer is not read, so what is restored when it is uncovered has moved.
+        if self.covered(tree) {
+            let state = tree.state.downcast_mut::<State>();
+            state.focus_seen = None;
+            state.show = false;
+            return;
+        }
+        let focused = into_view::find(&mut self.content, &mut tree.children[0], layout, renderer);
+        let state = tree.state.downcast_mut::<State>();
+        let now = focused.as_ref().map(|focused| focused.state);
+        let moved = std::mem::take(&mut state.show) || now != state.focus_seen;
+        state.focus_seen = now;
+        if let Some(focused) = focused.filter(|_| moved)
+            && into_view::scroll(
+                &focused,
+                self.right_to_left,
+                &mut self.content,
+                &mut tree.children[0],
+                layout,
+                renderer,
+            )
+        {
+            // What is placed against the scrolled content is placed again.
+            shell.request_redraw();
+        }
     }
 
     /// At the redraw after the application's rebuild: where focus goes now
@@ -776,6 +873,15 @@ impl<Message: Clone> Inert<'_, Message> {
                 })
                 .and_then(|span| nearest_in_group(&pending.before, &pending.stays, span, &after)),
         };
+        // A press from the keyboard shows where it leaves focus even where the state is the same
+        // one (RFC-147): a control that keeps focus, and a neighbour that took over the state of
+        // what went.
+        let show = to.is_some()
+            && match pending.effect {
+                PressEffect::KeepsFocus => true,
+                PressEffect::Removes(..) => after.len() != pending.before.len(),
+                PressEffect::KeepsPlace(_) => false,
+            };
         // Whatever focus the position inherited goes, then the neighbour gets it.
         self.content
             .as_widget_mut()
@@ -787,6 +893,12 @@ impl<Message: Clone> Inert<'_, Message> {
                 renderer,
                 &mut Refocus { at, seen: 0 },
             );
+        }
+        if pending.by_key {
+            tree.state.downcast_mut::<State>().show |= show;
+        } else {
+            // A pointer press never scrolls.
+            self.settle(tree, layout, renderer);
         }
     }
 

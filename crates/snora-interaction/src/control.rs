@@ -676,6 +676,13 @@ where
         let state = tree.state.downcast_mut::<State>();
         if self.on_press.is_some() {
             operation.focusable(Some(&self.id), bounds, state);
+            // How far past the bounds a scroll into view has to reach (RFC-147).
+            let mut reach = crate::into_view::RingReach(if self.ring.width > 0.0 {
+                self.ring.offset
+            } else {
+                0.0
+            });
+            operation.custom(Some(&self.id), bounds, &mut reach);
             // Tab's starting point, for `sequential_focus`, keyed by the
             // same id so a hidden focus target takes no part.
             operation.custom(Some(&self.id), bounds, &mut state.start_here);

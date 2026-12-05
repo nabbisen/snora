@@ -28,6 +28,15 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **Focus that moves without the pointer is scrolled into view** (RFC-147; reported by aaai, 2026-12-02). Before, Tab, a
+  removal, a closing dialog or your own `focus(id)` could leave focus, and its ring, outside a scrollable's view.
+  Nothing to call. A pointer press never scrolls; rows added around the focused control never move the page, except
+  that a `keeps_focus` control pressed from the keyboard is in view afterwards. Closing a dialog or a menu scrolls to
+  the control focus returns to, even if the reader had scrolled away. An `on_scroll` handler hears snora's scroll too.
+  See [the keyboard guide](docs/src/guides/keyboard.md#focus-is-scrolled-into-view) for the limits.
+- `traverse` and `focus_zone` ask for a redraw after they move focus, so a move made by a task with no message in front
+  of it is drawn. **Their task now has two actions:** a test that runs it by hand must let the second pass.
+  `snora-interaction` gains `Inert::right_to_left` (for snora's own crates).
 - **A tab or side bar item keeps focus after it switches the view, and a header menu's title gets it back when its
   menu closes,** whatever the page gained or lost. Before, if the page then had another number of controls (a view
   switched, or a menu item such as "Open" changed the page), nothing was focused and the next Tab started again at the
