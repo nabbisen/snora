@@ -37,7 +37,11 @@ a regression, and no claim in the book says otherwise.
   a reader who scrolled away was pulled back when rows were added above.
 - **"Another state" is another address or another serial** (2026-12-05). A freed state's address can be reused by
   the next one, so `Control`'s state carries a serial taken when it is created. For iced's `text_input` and
-  `text_editor`, the address alone decides.
+  `text_editor`, which carry no serial, the `id` they register decides as well, but only when the old id is on no focus
+  target any more ("no id" counts as an id). So an input swapped in for a removed one is shown, and rows added around
+  a focused input still move nothing.
+  - **The miss, pinned:** `focus(id)` onto an input that took the old one's place while the old one (or, for an
+    unnamed one, another unnamed input) is still on the page scrolls nothing, in a keyed column too. RFC-149's.
 - **A removal from the keyboard that changes the number of focus targets is a move,** even at the same address: iced
   hands a removed row's state to the row that moves up.
 - **A one-for-one replacement is not a move** (2026-12-05). A press that removes the focused control and puts one
@@ -86,6 +90,8 @@ F6 and the removal and restore rules behave as now, and then the focused control
   - **A ring outside a widget's bounds is cut** at the viewport's edge when the widget reports no reach.
   - **Focus inside an application's own overlay** is not seen.
   - **A press that puts back as many focus targets as it removed** does not scroll (R-1).
+  - **`focus(id)` onto an input in a place whose old input is still on the page** does not scroll (R-1). Trigger: a
+    report, or RFC-149.
   - **A widget that registers a temporary focus target** could be pulled into view repeatedly. Neither iced's nor
     snora's do. Trigger: a report.
   - **Every widget's `operate` is called once per frame.** An `operate` with side effects is the application's
