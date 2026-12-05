@@ -1,6 +1,7 @@
 # RFC-149 — Rows that arrive leave focus on another control
 
-**Status.** Proposed.
+**Status.** Proposed. Unit 0 approved by the owner, 2026-12-05:
+`rfcs/handoffs/149-rows-that-arrive-leave-focus-on-another-control/unit0-handoff.md`.
 **Raised.** 2026-12-04, from the third RFC-147 unit
 (`.git-exclude/reviewed/rfc147-unit0c/review-result.md`, round 2, R2.2). Its scope was widened on 2026-12-05 by the
 RFC-147 build (`.git-exclude/reviewed/rfc147-build/review-result.md`, rounds 1 and 4).
