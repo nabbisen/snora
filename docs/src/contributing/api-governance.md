@@ -148,8 +148,8 @@ it.
 **Token surface** — all public items of `snora-design`:
 
 - `Tokens` and its constructors: `light`, `dark`, `light_aaa`, `dark_aaa`
-  (0.53, RFC-118), `high_contrast_light`, `high_contrast_dark`, and
-  `presets()`.
+  (0.53, RFC-118), `high_contrast_light`, `high_contrast_dark`, `soft_light` and `soft_dark`
+  (0.69, RFC-144), and `presets()`.
 - `Palette` and its 18 role fields, and `text_contrast` with `TextContrast`
   (0.62, RFC-129).
 - `TargetTokens` (0.55, RFC-115). *(Corrected 2026-11-15, from the 0.63

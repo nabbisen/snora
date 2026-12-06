@@ -10,11 +10,11 @@ are for applications that hold their text to AAA, for instance for older readers
 |---|---|---|---|
 | `light`, `dark` | AA, 4.5:1 | 3:1 | general use |
 | `light_aaa`, `dark_aaa` | **AAA, 7:1** | 3:1, as their parents | Light's or Dark's character at AAA text |
+| `soft_light`, `soft_dark` | AA, 4.5:1, and `text_primary` **at most 13:1** | 3:1 | less glare ([Soft presets](soft-presets.md)) |
 | `high_contrast_light`, `high_contrast_dark` | ≥ 8.38:1 | borders at 21:1 against the page (19.80:1 on `high_contrast_dark`'s raised surface) | maximum contrast ([High contrast](high-contrast.md)) |
 
 `Tokens::presets()` lists every preset, in this order. Each declares its level as
-[`Palette::text_contrast`](tokens.md#the-palettes-text-level-062): `Aa` for `light` and
-`dark`, `Aaa` for the other four (0.62).
+[`Palette::text_contrast`](tokens.md#the-palettes-text-level-062): `Aa` for `light`, `dark` and the soft pair (0.69), `Aaa` for the other four (0.62).
 
 ## In every state (0.62)
 

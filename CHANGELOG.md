@@ -60,10 +60,31 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Added
 
+- **Two soft presets, `soft_light` and `soft_dark`** (RFC-144 step 1), for readers who find full contrast glaring. Body
+  text is held between 4.5:1 and 13:1 on all three surfaces (no standard sets a ceiling; 13:1 is snora's, chosen so Soft is
+  clearly softer than Standard, 16.9 to 17.8:1). They are appended to `Tokens::presets()`, which now lists **eight**.
+- **`Appearance { scheme, contrast }`** (`Scheme`: `Light`/`Dark`; `ContrastLevel`: `Soft`/`Standard`/`Enhanced`/`High`),
+  `Copy`, with `Appearance::tokens()` resolving the choice to a preset. Choose with `Appearance`; name a preset with its
+  constructor. The starter's Settings tab shows it: two `design::radio_group`s and `.theme(..)`.
+- **`Palette::check()`** reports, per role pair, a contrast that falls under its floor, and a colour that is not opaque or is
+  out of range, as a `PaletteReport` (`PaletteFailure`, `PaletteProblem`). For applications that build their own palette.
+- **`Tokens::elevation`** (`Elevation { shadow_alpha }`): the shadow a raised card casts. 0.12 in `light`, `dark`, the two AAA
+  presets and the soft pair; 0.0 in both high-contrast presets (see Changed).
 - `snora_interaction::ToastStack`, the widget the engine builds the stack from.
 
 ### Changed
 
+- **The two high-contrast presets draw no shadow under a raised card or a tooltip.** A blurred shadow is neither a border nor a
+  flat fill, and those presets separate a surface from the page by its border alone; the border is no longer firmed against a
+  shadow that is not there. **Re-check screenshots of a raised card or tooltip in either high-contrast preset.** To keep the
+  shadow, set `tokens.elevation.shadow_alpha = 0.12`. The other presets draw what they drew.
+- **The breadcrumb separator is held at 3:1 on every surface in every preset** (RFC-144): from a share of 0.5 upward, the
+  smallest that does. The six earlier presets keep 0.5 and draw what they drew; `soft_light` takes 0.57.
+- **`design::theme` holds a derived tier to the body text's contrast.** A tier the shift would take further from the page
+  than `text_primary` is mixed back toward its base. In the six earlier presets none reaches that line, so nothing moves;
+  in `soft_dark` three `strong` tiers are held (iced's radio dot was 13.17:1 against the text's 11.73).
+  `docs/src/design/theme.md` now says what iced's own styles draw, and names the three that stay low:
+  `text::secondary` (1.07 to 1.10:1), a placeholder (1.5 to 1.7:1), and a disabled input's value (exempt).
 - **The `context_menu` example opens from the keyboard:** Shift+F10 and the Menu key open it at the focused control, and
   its menu is snora's `render_menu`, so ↓ ↑ Home End move in it. It now draws a heading above its items. snora binds
   neither key: copy the example's lines if your application began from it.

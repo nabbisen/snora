@@ -153,7 +153,7 @@ different ways:
   growing the shift amount, starting from the same fixed amount the other
   tiers would use, until the result clears a `1.5:1` WCAG contrast floor
   against `background` itself, or the amount reaches `1.0`. For five of
-  the six built-in presets the starting amount already clears the floor
+  the six earlier built-in presets the starting amount already clears the floor
   and this returns immediately — identical output to the fixed-amount
   approach. Only a preset whose background sits at a luminance extreme
   (`high_contrast_dark`'s pure black) needs the amount grown further: the

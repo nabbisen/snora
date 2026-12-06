@@ -1366,7 +1366,7 @@ mod ring_pin {
     //! **The toast close mark's ring colour, pinned** (RFC-122 review, 3.4): the
     //! intent's own text colour, which `readable_text` and `stronger_pole` chose before
     //! they moved to `snora-interaction`. Five intents in the 22 stock themes (the
-    //! engine path) and in the 6 presets (the design path).
+    //! engine path) and in the 8 presets (the design path).
     use super::*;
 
     fn rgb(c: Color) -> [u8; 3] {

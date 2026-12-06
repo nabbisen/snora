@@ -18,9 +18,9 @@ RFC-036's additive-only covenant, normatively recorded in
 [API governance § Additive-only covenant](../contributing/api-governance.md#additive-only-covenant-design-surface),
 freezes two surfaces by name:
 
-- **The token surface** — `Tokens` and its six constructors (`light`,
+- **The token surface** — `Tokens` and its eight constructors (`light`,
   `dark`, `light_aaa`, `dark_aaa`, `high_contrast_light`,
-  `high_contrast_dark`) and `presets()`, `Palette` and its 18 role fields
+  `high_contrast_dark`, and, since 0.69, `soft_light` and `soft_dark`) and `presets()`, `Palette` and its 18 role fields
   and `text_contrast`, `TextContrast`, `Color`, `Spacing`,
   `Typography`/`TextRole`, `Radius`, `FocusTokens`, `TargetTokens`,
   `Tone`/`Density`, the `surfaces` module (`DIM_ALPHA`, `modal_dim`), and — named

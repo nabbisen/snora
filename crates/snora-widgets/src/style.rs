@@ -271,7 +271,7 @@ mod ring_pin {
     //! **The ring's colour, pinned** (RFC-122 review, 3.4). The rule that picks it
     //! (`readable_text` and `stronger_pole`) moved to `snora-interaction`, below
     //! every caller; this table is what each caller drew before it moved, in the
-    //! 22 stock themes (the unstyled path) and the 6 presets (the design path), so
+    //! 22 stock themes (the unstyled path) and the 6 presets that existed (the design path; the soft pair's rows are marked below), so
     //! the move cannot change a colour.
     use super::*;
 

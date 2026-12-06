@@ -1,8 +1,9 @@
 # Migration 0.68 → 0.69
 
-> **No code change is required.** Two things behave differently: **focus that moves without the pointer
-> now scrolls into view,** and **the toast stack changed where the toasts do not all fit the window,**
-> which happens first in short windows.
+> **No code change is required.** Four things behave differently: **focus that moves without the pointer
+> now scrolls into view,** **the toast stack changed where the toasts do not all fit the window,**
+> **the two high-contrast presets draw no shadow under a raised card or tooltip,** and **`Tokens::presets()`
+> lists eight presets, not six** (the soft pair is new).
 
 ## Who is affected
 
@@ -16,6 +17,9 @@
 | A `text_input` or `text_editor` whose id is made anew in `view` | Focused, it is pulled back into view after each message (§3) | Make the id once, in your state |
 | An `on_scroll` handler that takes every call as the reader's | It also hears snora's scroll (§3) | Check what it does then |
 | A test that runs `traverse`'s or `focus_zone`'s task by hand | The task has a second action, a redraw (§3) | Skip it |
+| `Tokens::presets()` and a test that expects six, or loops over it | It lists eight: `soft_light` and `soft_dark` are appended (§4) | Update the count, or filter by name |
+| A raised card or tooltip in `high_contrast_light` or `high_contrast_dark` | No shadow is drawn; the border separates it (§5) | Re-check screenshots; `tokens.elevation.shadow_alpha = 0.12` keeps it |
+| `Tokens { .. }` built field by field | `Tokens` gains `elevation` (it is `#[non_exhaustive]`, so this already needed `..`) | Nothing |
 | Anything else | Nothing | Nothing |
 
 ## 1. A stack that does not fit
@@ -52,3 +56,32 @@ from another by its id, so an id made anew on every `view` makes the focused inp
 time, and it is pulled back into view after each message.
 
 `traverse` and `focus_zone` now return a task of two actions: the focus operation, then a redraw.
+
+## 4. The soft presets, and choosing an appearance
+
+`Tokens::soft_light()` and `Tokens::soft_dark()` are new, and **`Tokens::presets()` lists eight** (the two are
+appended, so the first six keep their positions). Body text is held between 4.5:1 and 13:1 on all three surfaces. No
+standard sets a ceiling; 13:1 is snora's, chosen so that Soft is clearly softer than Standard (16.9 to 17.8:1).
+
+To let the reader choose, store an `Appearance { scheme, contrast }` (`Scheme::Light`/`Dark`, `ContrastLevel`
+`Soft`/`Standard`/`Enhanced`/`High`) and call `Appearance::tokens()`. The starter's Settings tab is the recipe: two
+`snora::design::radio_group`s, `Appearance` in state, and `.theme(|app| snora::design::theme(&app.tokens))`. Its labels
+are yours to write. **Name a preset with its constructor; choose one with `Appearance`.**
+
+`design::theme` now holds a derived tier to the body text's contrast: the six earlier presets are unchanged; in `soft_dark`
+three `strong` tiers are held (iced's radio dot read 13.17:1 against the text's 11.73). What iced's own styles draw, and
+the three that stay low (`text::secondary`, a placeholder, a disabled input's value), is in
+[the theme page](../design/theme.md#what-iceds-own-styles-draw).
+
+The breadcrumb separator is now held at 3:1 on every surface, from a share of 0.5 upward: the six earlier presets keep
+0.5 and draw what they drew; `soft_light` takes 0.57.
+
+`Palette::check()` is new, for an application that builds its own palette: it returns a `PaletteReport` naming each pair
+under its floor and each colour that is not opaque or is out of range.
+
+## 5. High contrast draws no shadow
+
+A blurred shadow is neither a border nor a flat fill, so `high_contrast_light` and `high_contrast_dark` now separate a
+raised card or a tooltip from the page by its border alone (the new `Tokens::elevation.shadow_alpha` is 0.0 there, 0.12 in
+the other six). **Re-check screenshots of those two presets.** To keep the shadow, set `tokens.elevation.shadow_alpha =
+0.12`.

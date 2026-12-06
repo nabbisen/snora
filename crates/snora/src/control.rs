@@ -527,7 +527,7 @@ mod tests {
     ///   theme's eight background tiers, **except SolarizedDark's `strongest`**, which
     ///   is the one measured miss (2.91:1) and is asserted to still be one, so that
     ///   the day it clears, the sentence is shortened;
-    /// - design path, in the 6 presets: at least 3:1 against `background`, `surface`
+    /// - design path, in the 8 presets: at least 3:1 against `background`, `surface`
     ///   and `surface_raised`.
     ///
     /// Not asserted, and not promised: a coloured fill (an accent, a status colour,

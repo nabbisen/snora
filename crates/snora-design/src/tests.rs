@@ -1171,7 +1171,7 @@ mod book_figures;
 // ---------------------------------------------------------------------
 
 /// **C5. `text_muted` is the lowest text role in every preset** (V1-117): `text_primary` at least `text_secondary` at least
-/// `text_muted`, by contrast on each of the three neutral surfaces, for all six presets. The AAA test above holds the two AAA
+/// `text_muted`, by contrast on each of the three neutral surfaces, for all presets. The AAA test above holds the two AAA
 /// presets to this; the AA and high-contrast presets were not.
 #[test]
 fn text_muted_is_the_lowest_text_role_in_every_preset() {

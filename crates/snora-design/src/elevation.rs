@@ -3,8 +3,8 @@
 /// The shadow a raised surface casts.
 ///
 /// A raised card, and the bodies of the tooltips, are drawn with a soft drop shadow so that they read as lying above the page.
-/// **This is the one number that says how strong it is.** `0.12` in the six presets that have always drawn it, and `0.0` in the
-/// two high-contrast presets (`Tokens::high_contrast_light`, `Tokens::high_contrast_dark`): high contrast is geometry as well as
+/// **This is the one number that says how strong it is.** `0.12` in the six presets that draw one (the four standard and AAA presets, which always did, and the soft pair), and `0.0` in the
+/// two high-contrast presets (`Tokens::high_contrast_light`, `Tokens::high_contrast_dark`), which drew it until 0.69 and do not now: high contrast is geometry as well as
 /// colour, and a blurred shadow is neither a border nor a flat fill, so those presets separate a surface from the page by its
 /// border alone.
 ///
