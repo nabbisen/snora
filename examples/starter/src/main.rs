@@ -13,6 +13,11 @@
 //! * Tab bar for simple view switching.
 //! * Keyboard access: Tab and Shift+Tab move focus between controls, routed
 //!   with `snora::keyboard::traverse` (iced binds no Tab of its own).
+//! * **Appearance** (Settings tab): the reader chooses a colour scheme and a contrast level, each a
+//!   `snora::design::radio_group` (one Tab stop for the group; the arrow keys choose). The choice is
+//!   resolved into `Tokens`, and `.theme(..)` hands iced the theme derived from them, so every surface
+//!   and every stock widget follows. **This section is yours to copy and own**: its labels are the
+//!   application's, in its own language, and none of it is snora API (RFC-144 R-5).
 //! * Your own content as a control: `snora::control` around a glyph and a label
 //!   (the "Pin" row on the Home view), reached by Tab and pressed by Enter or
 //!   Space like every button here, with the focus ring snora draws. iced's own
@@ -34,6 +39,7 @@ use iced::{
     Element, Length, Subscription, Task,
     widget::{button, column, container, row, space, text},
 };
+use snora::design::{Appearance, ContrastLevel, Scheme, Tokens};
 use snora::{
     AppLayout, Dialog, LayoutDirection, Menu, MenuAction, SideBar, SideBarItem, Tab, TabAction,
     TabBar, Toast, ToastAttention, ToastIntent, ToastPosition, render,
@@ -59,9 +65,47 @@ enum MenuId {
 #[allow(dead_code)]
 enum MenuItemId {}
 
+// ---------------------------------------------------------------------------
+// Appearance: the choices a reader makes, labelled by the application
+// ---------------------------------------------------------------------------
+
+/// A `radio_group`'s option is shown by its `Display`: **these are the application's own words**, not snora's. Translate them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct SchemeChoice(Scheme);
+
+impl std::fmt::Display for SchemeChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self.0 {
+            Scheme::Light => "Light",
+            Scheme::Dark => "Dark",
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ContrastChoice(ContrastLevel);
+
+impl std::fmt::Display for ContrastChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self.0 {
+            ContrastLevel::Soft => "Soft (less glare)",
+            ContrastLevel::Standard => "Standard",
+            ContrastLevel::Enhanced => "More contrast",
+            ContrastLevel::High => "High contrast",
+            // `ContrastLevel` is `#[non_exhaustive]`: a level a later snora adds is shown as the default until you label it.
+            _ => "Standard",
+        })
+    }
+}
+
 struct App {
     // ---- Snora-managed state ----
     direction: LayoutDirection, // Snora uses this to mirror the skeleton
+    // ---- App-managed appearance ----
+    /// What the reader chose. Store this (it is `Copy`) in your settings.
+    appearance: Appearance,
+    /// `appearance` resolved: kept in state so that `view` borrows it, and recomputed only when the choice changes.
+    tokens: Tokens,
     // ---- App-managed overlay state ----
     menu_open: bool,
     show_dialog: bool,
@@ -77,8 +121,11 @@ struct App {
 
 impl Default for App {
     fn default() -> Self {
+        let appearance = Appearance::new(Scheme::Light, ContrastLevel::Standard);
         Self {
             direction: LayoutDirection::Ltr,
+            appearance,
+            tokens: appearance.tokens(),
             menu_open: false,
             show_dialog: false,
             pinned: false,
@@ -107,6 +154,9 @@ enum Message {
     SelectTab(TabAction<View>),
     // ---- Direction ----
     ToggleDirection,
+    // ---- Appearance ----
+    SetScheme(SchemeChoice),
+    SetContrast(ContrastChoice),
     // ---- Toasts ----
     AddToast,
     DismissToast(u64),
@@ -143,6 +193,15 @@ impl App {
             Message::CloseModals => self.show_dialog = false,
             Message::SelectTab(TabAction::Pressed(v)) => self.view = v,
             Message::ToggleDirection => self.direction = self.direction.flipped(),
+            // Either axis changes; the tokens are resolved again, once, here.
+            Message::SetScheme(SchemeChoice(scheme)) => {
+                self.appearance.scheme = scheme;
+                self.tokens = self.appearance.tokens();
+            }
+            Message::SetContrast(ContrastChoice(contrast)) => {
+                self.appearance.contrast = contrast;
+                self.tokens = self.appearance.tokens();
+            }
             Message::AddToast => {
                 let id = self.next_id;
                 self.next_id += 1;
@@ -295,9 +354,32 @@ impl App {
             ]
             .spacing(8)
             .into(),
+            // **The appearance recipe** (RFC-144 R-5). Two `radio_group`s, each ONE Tab stop: Tab reaches the group, the arrow keys
+            // move the choice and make it (a click does the same; Space and Enter on the group publish nothing: it is already the
+            // choice), and no pointer is needed. Copy it, and write your own labels (the `Display`s above).
             View::Settings => column![
-                text("Settings view").size(20),
-                text("Your app settings would live here.")
+                text("Appearance").size(20),
+                text("Colour scheme"),
+                snora::design::radio_group(
+                    &self.tokens,
+                    [SchemeChoice(Scheme::Light), SchemeChoice(Scheme::Dark)],
+                    Some(&SchemeChoice(self.appearance.scheme)),
+                    Message::SetScheme,
+                    self.direction,
+                ),
+                text("Contrast"),
+                snora::design::radio_group(
+                    &self.tokens,
+                    [
+                        ContrastChoice(ContrastLevel::Soft),
+                        ContrastChoice(ContrastLevel::Standard),
+                        ContrastChoice(ContrastLevel::Enhanced),
+                        ContrastChoice(ContrastLevel::High),
+                    ],
+                    Some(&ContrastChoice(self.appearance.contrast)),
+                    Message::SetContrast,
+                    self.direction,
+                ),
             ]
             .spacing(8)
             .into(),
@@ -405,5 +487,7 @@ fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title("Snora Starter")
         .subscription(App::subscription)
+        // iced's own widgets, and the engine's surfaces, read this theme: the one the tokens derive.
+        .theme(|app: &App| snora::design::theme(&app.tokens))
         .run()
 }

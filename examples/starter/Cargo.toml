@@ -12,5 +12,5 @@ name = "snora-example-starter"
 path = "src/main.rs"
 
 [dependencies]
-snora = { workspace = true }
+snora = { workspace = true, features = ["design"] }
 iced = { workspace = true }
