@@ -197,7 +197,19 @@ fn under_soft_nothing_iced_draws_is_stronger_than_the_body_text() {
             worst.1
         );
     }
-    assert_eq!(checked, 2, "premise: both soft presets were read");
+    // The soft pair runs on tiny-skia in every target and on wgpu only in the five named in `par::SOFT_ON_WGPU` (RFC-144 step 1, Q-5),
+    // of which this is not one: a flat fill of the theme is the same colour on both, and the colour is what is held here.
+    let expected = common::par::runs(&common::removal::backend(), env!("CARGO_CRATE_NAME"))
+        .into_iter()
+        .filter(|n| n.starts_with("soft"))
+        .count();
+    assert_eq!(
+        checked, expected,
+        "premise: every soft preset this renderer runs was read"
+    );
+    if common::removal::backend() == "tiny-skia" {
+        assert_eq!(checked, 2, "premise: on tiny-skia, both soft presets");
+    }
 }
 
 /// **A `text_input`'s placeholder is the second thing the theme cannot hold, and it is named**: iced draws it in
