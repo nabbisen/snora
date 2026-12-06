@@ -59,7 +59,7 @@ fn floor(preset: &str) -> f32 {
 /// The table names exactly the presets (a seventh cannot go unlisted, a renamed one cannot linger).
 #[test]
 fn the_sweeps_level_table_names_every_preset_and_only_them() {
-    let presets: Vec<&str> = common::par::presets().into_iter().map(|(n, _)| n).collect();
+    let presets = common::par::every_name();
     let table: Vec<&str> = LEVELS.iter().map(|(n, _)| *n).collect();
     assert_eq!(presets, table);
 }

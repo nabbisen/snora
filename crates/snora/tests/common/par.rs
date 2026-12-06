@@ -74,6 +74,13 @@ pub fn runs(renderer: &str, target: &str) -> Vec<&'static str> {
         .collect()
 }
 
+/// **Every preset's name, whatever renderer this run asked for** (the order of `Tokens::presets()`): what a table that must name
+/// every preset is compared with. A table is a fact about the presets, not about what a renderer runs, so asserting it against
+/// [`presets`] would fail on wgpu, where a target runs six.
+pub fn every_name() -> Vec<&'static str> {
+    runs("tiny-skia", env!("CARGO_CRATE_NAME"))
+}
+
 /// **The presets this test target runs on the renderer this run asked for**, with their tokens. Every test target that draws
 /// through a preset reads this and not `Tokens::presets()` (a source scan in `presets_per_renderer.rs` fails one that does not).
 pub fn presets() -> Vec<(&'static str, Tokens)> {
