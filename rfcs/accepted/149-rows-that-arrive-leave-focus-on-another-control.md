@@ -139,8 +139,10 @@ page."
 - **Release builds are silent.**
 - snora's own examples give ids where it fires, rather than being silenced.
 - **Every focusable control snora ships can take the fix the warning names** (build, B-1). `design::button` and
-  `design::chip` take `.id(Id)`, and the breadcrumb's crumbs follow the chrome rule. A guard test fails on a new
-  control that is neither.
+  `design::chip` take `.id(Id)`. **Their return types change** to `Button`, `Chip` and `Removable`, so a caller that
+  names `Element` adds `.into()` (owner, 2026-12-06; the 0.70 migration guide). A toast's × is named from its toast's id.
+  The crumbs, a notice's buttons and a menu's items carry `unwarned`, and each has a limit in the book. A guard test
+  fails on a new control that is none of these.
 - The warning prints with `eprintln!` in debug builds only. A logger would hide it from most developers (build, Q-5).
 
 **R-6. Keyboard route.** No new key.
