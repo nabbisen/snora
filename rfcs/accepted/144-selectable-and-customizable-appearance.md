@@ -51,13 +51,14 @@ make an API available.
 **R-1. `Appearance`, a value with independent axes,** in `snora-design`:
 
 ```rust
-let appearance = Appearance::new(Scheme::Dark, Contrast::Enhanced);
+let appearance = Appearance::new(Scheme::Dark, ContrastLevel::Enhanced);
 let tokens = appearance.tokens();          // the matching palette, with every other token default
 let theme = snora::design::theme(&tokens); // for iced's own widgets
 ```
 
 - `Scheme::{Light, Dark}`.
-- `Contrast::{Soft, Standard, Enhanced, High}` (names: Q-1):
+- `ContrastLevel::{Soft, Standard, Enhanced, High}` (names: Q-1; the type was `Contrast` until step 1's Unit 0, renamed
+  beside the module `contrast` and the type `TextContrast`):
   - `Standard` is today's `light` and `dark` (AA);
   - `Enhanced` is `light_aaa` and `dark_aaa` (WCAG's own word for 1.4.6, AAA);
   - `High` is the high-contrast presets, colour *and* geometry (R-4);
@@ -69,7 +70,11 @@ let theme = snora::design::theme(&tokens); // for iced's own widgets
 - the page is not pure white or pure black: off-white, and dark grey;
 - the accents are desaturated;
 - **text still at least 4.5:1** (AA), so "soft" never means "fails";
-- an upper bound on body-text contrast, which Unit 0 proposes from measurement and the study's sources.
+- an upper bound on body-text contrast: **`text_primary` at most 13:1 against each surface** (Unit 0). No standard
+  sets a ceiling; it is snora's convention, so that Soft is clearly softer than Standard (16.9 to 17.8:1). It is
+  asserted for the soft palettes only, not in `palette.check()`.
+- The breadcrumb's separator takes the smallest share of the text colour, from 0.5 up, that clears 3:1 on every
+  surface. Every existing preset keeps today's 0.5, so no preset's look changes.
 
 They are held by the same contrast suite and drawn sweeps as every preset.
 
@@ -89,7 +94,8 @@ for failure in report.failures() {
 
 **R-4. High contrast is geometry as well as colour.**
 - The high-contrast presets draw **no shadows**: a raised card's shadow is hard-coded today, and `Tokens` has no
-  elevation (audit request B, row B2-024).
+  elevation (audit request B, row B2-024). Step 1 adds a token group, `Elevation { shadow_alpha }`, 0.12 in the six
+  presets and 0.0 in both high-contrast ones (Unit 0).
 - Separation comes from borders, which those presets already have.
 - Unit 0 lists every shadow and translucent surface snora draws, **by drawing them, not by searching** (the audit's
   rule), and the step removes them under `High`.
@@ -169,7 +175,9 @@ that).
 
 **Q-5. CI cost.** Eight palettes in the sweeps grow the wgpu job, which is the critical path (RFC-138 round 4: about
 260 s of sweeps). **Suggest: Unit 0 of step 1 measures it, and the sweeps run every palette on tiny-skia and a ruled
-subset on wgpu,** with renderer parity covering the rest. Ruled at Unit 0's review.
+subset on wgpu,** with renderer parity covering the rest. Ruled at Unit 0's review. *(Corrected at that review:
+parity covers a preset only where both renderers draw it. On wgpu the soft pair runs in `drawn_contrast`,
+`focus_ring` and the three sweeps, from one explicit list that a test asserts.)*
 
 ## Rulings, 2026-11-28 (owner)
 
