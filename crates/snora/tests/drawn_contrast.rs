@@ -994,7 +994,12 @@ fn assert_tooltip_border(
     };
 
     record_mark(&format!("tooltip-border/{context}"), &hovered, top, page);
-    let (peak_y, drawn, _) = peak_row(&hovered, top, page);
+    // **The strongest pixel in the outline's band, not its strongest row's mode** (RFC-144 step 1). A row's mode is the colour most
+    // of that row's pixels have, and a border that falls across a narrow body at a fractional offset is the colour of fewer than
+    // half the pixels on the row it is in: `soft_dark`'s, at 5:1, read as the page (1.01:1) on tiny-skia. The band holds the page,
+    // the shadow's gradient (weaker than the border by construction) and the border, so the pixel furthest from the page is the
+    // border where it is drawn, and a gradient where it is not.
+    let drawn = peak_colour(&hovered, top, page);
     let r = contrast_ratio(drawn, page);
     report(
         context,
@@ -1002,7 +1007,7 @@ fn assert_tooltip_border(
         r,
         NON_TEXT_MIN,
         &format!(
-            "body {:.0}x{:.0}, outline rows {top_row}..{fill_top}, peak y={peak_y}",
+            "body {:.0}x{:.0}, outline rows {top_row}..{fill_top}",
             body.width, body.height
         ),
     );

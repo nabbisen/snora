@@ -234,6 +234,13 @@ fn a_runs_colour_is_the_same_in_both_directions() {
 
 // ---- a tooltip is an overlay `operate` does not report ------------------------------------------------------------------------
 
+/// **The room above the control, in logical pixels.** A tooltip opens above its control. With 20 px of page above it, a narrow
+/// body (a one-letter name makes it tall as well as narrow) did not fit: it was pushed to the window's top and lay over its own
+/// control, the changed region was cut where the control's 8 px are left out, and the body's fill touched the edge of the
+/// region, so it was taken for the page and the word was read from the shadow's bands or from the border (RFC-144 step 1: `light`
+/// on wgpu, `soft_dark` on tiny-skia, at 3.2 to 3.8:1, which were the border). It leaves room for a body twice that tall.
+const ROOM_ABOVE: f32 = 100.0;
+
 /// One enclosed single-colour region: its colour, its area in pixels, and its bounding box.
 type Region = ([u8; 3], usize, (usize, usize, usize, usize));
 
@@ -322,7 +329,10 @@ fn a_tooltips_text_holds_the_level() {
                 };
                 let build = || -> Element<'static, Msg> {
                     iced::widget::container(make(t))
-                        .padding(20)
+                        .padding(iced::Padding {
+                            top: ROOM_ABOVE,
+                            ..iced::Padding::from(20.0)
+                        })
                         .width(iced::Length::Fill)
                         .height(iced::Length::Fill)
                         .style(move |_| iced::widget::container::Style {
