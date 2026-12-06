@@ -38,12 +38,12 @@ pub fn card_surface(tokens: &Tokens) -> container::Style {
     }
 }
 
-/// The shadow's alpha, and the share of it that reaches the pixel just outside a raised card's edge.
+/// The share of a raised card's shadow alpha (`Tokens::elevation.shadow_alpha`, RFC-144) that reaches the pixel just outside
+/// its edge.
 ///
 /// A blurred shadow is about half its alpha at the edge of the shape it is cast from, and the 2 px drop adds a
 /// little under the bottom edge. **Measured on the drawn card: 0.49 of the alpha, on both renderers** (white
 /// reads `#f0f0f0` there); 0.55 keeps margin.
-const RAISED_SHADOW_ALPHA: f32 = 0.12;
 const SHADOW_AT_THE_EDGE: f32 = 0.55;
 
 /// The border a raised card draws (RFC-135): the `border` role, firmed toward the text just far enough to hold 3:1
@@ -51,14 +51,15 @@ const SHADOW_AT_THE_EDGE: f32 = 0.55;
 /// bottom edge. Where the role already holds that (four of the six presets), it is the role, to the float.
 ///
 /// The `border` role holds 3:1 against the surfaces as they are (`Palette::usages`); the shadow darkens the page by
-/// about 6% right at the edge, and on `light` and `light_aaa` that took it to 2.75:1. The other way to fix it, a
+/// about 6% right at the edge, and on `light` and `light_aaa` that took it to 2.75:1. A preset with no shadow
+/// (`elevation.shadow_alpha` of 0, the high-contrast pair) has nothing to firm against: it is the role. The other way to fix it, a
 /// weaker shadow (alpha 0.12 to 0.037 on those two presets), would have taken the shadow nearly away; the border
 /// moves less.
 fn raised_border(tokens: &Tokens) -> Color {
     let p = &tokens.palette;
     let role = to_iced_color(p.border);
     let text = to_iced_color(p.text_primary);
-    let under_shadow = 1.0 - RAISED_SHADOW_ALPHA * SHADOW_AT_THE_EDGE;
+    let under_shadow = 1.0 - tokens.elevation.shadow_alpha * SHADOW_AT_THE_EDGE;
     let surfaces = [p.background, p.surface, p.surface_raised].map(|c| {
         snora_design::Color::rgb(c.r * under_shadow, c.g * under_shadow, c.b * under_shadow)
     });
@@ -96,15 +97,26 @@ pub fn card_raised(tokens: &Tokens) -> container::Style {
             .rounded(tokens.radius.lg)
             .color(raised_border(tokens))
             .width(1.0),
-        shadow: Shadow {
+        shadow: raised_shadow(tokens),
+        snap: true,
+    }
+}
+
+/// The raised card's shadow, from `Tokens::elevation.shadow_alpha`: black at that alpha, 2 px down, 8 px of blur. **None at all
+/// when the alpha is 0** (the high-contrast presets, RFC-144 R-4): not a shadow drawn at no strength.
+fn raised_shadow(tokens: &Tokens) -> Shadow {
+    let alpha = tokens.elevation.shadow_alpha;
+    if alpha > 0.0 {
+        Shadow {
             color: Color {
-                a: RAISED_SHADOW_ALPHA,
+                a: alpha,
                 ..Color::BLACK
             },
             offset: iced::Vector { x: 0.0, y: 2.0 },
             blur_radius: 8.0,
-        },
-        snap: true,
+        }
+    } else {
+        Shadow::default()
     }
 }
 
@@ -183,6 +195,65 @@ mod tests {
         );
         // And `card_surface` casts none, so the raised card is the one that rises.
         assert_eq!(card_surface(&t).shadow.blur_radius, 0.0);
+    }
+
+    /// **The raised card's shadow is the token's** (RFC-144 R-4): the alpha it is cast at is `elevation.shadow_alpha`, and **none at
+    /// all** is drawn at 0. The two high-contrast presets are the ones that have none.
+    #[test]
+    fn a_raised_cards_shadow_follows_the_elevation_token() {
+        let mut t = Tokens::light();
+        t.elevation.shadow_alpha = 0.3;
+        let s = card_raised(&t).shadow;
+        assert_eq!(s.color.a, 0.3, "the alpha is the token's");
+        assert_eq!((s.offset.x, s.offset.y, s.blur_radius), (0.0, 2.0, 8.0));
+
+        t.elevation.shadow_alpha = 0.0;
+        assert_eq!(
+            card_raised(&t).shadow,
+            Shadow::default(),
+            "an alpha of 0 draws no shadow, not an invisible one"
+        );
+        for (name, t) in Tokens::presets() {
+            let drawn = card_raised(&t).shadow.blur_radius > 0.0;
+            assert_eq!(
+                drawn,
+                !name.starts_with("high_contrast"),
+                "{name}: a shadow is drawn in every preset but the two high-contrast ones"
+            );
+        }
+    }
+
+    /// **With no shadow the border is the role itself**: there is no darkening to hold 3:1 against, so nothing is firmed. `light` is
+    /// the preset that proves it: its role is firmed *because* of the shadow (the test below), so with the shadow taken away it is
+    /// the role again.
+    #[test]
+    fn a_raised_cards_border_is_the_role_where_there_is_no_shadow() {
+        let mut light = Tokens::light();
+        let firmed = card_raised(&light).border.color;
+        light.elevation.shadow_alpha = 0.0;
+        assert_eq!(
+            card_raised(&light).border.color,
+            to_iced_color(light.palette.border),
+            "light without its shadow: the `border` role"
+        );
+        assert_ne!(
+            firmed,
+            to_iced_color(light.palette.border),
+            "premise: light's border is firmed by its shadow"
+        );
+
+        for name in ["high_contrast_light", "high_contrast_dark"] {
+            let t = Tokens::presets()
+                .into_iter()
+                .find(|(n, _)| *n == name)
+                .unwrap()
+                .1;
+            assert_eq!(
+                card_raised(&t).border.color,
+                to_iced_color(t.palette.border),
+                "{name}: the border is the `border` role"
+            );
+        }
     }
 
     fn lum(c: Color) -> f64 {

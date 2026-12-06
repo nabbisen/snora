@@ -53,5 +53,5 @@ pub(crate) fn palette() -> Palette {
 }
 
 pub(crate) fn tokens() -> Tokens {
-    super::assemble(palette(), 2.0)
+    super::assemble(palette(), 2.0, super::SHADOW_ALPHA)
 }

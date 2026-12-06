@@ -762,6 +762,45 @@ fn aaa_presets_keep_their_parents_hues() {
 }
 
 // ---------------------------------------------------------------------
+// Elevation (RFC-144 R-4)
+// ---------------------------------------------------------------------
+
+/// **Each preset's shadow, written out here as its own literals** (not read from `presets::SHADOW_ALPHA`, which a preset takes its
+/// value from): `0.12` is the alpha every raised card was drawn with before the token existed, so choosing one of the six presets
+/// moves nothing, and `0.0` is what R-4 says of the two high-contrast presets.
+#[test]
+fn each_preset_declares_the_shadow_the_table_gives_it() {
+    const SHADOWS: [(&str, f32); 6] = [
+        ("light", 0.12),
+        ("dark", 0.12),
+        ("light_aaa", 0.12),
+        ("dark_aaa", 0.12),
+        ("high_contrast_light", 0.0),
+        ("high_contrast_dark", 0.0),
+    ];
+    let presets = Tokens::presets();
+    assert_eq!(
+        presets.len(),
+        SHADOWS.len(),
+        "a new preset: state its shadow in this table"
+    );
+    for (name, tokens) in presets {
+        let (_, want) = SHADOWS
+            .iter()
+            .find(|(n, _)| *n == name)
+            .unwrap_or_else(|| panic!("`{name}` is a new preset: state its shadow in this table"));
+        assert_eq!(
+            tokens.elevation.shadow_alpha, *want,
+            "{name}: the shadow's alpha"
+        );
+        assert!(
+            (0.0..=1.0).contains(&tokens.elevation.shadow_alpha),
+            "{name}: an alpha is a share"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------
 // `Tokens::presets()` is the one list, and it is complete (RFC-118)
 // ---------------------------------------------------------------------
 

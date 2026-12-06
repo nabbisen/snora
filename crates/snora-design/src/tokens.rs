@@ -1,6 +1,6 @@
 //! The top-level [`Tokens`] bundle and its preset constructors.
 
-use crate::{Density, FocusTokens, Palette, Radius, Spacing, TargetTokens, Typography};
+use crate::{Density, Elevation, FocusTokens, Palette, Radius, Spacing, TargetTokens, Typography};
 
 /// A complete, resolved set of design tokens.
 ///
@@ -36,6 +36,9 @@ pub struct Tokens {
     pub targets: TargetTokens,
     /// UI density. All v0.20 presets are [`Density::Comfortable`].
     pub density: Density,
+    /// The shadow a raised surface casts: `0.12` in the six presets that draw one and `0.0` in the two high-contrast presets
+    /// (RFC-144 R-4).
+    pub elevation: Elevation,
 }
 
 impl Tokens {

@@ -52,6 +52,8 @@
 pub mod color;
 /// Pure-Rust contrast utilities (relative luminance, contrast ratio).
 pub mod contrast;
+/// Elevation tokens ([`Elevation`]).
+pub mod elevation;
 /// Visible-focus styling tokens ([`FocusTokens`]).
 pub mod focus;
 /// Semantic color [`Palette`] roles.
@@ -76,6 +78,7 @@ pub mod variants;
 
 pub use color::Color;
 pub use contrast::TextContrast;
+pub use elevation::Elevation;
 pub use focus::FocusTokens;
 pub use palette::Palette;
 pub use radius::Radius;

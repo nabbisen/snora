@@ -12,9 +12,9 @@
 //!   channel off, measured 3 on both renderers), and
 //! * **they are the page again by 10 px** (a shadow ends; a border or a wider card does not).
 //!
-//! **The two high-contrast presets are read and nothing is asserted about them** (RFC-144 will remove shadows there): what they draw
-//! is printed. Today `high_contrast_light` draws the same shadow as the standard light presets, and `high_contrast_dark` draws it
-//! only on `surface_raised`, by 3 of 765 for 2 px (a black shadow on a black page is invisible).
+//! **The two high-contrast presets draw none** (RFC-144 R-4, step 1): the pixels under the card are the page's, at 1, 2 and 10 px, on
+//! every surface. Before step 1 `high_contrast_light` drew the same shadow as the standard light presets, and `high_contrast_dark`
+//! drew it only on `surface_raised`, by 3 of 765 for 2 px (a black shadow on a black page is invisible).
 //!
 //! The premise: four standard and two high-contrast presets are found, and the card is found in every frame.
 #![cfg(all(feature = "widgets", feature = "design"))]
@@ -121,12 +121,23 @@ fn a_raised_card_draws_its_shadow_below_it_in_every_standard_preset() {
         bad.join("\n")
     );
 
-    // What the high-contrast presets draw today (RFC-144 removes it there): reported, not asserted.
+    // **The high-contrast presets draw no shadow** (RFC-144 R-4: geometry as well as colour). Not "less than the standard ones": **the
+    // page under the card is the page, at 1 px, 2 px and 10 px, on every surface**, so a shadow of any strength fails this. (On
+    // `high_contrast_dark` a black shadow on a black page was invisible, which is why this reads all three surfaces and the sum of
+    // three channels, and not just the one that showed it.)
+    let mut shadowed = Vec::new();
     for (preset, cells) in &high_contrast {
         for (surface, [one, two, ten]) in cells {
-            println!(
-                "report (not asserted): {preset} on {surface}: under the card, darker by {one} at 1 px, {two} at 2 px, {ten} at 10 px (of 765)"
-            );
+            if *one != 0 || *two != 0 || *ten != 0 {
+                shadowed.push(format!(
+                    "{preset} on {surface}: under the card, darker by {one} at 1 px, {two} at 2 px, {ten} at 10 px (of 765); a high-contrast preset draws no shadow"
+                ));
+            }
         }
     }
+    assert!(
+        shadowed.is_empty(),
+        "a high-contrast preset's raised card casts a shadow:\n{}",
+        shadowed.join("\n")
+    );
 }
