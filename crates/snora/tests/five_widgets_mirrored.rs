@@ -530,7 +530,7 @@ fn the_fill_is_the_bar_iced_draws_under_ltr() {
         }
     }
     let mut compared = 0;
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let t = leak(tokens);
         let theme = design_theme(t);
         for &(tone, value, card_variant) in &cases {
@@ -557,6 +557,14 @@ fn the_fill_is_the_bar_iced_draws_under_ltr() {
             compared += 1;
         }
     }
-    assert_eq!(compared, 6 * cases.len(), "every frame was compared");
-    assert_eq!(compared, 6 * 22, "132 frames");
+    assert_eq!(
+        compared,
+        common::par::presets().len() * cases.len(),
+        "every frame was compared"
+    );
+    assert_eq!(
+        compared,
+        common::par::presets().len() * 22,
+        "22 cases a preset"
+    );
 }

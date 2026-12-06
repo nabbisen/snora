@@ -403,10 +403,8 @@ fn the_focus_ring_clears_the_non_text_floor_unstyled() {
 #[cfg(feature = "design")]
 #[test]
 fn the_focus_ring_clears_the_non_text_floor_design() {
-    use snora::design::Tokens;
-
     let mut failures = Vec::new();
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let preset = format!("design {preset}");
         let shape = RingShape {
             width: tokens.focus.ring_width,
@@ -554,7 +552,7 @@ fn a_focus_ring_is_drawn_above_a_neighbour_closer_than_its_offset() {
 
     let mut failures = Vec::new();
     let mut compared = 0;
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         assert!(
             tokens.focus.ring_offset > GAP,
             "{preset}: premise: the ring's offset ({}) must be wider than the gap ({GAP}), or no ring is under a neighbour",
@@ -648,7 +646,7 @@ fn a_focus_ring_is_drawn_above_a_neighbour_closer_than_its_offset() {
     }
     assert_eq!(
         compared,
-        6 * 4,
+        8 * 4,
         "every preset, both neighbour kinds, both tree orders"
     );
     assert_no_failures(failures);

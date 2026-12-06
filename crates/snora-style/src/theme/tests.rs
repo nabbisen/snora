@@ -250,13 +250,15 @@ fn background_derived_tiers_match_expected_transform() {
 /// and points at `theme.md`). `.text` stays `text_primary`.
 #[test]
 fn background_strong_is_the_stated_colour_in_every_preset() {
-    let want: [(&str, [f32; 3]); 6] = [
+    let want: [(&str, [f32; 3]); 8] = [
         ("light", [0.806045, 0.806046, 0.806045]),
         ("dark", [0.176565, 0.213017, 0.261495]),
         ("light_aaa", [0.806045, 0.806046, 0.806045]),
         ("dark_aaa", [0.176565, 0.213017, 0.261495]),
         ("high_contrast_light", [0.806045, 0.806046, 0.806045]),
         ("high_contrast_dark", [0.179236, 0.179236, 0.179236]),
+        ("soft_light", [0.790933, 0.748008, 0.634777]),
+        ("soft_dark", [0.226965, 0.248252, 0.280173]),
     ];
     for (name, t) in named_presets() {
         let (_, rgb) = want.iter().find(|(n, _)| *n == name).unwrap_or_else(|| {

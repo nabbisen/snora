@@ -24,6 +24,7 @@
 //! deliberately, which is the correct outcome for a layout change.
 
 #![cfg(feature = "widgets")]
+mod common;
 
 use iced::{Element, Point};
 use iced_test::simulator;
@@ -137,17 +138,16 @@ fn unstyled_side_bar_buttons_span_their_full_width() {
 #[cfg(feature = "design")]
 mod styled {
     use super::*;
-    use snora::design::Tokens;
 
     /// Every preset, from the one public source (RFC-118).
     ///
     /// This used to be four test functions, one per preset, each naming
     /// its constructor by hand — which is how the two AAA presets were
-    /// missed. One loop over `Tokens::presets()` cannot omit a preset
+    /// missed. One loop over `common::par::presets()` cannot omit a preset
     /// that exists.
     #[test]
     fn every_styled_preset_side_bar_buttons_span_their_full_width() {
-        for (name, tokens) in Tokens::presets() {
+        for (name, tokens) in common::par::presets() {
             let vertical_padding = tokens.spacing.lg;
             assert_button_spans_intended_width(
                 &format!("styled {name}"),
@@ -275,12 +275,11 @@ fn unstyled_side_bar_icon_is_centred_in_its_button() {
 #[cfg(feature = "design")]
 mod styled_centring {
     use super::*;
-    use snora::design::Tokens;
 
     /// Every preset, from the one public source (RFC-118); see `styled`.
     #[test]
     fn every_styled_preset_side_bar_icon_is_centred_in_its_button() {
-        for (name, tokens) in Tokens::presets() {
+        for (name, tokens) in common::par::presets() {
             assert_icon_centred(
                 &format!("styled {name}"),
                 snora::design::widget::app_side_bar_with(

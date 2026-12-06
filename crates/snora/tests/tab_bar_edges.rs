@@ -26,6 +26,7 @@
 //! bounds, so both edges are containers.
 
 #![cfg(feature = "widgets")]
+mod common;
 
 use iced::{Element, Point, Rectangle};
 use iced_test::Simulator;
@@ -268,7 +269,7 @@ mod styled {
     ///
     /// This was a hand-kept list of four that missed the two AAA presets.
     fn presets() -> Vec<(String, Tokens)> {
-        Tokens::presets()
+        common::par::presets()
             .into_iter()
             .map(|(name, tokens)| (format!("styled {name}"), tokens))
             .collect()

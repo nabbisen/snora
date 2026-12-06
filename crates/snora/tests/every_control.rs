@@ -969,7 +969,7 @@ fn every_unstyled_control_is_reached_and_pressed_from_the_keyboard() {
 
 #[cfg(feature = "design")]
 fn presets() -> Vec<(&'static str, &'static snora::design::Tokens)> {
-    snora::design::Tokens::presets()
+    common::par::presets()
         .into_iter()
         .map(|(name, tokens)| (name, &*Box::leak(Box::new(tokens))))
         .collect()
@@ -1537,7 +1537,7 @@ fn every_unstyled_control_keeps_the_24px_floor_where_the_text_multiple_is_under_
 #[test]
 fn every_design_control_keeps_the_24px_floor_with_a_small_label_and_no_token() {
     let mut failures = Vec::new();
-    for (preset, tokens) in snora::design::Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         for label in [10.0_f32, 12.0] {
             let mut tokens = tokens.clone();
             tokens.targets.min = 0.0;
@@ -1569,7 +1569,7 @@ fn every_design_control_keeps_the_24px_floor_with_a_small_label_and_no_token() {
 #[test]
 fn the_minimum_target_token_raises_every_design_control() {
     let mut failures = Vec::new();
-    for (preset, tokens) in snora::design::Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let mut tokens = tokens;
         tokens.targets.min = 44.0;
         let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
@@ -1596,7 +1596,7 @@ fn the_minimum_target_token_raises_every_design_control() {
 fn the_minimum_target_token_raises_the_design_side_bar_above_its_own_48() {
     let mut failures = Vec::new();
     let mut seen = 0;
-    for (preset, tokens) in snora::design::Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let mut tokens = tokens;
         tokens.targets.min = 60.0;
         let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
@@ -1616,7 +1616,11 @@ fn the_minimum_target_token_raises_the_design_side_bar_above_its_own_48() {
         }
     }
     // The premise: three label forms, three items each, six presets.
-    assert_eq!(seen, 3 * 3 * 6, "the rail's items were not all found");
+    assert_eq!(
+        seen,
+        3 * 3 * common::par::presets().len(),
+        "the rail's items were not all found"
+    );
     assert_no_failures("minimum-target token above the rail's 48", failures);
 }
 
@@ -1631,7 +1635,7 @@ fn every_sweep_scene_keeps_its_targets_at_the_minimum_in_every_preset() {
     let mut failures = Vec::new();
     let mut targets = 0;
     let n_scenes = scenes().len();
-    for (preset, tokens) in snora::design::Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         for token in [0.0_f32, 44.0] {
             let mut t = tokens.clone();
             t.targets.min = token;
@@ -1683,10 +1687,7 @@ fn every_region_that_answers_the_pointer_is_inside_a_focus_target() {
     ) {
         return;
     }
-    let (_, tokens) = snora::design::Tokens::presets()
-        .into_iter()
-        .next()
-        .expect("a preset");
+    let (_, tokens) = common::par::presets().into_iter().next().expect("a preset");
     let t = leak(tokens);
     let step = 6.0_f32;
     let (mut failures, mut hands, mut seen) = (Vec::new(), 0, 0);
@@ -1765,7 +1766,7 @@ fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
     }
     let mut failures = Vec::new();
     let mut read = 0;
-    for (preset, tokens) in snora::design::Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         for label in [10.0_f32, 16.0, 30.0, 40.0] {
             for token in [0.0_f32, 44.0] {
                 let mut t = tokens.clone();
@@ -2012,7 +2013,7 @@ fn the_toast_close_mark_is_one_and_an_eighth_em() {
 #[test]
 fn a_design_path_icon_is_its_label_token_not_the_hosts_text() {
     use snora::design::style::text::label_size;
-    let (_, tokens) = &snora::design::Tokens::presets()[0];
+    let (_, tokens) = &common::par::presets()[0];
     let label = label_size(tokens).0;
     let icon = snora::Icon::Text("A".into());
     for host in [16.0_f32, 24.0] {

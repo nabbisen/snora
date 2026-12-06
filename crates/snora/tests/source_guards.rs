@@ -524,7 +524,12 @@ const DESIGN_SUITES: [&str; 3] = [
 
 /// Functions of the suites that read a hand-written pair, each with why that pair is not a sweep over `usages()`.
 /// (file, function, reason). A function that loops over `Palette::usages()` needs no entry.
-const HAND_PAIRS: [(&str, &str, &str); 9] = [
+const HAND_PAIRS: [(&str, &str, &str); 10] = [
+    (
+        "crates/snora-design/src/tests.rs",
+        "the_soft_presets_keep_body_text_under_snoras_own_ceiling",
+        "a bound on one role, text_primary, on the three surfaces: Soft's own convention (13:1, no standard sets one; RFC-144 R-2), asserted for the soft presets only. The declared floors of these pairs are swept over usages() beside it",
+    ),
     (
         "crates/snora-design/src/tests.rs",
         "aaa_presets_keep_the_text_hierarchy_in_order",
@@ -655,7 +660,12 @@ fn contrast_pairs_in_the_design_suites_are_derived_from_usages_or_listed() {
 /// Assertions that compare a contrast ratio with `<` or `<=` and are right to: each with why. (file, function, reason).
 /// A ceiling on a ratio passes when a colour gets **worse**: the floors are the claim, and a premise line ("this is under 3, so the test
 /// can fail") is the only honest use.
-const CEILINGS: [(&str, &str, &str); 6] = [
+const CEILINGS: [(&str, &str, &str); 7] = [
+    (
+        "crates/snora-design/src/tests.rs",
+        "the_soft_presets_keep_body_text_under_snoras_own_ceiling",
+        "a ceiling on purpose, and the only one of its kind: Soft is low glare, so `text_primary` is held to at most 13:1 (snora's own convention, RFC-144 R-2; no standard sets one). It is asserted for the two soft presets alone, beside a line that the standard presets are above it, and the floors (4.5:1) are swept over usages()",
+    ),
     (
         "crates/snora-style/src/state/tests.rs",
         "a_shift_that_would_fall_under_the_level_takes_another",

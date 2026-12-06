@@ -238,7 +238,7 @@ use iced::widget::button::{self, Status};
 /// sweep says so.
 fn level_of(preset: &str) -> f32 {
     match preset {
-        "light" | "dark" => 4.5,
+        "light" | "dark" | "soft_light" | "soft_dark" => 4.5,
         "light_aaa" | "dark_aaa" | "high_contrast_light" | "high_contrast_dark" => 7.0,
         other => panic!("`{other}` is a new preset: say its text level in `level_of`"),
     }

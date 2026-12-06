@@ -99,13 +99,15 @@ fn spacing_radius_focus_are_finite_and_non_negative() {
 /// they were built from.
 #[test]
 fn every_preset_holds_its_ring_two_pixels_off_the_control() {
-    const TABLE: [(&str, f32, f32); 6] = [
+    const TABLE: [(&str, f32, f32); 8] = [
         ("light", 2.0, 4.0),
         ("dark", 2.0, 4.0),
         ("light_aaa", 2.0, 4.0),
         ("dark_aaa", 2.0, 4.0),
         ("high_contrast_light", 3.0, 5.0),
         ("high_contrast_dark", 3.0, 5.0),
+        ("soft_light", 2.0, 4.0),
+        ("soft_dark", 2.0, 4.0),
     ];
     let presets = all_presets();
     assert_eq!(
@@ -762,6 +764,46 @@ fn aaa_presets_keep_their_parents_hues() {
 }
 
 // ---------------------------------------------------------------------
+// Soft: an upper bound on body text (RFC-144 R-2)
+// ---------------------------------------------------------------------
+
+/// **snora's own ceiling for Soft body text: `text_primary` at most 13:1 against each of the three surfaces.** No standard sets a
+/// ceiling (WCAG 1.4.3 and 1.4.6 are minimums); the figure is a design convention, chosen so that Soft is clearly softer than
+/// Standard (16.9 to 17.8:1) and still far above the 4.5:1 floor. Written here as a literal and read by nothing but this test.
+const SOFT_CEILING: f32 = 13.0;
+
+/// The ceiling holds **for the soft presets only**, and it is not in `Palette::check`: a palette above it is an application's
+/// choice, and a user's explicit choice wins (RFC-144 R-3). The six other presets are above it, by design (the test says so, so
+/// that "the ceiling applies to every preset" cannot be read into it).
+#[test]
+fn the_soft_presets_keep_body_text_under_snoras_own_ceiling() {
+    let mut seen = 0;
+    for (name, t) in Tokens::presets() {
+        let p = &t.palette;
+        for (surface, bg) in [
+            ("background", p.background),
+            ("surface", p.surface),
+            ("surface_raised", p.surface_raised),
+        ] {
+            let r = crate::contrast::contrast_ratio(p.text_primary, bg);
+            if name.starts_with("soft") {
+                seen += 1;
+                assert!(
+                    r <= SOFT_CEILING,
+                    "{name}: text_primary on {surface} is {r:.2}:1, over {SOFT_CEILING}:1, snora's own ceiling for Soft (no standard sets one)"
+                );
+            } else if name == "light" || name == "dark" {
+                assert!(
+                    r > SOFT_CEILING,
+                    "{name}: text_primary on {surface} is {r:.2}:1; the ceiling is Soft's alone, and Standard is above it by design"
+                );
+            }
+        }
+    }
+    assert_eq!(seen, 6, "two soft presets, three surfaces each");
+}
+
+// ---------------------------------------------------------------------
 // Elevation (RFC-144 R-4)
 // ---------------------------------------------------------------------
 
@@ -770,13 +812,15 @@ fn aaa_presets_keep_their_parents_hues() {
 /// moves nothing, and `0.0` is what R-4 says of the two high-contrast presets.
 #[test]
 fn each_preset_declares_the_shadow_the_table_gives_it() {
-    const SHADOWS: [(&str, f32); 6] = [
+    const SHADOWS: [(&str, f32); 8] = [
         ("light", 0.12),
         ("dark", 0.12),
         ("light_aaa", 0.12),
         ("dark_aaa", 0.12),
         ("high_contrast_light", 0.0),
         ("high_contrast_dark", 0.0),
+        ("soft_light", 0.12),
+        ("soft_dark", 0.12),
     ];
     let presets = Tokens::presets();
     assert_eq!(
@@ -805,13 +849,15 @@ fn each_preset_declares_the_shadow_the_table_gives_it() {
 // ---------------------------------------------------------------------
 
 /// The names, in the order the function promises.
-const PRESET_ORDER: [&str; 6] = [
+const PRESET_ORDER: [&str; 8] = [
     "light",
     "dark",
     "light_aaa",
     "dark_aaa",
     "high_contrast_light",
     "high_contrast_dark",
+    "soft_light",
+    "soft_dark",
 ];
 
 /// Zero-argument constructors in `impl Tokens` that are deliberately
@@ -901,6 +947,8 @@ fn each_preset_name_builds_its_own_constructor() {
             "dark_aaa" => Tokens::dark_aaa(),
             "high_contrast_light" => Tokens::high_contrast_light(),
             "high_contrast_dark" => Tokens::high_contrast_dark(),
+            "soft_light" => Tokens::soft_light(),
+            "soft_dark" => Tokens::soft_dark(),
             other => {
                 panic!("`presets()` lists `{other}`, which this test does not know how to build")
             }
@@ -992,13 +1040,15 @@ fn light_aaa_focus_clears_its_floor() {
 ///
 /// The two high-contrast presets are `Aaa`: `Tokens::presets()`, `theme.md` and the accessibility
 /// guide already promise AAA for them.
-const TEXT_LEVELS: [(&str, crate::TextContrast); 6] = [
+const TEXT_LEVELS: [(&str, crate::TextContrast); 8] = [
     ("light", crate::TextContrast::Aa),
     ("dark", crate::TextContrast::Aa),
     ("light_aaa", crate::TextContrast::Aaa),
     ("dark_aaa", crate::TextContrast::Aaa),
     ("high_contrast_light", crate::TextContrast::Aaa),
     ("high_contrast_dark", crate::TextContrast::Aaa),
+    ("soft_light", crate::TextContrast::Aa),
+    ("soft_dark", crate::TextContrast::Aa),
 ];
 
 /// This suite's own number for a level, not `TextContrast::ratio`.
@@ -1099,7 +1149,10 @@ fn the_text_contrast_rustdoc_says_what_the_level_means() {
     for sentence in [
         "and the contrast level its text is held to",
         "holds every hovered and pressed label to",
-        "a level snora aims the states at, not a certificate of the resting colours",
+        // RFC-144 R-3 changed this paragraph: the level was "a level snora aims the states at, not a certificate of the resting
+        // colours", and `Palette::check` now holds the resting colours to it. The test says the new sentence, not the old.
+        "a level snora aims the states at, and the level [`Palette::check`] holds the resting colours to",
+        "At rest the colours are the application's, and snora cannot hold them",
         "Changing `accent` on `light_aaa` leaves `Aaa`",
         "the resting accent is what the application chose",
         "Lowering it is an explicit act: `palette.text_contrast = TextContrast::Aa`",
@@ -1126,7 +1179,7 @@ fn text_muted_is_the_lowest_text_role_in_every_preset() {
     let presets = Tokens::presets();
     assert_eq!(
         presets.len(),
-        6,
+        8,
         "a new preset: it is held here too, by the loop"
     );
     for (name, t) in presets {
@@ -1330,4 +1383,196 @@ fn the_modal_dim_moves_every_grey_page_by_at_least_one_and_a_half_to_one() {
         "premise: the worst grey ({:.3}) should be the mid-greys, where the pole switches",
         worst.0
     );
+}
+
+// ---------------------------------------------------------------------
+// Palette::check and the public usages (RFC-144 R-3)
+// ---------------------------------------------------------------------
+
+/// **Every preset passes its own check, and it measured something.** `38` is the count of declared pairs, worked out from
+/// `usages()`'s declaration and written here as a literal: six roles on the three neutral surfaces as fills or text (`accent` as a
+/// fill and as text, `danger`, `success`, `warning`, `info`: 6 x 3 = 18), three text roles (3 x 3 = 9), `border` (3) and `focus`
+/// (3), and five on-status texts on their own fill (5): 18 + 9 + 3 + 3 + 5 = 38.
+#[test]
+fn every_preset_passes_its_own_check() {
+    for (name, tokens) in Tokens::presets() {
+        let report = tokens.palette.check();
+        assert!(report.is_ok(), "{name}: {report}");
+        assert_eq!(report.pairs_checked(), 38, "{name}: pairs measured");
+        assert_eq!(
+            report.to_string(),
+            "ok: 38 pairs",
+            "{name}: the report prints"
+        );
+    }
+}
+
+/// **The labels of `usages()` are frozen** (public, RFC-144 R-3): an application reads `PaletteFailure::role` and shows it.
+#[test]
+fn the_usage_labels_are_the_frozen_list() {
+    let labels: Vec<&str> = Tokens::light()
+        .palette
+        .usages()
+        .iter()
+        .map(|u| u.label)
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "background",
+            "surface",
+            "surface_raised",
+            "accent",
+            "accent (as text)",
+            "danger",
+            "success",
+            "warning",
+            "info",
+            "text_primary",
+            "text_secondary",
+            "text_muted",
+            "border",
+            "focus",
+            "accent_text",
+            "success_text",
+            "warning_text",
+            "danger_text",
+            "info_text",
+        ],
+        "a label is public: it changes only with a major version"
+    );
+}
+
+/// **A failing pair is named, with its ratio and what it needs**, and **the ratio is truncated, not rounded**. The figures are
+/// worked out independently of the code (WCAG's formula, by hand): a grey of 0.6 against white is 2.849:1, which rounds to 2.85
+/// and which is printed 2.84; against `light`'s `surface` it is 2.630:1, printed 2.62.
+#[test]
+fn a_failing_pair_is_named_and_its_ratio_is_truncated() {
+    let mut palette = Tokens::light().palette;
+    palette.text_muted = crate::Color::rgb(0.6, 0.6, 0.6);
+    let report = palette.check();
+    assert!(!report.is_ok());
+    let lines: Vec<String> = report.failures().iter().map(ToString::to_string).collect();
+    assert_eq!(
+        lines,
+        [
+            "text_muted on background: 2.84:1, needs 4.5:1",
+            "text_muted on surface: 2.62:1, needs 4.5:1",
+            "text_muted on surface_raised: 2.84:1, needs 4.5:1",
+        ]
+    );
+    assert_eq!(report.to_string(), lines.join("\n"), "one failure a line");
+    assert_eq!(report.pairs_checked(), 38, "it still measured them all");
+    let first = &report.failures()[0];
+    assert_eq!(
+        (first.role, first.surface, first.class, first.needs),
+        (
+            "text_muted",
+            "background",
+            crate::palette::ThresholdClass::Text,
+            4.5
+        )
+    );
+    assert_eq!(first.problem, crate::palette::PaletteProblem::BelowFloor);
+}
+
+/// **A printed failing ratio is always under its floor.** Found by bisection: a grey whose contrast with white is just under 4.5
+/// (between 4.495 and 4.5), which rounding to two decimals would print as `4.50:1, needs 4.5:1`, a failure that reads as a pass.
+#[test]
+fn a_ratio_just_under_the_floor_does_not_print_as_the_floor() {
+    let white = crate::Color::rgb(1.0, 1.0, 1.0);
+    let (mut lo, mut hi) = (0.0_f32, 1.0_f32); // lo: dark enough to pass; hi: too light
+    let mut grey = 0.5;
+    for _ in 0..60 {
+        grey = (lo + hi) / 2.0;
+        let r = crate::contrast::contrast_ratio(crate::Color::rgb(grey, grey, grey), white);
+        if r >= 4.5 {
+            lo = grey;
+        } else {
+            hi = grey;
+        }
+    }
+    // The lightest grey that still passes is lo; the first that fails is hi.
+    let grey = hi.max(grey);
+    let r = crate::contrast::contrast_ratio(crate::Color::rgb(grey, grey, grey), white);
+    assert!((4.495..4.5).contains(&r), "premise: {r} is just under 4.5");
+    let mut palette = Tokens::light().palette;
+    palette.text_muted = crate::Color::rgb(grey, grey, grey);
+    palette.surface = white; // so that background and the surfaces are the same white
+    let report = palette.check();
+    let line = report
+        .failures()
+        .iter()
+        .find(|f| f.role == "text_muted" && f.surface == "background")
+        .expect("the pair fails")
+        .to_string();
+    assert_eq!(line, "text_muted on background: 4.49:1, needs 4.5:1");
+}
+
+/// **A palette is checked at its own level.** `light`'s text roles are AA and fail AAA: the same colours with `Aaa` fail, and
+/// need 7.
+#[test]
+fn the_text_floor_is_the_palettes_own_level() {
+    let mut palette = Tokens::light().palette;
+    assert!(palette.check().is_ok());
+    palette.text_contrast = crate::TextContrast::Aaa;
+    let report = palette.check();
+    assert!(!report.is_ok(), "light's text is not AAA");
+    assert!(
+        report
+            .failures()
+            .iter()
+            .all(|f| f.class == crate::palette::ThresholdClass::Text && f.needs == 7.0),
+        "only text pairs fail, and each needs 7: {report}"
+    );
+    // And the other way: an AAA palette at AA is held to 4.5 only.
+    let mut aaa = Tokens::light_aaa().palette;
+    aaa.text_contrast = crate::TextContrast::Aa;
+    assert!(aaa.check().is_ok());
+}
+
+/// **A pair that cannot be measured is a failure, not a skip.**
+#[test]
+fn a_translucent_or_out_of_range_colour_is_a_failure() {
+    use crate::palette::PaletteProblem;
+    let mut translucent = Tokens::light().palette;
+    translucent.accent = crate::Color::rgba(0.1, 0.3, 0.8, 0.5);
+    let report = translucent.check();
+    assert!(!report.is_ok());
+    assert!(
+        report
+            .failures()
+            .iter()
+            .any(|f| f.role == "accent" && f.problem == PaletteProblem::NotOpaque),
+        "{report}"
+    );
+    assert!(
+        report
+            .to_string()
+            .contains("accent on background: not opaque, so no ratio can be read (needs 3:1)"),
+        "{report}"
+    );
+
+    let mut wild = Tokens::light().palette;
+    wild.text_primary = crate::Color::rgb(f32::NAN, 0.0, 2.0);
+    let report = wild.check();
+    assert!(
+        report
+            .failures()
+            .iter()
+            .any(|f| f.role == "text_primary" && f.problem == PaletteProblem::OutOfRange),
+        "{report}"
+    );
+    assert_eq!(report.pairs_checked(), 38);
+}
+
+/// **`check` reads the pairs `usages()` declares, so a role added there is checked at once.** The `on-status` text is measured on
+/// its own fill: a `success_text` that is the `success` colour itself fails.
+#[test]
+fn an_on_status_text_is_measured_on_its_own_fill() {
+    let mut palette = Tokens::light().palette;
+    palette.success_text = palette.success;
+    let report = palette.check();
+    let lines: Vec<String> = report.failures().iter().map(ToString::to_string).collect();
+    assert_eq!(lines, ["success_text on success: 1.00:1, needs 4.5:1"]);
 }

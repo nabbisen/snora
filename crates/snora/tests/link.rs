@@ -622,7 +622,7 @@ fn report_scale_one_and_a_half() {
 #[test]
 fn the_underline_is_the_labels_colour_at_rest_hover_and_pressed() {
     let mut failures = Vec::new();
-    for (preset, mut tokens) in Tokens::presets() {
+    for (preset, mut tokens) in common::par::presets() {
         tokens.typography.label.size = 24.0;
         for (state, pointer, status) in [
             ("rest", Pointer::Away, iced::widget::button::Status::Active),
@@ -708,7 +708,7 @@ fn the_underline_is_the_labels_colour_at_rest_hover_and_pressed() {
 #[test]
 fn the_underline_and_the_label_clear_their_floors_on_every_preset() {
     let mut failures = Vec::new();
-    for (preset, mut tokens) in Tokens::presets() {
+    for (preset, mut tokens) in common::par::presets() {
         tokens.typography.label.size = 24.0;
         let bg = bg_of(&tokens);
         let m = measure(
@@ -885,7 +885,7 @@ fn a_link_is_the_size_of_the_ghost_it_replaces() {
 #[test]
 fn a_focused_links_ring_does_not_cover_its_underline() {
     let mut failures = Vec::new();
-    for (preset, mut tokens) in Tokens::presets() {
+    for (preset, mut tokens) in common::par::presets() {
         for size in [14.0_f32, 16.0, 24.0, 32.0] {
             tokens.typography.label.size = size;
             let theme = snora::design::theme(&tokens);

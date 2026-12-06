@@ -9,13 +9,15 @@ use super::*;
 use iced::widget::button::Status;
 use iced::{Background, Color};
 
-const LEVELS: [(&str, f32); 6] = [
+const LEVELS: [(&str, f32); 8] = [
     ("light", 4.5),
     ("dark", 4.5),
     ("light_aaa", 7.0),
     ("dark_aaa", 7.0),
     ("high_contrast_light", 7.0),
     ("high_contrast_dark", 7.0),
+    ("soft_light", 4.5),
+    ("soft_dark", 4.5),
 ];
 
 fn level(preset: &str) -> f32 {
@@ -122,7 +124,7 @@ fn same(a: Color, want: [f32; 4]) -> bool {
 fn the_table_of_todays_colours_holds_except_the_one_cell_that_was_under() {
     // preset, active text, inactive muted text (rest and pressed), inactive hovered fill
     type Row = (&'static str, [f32; 4], [f32; 4], Option<[f32; 4]>);
-    let table: [Row; 6] = [
+    let table: [Row; 8] = [
         (
             "light",
             [0.0823529, 0.0941176, 0.109804, 1.0],
@@ -159,6 +161,20 @@ fn the_table_of_todays_colours_holds_except_the_one_cell_that_was_under() {
             [1.0, 1.0, 1.0, 1.0],
             [0.7, 0.7, 0.7, 1.0],
             Some([0.012920003, 0.012920001, 0.012920001, 1.0]),
+        ),
+        // Recorded from the code at RFC-144 step 1 (the soft pair is new: no earlier colour to hold). The muted label is
+        // `state::muted`: 30% of the page, kept where it holds the level (4.5) on all three surfaces, else nearer the text.
+        (
+            "soft_light",
+            [0.188235, 0.196078, 0.219608, 1.0],
+            [0.4023527, 0.40470544, 0.4128629, 1.0],
+            Some([0.84433913, 0.8117022, 0.7253773, 1.0]),
+        ),
+        (
+            "soft_dark",
+            [0.831373, 0.831373, 0.815686, 1.0],
+            [0.6101965, 0.6125494, 0.6050977, 1.0],
+            Some([0.18086946, 0.1974257, 0.22225326, 1.0]),
         ),
     ];
     let presets = Tokens::presets();

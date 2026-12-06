@@ -58,7 +58,7 @@ const DIALOG_BORDER_VS_DIM_MIN: f32 = 1.00;
 fn the_sheets_twelve_figures_are_what_the_book_prints_in_every_base_preset() {
     let mut failures = Vec::new();
     for (preset, border_dim, dim_fill, own) in BOOK {
-        let tokens = Tokens::presets()
+        let tokens = common::par::presets()
             .into_iter()
             .find(|(n, _)| *n == preset)
             .unwrap_or_else(|| panic!("`{preset}` is no longer a preset"))

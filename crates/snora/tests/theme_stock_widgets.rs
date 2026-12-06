@@ -35,7 +35,6 @@ mod common;
 use common::{Frame, colour_of, frame_pixels, peak_colour, simulator};
 use iced::widget::{button, column, container, pick_list, scrollable, text, text_input};
 use iced::{Color, Element, Length, Rectangle, Theme};
-use snora::design::Tokens;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
@@ -103,7 +102,7 @@ fn check(failures: &mut Vec<String>, preset: &str, what: &str, got: [u8; 3], wan
 #[test]
 fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
     let mut failures = Vec::new();
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let theme = snora::design::theme(&tokens);
         let ep = theme.extended_palette();
 

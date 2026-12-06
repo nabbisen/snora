@@ -42,9 +42,52 @@ pub fn threads(items: usize) -> usize {
     items.clamp(1, MOST_BY_DEFAULT)
 }
 
-/// Runs `f` for every preset, and returns what each returned **in preset order**.
+/// **The test targets that run the soft pair on wgpu** (RFC-144 step 1, Q-5): the two that write renderer-parity rows
+/// (`drawn_contrast`, `focus_ring`) and the three sweeps. Every other target runs the six presets that existed before on wgpu,
+/// and all eight on tiny-skia. Why it is safe: what differs between the renderers is geometry, edges and blending, not the colour
+/// table, and the soft palettes reuse the geometry of `light` and `dark` (ring 2 / 4, the same radii and targets); the parity
+/// rows of the five targets are what compares the soft pair across the renderers. **Parity can only compare a preset both
+/// renderers draw**, which is why these five and not fewer. The wgpu job is the critical path of CI: the whole job grew +13% with
+/// every target at eight, and about +5% with these five (Unit 0, `timing/`).
+///
+/// A test (`presets_per_renderer.rs`) asserts this list and every list [`runs`] gives, so that a preset cannot drop off wgpu by
+/// accident, and one that is named here but not a target cannot sit here unnoticed.
+pub const SOFT_ON_WGPU: [&str; 5] = [
+    "drawn_contrast",
+    "focus_ring",
+    "form_unstyled_drawn",
+    "nontext_sweep",
+    "text_sweep",
+];
+
+/// The two presets RFC-144 step 1 added, by name.
+pub const SOFT: [&str; 2] = ["soft_light", "soft_dark"];
+
+/// **The presets a test target runs on a renderer, by name, in the contract's order.** `renderer` is `ICED_TEST_BACKEND`'s value
+/// (`tiny-skia` or `wgpu`) and `target` the test target's name (its file's stem). The one place that says it.
+pub fn runs(renderer: &str, target: &str) -> Vec<&'static str> {
+    let soft = renderer == "tiny-skia" || SOFT_ON_WGPU.contains(&target);
+    Tokens::presets()
+        .into_iter()
+        .map(|(name, _)| name)
+        .filter(|name| soft || !SOFT.contains(name))
+        .collect()
+}
+
+/// **The presets this test target runs on the renderer this run asked for**, with their tokens. Every test target that draws
+/// through a preset reads this and not `Tokens::presets()` (a source scan in `presets_per_renderer.rs` fails one that does not).
+pub fn presets() -> Vec<(&'static str, Tokens)> {
+    // `CARGO_CRATE_NAME` is the crate being compiled, and this module is compiled into every test target: the target's own name.
+    let names = runs(&removal::backend(), env!("CARGO_CRATE_NAME"));
+    Tokens::presets()
+        .into_iter()
+        .filter(|(name, _)| names.contains(name))
+        .collect()
+}
+
+/// Runs `f` for every preset **this target runs on this renderer** ([`presets`]), and returns what each returned in preset order.
 pub fn by_preset<T: Send>(f: impl Fn(&'static str, Tokens) -> T + Sync) -> Vec<T> {
-    let presets: Vec<(&'static str, Tokens)> = Tokens::presets();
+    let presets: Vec<(&'static str, Tokens)> = presets();
     map(&presets, |(name, tokens)| f(name, tokens.clone()))
 }
 

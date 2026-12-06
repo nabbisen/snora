@@ -123,7 +123,7 @@ fn a_glyph_is_one_character_and_a_word_is_not_a_bare_mark() {
 /// The table names exactly the presets (a seventh cannot go unlisted, a renamed one cannot linger).
 #[test]
 fn the_sweeps_level_table_names_every_preset_and_only_them() {
-    let presets: Vec<&str> = Tokens::presets().into_iter().map(|(n, _)| n).collect();
+    let presets: Vec<&str> = common::par::presets().into_iter().map(|(n, _)| n).collect();
     let table: Vec<&str> = LEVELS.iter().map(|(n, _)| *n).collect();
     assert_eq!(presets, table);
 }
@@ -313,7 +313,7 @@ fn a_tooltips_text_holds_the_level() {
     let scale = SCALE as f32;
     let mut failures = Vec::new();
     let mut cells = 0;
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let t = leak(tokens);
         let theme = design_theme(t);
         for (name, idx, make) in &tips {
@@ -469,7 +469,7 @@ fn a_tooltips_text_holds_the_level() {
         }
     }
     assert_eq!(
-        cells, 90,
+        cells, 120,
         "premise: five tooltips (three, two of them again with a one-letter name), six presets, three surfaces"
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));

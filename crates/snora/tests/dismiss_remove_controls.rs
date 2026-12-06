@@ -118,7 +118,7 @@ impl Control {
 // RFC-118: every preset, from the one public source. This was a
 // hand-kept list of four that missed the two AAA presets.
 fn presets() -> Vec<(&'static str, Tokens)> {
-    Tokens::presets()
+    common::par::presets()
 }
 
 fn glyph_bounds(ui: &mut Simulator<'_, Msg>, label: &str) -> Rectangle {

@@ -6,6 +6,8 @@ pub(crate) mod high_contrast_dark;
 pub(crate) mod high_contrast_light;
 pub(crate) mod light;
 pub(crate) mod light_aaa;
+pub(crate) mod soft_dark;
+pub(crate) mod soft_light;
 
 use crate::{
     Density, Elevation, FocusTokens, Palette, Radius, Spacing, TargetTokens, Tokens, Typography,

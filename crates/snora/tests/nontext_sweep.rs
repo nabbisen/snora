@@ -2063,7 +2063,7 @@ fn the_selected_card_border_is_the_accent_and_twice_as_wide() {
         ]
     };
     let mut failures = Vec::new();
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let surface = border_run(false, &tokens, byte(tokens.palette.border));
         let selected = border_run(true, &tokens, byte(tokens.palette.accent));
         let scale = common::Frame::SCALE as usize;

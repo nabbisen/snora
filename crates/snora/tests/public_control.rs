@@ -549,15 +549,17 @@ mod audit {
         // The widths and offsets the book prints (`high-contrast.md`: 3 wide in the high-contrast presets, 2 in the
         // others; the width plus 2 out, since 0.68: a ring never touches its control), stated here as a literal table so
         // the drawn ring is held to the page and not only to the token it was built from (0.63 audit).
-        const BOOK: [(&str, usize, usize); 6] = [
+        const BOOK: [(&str, usize, usize); 8] = [
             ("light", 2, 4),
             ("dark", 2, 4),
             ("light_aaa", 2, 4),
             ("dark_aaa", 2, 4),
             ("high_contrast_light", 3, 5),
             ("high_contrast_dark", 3, 5),
+            ("soft_light", 2, 4),
+            ("soft_dark", 2, 4),
         ];
-        for (name, tokens) in Tokens::presets() {
+        for (name, tokens) in common::par::presets() {
             let (width, offset) = (tokens.focus.ring_width, tokens.focus.ring_offset);
             let &(_, book_width, book_offset) = BOOK
                 .iter()
@@ -672,7 +674,7 @@ mod audit {
             [(4, 2); 4],
             "the engine path: (outer edge, thickness) on left, right, top, bottom"
         );
-        for (name, tokens) in Tokens::presets() {
+        for (name, tokens) in common::par::presets() {
             let (width, offset) = (
                 tokens.focus.ring_width as usize,
                 tokens.focus.ring_offset as usize,
@@ -790,7 +792,7 @@ mod audit {
             leak(t)
         };
         let mut failures = Vec::new();
-        for (preset, base) in Tokens::presets() {
+        for (preset, base) in common::par::presets() {
             let bg = base.palette.background;
             let page = iced::Color::from_rgb(bg.r, bg.g, bg.b);
             let light_page = ratio(page, iced::Color::BLACK) > ratio(page, iced::Color::WHITE);

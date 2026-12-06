@@ -44,7 +44,7 @@ fn page(
 #[test]
 fn a_progress_indicator_takes_no_focus_and_no_press() {
     let mut cases = 0;
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let tokens: &'static Tokens = Box::leak(Box::new(tokens));
         for card in [false, true] {
             for value in [Some(0.4), None] {
@@ -102,7 +102,7 @@ fn a_progress_indicator_takes_no_focus_and_no_press() {
     }
     assert_eq!(
         cases,
-        6 * 2 * 2 * 2,
+        common::par::presets().len() * 2 * 2 * 2,
         "every preset, row and card, determinate and not, both directions"
     );
 }

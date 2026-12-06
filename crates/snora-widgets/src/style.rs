@@ -312,6 +312,10 @@ mod ring_pin {
         ("design", "dark_aaa", [127, 177, 255]),
         ("design", "high_contrast_light", [0, 48, 176]),
         ("design", "high_contrast_dark", [255, 255, 255]),
+        // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, since there is no earlier colour to hold. The ring
+        // is the `focus` role (3:1 against the page is held by the contrast suite, not by this pin).
+        ("design", "soft_light", [61, 92, 148]),
+        ("design", "soft_dark", [168, 189, 228]),
     ];
 
     /// **A ring never touches its control** (0.68 tranche 1, the rule after finding 2): the geometry every control reads, the

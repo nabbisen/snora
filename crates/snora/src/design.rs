@@ -1,7 +1,8 @@
 // Token types (enumerated, not glob).
 pub use snora_design::{
-    Color, Density, FocusTokens, Palette, Radius, Spacing, TargetTokens, TextContrast, TextRole,
-    Tokens, Tone, Typography,
+    Appearance, Color, ContrastLevel, Density, Elevation, FocusTokens, Palette, PaletteFailure,
+    PaletteProblem, PaletteReport, Radius, RoleUsage, Scheme, Spacing, TargetTokens, TextContrast,
+    TextRole, ThresholdClass, Tokens, Tone, Typography,
 };
 
 /// Pure-Rust WCAG contrast utilities, re-exported from `snora-design`.

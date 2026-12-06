@@ -93,10 +93,11 @@ fn a_raised_card_draws_its_shadow_below_it_in_every_standard_preset() {
     let (standard, high_contrast): (Vec<_>, Vec<_>) = results
         .iter()
         .partition(|(p, _)| !p.starts_with("high_contrast"));
-    // The premise: the presets are the four and the two this was written for. A renamed preset must not drop out silently.
+    // The premise: every preset this run draws but the two high-contrast ones (four on wgpu, six on tiny-skia: the soft pair runs
+    // here on tiny-skia only, `par::SOFT_ON_WGPU`). A renamed preset must not drop out silently.
     assert_eq!(
         standard.len(),
-        4,
+        common::par::presets().len() - 2,
         "the standard presets: {:?}",
         standard.iter().map(|(p, _)| *p).collect::<Vec<_>>()
     );

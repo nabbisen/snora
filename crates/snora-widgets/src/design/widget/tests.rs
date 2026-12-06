@@ -380,3 +380,89 @@ fn geometry_follows_hand_mutated_spacing_and_radius() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// The breadcrumb separator's share of the text colour (RFC-144 step 1)
+// ---------------------------------------------------------------------------
+
+/// The mix the separator is drawn with, written out here: `share` of the text, the rest the page. WCAG's ratio is the crate's own.
+fn separator_mix(p: &snora_design::Palette, share: f32) -> snora_design::Color {
+    snora_design::Color::rgb(
+        p.text_primary.r * share + p.background.r * (1.0 - share),
+        p.text_primary.g * share + p.background.g * (1.0 - share),
+        p.text_primary.b * share + p.background.b * (1.0 - share),
+    )
+}
+
+/// The lowest contrast of the mix against the three neutral surfaces.
+fn lowest_separator_ratio(p: &snora_design::Palette, share: f32) -> f32 {
+    [p.background, p.surface, p.surface_raised]
+        .into_iter()
+        .map(|s| snora_design::contrast::contrast_ratio(separator_mix(p, share), s))
+        .fold(f32::INFINITY, f32::min)
+}
+
+/// **The separator holds 3:1 on every surface in every preset, with the smallest share that does, from 0.5 up.** The six presets
+/// that held it at half text keep 0.5 (written here as the literal, so that "no preset's look changes unless it chooses" is a
+/// number); `soft_light` is the one that needs more. The AAA presets are in the table (the Unit 0 request left them out).
+#[test]
+fn the_separator_takes_the_smallest_share_that_holds_three_to_one() {
+    // (preset, the share its separator takes).
+    const SHARES: [(&str, f32); 8] = [
+        ("light", 0.5),
+        ("dark", 0.5),
+        ("light_aaa", 0.5),
+        ("dark_aaa", 0.5),
+        ("high_contrast_light", 0.5),
+        ("high_contrast_dark", 0.5),
+        ("soft_light", SOFT_LIGHT_SHARE),
+        ("soft_dark", 0.5),
+    ];
+    let presets = named_presets();
+    assert_eq!(
+        presets.len(),
+        SHARES.len(),
+        "a new preset: state its share here"
+    );
+    for (name, t) in presets {
+        let (_, want) = SHARES
+            .iter()
+            .find(|(n, _)| *n == name)
+            .unwrap_or_else(|| panic!("`{name}` is a new preset: state its share here"));
+        let got = separator_share(&t.palette);
+        assert_eq!(got, *want, "{name}: the separator's share");
+        let at = lowest_separator_ratio(&t.palette, got);
+        assert!(at >= 3.0, "{name}: {at:.2}:1 at share {got}, under 3:1");
+        if got > 0.5 {
+            let before = lowest_separator_ratio(&t.palette, got - 0.01);
+            assert!(
+                before < 3.0,
+                "{name}: {before:.2}:1 one step lower still holds 3:1, so {got} is not the smallest"
+            );
+        } else {
+            assert_eq!(
+                got.to_bits(),
+                0.5f32.to_bits(),
+                "{name}: the same arithmetic as the fixed 0.5 mix"
+            );
+        }
+    }
+}
+
+/// The share `soft_light` needs: the smallest that holds 3:1 on its three surfaces (0.56 is 2.93:1, 0.57 is 3.01:1), computed
+/// independently of the code in the Unit 0 request tooling and by this test.
+const SOFT_LIGHT_SHARE: f32 = 0.57;
+
+/// **The separator is as drawn as it was for every preset that kept 0.5**: the styled breadcrumb's geometry carries the share, and
+/// the unstyled one (iced's stock themes, each swept) keeps today's.
+#[test]
+fn the_breadcrumb_geometry_carries_the_share() {
+    assert_eq!(CrumbGeometry::unstyled().separator_share, 0.5);
+    for (name, t) in named_presets() {
+        assert_eq!(
+            breadcrumb_geometry(&t).separator_share,
+            separator_share(&t.palette),
+            "{name}: the geometry carries the palette's share"
+        );
+    }
+}

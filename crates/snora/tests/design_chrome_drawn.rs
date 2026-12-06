@@ -350,7 +350,7 @@ fn the_side_bars_padding_and_gap_are_the_mapped_tokens_as_drawn() {
 fn a_link_is_as_tall_as_a_ghost_button_but_for_the_measured_exceptions() {
     use snora::design::button;
     let sizes = [14.0_f32, 23.0, 24.0, 32.0, 39.0, 40.0, 48.0];
-    for (name, base) in Tokens::presets() {
+    for (name, base) in common::par::presets() {
         // One row for every preset: until 0.68 the high-contrast presets (a 3 px ring only 2 px out, so 1 px inside the control)
         // had a second exception, +1 from 24 px and +4 from 40 px; with the ring's offset its width plus 2 no ring reaches the
         // underline, and they follow the others.

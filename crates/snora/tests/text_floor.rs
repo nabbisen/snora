@@ -37,13 +37,15 @@ const TOLERANCE: f32 = 0.05;
 /// guard does not read what it guards (RFC-129 Q-4). **The high-contrast presets are `Aaa`** since
 /// Q-4 (`Tokens::presets()`, `theme.md` and the accessibility guide promise it). A preset that is
 /// not here **panics, naming it**: it is not measured at a guessed level by what its name contains.
-const LEVELS: [(&str, f32); 6] = [
+const LEVELS: [(&str, f32); 8] = [
     ("light", 4.5),
     ("dark", 4.5),
     ("light_aaa", 7.0),
     ("dark_aaa", 7.0),
     ("high_contrast_light", 7.0),
     ("high_contrast_dark", 7.0),
+    ("soft_light", 4.5),
+    ("soft_dark", 4.5),
 ];
 
 fn floor(preset: &str) -> f32 {
@@ -57,7 +59,7 @@ fn floor(preset: &str) -> f32 {
 /// The table names exactly the presets (a seventh cannot go unlisted, a renamed one cannot linger).
 #[test]
 fn the_sweeps_level_table_names_every_preset_and_only_them() {
-    let presets: Vec<&str> = Tokens::presets().into_iter().map(|(n, _)| n).collect();
+    let presets: Vec<&str> = common::par::presets().into_iter().map(|(n, _)| n).collect();
     let table: Vec<&str> = LEVELS.iter().map(|(n, _)| *n).collect();
     assert_eq!(presets, table);
 }
@@ -214,7 +216,7 @@ fn assert_none(what: &str, failures: Vec<String>, cells: usize) {
 fn a_notice_actions_label_clears_the_floor_in_every_tone_of_every_preset() {
     let mut failures = Vec::new();
     let mut cells = 0;
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         for tone in TONES {
             for state in STATES {
@@ -300,7 +302,7 @@ fn neutral_surfaces(t: &Tokens) -> [(&'static str, DColor); 3] {
 fn every_button_and_chip_label_clears_the_floor_in_every_state_on_every_neutral_surface() {
     let mut failures = Vec::new();
     let mut cells = 0;
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         for (surface, colour) in neutral_surfaces(t) {
             for (name, make) in controls() {
@@ -345,7 +347,7 @@ fn hovered_and_pressed_each_differ_from_rest_by_a_visible_step() {
             failures.push(format!("{what}: ΔE {step:.2}"));
         }
     };
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         for (surface, colour) in neutral_surfaces(t) {
             for (name, make) in controls() {
@@ -393,7 +395,7 @@ fn the_tone_still_shows_in_a_notices_bar_and_border() {
         [c[0], c[1], c[2]]
     };
     let mut failures = Vec::new();
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         for tone in TONES {
             let want = rgb8(match tone {
@@ -496,7 +498,7 @@ fn a_disabled_control_differs_from_rest_as_drawn() {
         .collect();
     let mut failures = Vec::new();
     let mut cells = 0;
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         for (surface, colour) in neutral_surfaces(t) {
             for ((name, make), (dname, make_off)) in enabled.iter().zip(disabled.iter()) {
@@ -521,7 +523,11 @@ fn a_disabled_control_differs_from_rest_as_drawn() {
             }
         }
     }
-    assert_eq!(cells, 6 * 3 * 10, "premise: every cell was read");
+    assert_eq!(
+        cells,
+        common::par::presets().len() * 3 * 10,
+        "premise: every cell was read"
+    );
     assert_none("disabled differs from rest", failures, cells);
 }
 
@@ -554,7 +560,7 @@ fn read_box(frame: &[u8], b: iced::Rectangle) -> Look {
 fn secondarys_border_pixel_is_its_labels_ink_in_every_state() {
     let mut failures = Vec::new();
     let mut cells = 0;
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         for state in STATES {
             let make = || {
@@ -590,7 +596,7 @@ fn secondarys_border_pixel_is_its_labels_ink_in_every_state() {
             }
         }
     }
-    assert_eq!(cells, 18);
+    assert_eq!(cells, common::par::presets().len() * 3);
     assert_none("secondary's border is its label's ink", failures, cells);
 }
 
@@ -644,7 +650,7 @@ fn drawn_design_text_is_never_under_12_px() {
         })
     };
     let (mut read, mut failures) = (0, Vec::new());
-    for (preset, tokens) in Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let t = leak_tokens(tokens);
         for sc in scenes() {
             for (content, b) in

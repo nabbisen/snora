@@ -132,11 +132,11 @@ use iced::{Element, Padding};
 use snora_core::{
     BreadcrumbAction, Crumb, LayoutDirection, Menu, MenuAction, SideBar, TabAction, TabBar,
 };
-use snora_design::Tokens;
+use snora_design::{Palette, Tokens};
 use std::fmt::Debug;
 use std::rc::Rc;
 
-use crate::crumb::{CrumbGeometry, build_breadcrumb};
+use crate::crumb::{CrumbGeometry, SEPARATOR_SHARE, build_breadcrumb};
 use crate::footer::{FooterGeometry, build_footer};
 use crate::header::{HeaderGeometry, build_header};
 use crate::sidebar::{SideBarGeometry, SideBarLabels, TooltipBody, build_side_bar};
@@ -336,7 +336,33 @@ fn breadcrumb_geometry(tokens: &Tokens) -> CrumbGeometry {
         btn_radius: tokens.radius.sm,
         label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
+        separator_share: separator_share(&tokens.palette),
     }
+}
+
+/// **The share of the text colour the breadcrumb's separator takes** (RFC-144 step 1): the smallest, from 0.5 up in steps of 0.01,
+/// that holds 3:1 against each of the three neutral surfaces. A deterministic function of the palette, not a token.
+///
+/// The separator has always been half text, half page, and in every preset but `soft_light` that holds 3:1 (the lowest is `light`,
+/// at 3.12:1), so **0.5 is what is returned and no pixel moves**. `soft_light`'s text is soft enough that half of it is 2.52:1 on
+/// `surface`; it takes the share it needs. A palette that cannot reach 3:1 at any share (the text itself is under 3:1) gets 1.0,
+/// the text colour, the highest any share can have: the search is total.
+pub(crate) fn separator_share(palette: &Palette) -> f32 {
+    use snora_design::contrast::contrast_ratio;
+    let surfaces = [palette.background, palette.surface, palette.surface_raised];
+    let (text, page) = (palette.text_primary, palette.background);
+    (50..=100)
+        .map(|k| k as f32 / 100.0)
+        .find(|&share| {
+            let mix = snora_design::Color::rgb(
+                text.r * share + page.r * (1.0 - share),
+                text.g * share + page.g * (1.0 - share),
+                text.b * share + page.b * (1.0 - share),
+            );
+            surfaces.iter().all(|&s| contrast_ratio(mix, s) >= 3.0)
+        })
+        .unwrap_or(1.0)
+        .max(SEPARATOR_SHARE)
 }
 
 #[cfg(test)]

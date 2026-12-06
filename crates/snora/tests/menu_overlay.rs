@@ -854,7 +854,7 @@ fn the_card_does_not_cover_the_triggers_ring_in_any_preset() {
     // the token and not a literal.
     let mut wide = snora::design::Tokens::light();
     wide.focus.ring_offset = 6.0;
-    let all = snora::design::Tokens::presets()
+    let all = common::par::presets()
         .into_iter()
         .chain([("light, ring_offset 6", wide)]);
     for (name, tokens) in all {
@@ -1138,7 +1138,7 @@ fn a_dropdown_stays_inside_the_window_at_every_edge() {
 fn a_selects_open_list_does_not_cover_its_triggers_ring() {
     let mut wide = snora::design::Tokens::light();
     wide.focus.ring_offset = 6.0;
-    let all = snora::design::Tokens::presets()
+    let all = common::par::presets()
         .into_iter()
         .chain([("light, ring_offset 6", wide)]);
     for (name, tokens) in all {
@@ -1335,7 +1335,7 @@ fn footer_select(
 fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
     let mut wide = snora::design::Tokens::light();
     wide.focus.ring_offset = 6.0;
-    let all = snora::design::Tokens::presets()
+    let all = common::par::presets()
         .into_iter()
         .chain([("light, ring_offset 6", wide)]);
     for (name, tokens) in all {

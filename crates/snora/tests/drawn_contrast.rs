@@ -1045,7 +1045,7 @@ fn unstyled_tooltip_body_border_meets_non_text_floor_as_drawn() {
 // two AAA presets.
 #[cfg(feature = "design")]
 fn design_presets() -> Vec<(String, snora::design::Tokens)> {
-    snora::design::Tokens::presets()
+    common::par::presets()
         .into_iter()
         .map(|(name, tokens)| (format!("design {name}"), tokens))
         .collect()

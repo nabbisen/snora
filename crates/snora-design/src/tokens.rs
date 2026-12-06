@@ -88,13 +88,32 @@ impl Tokens {
         crate::presets::high_contrast_dark::tokens()
     }
 
+    /// A **low-glare** light theme for readers whom brightness or high contrast hurts (RFC-144 R-2): an off-white page, a dark
+    /// slate text, desaturated accents.
+    ///
+    /// *Soft* is not *fails*: every declared text pair is still held at **AA (4.5:1)**, and body text (`text_primary`) is held
+    /// **under 13:1** against each surface, snora's own ceiling (no standard sets one), so that Soft is clearly softer than
+    /// [`Tokens::light`] (16.9 to 17.8:1). Non-text is held at 3:1 like every preset.
+    #[must_use]
+    pub fn soft_light() -> Self {
+        crate::presets::soft_light::tokens()
+    }
+
+    /// [`Tokens::soft_light`]'s dark counterpart: a dark grey page and a warm light grey text rather than black and white. The
+    /// same guarantees: AA for every declared text pair, `text_primary` under 13:1, non-text at 3:1.
+    #[must_use]
+    pub fn soft_dark() -> Self {
+        crate::presets::soft_dark::tokens()
+    }
+
     /// Every named preset, each with its name, in a fixed order (RFC-118).
     ///
     /// **The order is part of the contract:**
     ///
     /// 1. `light`, `dark`;
     /// 2. `light_aaa`, `dark_aaa`;
-    /// 3. `high_contrast_light`, `high_contrast_dark`.
+    /// 3. `high_contrast_light`, `high_contrast_dark`;
+    /// 4. `soft_light`, `soft_dark` (0.69: **appended**, so that an index into this list that was right in 0.68 still is).
     ///
     /// **What each family guarantees**, in one line each:
     ///
@@ -103,11 +122,13 @@ impl Tokens {
     ///   the character of their parents; for readers who need more;
     /// - `high_contrast_light`, `high_contrast_dark` — AAA and beyond (at
     ///   least 8.38:1), borders at 21:1 against the page and `surface` (19.80:1 against
-    ///   `high_contrast_dark`'s raised surface); for maximum contrast.
+    ///   `high_contrast_dark`'s raised surface); for maximum contrast;
+    /// - `soft_light`, `soft_dark` — text at AA (4.5:1) and **no more than 13:1** for body text, non-text at 3:1; for readers
+    ///   whom glare or high contrast hurts.
     ///
     /// **The list is complete.** A test reads this file's own source and
     /// fails if a zero-argument constructor returning `Self` exists that is
-    /// not listed here, so a seventh preset cannot be added to the crate
+    /// not listed here, so a ninth preset cannot be added to the crate
     /// and forgotten by this function — or by any sweep that iterates it.
     ///
     /// # Why a `Vec` of `(name, tokens)`
@@ -134,8 +155,8 @@ impl Tokens {
     /// ```
     ///
     /// A `Vec` rather than an array, so adding a preset is not a change to
-    /// this function's *type*: `[(&str, Tokens); 6]` would become
-    /// `[(&str, Tokens); 7]`, and every caller that named the length would
+    /// this function's *type*: `[(&str, Tokens); 8]` would become
+    /// `[(&str, Tokens); 9]`, and every caller that named the length would
     /// break. The names are the constructors' own, and are stable
     /// identifiers rather than display strings; label them for your users.
     #[must_use]
@@ -147,6 +168,8 @@ impl Tokens {
             ("dark_aaa", Self::dark_aaa()),
             ("high_contrast_light", Self::high_contrast_light()),
             ("high_contrast_dark", Self::high_contrast_dark()),
+            ("soft_light", Self::soft_light()),
+            ("soft_dark", Self::soft_dark()),
         ]
     }
 }

@@ -136,7 +136,7 @@ fn dialog_card_failures(word: &'static str) -> Vec<String> {
         ]
     };
     let mut failures = Vec::new();
-    for (preset, tokens) in snora::design::Tokens::presets() {
+    for (preset, tokens) in common::par::presets() {
         let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
         let theme = snora::design::theme(t);
         let mut rig = Rig::new(snora::design::render(

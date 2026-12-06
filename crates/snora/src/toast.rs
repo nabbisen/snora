@@ -1518,6 +1518,17 @@ mod ring_pin {
         ("design", "high_contrast_dark", "Success", [0, 0, 0]),
         ("design", "high_contrast_dark", "Warning", [0, 0, 0]),
         ("design", "high_contrast_dark", "Error", [0, 0, 0]),
+        // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, there being no earlier colour to hold.
+        ("design", "soft_light", "Debug", [48, 50, 56]),
+        ("design", "soft_light", "Info", [248, 246, 240]),
+        ("design", "soft_light", "Success", [248, 246, 240]),
+        ("design", "soft_light", "Warning", [248, 246, 240]),
+        ("design", "soft_light", "Error", [248, 246, 240]),
+        ("design", "soft_dark", "Debug", [212, 212, 208]),
+        ("design", "soft_dark", "Info", [29, 31, 35]),
+        ("design", "soft_dark", "Success", [29, 31, 35]),
+        ("design", "soft_dark", "Warning", [29, 31, 35]),
+        ("design", "soft_dark", "Error", [29, 31, 35]),
     ];
 
     fn pinned(kind: &str, name: &str, intent: ToastIntent) -> [u8; 3] {

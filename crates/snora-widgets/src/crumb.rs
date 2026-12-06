@@ -52,6 +52,11 @@ pub(crate) struct CrumbGeometry {
     pub(crate) label_size: Option<f32>,
     /// The minimum-target token and the focus ring (RFC-116).
     pub(crate) control: ControlGeometry,
+    /// **The share of the page's text colour the separator takes**, mixed with the page's background (the rest). `0.5` is the
+    /// share it has always had, and what the unstyled path keeps (iced's stock themes, each swept). The styled path takes the
+    /// smallest share from 0.5 up that holds 3:1 on every surface (RFC-144 step 1), which is 0.5 itself in every preset but
+    /// `soft_light`, so no other preset's pixels move.
+    pub(crate) separator_share: f32,
 }
 
 impl CrumbGeometry {
@@ -66,9 +71,13 @@ impl CrumbGeometry {
             btn_radius: 3.0,
             label_size: None,
             control: ControlGeometry::unstyled(),
+            separator_share: SEPARATOR_SHARE,
         }
     }
 }
+
+/// The share of the text colour the separator has always been drawn with: half text, half page.
+pub(crate) const SEPARATOR_SHARE: f32 = 0.5;
 
 /// Build a breadcrumb trail.
 ///
@@ -161,8 +170,9 @@ where
         ));
         if i < last {
             // The separator follows the crumbs' own size (RFC-104).
-            let mut glyph = text(separator).style(|theme: &Theme| iced::widget::text::Style {
-                color: Some(separator_color(theme)),
+            let share = geometry.separator_share;
+            let mut glyph = text(separator).style(move |theme: &Theme| iced::widget::text::Style {
+                color: Some(separator_color(theme, share)),
             });
             if let Some(size) = geometry.label_size {
                 glyph = glyph.size(size);
@@ -334,14 +344,17 @@ pub(crate) fn crumb_button_style(
 
 /// Subtle gray for the separator glyph — not the same color as
 /// clickable ancestor labels, so the eye reads "punctuation".
-fn separator_color(theme: &Theme) -> Color {
+///
+/// `share` of the page's text colour, the rest the page's background: [`SEPARATOR_SHARE`] unless a styled breadcrumb found that a
+/// palette needs more to hold 3:1 (RFC-144 step 1).
+fn separator_color(theme: &Theme, share: f32) -> Color {
     let p = theme.extended_palette();
     let fg = p.background.base.text;
     let bg = p.background.base.color;
     Color {
-        r: fg.r * 0.5 + bg.r * 0.5,
-        g: fg.g * 0.5 + bg.g * 0.5,
-        b: fg.b * 0.5 + bg.b * 0.5,
+        r: fg.r * share + bg.r * (1.0 - share),
+        g: fg.g * share + bg.g * (1.0 - share),
+        b: fg.b * share + bg.b * (1.0 - share),
         a: 1.0,
     }
 }

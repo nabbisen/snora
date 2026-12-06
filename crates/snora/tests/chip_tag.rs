@@ -140,7 +140,7 @@ fn containers(rig: &mut Rig<Msg>) -> Vec<Rectangle> {
 #[test]
 fn a_tags_label_holds_the_presets_level() {
     let mut failures = Vec::new();
-    for (name, t) in Tokens::presets() {
+    for (name, t) in common::par::presets() {
         let level = t.palette.text_contrast.ratio();
         let (frame, _) = shoot(&t, col(t.palette.background), chip::tag::<Msg>(&t, "Rust"));
         let (_, _, got) = label(&frame, boxed(&frame));
@@ -164,7 +164,7 @@ fn a_tags_label_holds_the_presets_level() {
 /// target, the chip, and Tab from the start lands on it and from there on nothing else.
 #[test]
 fn a_tag_is_not_a_tab_stop() {
-    for (name, t) in Tokens::presets() {
+    for (name, t) in common::par::presets() {
         let mut alone = Rig::new(chip::tag::<Msg>(&t, "Rust"));
         assert_eq!(
             alone.targets().len(),
@@ -207,7 +207,7 @@ fn a_tag_is_not_a_tab_stop() {
 /// (so the click is a real one: the probe can fail).
 #[test]
 fn a_click_on_a_tag_publishes_nothing() {
-    for (name, t) in Tokens::presets() {
+    for (name, t) in common::par::presets() {
         let mut rig = Rig::new(chip::tag::<Msg>(&t, "Rust"));
         let b = containers(&mut rig)[0];
         rig.click_at(Point::new(b.x + b.width / 2.0, b.y + b.height / 2.0));
@@ -245,7 +245,7 @@ fn heights(t: &Tokens) -> (f32, f32) {
 /// of tags and chips lines up.
 #[test]
 fn a_tag_is_the_same_height_as_a_filter_chip_at_the_presets_tokens() {
-    for (name, t) in Tokens::presets() {
+    for (name, t) in common::par::presets() {
         let (tag, chip) = heights(&t);
         assert!(
             (tag - chip).abs() < 0.01,
@@ -283,7 +283,7 @@ fn a_tag_does_not_grow_to_the_minimum_target_where_a_chip_does() {
 /// **A tag is not drawn as selected**: its fill is the unselected chip's, and not the selected chip's, as drawn, in every preset.
 #[test]
 fn a_tag_is_not_drawn_as_selected() {
-    for (name, t) in Tokens::presets() {
+    for (name, t) in common::par::presets() {
         let page = col(t.palette.background);
         let fill_of = |el: Element<'static, Msg>| {
             let (frame, _) = shoot(&t, page, el);

@@ -31,6 +31,7 @@
 //! looks like, measured.
 
 #![cfg(feature = "widgets")]
+mod common;
 
 use std::path::{Path, PathBuf};
 
@@ -266,7 +267,7 @@ mod styled {
     // file's own prefix. This was a hand-kept list of four that missed the
     // two AAA presets.
     fn presets() -> Vec<(String, Tokens)> {
-        Tokens::presets()
+        common::par::presets()
             .into_iter()
             .map(|(name, tokens)| (format!("styled {name}"), tokens))
             .collect()

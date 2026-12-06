@@ -260,7 +260,7 @@ fn stock_themes() -> [(&'static str, Theme); 2] {
 // two AAA presets.
 #[cfg(feature = "design")]
 fn design_presets() -> Vec<(String, snora::design::Tokens)> {
-    snora::design::Tokens::presets()
+    common::par::presets()
         .into_iter()
         .map(|(name, tokens)| (format!("design {name}"), tokens))
         .collect()

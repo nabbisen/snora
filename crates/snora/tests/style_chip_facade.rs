@@ -20,7 +20,7 @@ fn leak(t: Tokens) -> &'static Tokens {
 
 #[test]
 fn the_chip_styles_are_reachable_through_the_facade_and_are_what_a_chip_draws() {
-    for (preset, t) in Tokens::presets() {
+    for (preset, t) in common::par::presets() {
         let t = leak(t);
         // Reachable, and a chip style: a solid fill and the palette's own labels.
         let selected = chip::selected(t, Status::Active);

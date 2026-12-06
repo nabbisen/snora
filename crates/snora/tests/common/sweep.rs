@@ -65,13 +65,15 @@ pub static ON_CRUMB: fn(BreadcrumbAction<u8>) -> Msg = Msg::Crumb;
 /// The book's text level per preset (`aaa-presets.md`), written here and **never read from a
 /// palette's token**: a guard does not read what it guards (RFC-129 Q-4). A preset that is not
 /// here panics, naming it.
-pub const LEVELS: [(&str, f32); 6] = [
+pub const LEVELS: [(&str, f32); 8] = [
     ("light", 4.5),
     ("dark", 4.5),
     ("light_aaa", 7.0),
     ("dark_aaa", 7.0),
     ("high_contrast_light", 7.0),
     ("high_contrast_dark", 7.0),
+    ("soft_light", 4.5),
+    ("soft_dark", 4.5),
 ];
 
 pub fn level(preset: &str) -> f32 {

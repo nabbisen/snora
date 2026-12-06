@@ -5,9 +5,9 @@
 //!
 //! This crate defines design *tokens* as plain data — colors, spacing,
 //! typography, radius, focus, and a small semantic variant vocabulary — plus
-//! six built-in [`Tokens`] presets ([`Tokens::light`], [`Tokens::dark`], [`Tokens::light_aaa`],
-//! [`Tokens::dark_aaa`], [`Tokens::high_contrast_light`], [`Tokens::high_contrast_dark`]), listed by
-//! [`Tokens::presets`].
+//! eight built-in [`Tokens`] presets ([`Tokens::light`], [`Tokens::dark`], [`Tokens::light_aaa`],
+//! [`Tokens::dark_aaa`], [`Tokens::high_contrast_light`], [`Tokens::high_contrast_dark`], [`Tokens::soft_light`],
+//! [`Tokens::soft_dark`]), listed by [`Tokens::presets`].
 //!
 //! It has **no dependency on iced**. Converting these tokens into iced widget
 //! styles is the job of the `snora-style` style bridge (RFC-055); this crate
@@ -48,6 +48,8 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
+/// [`Appearance`]: a scheme and a contrast level, resolved into [`Tokens`].
+pub mod appearance;
 /// Abstract, renderer-independent color (`Color`).
 pub mod color;
 /// Pure-Rust contrast utilities (relative luminance, contrast ratio).
@@ -76,11 +78,14 @@ pub mod typography;
 /// Shared semantic variant vocabulary ([`Tone`], [`Density`]).
 pub mod variants;
 
+pub use appearance::{Appearance, ContrastLevel, Scheme};
 pub use color::Color;
 pub use contrast::TextContrast;
 pub use elevation::Elevation;
 pub use focus::FocusTokens;
-pub use palette::Palette;
+pub use palette::{
+    Palette, PaletteFailure, PaletteProblem, PaletteReport, RoleUsage, ThresholdClass,
+};
 pub use radius::Radius;
 pub use spacing::Spacing;
 pub use targets::TargetTokens;
