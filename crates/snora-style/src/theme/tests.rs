@@ -1140,7 +1140,7 @@ fn no_earlier_preset_has_a_tier_held_back() {
     let mut held = Vec::new();
     for (name, t) in named_presets() {
         let p = &t.palette;
-        let ext = theme(&t).extended_palette().clone();
+        let ext = *theme(&t).extended_palette();
         let c = |c: snora_design::Color| to_iced_color(c);
         let sets = [
             (

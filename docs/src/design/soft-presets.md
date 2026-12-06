@@ -18,6 +18,7 @@ clearly softer than Standard (16.9 to 17.8:1). The ceiling is checked for this p
 
 Store an `Appearance { scheme, contrast }` and call `tokens()`; keep constructors for naming a preset in code.
 
+<!-- not compiled: a two-line fragment; `examples/starter` (its Settings tab) compiles the whole recipe -->
 ```rust,ignore
 let appearance = Appearance::new(Scheme::Dark, ContrastLevel::Soft);
 let tokens = appearance.tokens(); // soft_dark
