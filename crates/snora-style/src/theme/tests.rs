@@ -182,17 +182,21 @@ fn derived_semantic_tiers_match_expected_transform() {
         for (label, base_color, text, weak, strong) in cases {
             let expected_weak = shift_away_from(base_color, text, WEAK_SHIFT);
             let expected_strong = shift_away_from(base_color, text, STRONG_SHIFT);
+            let page = to_iced_color(p.background);
+            let body = to_iced_color(p.text_primary);
             assert_eq!(
-                weak.color, expected_weak,
-                "{name}: {label}.weak does not match shift_away_from(base, text, {WEAK_SHIFT})"
+                tier_against_the_ceiling(weak.color, expected_weak, base_color, page, body),
+                None,
+                "{name}: {label}.weak does not match shift_away_from(base, text, {WEAK_SHIFT}) (held at the body text's contrast)"
             );
             assert_eq!(
                 weak.text, text,
                 "{name}: {label}.weak.text must stay fixed at the token's paired text"
             );
             assert_eq!(
-                strong.color, expected_strong,
-                "{name}: {label}.strong does not match shift_away_from(base, text, {STRONG_SHIFT})"
+                tier_against_the_ceiling(strong.color, expected_strong, base_color, page, body),
+                None,
+                "{name}: {label}.strong does not match shift_away_from(base, text, {STRONG_SHIFT}) (held at the body text's contrast)"
             );
             assert_eq!(
                 strong.text, text,
@@ -782,6 +786,36 @@ fn every_emitted_pair_of_an_aaa_preset_holds_seven_where_its_base_does() {
     );
 }
 
+/// **No derived tier is stronger against the page than the body text** (RFC-144 step 1), stated here and not read from the code:
+/// a tier whose shift stays within the ceiling is the shift **exactly**; one that would pass it is the colour on the line from the
+/// base to the shift that sits at the ceiling (within a hundredth of a ratio point), further from the shift than the base is.
+/// Returns what is wrong, if anything.
+fn tier_against_the_ceiling(
+    got: iced::Color,
+    shifted: iced::Color,
+    base: iced::Color,
+    page: iced::Color,
+    text_primary: iced::Color,
+) -> Option<String> {
+    let ceiling = wcag(text_primary, page);
+    if wcag(shifted, page) <= ceiling {
+        return (got != shifted)
+            .then(|| format!("{got:?}, the shift is within the ceiling and gives {shifted:?}"));
+    }
+    let r = wcag(got, page);
+    let on_the_line = {
+        let t = if (shifted.r - base.r).abs() > 1e-4 {
+            (got.r - base.r) / (shifted.r - base.r)
+        } else {
+            (got.g - base.g) / (shifted.g - base.g)
+        };
+        (0.0..1.0).contains(&t)
+    };
+    (!(r <= ceiling + 1e-6 && r >= ceiling - 0.01 && on_the_line)).then(|| {
+        format!("{got:?} at {r:.3}:1; the shift {shifted:?} passes the ceiling {ceiling:.3}:1, so the tier sits at it")
+    })
+}
+
 /// **B3. The transforms, recomputed independently of the crate** (V1-021). The derivation tests above compute their
 /// expectation with the production `shift_away_from` and its constants (`derived_semantic_tiers_match_expected_transform`,
 /// `background_derived_tiers_match_expected_transform`), so a changed amount moves the expectation with the result and both
@@ -855,10 +889,19 @@ fn the_derived_tiers_are_the_rule_written_out_in_every_preset() {
         for (set, base, text, weak, strong) in sets {
             for (tier, got, amount) in [("weak", weak, 0.06_f32), ("strong", strong, 0.15)] {
                 let want = away(base, text, amount);
-                if got.color != want || got.text != text {
+                let wrong = tier_against_the_ceiling(
+                    got.color,
+                    want,
+                    base,
+                    c(p.background),
+                    c(p.text_primary),
+                );
+                if wrong.is_some() || got.text != text {
                     failures.push(format!(
-                        "{name}: {set}.{tier} is {:?} on {:?}, the rule gives {want:?} on {text:?}",
-                        got.color, got.text
+                        "{name}: {set}.{tier} is {:?} on {:?}: {}",
+                        got.color,
+                        got.text,
+                        wrong.unwrap_or_else(|| "its text moved".into())
                     ));
                 }
             }
@@ -1085,5 +1128,78 @@ fn a_seed_that_clears_in_step_one_keeps_its_step_one_colour_even_late_in_the_sea
     assert!(
         late >= 8,
         "premise: seeds that clear above 0.9 ({late}) are what a lowered cap would move"
+    );
+}
+
+/// **No earlier preset has a tier held back, and soft_dark's three strong tiers are** (RFC-144 step 1): the ceiling is a no-op in
+/// the six presets that existed (nothing that passes moves: their derived tiers are exactly the shift), and applies to the
+/// three `strong` tiers (`primary`, `success`, `warning`) of `soft_dark`, whose accents are light. `soft_light` is within it.
+#[test]
+fn no_earlier_preset_has_a_tier_held_back() {
+    use iced::theme::palette::{darken, is_dark, lighten};
+    let mut held = Vec::new();
+    for (name, t) in named_presets() {
+        let p = &t.palette;
+        let ext = theme(&t).extended_palette().clone();
+        let c = |c: snora_design::Color| to_iced_color(c);
+        let sets = [
+            (
+                "primary",
+                c(p.accent),
+                c(p.accent_text),
+                ext.primary.weak,
+                ext.primary.strong,
+            ),
+            (
+                "secondary",
+                c(p.surface),
+                c(p.text_primary),
+                ext.secondary.weak,
+                ext.secondary.strong,
+            ),
+            (
+                "success",
+                c(p.success),
+                c(p.success_text),
+                ext.success.weak,
+                ext.success.strong,
+            ),
+            (
+                "warning",
+                c(p.warning),
+                c(p.warning_text),
+                ext.warning.weak,
+                ext.warning.strong,
+            ),
+            (
+                "danger",
+                c(p.danger),
+                c(p.danger_text),
+                ext.danger.weak,
+                ext.danger.strong,
+            ),
+        ];
+        for (set, base, text, weak, strong) in sets {
+            for (tier, got, amount) in [("weak", weak, 0.06_f32), ("strong", strong, 0.15)] {
+                // The shift, written out (iced's own primitives), away from the text's tone.
+                let shifted = if is_dark(text) {
+                    lighten(base, amount)
+                } else {
+                    darken(base, amount)
+                };
+                if got.color != shifted && shifted != base {
+                    held.push(format!("{name}: {set}.{tier}"));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        held,
+        [
+            "soft_dark: primary.strong",
+            "soft_dark: success.strong",
+            "soft_dark: warning.strong"
+        ],
+        "the tiers held at the body text's contrast"
     );
 }

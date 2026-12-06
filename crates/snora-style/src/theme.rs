@@ -222,20 +222,80 @@ fn shift_away_from(color: iced::Color, reference: iced::Color, amount: f32) -> i
 /// about the R-3 background finding changes that — the two derivations
 /// solve different problems and inconsistency between them is intentional,
 /// not an oversight.
-fn derive_tiers(base_color: iced::Color, text: iced::Color) -> (Pair, Pair, Pair) {
+///
+/// **No tier is stronger against the page than the body text** (RFC-144 step 1): `ceiling` is the page and the contrast
+/// `text_primary` has against it, and a shifted tier that would be further from the page than that is mixed back toward `base_color`
+/// until it is not ([`held_to`]). iced draws `primary.strong` as the radio's dot and border, and under `soft_dark` the shift
+/// made it 13.17:1 against the page, over the body text's 11.73. **In the six earlier presets no tier reaches the ceiling, so none
+/// moves** (the test `no_earlier_preset_has_a_tier_held_back`).
+fn derive_tiers(
+    base_color: iced::Color,
+    text: iced::Color,
+    ceiling: Ceiling,
+) -> (Pair, Pair, Pair) {
     let base = Pair {
         color: base_color,
         text,
     };
     let weak = Pair {
-        color: shift_away_from(base_color, text, WEAK_SHIFT_AMOUNT),
+        color: held_to(
+            shift_away_from(base_color, text, WEAK_SHIFT_AMOUNT),
+            base_color,
+            ceiling,
+        ),
         text,
     };
     let strong = Pair {
-        color: shift_away_from(base_color, text, STRONG_SHIFT_AMOUNT),
+        color: held_to(
+            shift_away_from(base_color, text, STRONG_SHIFT_AMOUNT),
+            base_color,
+            ceiling,
+        ),
         text,
     };
     (base, weak, strong)
+}
+
+/// The page, and the contrast the body text has against it: what no derived tier may exceed.
+#[derive(Clone, Copy)]
+struct Ceiling {
+    page: iced::Color,
+    ratio: f32,
+}
+
+impl Ceiling {
+    fn new(page: iced::Color, text_primary: iced::Color) -> Self {
+        Self {
+            page,
+            ratio: contrast_ratio(to_sn_color(text_primary), to_sn_color(page)),
+        }
+    }
+}
+
+/// `color` itself when it is no further from the page than the ceiling, and otherwise the colour on the straight line from `base`
+/// to `color` that is exactly at the ceiling (found by bisection, 30 steps: deterministic). `base` is within the ceiling in every
+/// preset (it is a role the contrast suite holds); if it were not, the result is `base` itself.
+fn held_to(color: iced::Color, base: iced::Color, ceiling: Ceiling) -> iced::Color {
+    let against = |c: iced::Color| contrast_ratio(to_sn_color(c), to_sn_color(ceiling.page));
+    if against(color) <= ceiling.ratio {
+        return color;
+    }
+    let at = |t: f32| iced::Color {
+        r: base.r + (color.r - base.r) * t,
+        g: base.g + (color.g - base.g) * t,
+        b: base.b + (color.b - base.b) * t,
+        a: color.a,
+    };
+    let (mut lo, mut hi) = (0.0_f32, 1.0_f32);
+    for _ in 0..30 {
+        let mid = (lo + hi) / 2.0;
+        if against(at(mid)) <= ceiling.ratio {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    at(lo)
 }
 
 /// Derives the eight-tier `Background` gradient from a single seed color,
@@ -463,9 +523,13 @@ pub fn theme(tokens: &Tokens) -> Theme {
         let bg_ref = to_iced_color(p.background);
 
         let background = derive_background(bg_ref, text);
+        let ceiling = Ceiling::new(bg_ref, text);
 
-        let (primary_base, primary_weak, primary_strong) =
-            derive_tiers(to_iced_color(p.accent), to_iced_color(p.accent_text));
+        let (primary_base, primary_weak, primary_strong) = derive_tiers(
+            to_iced_color(p.accent),
+            to_iced_color(p.accent_text),
+            ceiling,
+        );
         let primary = Primary {
             base: primary_base,
             weak: primary_weak,
@@ -477,31 +541,40 @@ pub fn theme(tokens: &Tokens) -> Theme {
         // Secondary::generate(background, text) shape, which treats
         // secondary as neutral chrome, not a semantic accent.
         let (secondary_base, secondary_weak, secondary_strong) =
-            derive_tiers(to_iced_color(p.surface), text);
+            derive_tiers(to_iced_color(p.surface), text, ceiling);
         let secondary = Secondary {
             base: secondary_base,
             weak: secondary_weak,
             strong: secondary_strong,
         };
 
-        let (success_base, success_weak, success_strong) =
-            derive_tiers(to_iced_color(p.success), to_iced_color(p.success_text));
+        let (success_base, success_weak, success_strong) = derive_tiers(
+            to_iced_color(p.success),
+            to_iced_color(p.success_text),
+            ceiling,
+        );
         let success = Success {
             base: success_base,
             weak: success_weak,
             strong: success_strong,
         };
 
-        let (warning_base, warning_weak, warning_strong) =
-            derive_tiers(to_iced_color(p.warning), to_iced_color(p.warning_text));
+        let (warning_base, warning_weak, warning_strong) = derive_tiers(
+            to_iced_color(p.warning),
+            to_iced_color(p.warning_text),
+            ceiling,
+        );
         let warning = Warning {
             base: warning_base,
             weak: warning_weak,
             strong: warning_strong,
         };
 
-        let (danger_base, danger_weak, danger_strong) =
-            derive_tiers(to_iced_color(p.danger), to_iced_color(p.danger_text));
+        let (danger_base, danger_weak, danger_strong) = derive_tiers(
+            to_iced_color(p.danger),
+            to_iced_color(p.danger_text),
+            ceiling,
+        );
         let danger = Danger {
             base: danger_base,
             weak: danger_weak,

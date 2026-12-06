@@ -259,17 +259,40 @@ from its background luminance rather than a hand-declared intent.
 ## Contrast and distinctness guarantees
 
 Every `Pair` in the emitted `Extended` — base and derived — meets WCAG AA
-(≥ 4.5:1) against its own paired text, for all six presets, and the two
+(≥ 4.5:1) against its own paired text, for all eight presets, and the two
 high-contrast presets meet AAA (≥ 7.0:1) wherever the underlying tokens
 already do. Within every semantic set, `base`, `weak`, and `strong` are
-pairwise distinct for all six presets — the property whose absence broke
+pairwise distinct for all eight presets — the property whose absence broke
 stock-widget hover/pressed feedback in the collapsed-tier design.
 
 `background.strong` additionally meets a `1.5:1` contrast floor against
-`background.base` itself, for all six presets — the adjacent-surface
+`background.base` itself, for all eight presets — the adjacent-surface
 comparison that matters for its role as a border color, which the
 text-contrast checks above can't catch (see "Why `strong`'s direction
 mattered" above).
+
+## What iced's own styles draw
+
+The guarantee above is about **pairs**: a tier and the text paired with it. What a stock widget draws is whatever
+its own style function reads, and `theme()` cannot change which tier that is. They were drawn, in every preset
+(`crates/snora/tests/theme_stock_contrast.rs`), and this is what they read:
+
+- **Held, at the preset's level (4.5:1, or 7:1 for the AAA and high-contrast presets):** `text::base`,
+  `text::primary`, `text::success`, `text::warning` and `text::danger`, and the text of every stock button, `pick_list`
+  and `text_input` value (the pairs above).
+- **Not held, and named:**
+  - **`text::secondary`: 1.07 to 1.10:1.** It reads `secondary.base.color`, which is also the fill of every
+    `secondary` control (`button::secondary`, a progress track). `theme()` keeps that the neutral chrome fill
+    (`surface`), so the text drawn in it is nearly the page. For secondary text, colour it from the
+    token: `text(..).color(to_iced_color(tokens.palette.text_secondary))` (`snora::design::style::color::to_iced_color`).
+  - **A `text_input`'s placeholder: 1.5 to 1.7:1.** iced draws it in `background.strong`, the tier derived to be a border
+    against the page (1.5:1 at the least).
+  - **A disabled input's value** is exempt from contrast (WCAG 1.4.3 exempts inactive components) and is not measured.
+- **Nothing is stronger than the body text, under Soft.** `Soft` keeps `text_primary` at most 13:1 against the page, and
+  a mark iced draws in a derived tier must not be stronger than that: a derived tier that the shift would take further
+  from the page than `text_primary` is mixed back toward its base until it is not. In the six earlier presets no tier
+  reaches that line, so none moves; in `soft_dark` three `strong` tiers (`primary`, `success`, `warning`) are held, and iced's
+  radio dot, which reads `primary.strong`, draws at the body text's contrast instead of 13.17:1.
 
 All of this is verified by `crates/snora-style/src/theme/tests.rs`;
 if a future token change or transform edit ever breaks one of these, the
