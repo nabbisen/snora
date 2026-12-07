@@ -922,3 +922,347 @@ fn snora_answers_no_horizontal_arrow() {
         );
     }
 }
+
+// ---- 0.69 coverage, tranche 3: where things ARE, not only that they mirror ----------------------------------------------
+//
+// The mirror law above holds for a pair of swapped arms: a sidebar on the right under LTR and the left under RTL is the
+// mirror image of the right one. Each test below reads **the side** (an absolute edge), in both directions, so that a
+// swapped pair is told from the pair that was meant. Layout bounds do not depend on the renderer.
+
+/// One side of the window.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Side {
+    Left,
+    Right,
+    Centre,
+}
+
+/// **A toast is at the edge its position names**, in both directions (C1-A24, A1-059, A1-083, A2-043, A2-049).
+///
+/// `TopStart` is the top left under LTR and the top right under RTL; `End` the other way; `Centre` the middle. Written as a
+/// table of **sides**, not computed from `ToastPosition::is_top` or `horizontal_align`. Both axes, because the existing
+/// mirror test reads only that the RTL box is the LTR box reflected, and a swapped pair is its own reflection.
+/// (`toast_overflow.rs` reads the vertical edge and the order for a full stack; this one is whole on its own.)
+///
+/// Read from `snora-toast-{id}`, **not** `snora-toast-stack`: that is the full-window layer, so its bounds say nothing
+/// about where the column is. Three toasts, so the newest (id 3) is the one nearest the anchor edge. Two windows, so that a
+/// number written to match one size cannot pass.
+#[test]
+fn a_toast_is_at_the_edge_its_position_names_in_both_directions() {
+    use LayoutDirection::{Ltr, Rtl};
+    use Side::*;
+    // (position, top?, side under LTR, side under RTL)
+    let table = [
+        (ToastPosition::TopStart, true, Left, Right),
+        (ToastPosition::TopCenter, true, Centre, Centre),
+        (ToastPosition::TopEnd, true, Right, Left),
+        (ToastPosition::BottomStart, false, Left, Right),
+        (ToastPosition::BottomCenter, false, Centre, Centre),
+        (ToastPosition::BottomEnd, false, Right, Left),
+    ];
+    const PAD: f32 = 24.0;
+    let near = |a: f32, b: f32| (a - b).abs() <= 1.0;
+    let mut checked = 0;
+    for window in [
+        iced::Size::new(800.0, 600.0),
+        iced::Size::new(1000.0, 500.0),
+    ] {
+        let toasts = || {
+            (1..=3u64)
+                .map(|id| Toast::new(id, ToastIntent::Info, format!("T{id}"), "message", Msg::Go))
+                .collect::<Vec<_>>()
+        };
+        // The default (no `.toast_position(..)` call) is TopEnd; the six explicit ones are the table's.
+        let cases = table
+            .iter()
+            .map(|&(p, top, l, r)| (Some(p), format!("{p:?}"), top, l, r))
+            .chain([(None, "the default".to_owned(), true, Right, Left)]);
+        for (position, name, top, under_ltr, under_rtl) in cases {
+            for (dir, side) in [(Ltr, under_ltr), (Rtl, under_rtl)] {
+                let mut l = AppLayout::new(text("page").into())
+                    .toasts(toasts())
+                    .direction(dir);
+                if let Some(p) = position {
+                    l = l.toast_position(p);
+                }
+                let mut rig = Rig::sized(snora::render(l), window);
+                let newest = container_bounds(&mut rig, "snora-toast-3");
+                let at =
+                    format!("{name} under {dir:?} in {window:?}: the newest toast is {newest:?}");
+                assert!(
+                    newest.width + 2.0 * PAD < window.width && newest.width > 100.0,
+                    "premise: a toast narrower than the window and not a sliver ({at})"
+                );
+                match side {
+                    Left => assert!(
+                        near(newest.x, PAD),
+                        "{at}; it should touch the left padding"
+                    ),
+                    Right => assert!(
+                        near(newest.x + newest.width, window.width - PAD),
+                        "{at}; it should touch the right padding"
+                    ),
+                    Centre => assert!(
+                        near(newest.x + newest.width / 2.0, window.width / 2.0),
+                        "{at}; it should be centred"
+                    ),
+                }
+                if top {
+                    assert!(
+                        near(newest.y, PAD),
+                        "{at}; the newest should touch the top padding"
+                    );
+                } else {
+                    assert!(
+                        near(newest.y + newest.height, window.height - PAD),
+                        "{at}; the newest should touch the bottom padding"
+                    );
+                }
+                // Every toast of the column is on the same side (one column, one edge).
+                for id in ["snora-toast-1", "snora-toast-2"] {
+                    let b = container_bounds(&mut rig, id);
+                    assert!(
+                        near(b.x, newest.x) && near(b.width, newest.width),
+                        "{at}: {id} is {b:?}, not in the newest's column"
+                    );
+                }
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(
+        checked,
+        2 * 7 * 2,
+        "premise: two windows, six positions and the default, two directions"
+    );
+}
+
+/// **The skeleton's sidebar is on the start side** (W2-D01, W2-D02, W2-D04): the left under LTR, the right under RTL, and
+/// the body takes the rest. `the_skeleton_is_a_mirror_image` passes for the reverse too (a swapped pair of arms is its own
+/// mirror image), so this reads the absolute sides. (The dialog half of W2-D01 is
+/// `overlay_laws.rs::a_dialog_is_centred_on_both_paths_and_both_directions`.)
+#[test]
+fn the_skeletons_sidebar_is_on_the_start_side_and_the_body_takes_the_rest() {
+    let near = |a: f32, b: f32| (a - b).abs() <= 1.0;
+    for dir in DIRS {
+        let mut rig = Rig::new(skeleton(dir, SideBarLabels::Beneath));
+        let side = container_bounds(&mut rig, "snora-sidebar");
+        let body = container_bounds(&mut rig, "snora-body");
+        assert!(
+            side.width > 20.0 && body.width > 200.0,
+            "premise: a rail and a body, {side:?} and {body:?}"
+        );
+        match dir {
+            LayoutDirection::Ltr => {
+                assert!(
+                    near(side.x, 0.0),
+                    "LTR: the sidebar starts at the left edge: {side:?}"
+                );
+                assert!(
+                    near(body.x, side.x + side.width),
+                    "LTR: the body follows it: {body:?}"
+                );
+                assert!(
+                    near(body.x + body.width, W),
+                    "LTR: the body ends at the right edge: {body:?}"
+                );
+            }
+            LayoutDirection::Rtl => {
+                assert!(
+                    near(side.x + side.width, W),
+                    "RTL: the sidebar ends at the right edge: {side:?}"
+                );
+                assert!(
+                    near(body.x, 0.0),
+                    "RTL: the body starts at the left edge: {body:?}"
+                );
+                assert!(
+                    near(body.x + body.width, side.x),
+                    "RTL: the body ends where the sidebar starts: {body:?}"
+                );
+            }
+        }
+    }
+}
+
+/// **The layout's direction and the widgets' direction are separate inputs** (A1-056): `AppLayout::direction` places the
+/// regions (the body row), and each widget's own direction orders what is inside it. A layout and its widgets that flip
+/// together are what `the_skeleton_is_a_mirror_image` reads; this sets them apart, both ways, against the frame where both
+/// are LTR. With no `.direction(..)` call the layout is the LTR one, frame for frame.
+#[test]
+fn the_layouts_direction_and_the_widgets_direction_are_separate() {
+    let build = |layout: Option<LayoutDirection>, widgets: LayoutDirection| {
+        let mut l = AppLayout::new(page())
+            .header(header(widgets, false, 1, true, None))
+            .side_bar(snora::widget::app_side_bar_with(
+                rail(2),
+                widgets,
+                SideBarLabels::Beneath,
+            ));
+        if let Some(d) = layout {
+            l = l.direction(d);
+        }
+        Rig::new(snora::render(l))
+    };
+    let region = |rig: &mut Rig<Msg>, id: &'static str| container_bounds(rig, id);
+    let header_texts = |rig: &mut Rig<Msg>| -> Vec<(String, Rectangle)> {
+        texts(rig)
+            .into_iter()
+            .filter(|(s, _)| ["App title", "Menu0", "Flip"].contains(&s.as_str()))
+            .collect()
+    };
+    let (ltr, rtl) = (LayoutDirection::Ltr, LayoutDirection::Rtl);
+    let mut base = build(Some(ltr), ltr);
+    let (base_side, base_body) = (
+        region(&mut base, "snora-sidebar"),
+        region(&mut base, "snora-body"),
+    );
+    let base_header = header_texts(&mut base);
+    assert_eq!(
+        base_header.len(),
+        3,
+        "premise: the header's three texts are found"
+    );
+
+    // Layout RTL, widgets LTR: the regions are the mirror image; the header's own order is the LTR one.
+    let mut a = build(Some(rtl), ltr);
+    assert_mirrored(
+        "layout RTL: the sidebar",
+        base_side,
+        region(&mut a, "snora-sidebar"),
+        0.0,
+        W,
+    );
+    assert_mirrored(
+        "layout RTL: the body",
+        base_body,
+        region(&mut a, "snora-body"),
+        0.0,
+        W,
+    );
+    assert_eq!(
+        header_texts(&mut a),
+        base_header,
+        "layout RTL, widgets LTR: the header's own order is the widgets' (LTR), not the layout's"
+    );
+
+    // Layout LTR, widgets RTL: the regions have not moved; the header's content is the mirror image.
+    //
+    // **The first assertion below (the regions have not moved) has no breakage row, and cannot have one in today's code**:
+    // `render` takes the body row's direction from the layout alone, and no widget's direction reaches it, so there is no
+    // one-line edit that makes the regions follow the widgets. It guards a future change (a widget direction that starts to
+    // place regions), not a defect that can be shown here. The assertion after it (the header's content is mirrored) does
+    // have one: `app_header` built with a fixed `Ltr`.
+    let mut b = build(Some(ltr), rtl);
+    assert_eq!(
+        region(&mut b, "snora-sidebar"),
+        base_side,
+        "widgets RTL, layout LTR: the sidebar region is where LTR puts it"
+    );
+    assert_eq!(
+        region(&mut b, "snora-body"),
+        base_body,
+        "widgets RTL, layout LTR: the body region is where LTR puts it"
+    );
+    assert_all_texts_mirrored(
+        "widgets RTL, layout LTR: the header",
+        &base_header,
+        &header_texts(&mut b),
+        &[],
+        0.0,
+        W,
+    );
+
+    // No `.direction(..)` call is the LTR layout: the same pixels.
+    let mut unset = build(None, ltr);
+    assert!(
+        unset.frame() == base.frame(),
+        "an AppLayout with no `.direction(..)` call draws differently from `.direction(Ltr)`"
+    );
+}
+
+/// **A context menu keeps its box and mirrors inside it** (A3-079). The engine does not place a context menu (the
+/// application passes a positioned element), so its box is the same in both directions; inside the box the icon is at the
+/// start edge of each label, and each row's start edge is flush with the menu's inner start edge, whatever the label's
+/// width (`direction.md`: "the menu's stack at the start edge"). The rows' widths are unequal on purpose: a row that is
+/// narrower than the menu is the one that shows where its start edge is. The law is about **the menu's own box**, not the
+/// window: read from the focus targets, which are the rows.
+#[test]
+fn a_context_menu_keeps_its_box_and_mirrors_inside_it() {
+    let build = |dir: LayoutDirection| {
+        let menu = Menu {
+            id: 0u8,
+            label: "File".into(),
+            icon: Some(Icon::Text("#".into())),
+            items: ["A", "A much longer item", "Mid item"]
+                .iter()
+                .enumerate()
+                .map(|(i, label)| MenuItem {
+                    menu_id: 0,
+                    id: i as u8,
+                    label: (*label).into(),
+                    icon: Some(Icon::Text("@".into())),
+                })
+                .collect(),
+        };
+        let l = AppLayout::new(text("page").into())
+            .context_menu(snora::widget::render_menu(menu, &ON_MENU, true, dir))
+            .direction(dir);
+        Rig::new(snora::render(l))
+    };
+    let span = |rig: &mut Rig<Msg>| {
+        let t = rig.targets();
+        assert!(
+            t.len() >= 4,
+            "premise: the trigger and three items are rows: {} targets",
+            t.len()
+        );
+        let lo = t.iter().map(|t| t.bounds.x).fold(f32::MAX, f32::min);
+        let hi = t
+            .iter()
+            .map(|t| t.bounds.x + t.bounds.width)
+            .fold(f32::MIN, f32::max);
+        (lo, hi)
+    };
+    let (mut ltr, mut rtl) = (build(LayoutDirection::Ltr), build(LayoutDirection::Rtl));
+    let ((l_lo, l_hi), (r_lo, r_hi)) = (span(&mut ltr), span(&mut rtl));
+    assert!(
+        (l_lo - r_lo).abs() <= 1.0 && (l_hi - r_hi).abs() <= 1.0,
+        "the menu's box moved with the direction: {l_lo:.0}..{l_hi:.0} under LTR, {r_lo:.0}..{r_hi:.0} under RTL \
+         (the application places a context menu; the engine does not)"
+    );
+    assert!(l_hi - l_lo > 60.0, "premise: a menu with some width");
+    let (lt, rt) = (texts(&mut ltr), texts(&mut rtl));
+    let mine = |t: &[(String, Rectangle)]| -> Vec<(String, Rectangle)> {
+        t.iter().filter(|x| x.0 != "page").cloned().collect()
+    };
+    assert_all_texts_mirrored("the context menu", &mine(&lt), &mine(&rt), &[], l_lo, l_hi);
+    // Flush at the start edge: every `@` (the items' icons) the same distance from the inner start edge, and so is each
+    // label after it, under both directions.
+    let offsets = |t: &[(String, Rectangle)], dir: LayoutDirection, what: &str| -> Vec<f32> {
+        t.iter()
+            .filter(|(s, _)| s == what)
+            .map(|(_, b)| match dir {
+                LayoutDirection::Ltr => b.x - l_lo,
+                LayoutDirection::Rtl => l_hi - (b.x + b.width),
+            })
+            .collect()
+    };
+    for (dir, t) in [(LayoutDirection::Ltr, &lt), (LayoutDirection::Rtl, &rt)] {
+        let icons = offsets(t, dir, "@");
+        assert_eq!(icons.len(), 3, "premise: three item icons under {dir:?}");
+        assert!(
+            icons.iter().all(|o| (o - icons[0]).abs() <= 1.0),
+            "{dir:?}: the item icons are not flush at the start edge: {icons:?}"
+        );
+        // The labels start where the icons end, so a longer label does not move the shorter one's start.
+        let starts: Vec<f32> = ["A", "A much longer item", "Mid item"]
+            .iter()
+            .map(|s| offsets(t, dir, s)[0])
+            .collect();
+        assert!(
+            starts.iter().all(|o| (o - starts[0]).abs() <= 1.0),
+            "{dir:?}: the item labels are not flush at the start edge: {starts:?}"
+        );
+    }
+}
