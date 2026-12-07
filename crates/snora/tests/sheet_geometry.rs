@@ -268,3 +268,77 @@ fn the_engine_paths_sheet_has_a_fill_and_a_border_and_its_dialog_has_neither() {
         "the engine path's dialog draws no card behind its content"
     );
 }
+
+// ---- W2-D20: the inside-facing corners are the rounded ones, as DRAWN (0.69 tranche 3) ----------------------------------
+
+/// **A sheet's inside-facing corners are rounded, and the two against the window are square, as drawn**, on all four edges in
+/// both directions (W2-D20). `overlay/sheet.rs::only_the_inside_facing_corners_are_rounded` reads `sheet_surface_style`, the
+/// function; it does not show that the sheet is drawn with it for this edge and direction. Here the frame is read, 2 px
+/// inside each of the panel's four corners (the panel's bounds from `snora-sheet-panel`): a rounded corner shows what is
+/// behind the sheet (the dimmed page), a square one the sheet's own fill.
+///
+/// The expected corners are a table by **side of the window**, as the unit test's is: against the left edge the two right-hand
+/// corners face the page, and so on. `Start` is the left under LTR and the right under RTL.
+#[test]
+fn a_sheets_inside_facing_corners_are_the_rounded_ones_as_drawn() {
+    let palette = *Theme::Light.extended_palette();
+    let fill = rgb(palette.background.base.color);
+    let width = 800;
+    // (edge, direction, [top-left, top-right, bottom-right, bottom-left] rounded?)
+    let t = true;
+    let f = false;
+    let table = [
+        (SheetEdge::Bottom, LayoutDirection::Ltr, [t, t, f, f]),
+        (SheetEdge::Bottom, LayoutDirection::Rtl, [t, t, f, f]),
+        (SheetEdge::Top, LayoutDirection::Ltr, [f, f, t, t]),
+        (SheetEdge::Top, LayoutDirection::Rtl, [f, f, t, t]),
+        // Against the left edge: the right-hand corners face the page.
+        (SheetEdge::Start, LayoutDirection::Ltr, [f, t, t, f]),
+        (SheetEdge::End, LayoutDirection::Rtl, [f, t, t, f]),
+        // Against the right edge: the left-hand corners face the page.
+        (SheetEdge::End, LayoutDirection::Ltr, [t, f, f, t]),
+        (SheetEdge::Start, LayoutDirection::Rtl, [t, f, f, t]),
+    ];
+    let mut seen_rounded = 0;
+    for (edge, direction, rounded) in table {
+        let mut rig = Rig::new(scene(sheet(edge, SheetSize::OneThird), direction));
+        let b = bounds_of(&mut rig, PANEL).expect("the sheet panel is laid out");
+        let frame = rig.frame();
+        // The dimmed page, from a point no sheet reaches (a third of the window at most) and no text is at.
+        let dim = px(&frame, width, 400, 300);
+        assert_ne!(
+            dim, fill,
+            "premise: the dim is not the sheet's fill ({edge:?} {direction:?})"
+        );
+        let (x0, y0) = (b.x.round() as u32, b.y.round() as u32);
+        let (x1, y1) = (
+            (b.x + b.width).round() as u32 - 1,
+            (b.y + b.height).round() as u32 - 1,
+        );
+        let corners = [
+            ("top-left", x0 + 2, y0 + 2),
+            ("top-right", x1 - 2, y0 + 2),
+            ("bottom-right", x1 - 2, y1 - 2),
+            ("bottom-left", x0 + 2, y1 - 2),
+        ];
+        for ((name, x, y), round) in corners.into_iter().zip(rounded) {
+            let got = px(&frame, width, x, y);
+            if round {
+                seen_rounded += 1;
+                assert!(
+                    close(got, dim),
+                    "{edge:?} under {direction:?}: the {name} corner should be rounded (the dimmed page, {dim:?}) but is {got:?} at ({x},{y}); panel {b:?}"
+                );
+            } else {
+                assert!(
+                    close(got, fill),
+                    "{edge:?} under {direction:?}: the {name} corner should be square (the sheet's fill, {fill:?}) but is {got:?} at ({x},{y}); panel {b:?}"
+                );
+            }
+        }
+    }
+    assert_eq!(
+        seen_rounded, 16,
+        "premise: two rounded corners on each of eight scenes"
+    );
+}

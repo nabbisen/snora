@@ -246,7 +246,9 @@ impl Scene {
                     menu(self.items),
                     &ON_MENU,
                     self.open,
-                    snora::LayoutDirection::Ltr,
+                    // **The scene's own direction** (0.69 tranche 3): this was a fixed `Ltr`, so a `Scene { dir: Rtl, .. }`
+                    // on this host was laid out left to right, and `rtl_does_not_mirror_the_arrows` read LTR here.
+                    self.dir,
                 ));
             }
         }
@@ -859,6 +861,81 @@ fn rtl_does_not_mirror_the_arrows() {
         assert_eq!(item_of(&mut rig, 3), Some(0));
         rig.named(ArrowDown, false);
         assert_eq!(item_of(&mut rig, 3), Some(1));
+    }
+}
+
+/// **Home and End are the first and the last in reading order under both directions, on both hosts** (M-047), and ↓ from the
+/// last wraps to the first, ↑ from the first to the last. Nothing about the menu's order flips under RTL: it is the tree's
+/// order, which is the reading order. (The arrows' own non-mirroring is `rtl_does_not_mirror_the_arrows`.)
+///
+/// **A premise reads that each RTL scene is RTL**, from the text: the Dropdown's trigger is at the right half of the window;
+/// the Context menu's trigger label is right-aligned against its (wider) items. Until this test the Context host was built with
+/// a fixed `Ltr` whatever the scene said, so a premise that the scene is RTL is the thing that could not have held.
+#[test]
+fn home_and_end_are_first_and_last_in_reading_order_under_both_directions() {
+    for host in [Host::Dropdown, Host::Context] {
+        for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+            let (mut rig, _) = Scene {
+                dir,
+                ..Scene::new(host, true)
+            }
+            .rig();
+            let runs = rig.text_runs();
+            let at = |what: &str| {
+                runs.iter()
+                    .find(|(t, _)| t == what)
+                    .unwrap_or_else(|| panic!("{host:?} {dir:?}: no text {what:?}"))
+                    .1
+            };
+            let file = at("File");
+            match (host, dir) {
+                (Host::Dropdown, LayoutDirection::Ltr) => {
+                    assert!(
+                        file.x < 400.0,
+                        "premise, Dropdown LTR: the trigger is on the left: {file:?}"
+                    )
+                }
+                (Host::Dropdown, LayoutDirection::Rtl) => {
+                    assert!(
+                        file.x > 400.0,
+                        "premise, Dropdown RTL: the trigger is on the right: {file:?}"
+                    )
+                }
+                (Host::Context, LayoutDirection::Ltr) => {
+                    let item = at("Item 0");
+                    assert!(
+                        (file.x - item.x).abs() <= 1.0,
+                        "premise, Context LTR: the trigger label and the items start together: {file:?} {item:?}"
+                    );
+                }
+                (Host::Context, LayoutDirection::Rtl) => {
+                    let item = at("Item 0");
+                    assert!(
+                        file.x > item.x + 1.0
+                            && (file.x + file.width - (item.x + item.width)).abs() <= 1.0,
+                        "premise, Context RTL: the trigger label ends where the items end: {file:?} {item:?}"
+                    );
+                }
+            }
+            let mut steps = Vec::new();
+            for (name, key, want) in [
+                ("End", End, 2),
+                ("↓ from the last", ArrowDown, 0),
+                ("↑ from the first", ArrowUp, 2),
+                ("Home", Home, 0),
+                ("↑ from the first, again", ArrowUp, 2),
+                ("↓ from the last, again", ArrowDown, 0),
+            ] {
+                rig.named(key, false);
+                let got = item_of(&mut rig, 3);
+                steps.push((name, got));
+                assert_eq!(
+                    got,
+                    Some(want),
+                    "{host:?} {dir:?}: {name}; steps so far {steps:?}"
+                );
+            }
+        }
     }
 }
 

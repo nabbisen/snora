@@ -148,3 +148,203 @@ fn the_books_listings_name_every_variant() {
         );
     }
 }
+
+// ---- W2-D32: snora does not flip an SVG icon, in either direction (0.69 tranche 3) --------------------------------------
+
+/// What the book says (`direction.md`): **snora does not flip icons.** An SVG icon is drawn the same in either direction,
+/// though the control it sits in is mirrored. `Icon` has `Text`, `Lucide` and `Svg` and no raster variant, and the workspace
+/// has no `image` feature, so the SVG is the only picture snora draws.
+///
+/// The icon is a file the test writes: a **right-angled triangle, its corner at the bottom left**, in a colour nothing else on
+/// the screen has (magenta). Its centre of mass is left of the middle of its box (a third in), so a horizontal flip puts it a
+/// third from the right. The centre of mass is what is compared, not pixels, because the icon lands on a different sub-pixel
+/// position in the mirrored scene and its anti-aliased edge moves with it; the flip it must tell is a third of the icon's width
+/// away, which no sub-pixel can fake.
+///
+/// **The probe is shown able to see a flip first** (the premises): the same triangle written the other way round reads on
+/// the right, in the very same scene; and a symmetric square reads in the middle, so "left of the middle" is the triangle's.
+const ICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><polygon points="2,2 22,22 2,22" fill="#ff00ff"/></svg>"##;
+const FLIPPED_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><polygon points="22,2 2,22 22,22" fill="#ff00ff"/></svg>"##;
+const SQUARE_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="2" width="20" height="20" fill="#ff00ff"/></svg>"##;
+
+mod rtl_icons {
+    use super::*;
+    use iced::widget::text;
+    use snora::{
+        AppLayout, LayoutDirection, Menu, MenuAction, MenuItem, SideBar, SideBarItem, Tab,
+        TabAction, TabBar,
+    };
+
+    static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
+    static ON_TAB: fn(TabAction<u8>) -> Msg = Msg::Tab;
+
+    /// One file per distinct picture: iced caches an SVG by its **path**, so two pictures written to one path would draw the
+    /// first twice (the first run of this test did, and read "the probe cannot tell them apart").
+    fn write(svg: &str) -> String {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        svg.hash(&mut h);
+        let name = format!("icon-{:016x}.svg", h.finish());
+        let dir = std::env::temp_dir().join(format!("snora-icon-rtl-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, svg).unwrap();
+        path.to_string_lossy().into_owned()
+    }
+
+    /// Where the icon is in a frame: the magenta pixels' box and centre of mass, as fractions of the box.
+    #[derive(Debug, Clone, Copy)]
+    struct Seen {
+        x: f32,
+        width: f32,
+        /// 0 is the box's left edge, 1 its right.
+        mass_x: f32,
+        mass_y: f32,
+    }
+
+    fn seen(frame: &[u8], width: usize) -> Seen {
+        let (mut x0, mut x1, mut y0, mut y1) = (usize::MAX, 0usize, usize::MAX, 0usize);
+        let (mut n, mut sx, mut sy) = (0f32, 0f32, 0f32);
+        for (i, p) in frame.as_chunks::<4>().0.iter().enumerate() {
+            if p[0] > 200 && p[1] < 90 && p[2] > 200 {
+                let (x, y) = (i % width, i / width);
+                x0 = x0.min(x);
+                x1 = x1.max(x);
+                y0 = y0.min(y);
+                y1 = y1.max(y);
+                n += 1.0;
+                sx += x as f32;
+                sy += y as f32;
+            }
+        }
+        assert!(
+            n > 20.0,
+            "the icon is drawn: only {n} magenta pixels in the frame"
+        );
+        let (w, h) = ((x1 - x0 + 1) as f32, (y1 - y0 + 1) as f32);
+        Seen {
+            x: x0 as f32,
+            width: w,
+            mass_x: (sx / n - x0 as f32 + 0.5) / w,
+            mass_y: (sy / n - y0 as f32 + 0.5) / h,
+        }
+    }
+
+    type Scene = fn(LayoutDirection, Icon) -> Element<'static, Msg>;
+
+    fn sidebar(dir: LayoutDirection, icon: Icon) -> Element<'static, Msg> {
+        let bar = SideBar {
+            items: vec![SideBarItem {
+                view_id: 0u8,
+                icon,
+                tooltip: "Item".into(),
+                on_press: Msg::Go,
+            }],
+            active: 0,
+        };
+        snora::render(
+            AppLayout::new(text("page").into())
+                .side_bar(snora::widget::app_side_bar_with(
+                    bar,
+                    dir,
+                    snora::widget::SideBarLabels::Beneath,
+                ))
+                .direction(dir),
+        )
+    }
+
+    fn tab(dir: LayoutDirection, icon: Icon) -> Element<'static, Msg> {
+        let bar = TabBar {
+            tabs: vec![Tab {
+                id: 0u8,
+                label: "Tab".into(),
+                icon: Some(icon),
+            }],
+            active: 0,
+        };
+        snora::widget::app_tab_bar(bar, &ON_TAB, dir)
+    }
+
+    fn menu_item(dir: LayoutDirection, icon: Icon) -> Element<'static, Msg> {
+        let menu = Menu {
+            id: 0u8,
+            label: "File".into(),
+            icon: None,
+            items: vec![MenuItem {
+                menu_id: 0,
+                id: 0u8,
+                label: "Open".into(),
+                icon: Some(icon),
+            }],
+        };
+        let header = snora::widget::app_header("App", vec![menu], &ON_MENU, Some(&0u8), None, dir);
+        snora::render(
+            AppLayout::new(text("page").into())
+                .header(header)
+                .direction(dir),
+        )
+    }
+
+    fn drawn(scene: Scene, dir: LayoutDirection, svg: &str) -> Seen {
+        let mut rig = Rig::new(scene(dir, Icon::Svg(write(svg).into())));
+        rig.redraw();
+        let frame = rig.frame();
+        seen(&frame, 800)
+    }
+
+    #[test]
+    fn an_svg_icon_is_not_flipped_under_rtl_in_a_sidebar_a_tab_and_a_menu() {
+        let scenes: [(&str, Scene); 3] = [
+            ("a side bar item", sidebar),
+            ("a tab", tab),
+            ("a menu item", menu_item),
+        ];
+        for (what, scene) in scenes {
+            // The probe can see a flip, and tells the triangle from a square, in the same scene. (Under LTR only: under RTL
+            // the same read is the test, and a premise there would fail first, with a message about the probe.)
+            {
+                let dir = LayoutDirection::Ltr;
+                let (t, f, s) = (
+                    drawn(scene, dir, ICON_SVG),
+                    drawn(scene, dir, FLIPPED_SVG),
+                    drawn(scene, dir, SQUARE_SVG),
+                );
+                assert!(
+                    t.mass_x < 0.45 && f.mass_x > 0.55 && (s.mass_x - 0.5).abs() < 0.06,
+                    "premise, {what} {dir:?}: the probe must tell the triangle ({:.2}), its flip ({:.2}) and a square ({:.2}) apart",
+                    t.mass_x,
+                    f.mass_x,
+                    s.mass_x
+                );
+                assert!(
+                    t.mass_y > 0.55 && f.mass_y > 0.55,
+                    "premise, {what} {dir:?}: the triangle's bulk is at the bottom ({:.2}, {:.2})",
+                    t.mass_y,
+                    f.mass_y
+                );
+            }
+            // The icon, as drawn: the same under both directions. Not reflected.
+            let (l, r) = (
+                drawn(scene, LayoutDirection::Ltr, ICON_SVG),
+                drawn(scene, LayoutDirection::Rtl, ICON_SVG),
+            );
+            assert!(
+                (l.mass_x - r.mass_x).abs() < 0.08
+                    && (l.mass_y - r.mass_y).abs() < 0.08
+                    && (l.width - r.width).abs() <= 1.0,
+                "{what}: the icon is drawn differently under RTL: LTR {l:?}, RTL {r:?}. snora does not flip icons (direction.md)"
+            );
+            assert!(
+                r.mass_x < 0.45,
+                "{what}: under RTL the triangle's corner is on the right (flipped): {r:?}"
+            );
+            // And its place did move with the control: it is not at the same x in both (the mirroring happened).
+            assert!(
+                (l.x - r.x).abs() > 20.0,
+                "premise, {what}: the control is mirrored, so the icon's place differs: LTR x {}, RTL x {}",
+                l.x,
+                r.x
+            );
+        }
+    }
+}
