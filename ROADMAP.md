@@ -261,20 +261,31 @@ everyone.** The shape:
   recipe. With it, [RFC-145](rfcs/done/145-snoras-own-marks-depend-on-the-machines-fonts.md) (snora's own tick,
   chevron and × from a font of its own) and [RFC-147](rfcs/done/147-tab-can-focus-a-control-scrolled-out-of-view.md)
   (focus that moves without the pointer is scrolled into view). See Recently shipped.
-  **Still running from the 0.69 cycle, and gating nothing:** the public rustdoc audit (read-only; its corrections
-  become 0.70's) and coverage tranche 3 (right-to-left and layout direction; tests only, so they land when ready).
-- **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
-  and the deferred engine-path floor's trigger (below) is re-examined there. Coverage tranche 4 (the public API's
-  shape) alongside. So is [RFC-146](rfcs/proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), which lets one
-  `radio_group` option be disabled (owner, 2026-12-01), and
-  [RFC-148](rfcs/accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md): the toast stack keeps
-  each countdown itself, and the attention relay is deprecated (owner, 2026-12-04).
-  So is [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md), part 1: when rows arrive,
-  focus stays on a control whose id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05).
-  Its part 2, a list of snora's that keeps each row's state with its key, is measured alongside 0.70.
-- **0.71, step 3, following the system:** the opt-in subscription, and the book recommending it from the
-  getting-started pages. Coverage tranche 5 (the rest) alongside. So is RFC-149 part 2's build, the keyed list.
-- **Letters to every team at 0.69 and at 0.71 only.**
+  **Still running from the 0.69 cycle, and gating nothing:** the public rustdoc audit (read-only) and coverage tranche 3
+  (right-to-left and layout direction; tests only, so they land when ready).
+
+**Scoped by the owner on 2026-12-07** (`.git-exclude/tasks/architect/scope-0-70.md`, each question checked against the
+owner's philosophy): **0.70 ships the two built pieces alone, as soon as they land,** so the published book (deployed from
+`main`) and crates.io agree within days. The size step keeps its date and takes the next number.
+- **0.70, toasts and ids:** [RFC-148](rfcs/accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md),
+  the toast stack keeps each countdown itself and the attention relay is deprecated (owner, 2026-12-04); then
+  [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md) part 1, focus stays on a control whose
+  id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05). **Breaks compiling:**
+  `design::button` and the chips return builders, so code that needs an `Element` adds `.into()`. Cut as soon as both
+  have landed with green gates.
+- **0.71, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
+  **every clip found there is fixed before the cut** (if Unit 0 finds more than one release can fix, the owner rules
+  on a split), and the deferred engine-path floor's trigger (below) is re-examined. With it,
+  [RFC-146](rfcs/accepted/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), one `radio_group` option
+  unavailable (accepted 2026-12-07), built after step 2's Unit 1 and measured on all eight presets at 200% text.
+- **0.72, step 3, following the system:** the opt-in subscription, and the book recommending it from the
+  getting-started pages. With it, RFC-149 part 2's build, the keyed list (its unit was measured during 0.69).
+- **Gating no release:** the rustdoc audit's corrections (each ships with the next release after it lands), coverage
+  tranche 4 (the public API's shape, 161 rows; its build list after 0.70, against the API 0.70 settles) and tranche 5
+  (the rest, 188 rows). "Alongside" means running during, not finished by.
+- **Deprecated items are removed in the third minor after their deprecation** (the versioning policy):
+  `snora_interaction::Keyed` in 0.72, RFC-148's relay in 0.73.
+- **Letters to every team at 0.69 and at 0.72 only.**
 
 - **The public rustdoc audit,** outside keyboard and overlays (0.62 read those), running since 0.69. It is what
   developers read on docs.rs, about 9,000 doc lines.

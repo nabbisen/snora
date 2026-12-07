@@ -6,7 +6,8 @@ approved, in `rfcs/handoffs/149-rows-that-arrive-leave-focus-on-another-control/
 (`.git-exclude/reviewed/rfc147-unit0c/review-result.md`, round 2, R2.2). Its scope was widened on 2026-12-05 by the
 RFC-147 build (`.git-exclude/reviewed/rfc147-build/review-result.md`, rounds 1 and 4).
 **Release target.** Part 1 (following an id, the warning, the book) alongside 0.70, after RFC-148. Part 2 (the keyed
-list): its unit alongside 0.70, its build in 0.71. Nothing lands before the 0.69 cut.
+list): its unit (measured during 0.69), its build in 0.72. Nothing lands before the 0.69 cut. *(Part 2's build moved
+from 0.71 to 0.72 by the owner's 0.70 scope, 2026-12-07, with RFC-144 step 3.)*
 **Priority.** **A keyboard reader can press a control they did not choose.** Rows arriving from a feed or a
 background load are enough to cause it, with no action of the reader's. If the control is a row's Delete, the press
 destroys the wrong thing. That breaks WCAG 2.4.3 (focus order) in spirit, and it falls hardest on the readers the

@@ -58,7 +58,12 @@ them, or before ever seeing them. That is most applications, judging by snora's 
 - **Deprecated in the release that ships R-1:** `AppLayout::on_toast_attention`, `ToastAttention`, `Holds` and
   `Holds::sweep`, `Holds::attend`, and `Toast::is_expired`'s use as a sweep. Each note says the stack now does it,
   and that the application's `on_dismiss` handling is all that is needed.
-- **Removed at the next release that breaks anything anyway.**
+- **Removed in the third minor after the one that deprecates them** (the versioning policy): deprecated in 0.70,
+  removed in 0.73. *(Amended 2026-12-07 by the owner's 0.70 scope, `.git-exclude/tasks/architect/scope-0-70.md` Q-2. This said "at the next release
+  that breaks anything anyway", a trigger nobody could date; one removal rule is the predictable one.)*
+- **`Holds::sweep`'s and `Holds::attend`'s notes say first that they do nothing** ("Does nothing since 0.70: the
+  stack keeps each toast's time. Delete the call."), so for the three minors they remain, no reader takes them to
+  work (the same scope, Q-2's condition).
 - **`WaitingStarted` and `WaitingEnded` are never published.** They are removed from `main` before the 0.69 cut, with
   `ToastReport`'s matching variants, and 0.69's CHANGELOG and migration guide no longer mention them.
 - **Until R-1 ships, a waiting toast's time runs** for every application, as a squeezed toast's did in 0.68. That is

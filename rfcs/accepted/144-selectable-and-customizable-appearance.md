@@ -7,8 +7,9 @@ customizable, for elder people and the visually impaired as well as others?" Stu
 `study-accessible-themes-2026-11-27-q1.md` (the shape).
 **Ruled.** The owner, 2026-11-27, on the shape and the schedule ("Authorized"): standard in snora, opt-in for each
 application, outside the core components, inert until called; three layers. Recorded in `ROADMAP.md`, "After 0.67".
-**Release target.** Built in three steps: **0.69** (colour), **0.70** (size), **0.71** (following the system). Written
-in 0.67, as scheduled.
+**Release target.** Built in three steps: **0.69** (colour, shipped), **0.71** (size), **0.72** (following the system).
+Written in 0.67. *(Moved 2026-12-07 by the owner's 0.70 scope, `.git-exclude/tasks/architect/scope-0-70.md`: 0.70 ships RFC-148 and RFC-149 part 1
+alone, so the book and crates.io agree within days. Step 2's date is not later, only its number.)*
 
 ---
 
@@ -104,7 +105,7 @@ for failure in report.failures() {
 an application copies and owns. Its labels are the application's, in its own language. It is not API (layer 3 of the
 ruling).
 
-### Step 2 (0.70): size
+### Step 2 (0.71): size
 
 **R-6. A text scale and a target size, applied to any `Tokens`:**
 
@@ -126,7 +127,7 @@ let tokens = appearance.tokens()
   - the deferred engine-path floor, whose trigger is re-examined here, because large targets on the engine path need
     exactly that value.
 
-### Step 3 (0.71): following the system
+### Step 3 (0.72): following the system
 
 **R-7. An opt-in feature, `system-appearance`, that only adds an API:**
 
@@ -199,7 +200,8 @@ Handoffs are written per step, before each step's release cycle begins (step 1 f
   high contrast includes its geometry.
 - **Nobody is confused.** The axes are independent and named for what they do, and the six presets keep their names.
 - **ABDD and keyboard.** Unchanged. Every axis is measured in both directions.
-- **Correspondence.** Letters to every team at 0.69 and at 0.71 only (the owner's schedule).
+- **Correspondence.** Letters to every team at 0.69 and at 0.72 only (the owner's schedule; the second moved from 0.71
+  with step 3, 2026-12-07, and named as a version, not an event).
 
 ## Units, per step
 

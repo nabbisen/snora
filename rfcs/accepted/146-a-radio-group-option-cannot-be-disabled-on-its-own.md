@@ -1,10 +1,11 @@
 # RFC-146 — A `radio_group` option cannot be disabled on its own
 
-**Status.** Proposed.
+**Status.** Accepted 2026-12-07 (owner, the 0.70 scope, `.git-exclude/tasks/architect/scope-0-70.md` Q-3): Q-1 and Q-2 as suggested; Q-3 ruled after
+Unit 0, with amendment A; Q-4 0.71. Amendments A and B below.
 **Raised.** 2026-12-01, from orbok's letter on 0.67.0
 (`.git-exclude/upstream/receive/0.67.0/orbok-snora-request-0.67.0-radio-group-options-2026-11-30.md`). The owner asked
 for this RFC on 2026-12-01.
-**Release target.** Built alongside 0.70.
+**Release target.** 0.71, built after RFC-144 step 2's Unit 1, because both change a radio option's size and look.
 **Priority.** Additive and not urgent, by orbok's own words. It does decide whether an application can use
 `radio_group`, and its arrow keys, for a common kind of choice.
 
@@ -57,11 +58,25 @@ from the keyboard, as it cannot be with the pointer.
 **R-5. Its pointer target meets the floor,** as finding 3 of 0.68 makes every option's do. An unavailable option's
 size is unchanged, so the layout does not move when an option becomes available.
 
+**Amendment A, one look for "cannot be chosen"** (owner, 2026-12-07). A disabled group is dimmed by an alpha, exempt
+from the floors (`snora-widgets/src/form.rs:88`, `:735`). An unavailable option (R-3) is legible with a shape cue. In one
+widget the reader would meet both and could take them for two states. **Unit 0 also measures what `disabled(true)`
+draws on all eight presets. If a disabled label reads below the unavailable one, the review proposes one look for
+both (the legible one), and the owner rules.** R-2's "behaves as `disabled(true)`" for a group with every option
+unavailable then names its look too, so it is not a second way to draw one state.
+
+**Amendment B, the reader is told why** (owner, 2026-12-07). An option shown but not choosable, with no reason given,
+leaves the reader guessing, and snora cannot know the reason. **The book's recipe shows the application saying why, in
+text beside the group** ("By meaning: set up a model first"), and the doc comment on `disabled_options` points to it.
+
 ## Unit 0 (dev team, a measurement, no change promised)
 
 - **Crops** of two or three candidate looks for an unavailable option (R-3), in Light, Dark and both high-contrast
   presets, and on the unstyled path in two stock themes, with an option that is both selected and unavailable.
 - **The contrast of each candidate's label and mark** against the page.
+- **On all eight presets** (the soft pair exists since 0.69) **and at 200 % text** (RFC-144 step 2), not only the four
+  above.
+- **What `disabled(true)` draws today** on the same presets: its label's and mark's contrast (amendment A).
 
 ## Questions for the owner
 
@@ -70,7 +85,7 @@ size is unchanged, so the layout does not move when an option becomes available.
   not change the application's selection.
 - **Q-3. The look.** **Suggest:** the review rules from Unit 0's crops, under R-3's two conditions: the label at the
   muted text level, and the mark different in shape.
-- **Q-4. When.** **Suggest:** alongside 0.70.
+- **Q-4. When.** **Suggest:** alongside 0.70. **Ruled: 0.71** (the 0.70 scope).
 
 ## Correspondence
 

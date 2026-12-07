@@ -202,15 +202,15 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 144 | [Selectable and customizable appearance, for older and visually impaired people and for everyone](./accepted/144-selectable-and-customizable-appearance.md) | **0.69 / 0.70 / 0.71** — the owner's 2026-11-26 question and 2026-11-27 ruling: an `Appearance` (scheme × contrast: `Soft`, `Standard`, `Enhanced`, `High`) resolved into the `Tokens` before `view`, so no widget changes; two low-glare palettes; a public check for a custom palette; high contrast without shadows; a text scale in steps and large targets; following the system through an opt-in feature that only adds an API; a settings recipe, not a widget — **accepted 2026-11-28** |
+| 144 | [Selectable and customizable appearance, for older and visually impaired people and for everyone](./accepted/144-selectable-and-customizable-appearance.md) | **0.69 / 0.71 / 0.72** (moved 2026-12-07, the 0.70 scope) — the owner's 2026-11-26 question and 2026-11-27 ruling: an `Appearance` (scheme × contrast: `Soft`, `Standard`, `Enhanced`, `High`) resolved into the `Tokens` before `view`, so no widget changes; two low-glare palettes; a public check for a custom palette; high contrast without shadows; a text scale in steps and large targets; following the system through an opt-in feature that only adds an API; a settings recipe, not a widget — **accepted 2026-11-28** |
+| 146 | [A `radio_group` option cannot be disabled on its own](./accepted/146-a-radio-group-option-cannot-be-disabled-on-its-own.md) | **0.71** — from orbok's letter on 0.67.0: `disabled_options`, by value; an unavailable option is legible and differs by more than colour; one look for "cannot be chosen" (amendment A); the recipe says why (amendment B) — **accepted 2026-12-07** |
 | 148 | [A toast is held only if the application remembers to wire it](./accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md) | **0.70** — the stack keeps each countdown itself and publishes `on_dismiss`; `Holds::sweep` and `Holds::attend` do nothing from 0.70 — **accepted 2026-12-04** |
-| 149 | [Rows that arrive leave focus on another control](./accepted/149-rows-that-arrive-leave-focus-on-another-control.md) | **0.70 / 0.71** — part 1: focus follows an id the application keeps, with a debug warning where snora cannot tell; part 2: `snora::list`, rows keyed by the application — **accepted 2026-12-05** |
+| 149 | [Rows that arrive leave focus on another control](./accepted/149-rows-that-arrive-leave-focus-on-another-control.md) | **0.70 / 0.72** — part 1: focus follows an id the application keeps, with a debug warning where snora cannot tell; part 2: `snora::list`, rows keyed by the application — **accepted 2026-12-05** |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 146 | [A `radio_group` option cannot be disabled on its own](./proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md) | **0.70** — from orbok's letter on 0.67.0 |
 
 ## Archive
 
