@@ -376,7 +376,23 @@ builds each, interleaved, each in a fresh target directory.
   claimed as the cause, only that a controlled build does not show it.
 - **No action.**
 
-**The next row, 0.64.0: 0.050729, −9.1%,** inside the threshold, with the same compiler. **0.65.0: 0.051448, +1.4%.** **0.66.0: 0.049272, −4.2%.** **0.67.0: 0.049422, +0.3%.** **0.68.0: 0.04917, −0.5%.** **0.69.0: 0.060444, +22.9%,** over the ~10% threshold: `example_workbench_ms` rose 18.4% (6,902 → 8,175) while `example_hello_ms` fell 3.6%, with the same compiler. **Re-measured locally before it is read** (Watch points); the result goes here.
+**The next row, 0.64.0: 0.050729, −9.1%,** inside the threshold, with the same compiler. **0.65.0: 0.051448, +1.4%.** **0.66.0: 0.049272, −4.2%.** **0.67.0: 0.049422, +0.3%.** **0.68.0: 0.04917, −0.5%.** **0.69.0: 0.060444, +22.9%,** over the ~10% threshold: `example_workbench_ms` rose 18.4% (6,902 → 8,175) while `example_hello_ms` fell 3.6%, with the same compiler. **Reproduced locally and attributed** (below).
+
+### The 0.69.0 move (+22.9%), reproduced and attributed
+
+`design_overhead_ratio` went from 0.04917 (0.68.0) to **0.060444 (0.69.0)**, with the same compiler (rustc 1.100.1)
+and no dependency change: `example_workbench_ms` rose 18.4% on the runner while `example_hello_ms` fell 3.6%. It was
+re-measured on 2026-12-07 by the method below: `measure-compile-time.sh` on worktrees of both tags, five cold builds each,
+interleaved, each in a fresh target directory.
+- **Reproduced:** the workbench step's median rose **+20.8%** (1,738 → 2,100 ms) and the ratio's median **+11.4%**
+  (0.0974 → 0.1086). The cold hello build's median rose 7.6% locally, against the runner's −3.6%. The machine was not
+  idle, and one 0.69.0 run is an outlier (ratio 0.083), so the medians are the reading.
+- **Attributed with `cargo build --timings`** (the workbench step, three runs per tag, medians): `snora-design`
+  **+40 ms** (40 → 80: the soft presets, `Appearance` and `Palette::check`, RFC-144 step 1), `snora-interaction`
+  **+60 ms** (230 → 290: the marks font, RFC-145, and focus-into-view, RFC-147), and the workbench example itself
+  **+130 ms** (1,260 → 1,390). The other snora crates moved by 10 ms or less.
+- **No action.** The cost is what 0.69 added, about a quarter of a second on this machine, and nothing outside snora
+  moved. The next rows are read against 0.060444.
 
 ### Watch points
 
