@@ -34,7 +34,8 @@ fn the_chip_styles_are_reachable_through_the_facade_and_are_what_a_chip_draws() 
         let _ = button::primary(t, Status::Active);
 
         // And the widget draws with it: the filled chip's pixel is the style's fill.
-        let el: Element<'static, Msg> = snora::design::chip::filter(t, "Filter", true, Msg::Press);
+        let el: Element<'static, Msg> =
+            snora::design::chip::filter(t, "Filter", true, Msg::Press).into();
         let mut rig = Rig::new(el);
         let b = rig.targets()[0].bounds;
         let frame = rig.frame();

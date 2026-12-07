@@ -22,7 +22,7 @@
 
 use iced::{
     Element, Length, Subscription, Task,
-    widget::{column, container, row, text},
+    widget::{Id, column, container, row, text},
 };
 use snora::{AppLayout, BreadcrumbAction, Crumb, LayoutDirection, render, widget::app_breadcrumb};
 
@@ -138,20 +138,26 @@ impl App {
                         text("Jump to a different depth").size(16),
                         row![
                             snora::control(text("Home").size(13))
+                                .id(Id::new("jump-home"))
                                 .on_press(Message::NavigateTo(CrumbId::Home)),
                             snora::control(text("Library").size(13))
+                                .id(Id::new("jump-library"))
                                 .on_press(Message::NavigateTo(CrumbId::Library)),
                             snora::control(text("Books").size(13))
+                                .id(Id::new("jump-books"))
                                 .on_press(Message::NavigateTo(CrumbId::Books)),
                             snora::control(text("The Hobbit").size(13))
+                                .id(Id::new("jump-the-hobbit"))
                                 .on_press(Message::NavigateTo(CrumbId::TheHobbit)),
                         ]
                         .spacing(8),
                         text("Direction").size(16),
                         row![
                             snora::control(text("LTR").size(13))
+                                .id(Id::new("direction-ltr"))
                                 .on_press(Message::SetDirection(LayoutDirection::Ltr)),
                             snora::control(text("RTL").size(13))
+                                .id(Id::new("direction-rtl"))
                                 .on_press(Message::SetDirection(LayoutDirection::Rtl)),
                         ]
                         .spacing(8),

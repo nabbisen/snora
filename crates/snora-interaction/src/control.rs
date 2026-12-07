@@ -250,6 +250,31 @@ pub fn keeps_place<'a, Message>(
     control
 }
 
+/// Declares that **the debug warning about a missing id never names `control`**, for one of snora's own
+/// that an application cannot give an id (RFC-149): the warning asks for an id, and a control with no
+/// way to take one makes the ask impossible. **It changes nothing else:** the control is followed,
+/// and focus after it is pressed goes, exactly as before. For an item that also keeps its place, use
+/// [`keeps_place`], which implies this.
+///
+/// **Not for applications**, and in no re-export of `snora`: an application's control takes
+/// [`Control::id`], which is the fix the warning names.
+///
+/// **Use it only where the control cannot be given an id, and say why.** Each use is a limit left open, not a limit
+/// closed: the control is not followed by an id, so rows arriving above it can leave focus on another one. Today:
+///
+/// - **a breadcrumb's crumbs:** a press removes the crumbs after it, and a control that goes away cannot also keep its
+///   place ([`keeps_place`]); crumbs change on a press, not under the reader;
+/// - **a notice's action and dismiss:** snora holds no identity for a notice to derive one from;
+/// - **a menu's items** (they live in an overlay the follow does not reach) **and a `render_menu` trigger** with no title
+///   list to be found by.
+///
+/// A toast's close mark is not here: it has an id made from the toast's own. A control that can be given an id is given
+/// one, and does not come here to be quiet.
+pub fn unwarned<'a, Message>(mut control: Control<'a, Message>) -> Control<'a, Message> {
+    control.unwarned = true;
+    control
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct State {
     is_pressed: bool,
@@ -298,6 +323,12 @@ pub struct Control<'a, Message> {
     /// Whether content is drawn within this control's own bounds.
     clip: bool,
     id: Id,
+    /// The application chose [`id`](Self::id) (`id` or `keeps_focus`): it is the same control's on
+    /// every build. Without one, the id is made afresh each time the control is built (RFC-149).
+    named: bool,
+    /// snora's own, and nothing an application can name: the debug warning never asks for an id
+    /// ([`unwarned`]).
+    unwarned: bool,
     width: Length,
     height: Length,
     padding: Padding,
@@ -364,6 +395,8 @@ impl<'a, Message> Control<'a, Message> {
             status: None,
             clip: false,
             id: Id::unique(),
+            named: false,
+            unwarned: false,
             width: Length::Shrink,
             height: Length::Shrink,
             padding: Padding::ZERO,
@@ -437,6 +470,7 @@ impl<'a, Message> Control<'a, Message> {
     #[must_use]
     pub fn keeps_focus(mut self, id: Id) -> Self {
         self.id = id;
+        self.named = true;
         self.effect = PressEffect::KeepsFocus;
         self
     }
@@ -507,9 +541,14 @@ impl<'a, Message> Control<'a, Message> {
     /// The control's `widget::Id`, chosen by the caller instead of made when it is built
     /// (RFC-127), so that iced's `focus(id)` can reach it. Without one it keeps the unique
     /// id it was made with.
+    ///
+    /// **Give it an id that stays the same, and focus stays on it when rows arrive** (RFC-149):
+    /// name the row (its own key), not its place. An id made anew on every `view` counts as none,
+    /// and so does a missing one.
     #[must_use]
     pub fn id(mut self, id: Id) -> Self {
         self.id = id;
+        self.named = true;
         self
     }
 
@@ -687,6 +726,8 @@ where
                     0.0
                 },
                 serial: state.serial,
+                named: self.named,
+                chrome: self.unwarned || matches!(self.effect, PressEffect::KeepsPlace(_)),
             };
             operation.custom(Some(&self.id), bounds, &mut report);
             // Tab's starting point, for `sequential_focus`, keyed by the

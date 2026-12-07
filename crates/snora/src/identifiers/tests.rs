@@ -283,6 +283,11 @@ fn identifiers_are_pinned_by_literal_strings() {
     assert_eq!(toast_id(0), "snora-toast-0");
     assert_eq!(toast_id(7), "snora-toast-7");
     assert_eq!(toast_id(u64::MAX), "snora-toast-18446744073709551615");
+
+    // And the toast's close mark (RFC-149 round 3): the toast's, and `-close`, so it is never another toast's.
+    assert_eq!(toast_close_id(7), "snora-toast-7-close");
+    assert_ne!(toast_close_id(1), toast_close_id(2));
+    assert_ne!(toast_close_id(7), toast_id(7));
 }
 
 // ---------------------------------------------------------------------------

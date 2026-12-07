@@ -270,6 +270,7 @@ fn a_tooltips_text_holds_the_level() {
                     "Remove tag",
                     snora::LayoutDirection::Ltr,
                 )
+                .into()
             }),
         ),
         // The same two with a one-letter name: the body is as wide as its text, so these are as narrow as a body gets, and the
@@ -287,6 +288,7 @@ fn a_tooltips_text_holds_the_level() {
                     "I",
                     snora::LayoutDirection::Ltr,
                 )
+                .into()
             }),
         ),
         (
@@ -631,6 +633,9 @@ fn exported(design_rs: &str) -> Vec<String> {
     }
     // A label-placement enum is an argument, not a widget.
     names.retain(|n| n != "SideBarLabels");
+    // What a button or a chip builder returns before it is an `Element` (RFC-149): the builders are the widgets, and each has
+    // its scene.
+    names.retain(|n| !["Button", "Chip", "Removable"].contains(&n.as_str()));
     names
 }
 

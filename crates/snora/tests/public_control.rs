@@ -1141,8 +1141,8 @@ mod audit {
         };
         // filter
         for selected in [false, true] {
-            let live = || page(chip::filter(tokens, "Rust", selected, Msg("t")));
-            let dead = || page(chip::filter(tokens, "Rust", selected, None::<Msg>));
+            let live = || page(chip::filter(tokens, "Rust", selected, Msg("t")).into());
+            let dead = || page(chip::filter(tokens, "Rust", selected, None::<Msg>).into());
             let mut r = Rig::new(dead());
             assert!(
                 r.targets().is_empty(),
@@ -1167,14 +1167,7 @@ mod audit {
         }
         // removable
         let removable = |t: Option<Msg>, x: Option<Msg>| {
-            page(chip::removable(
-                tokens,
-                "Rust",
-                false,
-                t,
-                x,
-                LayoutDirection::Ltr,
-            ))
+            page(chip::removable(tokens, "Rust", false, t, x, LayoutDirection::Ltr).into())
         };
         let mut both = Rig::new(removable(Some(Msg("t")), Some(Msg("x"))));
         let both_targets: Vec<_> = both.targets().iter().map(|t| t.bounds).collect();

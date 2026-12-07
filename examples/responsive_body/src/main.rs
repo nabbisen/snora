@@ -52,7 +52,7 @@
 //! cargo run -p snora-example-responsive-body
 //! ```
 
-use iced::widget::{button, column, container, row, text};
+use iced::widget::{Id, button, column, container, row, text};
 use iced::{Alignment::Center, Element, Length, Subscription, Task};
 use snora::{AppLayout, LayoutDirection, responsive_render};
 
@@ -166,8 +166,9 @@ impl App {
             // the logical end. Under `Rtl` the physical order reverses —
             // `row_dir` would do this in one call; here it's a `match`.
             let title = text("snora — responsive body").size(18);
-            let flip_button =
-                snora::control(text("Flip LTR ↔ RTL").size(12)).on_press(Message::Flip);
+            let flip_button = snora::control(text("Flip LTR ↔ RTL").size(12))
+                .id(Id::new("flip"))
+                .on_press(Message::Flip);
             let header_row: Element<'_, Message> = match direction {
                 LayoutDirection::Ltr => row![title, flip_button],
                 LayoutDirection::Rtl => row![flip_button, title],
@@ -192,7 +193,9 @@ impl App {
                 } else {
                     button::secondary
                 };
+                // An id that stays the same: Flip reorders the row, and focus stays on the tab.
                 snora::control(text(TABS[i]).size(14))
+                    .id(Id::new(TABS[i]))
                     .on_press(Message::SelectTab(i))
                     .style(style)
                     .into()

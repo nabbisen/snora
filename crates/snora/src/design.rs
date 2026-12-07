@@ -141,7 +141,7 @@ pub mod widget {
 #[cfg(feature = "widgets")]
 pub mod button {
     pub use snora_widgets::design::button::{
-        danger, danger_maybe, ghost, ghost_maybe, link, primary, primary_maybe, secondary,
+        Button, danger, danger_maybe, ghost, ghost_maybe, link, primary, primary_maybe, secondary,
         secondary_maybe,
     };
 }
@@ -175,7 +175,9 @@ pub mod notice {
 /// `widgets`-gated (RFC-055).
 #[cfg(feature = "widgets")]
 pub mod chip {
-    pub use snora_widgets::design::chip::{filter, removable, removable_with_tooltip, tag};
+    pub use snora_widgets::design::chip::{
+        Chip, Removable, filter, removable, removable_with_tooltip, tag,
+    };
 }
 
 /// Progress row and card primitives (RFC-032).

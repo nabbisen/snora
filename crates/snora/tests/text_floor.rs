@@ -248,19 +248,25 @@ fn controls() -> [(&'static str, Make); 11] {
     use snora::design::{button, chip};
     [
         ("button::primary", |t| {
-            button::primary(t, "Save", Msg::Press)
+            button::primary(t, "Save", Msg::Press).into()
         }),
         ("button::secondary", |t| {
-            button::secondary(t, "Save", Msg::Press)
+            button::secondary(t, "Save", Msg::Press).into()
         }),
-        ("button::ghost", |t| button::ghost(t, "Save", Msg::Press)),
-        ("button::danger", |t| button::danger(t, "Save", Msg::Press)),
-        ("button::link", |t| button::link(t, "Save", Msg::Press)),
+        ("button::ghost", |t| {
+            button::ghost(t, "Save", Msg::Press).into()
+        }),
+        ("button::danger", |t| {
+            button::danger(t, "Save", Msg::Press).into()
+        }),
+        ("button::link", |t| {
+            button::link(t, "Save", Msg::Press).into()
+        }),
         ("chip::filter selected", |t| {
-            chip::filter(t, "Filter", true, Msg::Press)
+            chip::filter(t, "Filter", true, Msg::Press).into()
         }),
         ("chip::filter unselected", |t| {
-            chip::filter(t, "Filter", false, Msg::Press)
+            chip::filter(t, "Filter", false, Msg::Press).into()
         }),
         ("checkbox", |t| {
             snora::design::checkbox(t, false, Ltr)
@@ -458,18 +464,22 @@ fn a_disabled_control_differs_from_rest_as_drawn() {
     // it is left out of both lists here, by name.
     let disabled: [(&str, Off); 10] = [
         ("button::primary", |t| {
-            button::primary_maybe(t, "Save", None)
+            button::primary_maybe(t, "Save", None).into()
         }),
         ("button::secondary", |t| {
-            button::secondary_maybe(t, "Save", None)
+            button::secondary_maybe(t, "Save", None).into()
         }),
-        ("button::ghost", |t| button::ghost_maybe(t, "Save", None)),
-        ("button::danger", |t| button::danger_maybe(t, "Save", None)),
+        ("button::ghost", |t| {
+            button::ghost_maybe(t, "Save", None).into()
+        }),
+        ("button::danger", |t| {
+            button::danger_maybe(t, "Save", None).into()
+        }),
         ("chip::filter selected", |t| {
-            chip::filter(t, "Filter", true, None::<Msg>)
+            chip::filter(t, "Filter", true, None::<Msg>).into()
         }),
         ("chip::filter unselected", |t| {
-            chip::filter(t, "Filter", false, None::<Msg>)
+            chip::filter(t, "Filter", false, None::<Msg>).into()
         }),
         ("checkbox", |t| {
             snora::design::checkbox(t, false, Ltr)
@@ -566,7 +576,7 @@ fn secondarys_border_pixel_is_its_labels_ink_in_every_state() {
             let make = || {
                 on(
                     t.palette.surface,
-                    snora::design::button::secondary(t, "Save", Msg::Press),
+                    snora::design::button::secondary(t, "Save", Msg::Press).into(),
                 )
             };
             let mut rig = Rig::new(make());

@@ -45,22 +45,22 @@ fn variants() -> [(&'static str, Make, Make); 4] {
     [
         (
             "primary",
-            |t, _| snora::design::button::primary(t, "Save", Msg::Press),
+            |t, _| snora::design::button::primary(t, "Save", Msg::Press).into(),
             |t, size| control_as(t, size, variant::primary),
         ),
         (
             "secondary",
-            |t, _| snora::design::button::secondary(t, "Save", Msg::Press),
+            |t, _| snora::design::button::secondary(t, "Save", Msg::Press).into(),
             |t, size| control_as(t, size, variant::secondary),
         ),
         (
             "ghost",
-            |t, _| snora::design::button::ghost(t, "Save", Msg::Press),
+            |t, _| snora::design::button::ghost(t, "Save", Msg::Press).into(),
             |t, size| control_as(t, size, variant::ghost),
         ),
         (
             "danger",
-            |t, _| snora::design::button::danger(t, "Save", Msg::Press),
+            |t, _| snora::design::button::danger(t, "Save", Msg::Press).into(),
             |t, size| control_as(t, size, variant::danger),
         ),
     ]

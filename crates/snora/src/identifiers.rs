@@ -120,6 +120,15 @@ pub(crate) fn toast_id(id: u64) -> String {
     format!("snora-toast-{id}")
 }
 
+/// The identifier of an individual toast's close mark (RFC-149 round 3), derived from the same `Toast::id`:
+/// `snora-toast-{id}-close`.
+///
+/// It is what lets the mark follow its own toast, and what an application's `iced::widget::operation::focus` can reach it
+/// by. Dynamic, like [`toast_id`], and documented as a pattern.
+pub(crate) fn toast_close_id(id: u64) -> String {
+    format!("snora-toast-{id}-close")
+}
+
 /// Every identifier snora emits **unconditionally**, on the default
 /// `snora::render` path — i.e. regardless of whether `design`-gated
 /// rendering is used. [`DIALOG_CARD`] is deliberately excluded (RFC-049):

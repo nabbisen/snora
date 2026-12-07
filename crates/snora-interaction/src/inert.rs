@@ -148,6 +148,20 @@
 //!   to the row that moves up).
 //! - **A cover closing is a move:** what is covered is not read, so what is restored is new.
 //!
+//! # Focus that stays (RFC-149)
+//!
+//! > **Focus stays on a control with the same id, wherever it moved.**
+//!
+//! iced keeps the focus flag in a widget's state, and a state by its place, so rows that arrive above the
+//! focused control leave focus on whatever row took the place. `Inert` notes which control was **chosen**
+//! (by an operation it sees go through, by a pointer press, or by where a press left focus: `chosen`), and
+//! at each redraw, and before an operation or a key that comes after a rebuild, [`follow_id`](Inert::follow_id)
+//! puts focus back on the control with that id if it is now elsewhere. Only an id the application gave counts;
+//! one that is gone counts as none; two controls with it focus nothing. **Letting go is read from the key**
+//! (`escaped`), never from a state's address, which can be reused. **It never scrolls**: what it does is
+//! settled, so RFC-147 sees no move. The rules, and what is not followed (twins, and controls with no id), are
+//! in [`follow`](crate::follow).
+//!
 //! # Overlays
 //!
 //! iced draws overlays above every layer and delivers events to them first. A
@@ -173,7 +187,7 @@ use iced_core::{
 };
 
 use crate::control::{Place, PressEffect};
-use crate::into_view;
+use crate::{follow, into_view};
 
 /// What `Inert` remembers while its layer is covered.
 #[derive(Default)]
@@ -192,6 +206,24 @@ struct State {
     focus_seen: Option<into_view::Identity>,
     /// The next redraw shows the focused control even if its state is the one last seen.
     show: bool,
+    /// The control the reader or the application chose last (RFC-149): by an operation, a pointer
+    /// press, or where a press left focus. `None`: nothing was focused then.
+    chosen: Option<follow::Chosen>,
+    /// Escape was pressed since focus was last judged: an input that let go did so on purpose.
+    escaped: bool,
+    /// What the debug warning remembers (RFC-149 R-5).
+    #[cfg(debug_assertions)]
+    warn: follow::warn::Memory,
+}
+
+/// What [`Inert::follow_id`] leaves for RFC-147's scroll.
+enum Walked {
+    /// Nothing was read: the layer is covered.
+    No,
+    /// The walk that found what holds focus, and focus was left alone.
+    Found(Option<into_view::Focused>),
+    /// Focus was moved to the chosen control and settled: there is nothing to scroll to.
+    Settled,
 }
 
 /// The focus target that held focus when the layer was covered.
@@ -579,12 +611,24 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
                 &mut hidden,
             );
         } else {
+            // An operation can arrive after the rebuild and before the redraw that follows the
+            // chosen control, and a Tab would then start from the wrong control (RFC-149).
+            self.follow_before(tree, layout, renderer);
+            // Every operation is seen from here, an application's own `focus(id)` included: what
+            // it focuses, or takes focus from, is the new choice (RFC-149 R-3).
+            let mut touched = false;
             self.content.as_widget_mut().operate(
                 &mut tree.children[0],
                 layout,
                 renderer,
-                operation,
+                &mut follow::Watch {
+                    inner: operation,
+                    touched: &mut touched,
+                },
             );
+            if touched {
+                self.record(tree, layout, renderer);
+            }
         }
     }
 
@@ -600,10 +644,21 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
         viewport: &Rectangle,
     ) {
         self.refresh_menu(tree, layout, renderer);
+        if let Event::Keyboard(keyboard::Event::KeyPressed { key, .. }) = event
+            && !self.covered(tree)
+        {
+            // A key can arrive after the rebuild and before the redraw (RFC-149).
+            self.follow_before(tree, layout, renderer);
+            if matches!(key, keyboard::Key::Named(keyboard::key::Named::Escape)) {
+                // An input that lets go does it on its own: that is read from the key.
+                tree.state.downcast_mut::<State>().escaped = true;
+            }
+        }
         if let Event::Window(window::Event::RedrawRequested(_)) = event {
             self.sync(tree, layout, renderer);
             self.resolve(tree, layout, renderer);
-            self.follow(tree, layout, renderer, shell);
+            let walked = self.follow_id(tree, layout, renderer, true);
+            self.follow(tree, layout, renderer, shell, walked);
         }
 
         // Covered by an open menu: the menu's own overlay was offered the event first
@@ -776,9 +831,132 @@ impl<Message: Clone> Inert<'_, Message> {
             &mut tree.children[0],
             layout,
             renderer,
-        )
-        .map(|focused| focused.identity);
-        tree.state.downcast_mut::<State>().focus_seen = now;
+        );
+        let state = tree.state.downcast_mut::<State>();
+        state.chosen = now.as_ref().map(follow::Chosen::of);
+        state.focus_seen = now.map(|focused| focused.identity);
+    }
+
+    /// Takes what holds focus now as the choice (RFC-149), and leaves RFC-147's `focus_seen` alone:
+    /// a focus an operation made is still a move to show.
+    fn record(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
+        let now = into_view::find(
+            None,
+            &mut self.content,
+            &mut tree.children[0],
+            layout,
+            renderer,
+        );
+        tree.state.downcast_mut::<State>().chosen = now.as_ref().map(follow::Chosen::of);
+    }
+
+    /// Before an operation or a key: where focus belongs, if a control was chosen by an id.
+    fn follow_before(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
+        let state = tree.state.downcast_ref::<State>();
+        let by_id = state
+            .chosen
+            .as_ref()
+            .is_some_and(|chosen| chosen.id.is_some());
+        // A press that is waiting for its rebuild is resolved first, by the redraw or an operation
+        // (RFC-120): where it leaves focus is the choice, and following would pre-empt it.
+        if by_id && state.pending.is_none() && !self.covered(tree) {
+            let _ = self.follow_id(tree, layout, renderer, false);
+        }
+    }
+
+    /// Focus stays on the control the reader chose, wherever the rows around it went (RFC-149).
+    /// **Never scrolls.** `at_redraw` is the frame's own look, which is also where the debug warning
+    /// is made.
+    fn follow_id(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        at_redraw: bool,
+    ) -> Walked {
+        if self.covered(tree) {
+            return Walked::No;
+        }
+        let state = tree.state.downcast_mut::<State>();
+        let escaped = std::mem::take(&mut state.escaped);
+        let chosen = state.chosen.take();
+        let found = into_view::find(
+            state.focus_seen.as_ref(),
+            &mut self.content,
+            &mut tree.children[0],
+            layout,
+            renderer,
+        );
+        let judged = follow::judge(chosen.as_ref(), found.as_ref(), escaped, |id| {
+            into_view::search(
+                id,
+                &mut self.content,
+                &mut tree.children[0],
+                layout,
+                renderer,
+            )
+        });
+        match judged.verdict {
+            follow::Verdict::Keep => {
+                let state = tree.state.downcast_mut::<State>();
+                state.chosen = match (chosen, found.as_ref()) {
+                    (Some(chosen), Some(found)) if chosen.is(found) => Some(chosen),
+                    (_, found) => found.map(follow::Chosen::of),
+                };
+                #[cfg(debug_assertions)]
+                if at_redraw && let Some(found) = found.as_ref() {
+                    self.warn(tree, layout, renderer, found, judged.gone);
+                }
+                #[cfg(not(debug_assertions))]
+                let _ = at_redraw;
+                Walked::Found(found)
+            }
+            verdict => {
+                self.content.as_widget_mut().operate(
+                    &mut tree.children[0],
+                    layout,
+                    renderer,
+                    &mut Unfocus,
+                );
+                if let follow::Verdict::Move(at) = verdict {
+                    self.content.as_widget_mut().operate(
+                        &mut tree.children[0],
+                        layout,
+                        renderer,
+                        &mut Refocus { at, seen: 0 },
+                    );
+                }
+                tree.state.downcast_mut::<State>().show = false;
+                // What it did is the choice now, and it is not a move to show (RFC-147).
+                self.settle(tree, layout, renderer);
+                Walked::Settled
+            }
+        }
+    }
+
+    /// The warning of RFC-149 R-5: debug builds only.
+    #[cfg(debug_assertions)]
+    fn warn(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        found: &into_view::Focused,
+        unstable: bool,
+    ) {
+        let mut memory = std::mem::take(&mut tree.state.downcast_mut::<State>().warn);
+        if let Some(said) = follow::warn::observe(
+            &mut memory,
+            found,
+            unstable,
+            &mut self.content,
+            &mut tree.children[0],
+            layout,
+            renderer,
+        ) {
+            follow::warn::say(&said);
+        }
+        tree.state.downcast_mut::<State>().warn = memory;
     }
 
     /// At a redraw: if focus has moved since the last one, scrolls it into view (RFC-147).
@@ -788,6 +966,7 @@ impl<Message: Clone> Inert<'_, Message> {
         layout: Layout<'_>,
         renderer: &iced::Renderer,
         shell: &mut Shell<'_, Message>,
+        walked: Walked,
     ) {
         // A covered layer is not read, so what is restored when it is uncovered has moved.
         if self.covered(tree) {
@@ -796,13 +975,18 @@ impl<Message: Clone> Inert<'_, Message> {
             state.show = false;
             return;
         }
-        let focused = into_view::find(
-            tree.state.downcast_ref::<State>().focus_seen.as_ref(),
-            &mut self.content,
-            &mut tree.children[0],
-            layout,
-            renderer,
-        );
+        let focused = match walked {
+            Walked::Found(found) => found,
+            // Focus was put on the chosen control: it is where the reader left it, and not shown.
+            Walked::Settled => return,
+            Walked::No => into_view::find(
+                tree.state.downcast_ref::<State>().focus_seen.as_ref(),
+                &mut self.content,
+                &mut tree.children[0],
+                layout,
+                renderer,
+            ),
+        };
         let state = tree.state.downcast_mut::<State>();
         let moved = std::mem::take(&mut state.show)
             || focused.as_ref().is_some_and(|focused| focused.moved);
@@ -909,6 +1093,8 @@ impl<Message: Clone> Inert<'_, Message> {
         }
         if pending.by_key {
             tree.state.downcast_mut::<State>().show |= show;
+            // Where the press left focus is the choice now (RFC-149).
+            self.record(tree, layout, renderer);
         } else {
             // A pointer press never scrolls.
             self.settle(tree, layout, renderer);

@@ -46,6 +46,11 @@ contributor-facing documents linked below, not duplicated here.
   page. The one exception: a `keeps_focus` control you press from the keyboard is in view
   afterwards. This answers the common case of WCAG 2.4.11, which is **not claimed in full**: a toast
   or a menu can still cover a focused control. [The rule and its limits](keyboard.md#focus-is-scrolled-into-view).
+- **Focus stays on the control the reader chose when rows arrive, if it has an id that stays the same**
+  (0.70, RFC-149; WCAG 2.4.3, focus order). A feed or a background load can put rows in above the
+  focused control with no action of the reader's, and iced would leave focus on another row, so the next
+  Enter pressed what nobody chose. **Where a control has no such id, that can still happen**, above all
+  for one of several with the same words; a debug build warns. [The rule and its limit](keyboard.md#rows-that-arrive).
 - **Every control snora draws is reachable from the keyboard (0.55,
   RFC-116).** Tabs, breadcrumb ancestors, menu triggers and items, the
   notice's buttons, chips and their remove buttons, every

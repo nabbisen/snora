@@ -233,18 +233,22 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
         let action_goes = usize::from(self.action.is_some());
         if let Some(act) = self.action {
             let tok = t.clone();
+            // A notice's buttons are snora's own, and an application cannot name one: the debug
+            // warning never asks for an id (RFC-149).
             controls.push(
-                design_control(
-                    t,
-                    // No colour of its own (RFC-128): the ghost style draws the label in
-                    // `palette.accent`, a declared text pair. The tone shows in the bar and
-                    // the border, which are not text.
-                    text(act.label).size(style::text::label_size(t)),
-                    move |_theme: &Theme, status| style::button::ghost(&tok, status),
-                    t.palette.surface,
+                snora_interaction::unwarned(
+                    design_control(
+                        t,
+                        // No colour of its own (RFC-128): the ghost style draws the label in
+                        // `palette.accent`, a declared text pair. The tone shows in the bar and
+                        // the border, which are not text.
+                        text(act.label).size(style::text::label_size(t)),
+                        move |_theme: &Theme, status| style::button::ghost(&tok, status),
+                        t.palette.surface,
+                    )
+                    .padding(BUTTON_DEFAULT_PADDING)
+                    .on_press(act.on_press),
                 )
-                .padding(BUTTON_DEFAULT_PADDING)
-                .on_press(act.on_press)
                 .into(),
             );
         }
@@ -252,15 +256,17 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
         // Optional dismiss button
         if let Some(on_dismiss) = self.dismiss {
             let tok = t.clone();
-            let dismiss_btn = design_control(
-                t,
-                close_glyph(t, Some(text_color)),
-                move |_theme: &Theme, status| style::button::ghost(&tok, status),
-                t.palette.surface,
+            let dismiss_btn = snora_interaction::unwarned(
+                design_control(
+                    t,
+                    close_glyph(t, Some(text_color)),
+                    move |_theme: &Theme, status| style::button::ghost(&tok, status),
+                    t.palette.surface,
+                )
+                .padding(BUTTON_DEFAULT_PADDING)
+                .removes(action_goes, 0)
+                .on_press(on_dismiss),
             )
-            .padding(BUTTON_DEFAULT_PADDING)
-            .removes(action_goes, 0)
-            .on_press(on_dismiss)
             .into();
             controls.push(with_close_tooltip(t, dismiss_btn, self.dismiss_tooltip));
         }

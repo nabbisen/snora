@@ -201,7 +201,7 @@ pub fn scenes() -> Vec<Scene> {
                 vec![menu(0, "File", 2)],
                 &ON_MENU,
                 None,
-                Some(button::ghost(t, "Flip", Msg::Go)),
+                Some(button::ghost(t, "Flip", Msg::Go).into()),
                 dir,
             )
         }),
@@ -386,7 +386,7 @@ pub fn scenes() -> Vec<Scene> {
         directional: false,
         states: true,
         runs: &[("Filter", Word)],
-        make: Box::new(|t, _| chip::filter(t, "Filter", true, Msg::Go)),
+        make: Box::new(|t, _| chip::filter(t, "Filter", true, Msg::Go).into()),
     });
     v.push(Scene {
         name: "filter chip, unselected",
@@ -395,7 +395,7 @@ pub fn scenes() -> Vec<Scene> {
         directional: false,
         states: true,
         runs: &[("Filter", Word)],
-        make: Box::new(|t, _| chip::filter(t, "Filter", false, Msg::Go)),
+        make: Box::new(|t, _| chip::filter(t, "Filter", false, Msg::Go).into()),
     });
     // RFC-141: the read-only tag. Not a control: no states, no direction, no Tab stop; its label is read at the preset's level.
     v.push(Scene {
@@ -423,7 +423,7 @@ pub fn scenes() -> Vec<Scene> {
             states: true,
             runs: &[("Tag", Word), CLOSE],
             make: Box::new(move |t, dir| {
-                chip::removable(t, "Tag", selected, Msg::Go, Msg::Go, dir)
+                chip::removable(t, "Tag", selected, Msg::Go, Msg::Go, dir).into()
             }),
         });
     }
@@ -432,20 +432,22 @@ pub fn scenes() -> Vec<Scene> {
         (
             "button, primary",
             &["primary", "primary_maybe"],
-            |t, l, m| button::primary(t, l, m),
+            |t, l, m| button::primary(t, l, m).into(),
         ),
         (
             "button, secondary",
             &["secondary", "secondary_maybe"],
-            |t, l, m| button::secondary(t, l, m),
+            |t, l, m| button::secondary(t, l, m).into(),
         ),
         ("button, ghost", &["ghost", "ghost_maybe"], |t, l, m| {
-            button::ghost(t, l, m)
+            button::ghost(t, l, m).into()
         }),
         ("button, danger", &["danger", "danger_maybe"], |t, l, m| {
-            button::danger(t, l, m)
+            button::danger(t, l, m).into()
         }),
-        ("button, link", &["link"], |t, l, m| button::link(t, l, m)),
+        ("button, link", &["link"], |t, l, m| {
+            button::link(t, l, m).into()
+        }),
     ];
     for (name, covers, make) in buttons {
         v.push(Scene {

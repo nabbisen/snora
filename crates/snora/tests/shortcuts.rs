@@ -77,7 +77,7 @@ fn tokens() -> &'static Tokens {
 }
 
 fn btn(label: &str, msg: Msg) -> Element<'static, Msg> {
-    button::primary(tokens(), label.to_owned(), msg)
+    button::primary(tokens(), label.to_owned(), msg).into()
 }
 
 fn leak<T>(v: T) -> &'static T {

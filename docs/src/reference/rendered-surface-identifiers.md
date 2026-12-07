@@ -54,6 +54,10 @@ derives the same identifier, so the same logical toast carries the same
 identifier across every render, verified directly in
 `crates/snora/src/identifiers/tests.rs`.
 
+Its close mark (×) carries `snora-toast-{id}-close`, made from the same `Toast::id`
+(RFC-149): a reader on a toast's × stays on it when other toasts come and go, and
+`iced::widget::operation::focus` can reach it by this identifier.
+
 ## Driving a snora application under test
 
 Identifiers exist so a harness can find a surface. Getting *input* to that

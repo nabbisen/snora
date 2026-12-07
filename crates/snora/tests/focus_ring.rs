@@ -585,9 +585,9 @@ fn a_focus_ring_is_drawn_above_a_neighbour_closer_than_its_offset() {
                             .into()
                     };
                     let items: Vec<Element<'static, Msg>> = if after {
-                        vec![control, box_]
+                        vec![control.into(), box_]
                     } else {
-                        vec![box_, control]
+                        vec![box_, control.into()]
                     };
                     container(row(items).spacing(GAP).align_y(iced::Alignment::Center))
                         .padding(30)

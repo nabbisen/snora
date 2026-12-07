@@ -903,24 +903,14 @@ fn two_inputs(
     ))
 }
 
-/// **A pinned limit.** The focused input moves elsewhere on the page, another takes its place, and
-/// `focus(id)` names the new one: it is on the state that was already focused, and the old id is
-/// still on the page, as it is when rows are added. So nothing scrolls. In a `keyed_column` too:
-/// iced's keys follow rows put in or taken out, not rows swapped. The same where neither the old
-/// input nor a third one has an id. Looked at again on a report, or with RFC-149.
-#[test]
-fn a_focus_by_id_on_an_input_that_took_the_old_ones_place_scrolls_nothing() {
-    let mut failures = Vec::new();
-    // [the one focused first, the one that takes its place, a third far below at first]
-    let named = [Some(1), Some(2), Some(3)];
-    let unnamed = [None, Some(2), None];
+/// The focused input moves elsewhere on the page, another takes its place, and `focus(id)` names
+/// the new one. Where `names` are the cells' ids, and what the test reads is whether the new focus
+/// is shown. In a `keyed_column` too: iced's keys follow rows put in or taken out, not rows
+/// swapped. Returns the cells where it is.
+fn shown_after_a_focus_by_id_on_the_old_ones_place(names: [Option<u32>; 3]) -> Vec<String> {
+    let mut shown_in = Vec::new();
     for editor in [false, true] {
-        for (names, keyed) in [
-            (named, false),
-            (named, true),
-            (unnamed, false),
-            (unnamed, true),
-        ] {
+        for keyed in [false, true] {
             for task_first in [false, true] {
                 let mut rig = Rig::new(two_inputs(editor, keyed, names, false));
                 rig.tab(false);
@@ -941,14 +931,33 @@ fn a_focus_by_id_on_an_input_that_took_the_old_ones_place_scrolls_nothing() {
                 let new = focused(&mut rig).expect("premise: the new one");
                 assert_eq!(new.address, old, "premise: the same state");
                 if new.in_view(0.0) {
-                    failures.push(format!(
-                        "editor {editor}, {names:?}, keyed {keyed}, task first {task_first}: shown"
+                    shown_in.push(format!(
+                        "editor {editor}, keyed {keyed}, task first {task_first}"
                     ));
                 }
             }
         }
     }
-    assert!(failures.is_empty(), "{failures:#?}");
+    shown_in
+}
+
+/// **With ids that stay the same, `focus(id)` on the input that took the old one's place is shown**
+/// (RFC-149). Before it, the old id was still on the page, and the state that was already focused
+/// was the state named: nothing scrolled. Now the old input is followed to where it went first, so
+/// the new focus is a move, and RFC-147 shows it.
+#[test]
+fn a_focus_by_id_on_an_input_that_took_the_old_ones_place_is_shown_when_the_ids_stay_the_same() {
+    let shown = shown_after_a_focus_by_id_on_the_old_ones_place([Some(1), Some(2), Some(3)]);
+    assert_eq!(shown.len(), 8, "every cell: {shown:#?}");
+}
+
+/// **A pinned limit.** The same where neither the old input nor a third one has an id: focus is on
+/// the state that was already focused, the old id (none) says nothing, so nothing scrolls. The keyed
+/// list of RFC-149 part 2 is the answer, and this is looked at again with it.
+#[test]
+fn a_focus_by_id_on_an_input_that_took_the_old_ones_place_scrolls_nothing_without_an_id() {
+    let shown = shown_after_a_focus_by_id_on_the_old_ones_place([None, Some(2), None]);
+    assert!(shown.is_empty(), "{shown:#?}");
 }
 
 /// The exception in full: Enter on a `keeps_focus` control the reader has scrolled away from brings
@@ -1110,6 +1119,7 @@ fn chip(n: u32) -> Element<'static, Msg> {
         Msg::Remove(n),
         LayoutDirection::Ltr,
     )
+    .into()
 }
 
 fn column_of(ids: &[u32], chips: bool) -> iced::widget::Column<'static, Msg> {

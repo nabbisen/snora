@@ -45,13 +45,19 @@
 //!
 //! // Disabled
 //! let save = button::primary_maybe(&tokens, "Save", None::<Message>);
+//!
+//! // Among rows that arrive, leave or move: an id that stays the same keeps focus on it (RFC-149).
+//! let delete: iced::Element<'_, Message> = button::danger(&tokens, "Delete", Message::Save)
+//!     .id(iced::widget::Id::new("delete-42"))
+//!     .into();
 //! ```
 
 use iced::{
     Element, Padding, Theme,
-    widget::{button, text},
+    widget::{Id, button, text},
 };
 use snora_design::Tokens;
+use snora_interaction::Control;
 
 use crate::style::{BUTTON_DEFAULT_PADDING, design_control};
 
@@ -64,20 +70,50 @@ fn make_button<'a, Message: Clone + 'a>(
     label: impl Into<String>,
     on_press: Option<Message>,
     style_fn: fn(&Tokens, button::Status) -> button::Style,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     let t = tokens.clone();
     // RFC-116: `control` in place of `button`, so every variant is a focus
     // target, Enter and Space press it, and a disabled one (`None`) is
     // skipped by Tab. Padding is `button`'s own default.
-    design_control(
-        tokens,
-        text(label.into()).size(style::text::label_size(tokens)),
-        move |_theme: &Theme, status| style_fn(&t, status),
-        tokens.palette.background,
-    )
-    .padding(BUTTON_DEFAULT_PADDING)
-    .on_press_maybe(on_press)
-    .into()
+    Button {
+        control: design_control(
+            tokens,
+            text(label.into()).size(style::text::label_size(tokens)),
+            move |_theme: &Theme, status| style_fn(&t, status),
+            tokens.palette.background,
+        )
+        .padding(BUTTON_DEFAULT_PADDING)
+        .on_press_maybe(on_press),
+    }
+}
+
+/// A design button, before it is an [`Element`].
+///
+/// It is what every function of this module returns. **It takes one thing: an [`id`](Self::id).** Convert it with
+/// `.into()`, or hand it to anything that takes an `Into<Element>`: `row!`, `column!`, `push`. Its look is the
+/// variant's alone, so no style, no padding and no size can be set on it.
+///
+/// Give it an id that stays the same, for a button that sits among rows that arrive, leave or move, so that focus
+/// stays on it (RFC-149): `button::danger(&tokens, "Delete", msg).id(row_key)`.
+#[must_use]
+pub struct Button<'a, Message> {
+    control: Control<'a, Message>,
+}
+
+impl<'a, Message> Button<'a, Message> {
+    /// Names this button, as `snora::control(..).id(..)` names a control: `focus(id)` reaches it, and **focus stays
+    /// on it when rows arrive, leave or move, if the id stays the same** (RFC-149). Make the id once, in your
+    /// state, from the row's own key; an id made anew in every `view` counts as none.
+    pub fn id(mut self, id: Id) -> Self {
+        self.control = self.control.id(id);
+        self
+    }
+}
+
+impl<'a, Message: Clone + 'a> From<Button<'a, Message>> for Element<'a, Message> {
+    fn from(button: Button<'a, Message>) -> Self {
+        button.control.into()
+    }
 }
 
 // ---- public API -------------------------------------------------------------
@@ -88,12 +124,11 @@ fn make_button<'a, Message: Clone + 'a>(
 /// foreground. Reserve for the single strongest action on a surface.
 ///
 /// To disable, use [`primary_maybe`] with `None`.
-#[must_use]
 pub fn primary<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Message,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, Some(on_press), style::button::primary)
 }
 
@@ -101,12 +136,11 @@ pub fn primary<'a, Message: Clone + 'a>(
 ///
 /// `on_press: None` produces a disabled button styled with the `Disabled`
 /// status automatically.
-#[must_use]
 pub fn primary_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, on_press, style::button::primary)
 }
 
@@ -116,22 +150,20 @@ pub fn primary_maybe<'a, Message: Clone + 'a>(
 /// Use alongside a [`primary`] button for secondary actions.
 ///
 /// To disable, use [`secondary_maybe`] with `None`.
-#[must_use]
 pub fn secondary<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Message,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, Some(on_press), style::button::secondary)
 }
 
 /// Outlined accent button with optional press handler.
-#[must_use]
 pub fn secondary_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, on_press, style::button::secondary)
 }
 
@@ -145,22 +177,20 @@ pub fn secondary_maybe<'a, Message: Clone + 'a>(
 /// link.
 ///
 /// To disable, use [`ghost_maybe`] with `None`.
-#[must_use]
 pub fn ghost<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Message,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, Some(on_press), style::button::ghost)
 }
 
 /// Ghost button with optional press handler.
-#[must_use]
 pub fn ghost_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, on_press, style::button::ghost)
 }
 
@@ -222,12 +252,11 @@ pub fn ghost_maybe<'a, Message: Clone + 'a>(
 /// A link is a `control` like every other: Tab reaches it (once the
 /// application routes the key with `snora::keyboard::traverse`), Enter and
 /// Space press it, and the focus ring shows where it is.
-#[must_use]
 pub fn link<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Message,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     let t = tokens.clone();
     let size = style::text::label_size(tokens);
     // The label is `reach` taller than plain text (its lines are spaced
@@ -246,19 +275,20 @@ pub fn link<'a, Message: Clone + 'a>(
     // the text stays where a ghost button's is.
     let ring_inside = (tokens.focus.ring_width - tokens.focus.ring_offset).max(0.0);
     let bottom = vertical.max(ring_inside + 1.0);
-    design_control(
-        tokens,
-        snora_interaction::Underlined::new(label.into()).size(size),
-        move |_theme: &Theme, status| style::button::ghost(&t, status),
-        tokens.palette.background,
-    )
-    .padding(Padding {
-        top: vertical,
-        bottom,
-        ..BUTTON_DEFAULT_PADDING
-    })
-    .on_press(on_press)
-    .into()
+    Button {
+        control: design_control(
+            tokens,
+            snora_interaction::Underlined::new(label.into()).size(size),
+            move |_theme: &Theme, status| style::button::ghost(&t, status),
+            tokens.palette.background,
+        )
+        .padding(Padding {
+            top: vertical,
+            bottom,
+            ..BUTTON_DEFAULT_PADDING
+        })
+        .on_press(on_press),
+    }
 }
 
 /// Danger / destructive button (irreversible actions: delete, revoke, reset).
@@ -268,21 +298,19 @@ pub fn link<'a, Message: Clone + 'a>(
 /// and is verified by the `snora-design` automated contrast tests.
 ///
 /// To disable, use [`danger_maybe`] with `None`.
-#[must_use]
 pub fn danger<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Message,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, Some(on_press), style::button::danger)
 }
 
 /// Danger button with optional press handler.
-#[must_use]
 pub fn danger_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
-) -> Element<'a, Message> {
+) -> Button<'a, Message> {
     make_button(tokens, label, on_press, style::button::danger)
 }

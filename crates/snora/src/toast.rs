@@ -402,7 +402,16 @@ where
             f(toast.id, ToastAttention::FocusLost),
         );
     }
-    let close_btn = close_btn.on_press(toast.on_dismiss).padding(0);
+    // **The mark is named by its toast** (RFC-149 round 3): its id is made from `Toast::id`, which is the toast's own and
+    // stays the same, so a reader on a toast's × stays on that toast's ×, whatever arrives above it. An application cannot
+    // name a mark snora draws, and a × that quietly became another toast's × would dismiss the wrong message. The prefix
+    // keeps it apart from any id an application gives its own controls.
+    let close_btn = close_btn
+        .id(iced::widget::Id::from(crate::identifiers::toast_close_id(
+            toast.id,
+        )))
+        .on_press(toast.on_dismiss)
+        .padding(0);
 
     // A logical row (RFC-132): the text at the start edge and the close mark at
     // the end, whichever way the window reads.

@@ -121,6 +121,7 @@ yourself:
 | the focused control goes away (a chip removed, a notice dismissed, a toast closed) | its nearest neighbour in the same group: the next, or else the previous; otherwise nothing |
 | a control that keeps focus (`keeps_focus(id)`: a disclosure, a tree node) shows or hides others | **it keeps focus**, wherever it now is (0.66, RFC-137) |
 | a tab or a side bar item of snora's is pressed, and the view switches | **it keeps focus**, however many controls the new view has (0.69) |
+| rows arrive, leave or move with no press (a feed, a background load, a re-sort), and the focused control has **an id that stays the same** | **it keeps focus**, wherever its row went (0.70, RFC-149). Without such an id: [where iced leaves it](#rows-that-arrive) |
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
@@ -134,13 +135,55 @@ is gone, **nothing is focused**, rather than an item you did not choose. An item
 with every other one named as before, cannot be told from a renamed one, so it has focus. Two items
 with the same name cannot be told apart.
 
-**A limit: rows that arrive on their own can move focus to another row.** When your application
-adds rows above the focused control without a press (a feed, a background load), focus can stay at
-its old position, which is now another row, so the next Enter presses something the reader did not
-choose. iced keeps focus by position. **Focus stays on its row** where the new rows go into a column
-of their own that is already there before they arrive (empty is fine), or are inserted at the start
-of a `keyed_column`. It does not where they are inserted further down a `keyed_column`, or where a
-column for them appears together with them.
+### Rows that arrive
+
+> **Give a control an id that stays the same, and focus stays on it when rows arrive.** (0.70, RFC-149.)
+
+iced keeps a widget's state, and so which control has focus, by its place in the tree. Put rows in above
+the focused control without a press (a feed, a background load, a filter, a re-sort) and focus stays in
+its place, which is now another row: the next Enter presses something the reader did not choose. **If the
+focused control has an id that stays the same, snora puts focus back on it, wherever its row went.**
+
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/guide_keyboard.rs:rows_id}}
+```
+
+- **Which ids count.** An id you gave: `.id(..)` on `snora::control`, `text_input` or `text_editor`. It
+  must be the same on every build, so name the row, not its place: its own key, not its index. **An id
+  made in `view` (`Id::unique()`) is new on every build, so it counts as none**, and focus is where iced
+  leaves it, as before. Make an input's id once, in your state. **An id on two controls cannot say which
+  was chosen:** nothing is focused, rather than another control.
+- **Your own choice wins.** A `focus(id)` of yours, a click and Tab all say where focus is, and snora
+  follows from there. A reader who pressed Escape in an input has let go of it, and
+  rows arriving do not give it back.
+- **Following never scrolls.** Rows arriving never move the page; a control pushed out of view keeps focus
+  there, and the next Tab scrolls to where it goes, as it does today.
+- **The caret of a followed input goes to its end.** The caret lives in the widget state iced paired by
+  place, and snora cannot read it. The text is yours and stays.
+- **A closing dialog** gives focus back to a control with such an id even where the page now has another
+  number of controls; without one, the rule of the table above holds.
+
+**The limit, plainly:** a control without an id that stays the same, above all one of several with the same
+words (a "Delete" on every row), can keep focus on another row when rows arrive. snora cannot read anything
+that tells those controls apart, so it does not guess. **In a debug build snora says so:** once per control, on
+standard error, when focus is on a control without a stable id and the controls before it changed, naming the
+fix. A release build says nothing. **Every control of snora's that an application can name takes an id:** a
+`design::button` (every variant), a chip (`chip::filter`, and `chip::removable` with one for the label and one,
+`remove_id`, for the ×), the form controls, `snora::control` and `snora::design::control`. **A toast's close mark stays on its
+own toast, because the stack keeps each toast by its id. It is also named from that id (`snora-toast-{id}-close`), so
+the warning never asks it for one and your `focus(id)` can reach it.** **The ones it is never asked of are snora's own,
+and the warning is never about them:**
+
+- **A notice's action and dismiss buttons** are not followed by an id. A notice that arrives above a focused one
+  can leave focus on another notice's button. snora holds no identity for a notice; an id per notice is built when
+  a report shows it matters.
+- **A menu's items** live in an overlay, which the follow does not reach. **A `render_menu` of your own in your
+  own tree**: its trigger is one control with no id, and it is not followed.
+- **The tab and side bar items** follow their own rule (a place by name). **A breadcrumb's crumbs** change on a
+  press, not under the reader, and a crumb that goes away cannot also keep its place.
+
+A list of snora's own that keeps each row's state with its key, so that no id is needed, is planned (RFC-149
+part 2).
 
 Details: [Accessibility](accessibility.md), and the
 [overlay interaction semantics](../reference/overlay-interaction-semantics.md).
@@ -157,7 +200,8 @@ too large for its scrollable shows its top and its start side (the right under r
 - **Closing a dialog or a menu is a move,** even when you closed it with the pointer. Focus goes back
   to the control that had it, and the page scrolls to show it, though you had scrolled away meanwhile.
 - **Rows added around the focused control never move the page. The one exception: a `keeps_focus`
-  control you press from the keyboard is in view afterwards.**
+  control you press from the keyboard is in view afterwards.** Putting focus back on a control with an
+  id that stays the same ([Rows that arrive](#rows-that-arrive)) scrolls nothing either.
 - **After a removal from the keyboard,** the control focus goes to is in view. **Unless the same press
   puts as many controls back as it took** (a control that replaces itself, a row removed as another is
   appended): snora cannot see that anything went, so focus stays at its place and nothing scrolls.
@@ -179,10 +223,14 @@ The limits:
 - **A focus task of yours that completes later, with no message in front of it, is not drawn until
   the next event:** no ring, and no scroll. iced asks for no redraw after an operation. (`traverse`
   and `focus_zone` ask for one.) snora will look again when iced does.
-- **`focus(id)` on an input that has taken the focused one's place does not scroll while the old one
-  is still on the page:** you swapped or re-sorted inputs and named the one now where focus already
-  was. snora cannot tell that from rows added. Inputs with no id count as one id here. We will look
-  again if you report it, or when focus can stay on its row as rows arrive (RFC-149).
+- **`focus(id)` on an input that has taken the focused one's place does not scroll, where the inputs
+  have no id that stays the same:** you swapped or re-sorted inputs and named the one now where focus
+  already was, and the old one is still on the page. snora cannot tell that from rows added. Inputs with
+  no id count as one id here. With ids that stay the same (0.70, RFC-149) the old input is followed to
+  where it went first, so the new focus is a move and is shown.
+- **A widget of your own that moves focus between its own states in `update`, with no operation and no
+  press, may be moved back** by the follow, if the control it moved focus from has an id that stays the same
+  (0.70, RFC-149). snora cannot tell that move from rows arriving. Move focus with `focus(id)`, which wins.
 - **A toast or a menu can still cover a focused control,** so WCAG 2.4.11 is not claimed in full.
 - **A widget that is not snora's reports no ring,** so a ring it draws outside its bounds is cut at
   the edge of the scrollable. A control flush with the edge of the scrolled content cannot show that

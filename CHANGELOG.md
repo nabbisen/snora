@@ -37,12 +37,37 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **`snora::toast::Holds::sweep` and `Holds::attend` do nothing:** they remove nothing and change nothing, so upgrading
   alone is enough. A test that expires toasts through `sweep` now fails, and an application that removes toasts only
   by sweeping, with nothing on `on_dismiss`, keeps them.
+- **The `workbench`, `breadcrumb` and `responsive_body` examples give their controls an id that stays the same**
+  (RFC-149): focus stays on a button when the page changes around it, and a debug build says nothing about them. **If
+  your application began as a copy of one of them,** give your rows' controls ids the same way: name the row, not its
+  place.
 
 ### Deprecated
 
 - `AppLayout::on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `snora::toast::Holds` (`sweep`,
   `attend`), `Toast::with_created_at` and `Toast::is_expired`. Each still compiles; the two `Holds` methods do
   nothing, and the others work as before. Removed in 0.73, the third minor after this one (the versioning policy).
+
+### Fixed
+
+- **Focus stays on a control with the same id, wherever its row went** (RFC-149). Before, rows arriving above the
+  focused control with no press (a feed, a background load, a filter, a re-sort) left focus on another row, because
+  iced keeps widget state by place, and the next Enter pressed what the reader had not chosen. A `snora::control`,
+  `text_input` or `text_editor` **with an id that stays the same** now keeps focus. Nothing scrolls, and your own
+  `focus(id)`, a click, Tab and Escape win. A followed input's caret goes to its end. **A control without such an id
+  behaves as before**, above all one of several with the same words: give it an id (one made in `view` counts as
+  none). **In a debug build** snora says so on standard error, once per control; a release build says nothing. The
+  book's [limit](docs/src/guides/keyboard.md#rows-that-arrive) says it plainly, and a list of snora's that needs no id
+  is planned (RFC-149 part 2). This changes where focus lands in any application whose lists update. See the
+  [migration guide](docs/src/guides/migration-0.69-to-0.70.md).
+- **`design::button`'s variants and the chips take an id, so the warning's fix can always be made** (RFC-149).
+  **Breaking, one line per site:** they return `Button`, `Chip` and `Removable` instead of an `Element`, each with
+  `.id(..)` (and `.remove_id(..)` for a removable chip's ×) and nothing else; add `.into()` where you returned,
+  stored or collected one. The warning is never about a control an application cannot name: breadcrumb crumbs,
+  menu items and a notice's buttons. `snora-interaction` gains `unwarned` (for snora's own crates). **A toast's close
+  mark stays on its own toast, because the stack keeps each toast by its id; it is also named from that id**
+  (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
+  your `focus(id)` can reach it.
 
 ## [0.69.0] — 2026-12-07
 

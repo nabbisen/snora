@@ -175,14 +175,24 @@ fn swatch_text_color(c: Color) -> iced::Color {
 // Preset toolbar
 // ---------------------------------------------------------------------------
 
+/// A preset's button is the same control whichever is active, so it has an id that stays the same: focus
+/// stays on it when the page changes around it (RFC-149). A fixed name is the same id on every `view`.
+fn preset_id(p: Preset) -> iced::widget::Id {
+    iced::widget::Id::new(p.0)
+}
+
 fn preset_toolbar<'a>(t: &'a Tokens, active: Preset) -> Element<'a, Msg> {
     let btns: Vec<Element<'a, Msg>> = Preset::all()
         .into_iter()
         .map(|p| {
             if p == active {
                 button::primary(t, p.label(), Msg::SetPreset(p))
+                    .id(preset_id(p))
+                    .into()
             } else {
                 button::secondary(t, p.label(), Msg::SetPreset(p))
+                    .id(preset_id(p))
+                    .into()
             }
         })
         .collect();
@@ -210,10 +220,13 @@ fn buttons_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
             column![
                 note(t, "Enabled"),
                 row![
-                    button::primary(t, "Primary", Msg::Noop),
-                    button::secondary(t, "Secondary", Msg::Noop),
-                    button::ghost(t, "Ghost", Msg::Noop),
-                    button::danger(t, "Danger", Msg::Noop),
+                    button::primary(t, "Primary", Msg::Noop)
+                        .id(iced::widget::Id::new("button-primary")),
+                    button::secondary(t, "Secondary", Msg::Noop)
+                        .id(iced::widget::Id::new("button-secondary")),
+                    button::ghost(t, "Ghost", Msg::Noop).id(iced::widget::Id::new("button-ghost")),
+                    button::danger(t, "Danger", Msg::Noop)
+                        .id(iced::widget::Id::new("button-danger")),
                 ]
                 .spacing(g),
             ]
@@ -221,10 +234,14 @@ fn buttons_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
             column![
                 note(t, "Disabled (on_press = None)"),
                 row![
-                    button::primary_maybe(t, "Primary", None::<Msg>),
-                    button::secondary_maybe(t, "Secondary", None::<Msg>),
-                    button::ghost_maybe(t, "Ghost", None::<Msg>),
-                    button::danger_maybe(t, "Danger", None::<Msg>),
+                    button::primary_maybe(t, "Primary", None::<Msg>)
+                        .id(iced::widget::Id::new("button-primary-disabled")),
+                    button::secondary_maybe(t, "Secondary", None::<Msg>)
+                        .id(iced::widget::Id::new("button-secondary-disabled")),
+                    button::ghost_maybe(t, "Ghost", None::<Msg>)
+                        .id(iced::widget::Id::new("button-ghost-disabled")),
+                    button::danger_maybe(t, "Danger", None::<Msg>)
+                        .id(iced::widget::Id::new("button-danger-disabled")),
                 ]
                 .spacing(g),
             ]
@@ -364,10 +381,11 @@ fn chips_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
                 "Inspect: selected vs unselected tint at HC, tap target size."
             ),
             iced::widget::row![
-                chip::filter(t, "All", true, Msg::Noop),
-                chip::filter(t, "Draft", false, Msg::Noop),
-                chip::filter(t, "Active", false, Msg::Noop),
-                chip::filter(t, "Done", false, Msg::Noop),
+                chip::filter(t, "All", true, Msg::Noop).id(iced::widget::Id::new("chip-all")),
+                chip::filter(t, "Draft", false, Msg::Noop).id(iced::widget::Id::new("chip-draft")),
+                chip::filter(t, "Active", false, Msg::Noop)
+                    .id(iced::widget::Id::new("chip-active")),
+                chip::filter(t, "Done", false, Msg::Noop).id(iced::widget::Id::new("chip-done")),
             ]
             .spacing(t.spacing.sm),
             iced::widget::row![
@@ -378,7 +396,9 @@ fn chips_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
                     Msg::Noop,
                     Msg::Noop,
                     snora::LayoutDirection::Ltr
-                ),
+                )
+                .id(iced::widget::Id::new("chip-rust"))
+                .remove_id(iced::widget::Id::new("chip-rust-remove")),
                 chip::removable(
                     t,
                     "Design",
@@ -386,7 +406,9 @@ fn chips_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
                     Msg::Noop,
                     Msg::Noop,
                     snora::LayoutDirection::Ltr
-                ),
+                )
+                .id(iced::widget::Id::new("chip-design"))
+                .remove_id(iced::widget::Id::new("chip-design-remove")),
             ]
             .spacing(t.spacing.sm),
         ]

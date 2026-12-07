@@ -101,7 +101,8 @@ impl Control {
                 Msg::Toggle,
                 Msg::Remove,
                 snora::LayoutDirection::Ltr,
-            ),
+            )
+            .into(),
             (Control::ChipRemove, Some(tooltip)) => chip::removable_with_tooltip(
                 tokens,
                 "Rust",
@@ -110,7 +111,8 @@ impl Control {
                 Msg::Remove,
                 tooltip,
                 snora::LayoutDirection::Ltr,
-            ),
+            )
+            .into(),
         }
     }
 }

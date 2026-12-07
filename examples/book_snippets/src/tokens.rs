@@ -52,7 +52,7 @@ struct App {
 impl App {
     fn view(&self) -> iced::Element<'_, Message> {
         let t = &self.tokens; // no local token construction; no lifetime issues
-        snora::design::button::primary(t, "Save", Message::Save)
+        snora::design::button::primary(t, "Save", Message::Save).into()
     }
 }
 // ANCHOR_END: tokens_storing_in_state

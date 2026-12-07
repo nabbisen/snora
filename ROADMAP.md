@@ -304,9 +304,12 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   L-5; owner, 2026-11-08). Not scheduled.
 - F6 returning to the control last focused in a zone, rather than its first (RFC-126 Q-2).
   Built when an adopter asks.
-- An id on snora's prefab chrome (tabs, sidebar items, the header's trigger) (RFC-127 Q-3). Built when an adopter
-  asks; the chrome rule follows them by name. (`design::button` and `design::chip` take an id from 0.70: RFC-149's
-  warning is the trigger.)
+- An id on snora's prefab controls (tabs, sidebar items, the header's trigger, breadcrumb crumbs, a
+  notice's buttons, menu items) (RFC-127 Q-3). The `design::button` variants and the chips have one since
+  0.70 (RFC-149 round 2: snora's own warning named the fix), and a toast's close mark has one made from the
+  toast's id (round 3). The rest are followed by name where they keep their place, and never warned about.
+- An id per notice, so a notice's buttons follow their notice (RFC-149 round 3). Built when a report shows rows
+  arriving above a focused notice.
 
 ## Recently shipped
 

@@ -29,6 +29,13 @@ pub(crate) struct FocusReport {
     /// How far its focus ring reaches outside its bounds.
     pub(crate) reach: f32,
     pub(crate) serial: Serial,
+    /// The application chose the id it registers with: a control made without one registers a new
+    /// id on every build, which names nothing (RFC-149).
+    pub(crate) named: bool,
+    /// An item of snora's own bars or header, followed by its place and its name (RFC-137), or a control
+    /// of snora's own that an application cannot give an id ([`unwarned`](crate::unwarned)): the
+    /// warning is never about it.
+    pub(crate) chrome: bool,
 }
 
 /// Which focus target a widget state is. iced keeps a widget's state in place while the widget stays
@@ -46,9 +53,27 @@ pub(crate) struct Identity {
     id: Option<Id>,
 }
 
+impl Identity {
+    /// Which state this is, as something to remember it by.
+    #[cfg(debug_assertions)]
+    pub(crate) fn key(&self) -> (usize, Option<u64>) {
+        (self.address, self.serial.map(|serial| serial.0))
+    }
+
+    /// The same widget state: the same address and the same serial. Where the page went is not read.
+    pub(crate) fn same_state(&self, other: &Self) -> bool {
+        self.address == other.address && self.serial == other.serial
+    }
+}
+
 /// The focused widget, and what holds it.
 pub(crate) struct Focused {
     pub(crate) identity: Identity,
+    /// The id **the application gave** it, if it gave one (RFC-149). A `Control` made without one
+    /// has none: the id it registers with is new on every build.
+    pub(crate) named: Option<Id>,
+    /// An item of snora's own bars or header.
+    pub(crate) chrome: bool,
     /// It is another target than the one [`find`] was told it saw last.
     pub(crate) moved: bool,
     /// Its laid-out bounds, which no scrolling moves.
@@ -125,6 +150,10 @@ impl Operation for Find<'_> {
                     serial: None,
                     id: id.cloned(),
                 },
+                // An input registers the id the application gave, or none; a control says below
+                // whether the id it registers is one.
+                named: id.cloned(),
+                chrome: false,
                 moved: true,
                 bounds,
                 reach: 0.0,
@@ -134,7 +163,7 @@ impl Operation for Find<'_> {
         }
     }
 
-    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+    fn custom(&mut self, id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
         if self.awaiting_report
             && let Some(report) = state.downcast_mut::<FocusReport>()
             && let Some(found) = self.found.as_mut()
@@ -142,6 +171,8 @@ impl Operation for Find<'_> {
             found.reach = report.reach;
             found.identity.serial = Some(report.serial);
             found.identity.id = None;
+            found.named = id.filter(|_| report.named).cloned();
+            found.chrome = report.chrome;
             self.awaiting_report = false;
         }
     }
@@ -170,6 +201,53 @@ pub(crate) fn find<Message>(
             || (now.id != last.id && !walk.last_id_met)
     });
     Some(found)
+}
+
+/// How many focus targets register an id, and the first one's place among the focus targets.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Matches {
+    pub(crate) count: usize,
+    pub(crate) first: Option<usize>,
+}
+
+struct Search<'a> {
+    id: &'a Id,
+    seen: usize,
+    matches: Matches,
+}
+
+impl Operation for Search<'_> {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn focusable(&mut self, id: Option<&Id>, _bounds: Rectangle, _state: &mut dyn Focusable) {
+        if id == Some(self.id) {
+            self.matches.count += 1;
+            self.matches.first.get_or_insert(self.seen);
+        }
+        self.seen += 1;
+    }
+}
+
+/// Where `id` is among `content`'s focus targets (RFC-149). A `Control` made without an id of its
+/// own registers one nobody else has, so only an id the application gave can match.
+pub(crate) fn search<Message>(
+    id: &Id,
+    content: &mut iced::Element<'_, Message>,
+    tree: &mut Tree,
+    layout: Layout<'_>,
+    renderer: &iced::Renderer,
+) -> Matches {
+    let mut walk = Search {
+        id,
+        seen: 0,
+        matches: Matches::default(),
+    };
+    content
+        .as_widget_mut()
+        .operate(tree, layout, renderer, &mut walk);
+    walk.matches
 }
 
 /// How far one axis has to scroll for `lo..hi` to be inside `from..to`. A span longer than the

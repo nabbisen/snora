@@ -28,6 +28,7 @@ order, but expect code changes only here:
 | [0.63](migration-0.62-to-0.63.md) | `row_dir` and `row_dir_three` return a `LogicalRow`: code that names `Row` or calls `wrap`, `clip` or `extend` on it |
 | [0.64](migration-0.63-to-0.64.md) | `next_zone`, `FocusZone`, `ZonePresence` removed; eight widget functions take a required `direction`; `Shortcuts::routes()` takes no argument |
 | [0.67](migration-0.66-to-0.67.md) | `Icon` is `#[non_exhaustive]`: a `match` on it without a `_` arm |
+| [0.70](migration-0.69-to-0.70.md) | `design::button`'s variants and `chip::filter`, `chip::removable` return `Button`, `Chip`, `Removable`, not an `Element`: add `.into()` where you returned, stored or collected one |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -47,9 +48,11 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
-- [0.69 → 0.70](migration-0.69-to-0.70.md) — **nothing stops compiling.** The toast stack keeps each toast's time and
-  sends `on_dismiss` when it runs out. `Holds::sweep` and `Holds::attend` do nothing now; they, the subscription and
-  the attention relay are deprecated.
+- [0.69 → 0.70](migration-0.69-to-0.70.md) — **one compile change:** `design::button`'s variants and the chips return a
+  small type that takes an `.id(..)`; add `.into()` where you returned one as an `Element`. Focus stays on a control
+  with an id that stays the same when rows arrive (without one, nothing is different, and a debug build warns). The
+  toast stack keeps each toast's time and sends `on_dismiss` when it runs out: `Holds::sweep` and `Holds::attend` do
+  nothing now; they, the subscription and the attention relay are deprecated.
 - [0.68 → 0.69](migration-0.68-to-0.69.md) — **no code change.** Focus moved without the pointer is scrolled into
   view; the soft presets and `Appearance` (`Tokens::presets()` lists eight); the high-contrast presets draw no shadow;
   snora's tick, chevron and × from its own font; a full toast stack shows the newest that fit; what to add if your

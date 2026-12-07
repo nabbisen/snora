@@ -88,10 +88,11 @@ It is keyboard-reachable, with a ring from `Tokens::focus` and the floor from
 Without `.style(…)` it looks like `ghost`, so content of your own does not look like a
 call to action unless you say so. **`.id(…)`** (0.61) lets iced's `operation::focus(id)` focus it,
 for a dialog's starting focus say ([Overlays](../guides/overlays.md#where-focus-starts-in-a-dialog-061-rfc-127)).
-The variants above take no id: when you need one, build the button this way with the same style
-function, and draw its label at the label size, `text(label).size(t.typography.label.size)`. It then
-draws exactly as the variant does. The padding is already the same. On the engine path, `snora::control(content)` is the
-same, with iced's default look and the theme's ring.
+**The variants above take an id too** (0.70): `button::danger(t, "Delete", msg).id(row_key)`. They return a
+`Button`, which takes only that and converts with `.into()`. To make a control of your own content, build it this
+way, and draw its label at the label size, `text(label).size(t.typography.label.size)`, to draw exactly as a
+variant does. The padding is already the same. On the engine path, `snora::control(content)` is the same, with
+iced's default look and the theme's ring.
 
 ## Accessibility notes
 

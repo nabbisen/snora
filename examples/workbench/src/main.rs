@@ -233,7 +233,7 @@ impl Workbench {
             },
             Some(
                 row![
-                    btn(dir_label, Message::ToggleDirection),
+                    btn_id("direction", dir_label, Message::ToggleDirection),
                     btn("Dialog", Message::OpenDialog),
                     btn("Sheet", Message::OpenSheet),
                     btn("Context menu", Message::OpenContextMenu),
@@ -406,7 +406,7 @@ impl Workbench {
             column![
                 btn("Action A", Message::CloseMenus),
                 btn("Action B", Message::CloseMenus),
-                btn("Close menu", Message::CloseMenus),
+                btn_id("close-context-menu", "Close menu", Message::CloseMenus),
             ]
             .spacing(4)
             .padding(8),
@@ -547,8 +547,16 @@ fn menu_style(theme: &iced::Theme) -> iced::widget::container::Style {
     }
 }
 
+/// A button. **Its id stays the same** (RFC-149): the label names it, so focus stays on it when the
+/// page changes around it. Where the label changes with the state, or two buttons could show the
+/// same one, give the id yourself with [`btn_id`].
 fn btn<'a>(label: &'static str, msg: Message) -> Element<'a, Message> {
+    btn_id(label, label, msg)
+}
+
+fn btn_id<'a>(id: &'static str, label: &'static str, msg: Message) -> Element<'a, Message> {
     snora::control(text(label).size(13))
+        .id(iced::widget::Id::new(id))
         .on_press(msg)
         .padding([4, 10])
         .into()

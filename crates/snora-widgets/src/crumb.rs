@@ -290,17 +290,23 @@ where
         .width(Length::Shrink);
         // RFC-116: `control` in place of `button`, so an ancestor crumb is a
         // focus target and Enter and Space press it.
-        control(
-            underlined,
-            move |theme: &Theme, status| crumb_button_style(theme, status, btn_radius),
-            control_geometry,
-            label_size,
-            page_background,
+        //
+        // **Not `keeps_place`** (RFC-149 round 2): pressing an ancestor removes the crumbs deeper than
+        // it (`removes` below), and a control that goes away cannot also keep focus. The trail is
+        // snora's own and an application cannot name a crumb, so the warning never asks for an id.
+        snora_interaction::unwarned(
+            control(
+                underlined,
+                move |theme: &Theme, status| crumb_button_style(theme, status, btn_radius),
+                control_geometry,
+                label_size,
+                page_background,
+            )
+            .on_press_with(move || on_action(BreadcrumbAction::Pressed(id_for_msg.clone())))
+            .removes(removes.0, removes.1)
+            .tag(snora_interaction::Role::Crumb, index)
+            .padding(Padding::from([btn_pad_y, btn_pad_x])),
         )
-        .on_press_with(move || on_action(BreadcrumbAction::Pressed(id_for_msg.clone())))
-        .removes(removes.0, removes.1)
-        .tag(snora_interaction::Role::Crumb, index)
-        .padding(Padding::from([btn_pad_y, btn_pad_x]))
         .into()
     }
 }

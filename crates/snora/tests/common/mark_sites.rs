@@ -106,7 +106,9 @@ pub fn marks() -> Vec<Mark> {
             region: Region::Inset(5.0),
             shape: Shape::Cross,
             px: label_size(t).0,
-            make: |d| snora::design::chip::removable(tokens(), "Rust", false, Msg::Go, Msg::Go, d),
+            make: |d| {
+                snora::design::chip::removable(tokens(), "Rust", false, Msg::Go, Msg::Go, d).into()
+            },
         },
         Mark {
             name: "checkbox tick, engine path",

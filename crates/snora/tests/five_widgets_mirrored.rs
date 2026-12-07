@@ -182,13 +182,13 @@ fn mirror_image(
 #[test]
 fn the_removable_chip_is_a_mirror_image() {
     assert_a_mirror_image("removable", |t, dir| {
-        chip::removable(t, "Rust", false, Msg::Go, Msg::Go, dir)
+        chip::removable(t, "Rust", false, Msg::Go, Msg::Go, dir).into()
     });
     assert_a_mirror_image("removable, selected", |t, dir| {
-        chip::removable(t, "Rust", true, Msg::Go, Msg::Go, dir)
+        chip::removable(t, "Rust", true, Msg::Go, Msg::Go, dir).into()
     });
     assert_a_mirror_image("removable_with_tooltip", |t, dir| {
-        chip::removable_with_tooltip(t, "Rust", false, Msg::Go, Msg::Go, "Remove Rust", dir)
+        chip::removable_with_tooltip(t, "Rust", false, Msg::Go, Msg::Go, "Remove Rust", dir).into()
     });
 }
 
@@ -197,14 +197,9 @@ fn the_chips_label_is_first_in_tab_order_under_both_directions() {
     // The row is logical: Tab visits the label, then the ×, whichever way the window reads.
     for dir in [Ltr, Rtl] {
         let t = leak(Tokens::light());
-        let mut rig = Rig::new(page(chip::removable(
-            t,
-            "Rust",
-            false,
-            Msg::Go,
-            Msg::Go,
-            dir,
-        )));
+        let mut rig = Rig::new(page(
+            chip::removable(t, "Rust", false, Msg::Go, Msg::Go, dir).into(),
+        ));
         let targets = rig.targets();
         assert_eq!(targets.len(), 2, "{dir:?}");
         let (label, remove) = (targets[0].bounds, targets[1].bounds);

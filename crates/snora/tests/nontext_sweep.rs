@@ -1165,7 +1165,7 @@ fn link_cells(out: &mut Vec<Cell>) {
                 ("hovered", State::Hovered),
                 ("pressed", State::Pressed),
             ] {
-                let mut rig = Rig::new(on(t, surface, button::link(t, "Open", Msg::Go)));
+                let mut rig = Rig::new(on(t, surface, button::link(t, "Open", Msg::Go).into()));
                 let tb = rig.targets()[0].bounds;
                 apply_state(&mut rig, tb, state);
                 let frame = rig.frame_scaled(&theme, common::sweep::SCALE as f32);
@@ -1340,6 +1340,7 @@ fn tooltip_cells(out: &mut Vec<Cell>) {
                     "Remove tag",
                     snora::LayoutDirection::Ltr,
                 )
+                .into()
             }),
         ),
         (

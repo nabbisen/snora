@@ -673,7 +673,7 @@ fn another_control_state_at_the_same_address_is_a_move() {
     let follow = |inert: &mut Inert<'_, Msg>, tree: &mut Tree| {
         let mut messages = Vec::new();
         let mut shell = Shell::new(&mut messages);
-        inert.follow(tree, layout, &renderer, &mut shell);
+        inert.follow(tree, layout, &renderer, &mut shell, Walked::No);
     };
 
     Focusable::focus(state_of(&mut tree));
@@ -703,4 +703,205 @@ fn another_control_state_at_the_same_address_is_a_move() {
         offset(&mut inert, &mut tree) > 0.0,
         "another control at the same address was not scrolled to"
     );
+}
+
+// ---- RFC-149 R-5: the warning ---------------------------------------------------------------------
+//
+// **Debug builds only.** In a release build the warning is not compiled, so these read back nothing
+// and expect nothing: `SPOKEN` is what a build says, once.
+
+/// What the warning said on this thread since it was last read.
+fn said() -> Vec<String> {
+    #[cfg(debug_assertions)]
+    {
+        crate::follow::warn::LOG.with(|log| std::mem::take(&mut *log.borrow_mut()))
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        Vec::new()
+    }
+}
+
+/// How many times a debug build says a thing about one control; a release build, none.
+const SPOKEN: usize = if cfg!(debug_assertions) { 1 } else { 0 };
+
+/// A control that shows `words`, with no id of its own.
+fn saying(n: u8, words: &str) -> Control<'static, Msg> {
+    Control::new(iced::widget::text(words.to_owned()), plain(), ring()).on_press(Msg::Press(n))
+}
+
+/// A column of controls in a layer, each given by `make`.
+fn column_of(rows: Vec<Element<'static, Msg>>) -> Element<'static, Msg> {
+    Inert::new(pad(iced::widget::Column::with_children(rows)), false).into()
+}
+
+fn plain_rows(words: &[&str]) -> Element<'static, Msg> {
+    column_of(
+        words
+            .iter()
+            .enumerate()
+            .map(|(n, w)| saying(n as u8, w).into())
+            .collect(),
+    )
+}
+
+#[test]
+fn a_control_without_an_id_is_warned_about_once_when_rows_arrive() {
+    let _ = said();
+    let mut rig = Rig::new(plain_rows(&["one", "two", "three"]));
+    rig.tab(2);
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0, "nothing has changed yet");
+    let mut rig = rig.rebuilt(plain_rows(&["new", "one", "two", "three"]));
+    rig.redraw_requested();
+    let first = said();
+    assert_eq!(first.len(), SPOKEN, "{first:?}");
+    if cfg!(debug_assertions) {
+        assert!(first[0].contains("without a stable id"), "{}", first[0]);
+        assert!(
+            first[0].contains("Give it an id that stays the same."),
+            "{}",
+            first[0]
+        );
+        assert!(
+            !first[0].contains("says the same"),
+            "no twin here: {}",
+            first[0]
+        );
+    }
+    let mut rig = rig.rebuilt(plain_rows(&["newer", "new", "one", "two", "three"]));
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0, "once per control");
+}
+
+#[test]
+fn a_change_after_the_focused_control_is_not_warned_about() {
+    let _ = said();
+    let mut rig = Rig::new(plain_rows(&["one", "two", "three"]));
+    rig.tab(1);
+    rig.redraw_requested();
+    let mut rig = rig.rebuilt(plain_rows(&["one", "two", "three", "four", "five"]));
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0, "rows below cannot move its state");
+    let mut rig = rig.rebuilt(plain_rows(&["one", "two", "three", "four", "five"]));
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0, "nothing changed");
+}
+
+#[test]
+fn twins_are_named_in_the_warning() {
+    let _ = said();
+    let mut rig = Rig::new(plain_rows(&["Delete", "Delete", "Delete"]));
+    rig.tab(2);
+    rig.redraw_requested();
+    let mut rig = rig.rebuilt(plain_rows(&["Delete", "Delete", "Delete", "Delete"]));
+    rig.redraw_requested();
+    // Rows added after change nothing before the focused one, so put one before.
+    let mut rig = rig.rebuilt(plain_rows(&[
+        "Other", "Delete", "Delete", "Delete", "Delete",
+    ]));
+    rig.redraw_requested();
+    let said = said();
+    assert_eq!(said.len(), SPOKEN, "{said:?}");
+    if cfg!(debug_assertions) {
+        assert!(said[0].contains("\"Delete\""), "{}", said[0]);
+        assert!(said[0].contains("wrong row"), "{}", said[0]);
+    }
+}
+
+#[test]
+fn an_id_that_stays_the_same_is_not_warned_about() {
+    let _ = said();
+    let page = |words: &[&str]| -> Element<'static, Msg> {
+        column_of(
+            words
+                .iter()
+                .enumerate()
+                .map(|(n, w)| saying(n as u8, w).id(Id::from(format!("row {w}"))).into())
+                .collect(),
+        )
+    };
+    let mut rig = Rig::new(page(&["one", "two", "three"]));
+    rig.tab(2);
+    rig.redraw_requested();
+    let mut rig = rig.rebuilt(page(&["new", "one", "two", "three"]));
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0);
+    // And it is the control the reader chose that holds focus.
+    assert_eq!(
+        rig.targets()
+            .iter()
+            .find(|(_, focused)| *focused)
+            .and_then(|(id, _)| id.clone()),
+        Some(Id::new("row two"))
+    );
+}
+
+#[test]
+fn snoras_own_chrome_is_never_warned_about() {
+    use crate::keeps_place;
+    let bar = ["a", "b", "c"];
+    let chrome = |extra: bool| -> Element<'static, Msg> {
+        let mut rows: Vec<Element<'static, Msg>> = Vec::new();
+        if extra {
+            rows.push(saying(9, "before").into());
+        }
+        for (i, name) in bar.iter().enumerate() {
+            rows.push(keeps_place(saying(i as u8, name), &bar, i).into());
+        }
+        column_of(rows)
+    };
+    // The probe sees the thing: the same page with plain controls does warn.
+    let _ = said();
+    let plain_page = |extra: bool| -> Element<'static, Msg> {
+        let mut rows: Vec<Element<'static, Msg>> = Vec::new();
+        if extra {
+            rows.push(saying(9, "before").into());
+        }
+        for (i, name) in bar.iter().enumerate() {
+            rows.push(saying(i as u8, name).into());
+        }
+        column_of(rows)
+    };
+    let mut rig = Rig::new(plain_page(false));
+    rig.tab(2);
+    rig.redraw_requested();
+    let mut rig = rig.rebuilt(plain_page(true));
+    rig.redraw_requested();
+    assert_eq!(said().len(), SPOKEN, "premise: the probe can see a change");
+
+    let mut rig = Rig::new(chrome(false));
+    rig.tab(2);
+    rig.redraw_requested();
+    let mut rig = rig.rebuilt(chrome(true));
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0, "a bar item follows the chrome rule");
+}
+
+#[test]
+fn an_id_made_in_view_is_warned_about_as_one_that_does_not_stay() {
+    let _ = said();
+    let page = |words: &[&str]| -> Element<'static, Msg> {
+        column_of(
+            words
+                .iter()
+                .enumerate()
+                .map(|(n, w)| saying(n as u8, w).id(Id::unique()).into())
+                .collect(),
+        )
+    };
+    let mut rig = Rig::new(page(&["one", "two", "three"]));
+    rig.tab(2);
+    rig.redraw_requested();
+    // Nothing changed around it: another id at every build is not a reason to speak.
+    let mut rig = rig.rebuilt(page(&["one", "two", "three"]));
+    rig.redraw_requested();
+    assert_eq!(said().len(), 0, "the rows are the same");
+    let mut rig = rig.rebuilt(page(&["new", "one", "two", "three"]));
+    rig.redraw_requested();
+    let said = said();
+    assert_eq!(said.len(), SPOKEN, "{said:?}");
+    if cfg!(debug_assertions) {
+        assert!(said[0].contains("made again at every build"), "{}", said[0]);
+    }
 }

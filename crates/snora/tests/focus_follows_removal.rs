@@ -787,7 +787,8 @@ fn page_with(
 ) -> iced::Element<'static, common::removal_scenes::Msg> {
     let body = common::removal_scenes::tokens();
     snora::render(
-        AppLayout::new(snora::design::button::ghost(body, "Page", msg("page"))).toasts(toasts),
+        AppLayout::new(snora::design::button::ghost(body, "Page", msg("page")).into())
+            .toasts(toasts),
     )
 }
 

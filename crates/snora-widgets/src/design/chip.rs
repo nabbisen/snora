@@ -62,9 +62,14 @@
 //! let tokens = Tokens::light();
 //! let show_drafts = true; // stands in for e.g. `self.show_drafts`
 //!
+//! // A chip takes an id: give it one that stays the same, and focus stays on it when chips arrive,
+//! // leave or move (RFC-149). The `Chip` converts with `.into()`.
 //! let _draft_chip: iced::Element<'_, Message> =
-//!     chip::filter(&tokens, "Draft", show_drafts, Message::ToggleDrafts);
+//!     chip::filter(&tokens, "Draft", show_drafts, Message::ToggleDrafts)
+//!         .id(iced::widget::Id::new("drafts"))
+//!         .into();
 //! let _file_type: iced::Element<'_, Message> = chip::tag(&tokens, "PDF");
+//! // A chip with a remove button has two focus targets, and an id for each.
 //! let _tag_chip: iced::Element<'_, Message> = chip::removable(
 //!     &tokens,
 //!     "Tag: Rust",
@@ -72,16 +77,20 @@
 //!     Message::ToggleTag,
 //!     Message::RemoveTag,
 //!     LayoutDirection::Ltr,
-//! );
+//! )
+//! .id(iced::widget::Id::new("rust"))
+//! .remove_id(iced::widget::Id::new("rust-remove"))
+//! .into();
 //! ```
 
 use iced::widget::text::Wrapping;
 use iced::{
     Color, Element, Theme,
-    widget::{container, text, tooltip},
+    widget::{Id, container, text, tooltip},
 };
 use snora_core::LayoutDirection;
 use snora_design::Tokens;
+use snora_interaction::Control;
 
 use snora_style as style;
 
@@ -174,6 +183,82 @@ pub(super) fn with_close_tooltip<'a, Message: 'a>(
     .into()
 }
 
+/// A toggle chip, before it is an [`Element`] ([`filter`]).
+///
+/// **It takes one thing: an [`id`](Self::id).** Convert it with `.into()`, or hand it to anything that takes an
+/// `Into<Element>`: `row!`, `column!`, `push`. Its look is the chip's alone.
+#[must_use]
+pub struct Chip<'a, Message> {
+    control: Control<'a, Message>,
+}
+
+impl<'a, Message> Chip<'a, Message> {
+    /// Names this chip, as `snora::control(..).id(..)` names a control: `focus(id)` reaches it, and **focus stays on
+    /// it when chips arrive, leave or move, if the id stays the same** (RFC-149). Make the id once, in your state,
+    /// from the chip's own key; an id made anew in every `view` counts as none.
+    pub fn id(mut self, id: Id) -> Self {
+        self.control = self.control.id(id);
+        self
+    }
+}
+
+impl<'a, Message: Clone + 'a> From<Chip<'a, Message>> for Element<'a, Message> {
+    fn from(chip: Chip<'a, Message>) -> Self {
+        chip.control.into()
+    }
+}
+
+/// A chip with a remove button, before it is an [`Element`] ([`removable`], [`removable_with_tooltip`]).
+///
+/// **It takes two ids, one for each of its two focus targets:** [`id`](Self::id) for the label and
+/// [`remove_id`](Self::remove_id) for the ×. Convert it with `.into()`, or hand it to anything that takes an
+/// `Into<Element>`.
+#[must_use]
+pub struct Removable<'a, Message> {
+    tokens: Tokens,
+    label: Control<'a, Message>,
+    remove: Control<'a, Message>,
+    tip: Option<String>,
+    direction: LayoutDirection,
+}
+
+impl<'a, Message> Removable<'a, Message> {
+    /// Names the label, which toggles the chip. It is the same promise as [`Chip::id`]: **focus stays on it when
+    /// chips arrive, leave or move, if the id stays the same** (RFC-149).
+    pub fn id(mut self, id: Id) -> Self {
+        self.label = self.label.id(id);
+        self
+    }
+
+    /// Names the ×, which removes the chip. Give it an id of its own, not the label's: **an id on two controls
+    /// focuses neither** (RFC-149).
+    pub fn remove_id(mut self, id: Id) -> Self {
+        self.remove = self.remove.id(id);
+        self
+    }
+}
+
+impl<'a, Message: Clone + 'a> From<Removable<'a, Message>> for Element<'a, Message> {
+    fn from(chip: Removable<'a, Message>) -> Self {
+        let Removable {
+            tokens,
+            label,
+            remove,
+            tip,
+            direction,
+        } = chip;
+        let remove = with_close_tooltip(&tokens, remove.into(), tip);
+        // A logical row (RFC-133): the label first, the × after it, from the start edge. **The label yields** (0.68, finding 5): the
+        // × keeps its width, and the label takes what is left, wraps, and the pill grows.
+        LogicalRow::new(direction)
+            .push(label)
+            .push(remove)
+            .spacing(0)
+            .first_yields()
+            .into()
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -187,28 +272,28 @@ pub(super) fn with_close_tooltip<'a, Message: 'a>(
 ///
 /// For a label that is information rather than a choice, use [`tag`]: a disabled
 /// filter chip is drawn faded, not read-only.
-#[must_use]
 pub fn filter<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     selected: bool,
     on_toggle: impl Into<Option<Message>>,
-) -> Element<'a, Message> {
+) -> Chip<'a, Message> {
     let t = tokens.clone();
     let style_fn = if selected {
         style::chip::selected
     } else {
         style::chip::unselected
     };
-    design_control(
-        tokens,
-        text(label.into()).size(style::text::label_size(tokens)),
-        move |_theme: &Theme, status| style_fn(&t, status),
-        tokens.palette.background,
-    )
-    .on_press_maybe(on_toggle.into())
-    .padding([tokens.spacing.xs, tokens.spacing.sm])
-    .into()
+    Chip {
+        control: design_control(
+            tokens,
+            text(label.into()).size(style::text::label_size(tokens)),
+            move |_theme: &Theme, status| style_fn(&t, status),
+            tokens.palette.background,
+        )
+        .on_press_maybe(on_toggle.into())
+        .padding([tokens.spacing.xs, tokens.spacing.sm]),
+    }
 }
 
 /// A read-only tag: a label that is **information, not a control** (RFC-141).
@@ -271,7 +356,6 @@ pub fn tag<'a, Message: 'a>(tokens: &Tokens, label: impl Into<String>) -> Elemen
 ///
 /// **`direction`** (RFC-133): the label is at the start edge and the × after it, so under
 /// [`LayoutDirection::Rtl`] the × is on the left. Tab visits the label, then the ×, under both.
-#[must_use]
 pub fn removable<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
@@ -279,7 +363,7 @@ pub fn removable<'a, Message: Clone + 'a>(
     on_toggle: impl Into<Option<Message>>,
     on_remove: impl Into<Option<Message>>,
     direction: LayoutDirection,
-) -> Element<'a, Message> {
+) -> Removable<'a, Message> {
     build_removable(
         tokens, label, selected, on_toggle, on_remove, None, direction,
     )
@@ -293,7 +377,6 @@ pub fn removable<'a, Message: Clone + 'a>(
 /// **This is a visual tooltip, not an accessible name.** It is not exposed
 /// to assistive technology: iced 0.14 has no accessible-name API for
 /// buttons, and snora has no accessibility tree.
-#[must_use]
 pub fn removable_with_tooltip<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
@@ -302,7 +385,7 @@ pub fn removable_with_tooltip<'a, Message: Clone + 'a>(
     on_remove: impl Into<Option<Message>>,
     tooltip: impl Into<String>,
     direction: LayoutDirection,
-) -> Element<'a, Message> {
+) -> Removable<'a, Message> {
     build_removable(
         tokens,
         label,
@@ -324,7 +407,7 @@ fn build_removable<'a, Message: Clone + 'a>(
     on_remove: impl Into<Option<Message>>,
     tip: Option<String>,
     direction: LayoutDirection,
-) -> Element<'a, Message> {
+) -> Removable<'a, Message> {
     let t_label = tokens.clone();
     let t_remove = tokens.clone();
     let style_fn = if selected {
@@ -338,7 +421,7 @@ fn build_removable<'a, Message: Clone + 'a>(
     // radius of the one-line pill; a one-line chip is unchanged (the radius is half its height, which is what iced clamped
     // 999 to).
     let radius = unwrapped_pill_radius(tokens);
-    let label_btn: Element<'a, Message> = design_control(
+    let label_btn = design_control(
         tokens,
         text(label.into()).size(style::text::label_size(tokens)),
         move |_theme: &Theme, status| {
@@ -349,8 +432,7 @@ fn build_removable<'a, Message: Clone + 'a>(
         tokens.palette.background,
     )
     .on_press_maybe(on_toggle.into())
-    .padding([tokens.spacing.xs, tokens.spacing.sm])
-    .into();
+    .padding([tokens.spacing.xs, tokens.spacing.sm]);
 
     // Pointer-target size (RFC-061): the glyph's own advance width is
     // not token-derivable (font/shaping-dependent — measured at 15.0px
@@ -365,7 +447,7 @@ fn build_removable<'a, Message: Clone + 'a>(
     // so the centering has to happen one level in.
     let target_size = remove_btn_target_size(tokens);
     let content_width = target_size - 2.0 * tokens.spacing.xs;
-    let remove_btn: Element<'a, Message> = design_control(
+    let remove_btn = design_control(
         tokens,
         container(close_glyph(tokens, None)).center_x(content_width),
         move |_theme: &Theme, status| style_fn(&t_remove, status),
@@ -374,18 +456,15 @@ fn build_removable<'a, Message: Clone + 'a>(
     .on_press_maybe(on_remove.into())
     // Removing the chip takes its label control with it (RFC-120).
     .removes(1, 0)
-    .padding([tokens.spacing.xs, tokens.spacing.xs])
-    .into();
-    let remove_btn = with_close_tooltip(tokens, remove_btn, tip);
+    .padding([tokens.spacing.xs, tokens.spacing.xs]);
 
-    // A logical row (RFC-133): the label first, the × after it, from the start edge. **The label yields** (0.68, finding 5): the
-    // × keeps its width, and the label takes what is left, wraps, and the pill grows.
-    LogicalRow::new(direction)
-        .push(label_btn)
-        .push(remove_btn)
-        .spacing(0)
-        .first_yields()
-        .into()
+    Removable {
+        tokens: tokens.clone(),
+        label: label_btn,
+        remove: remove_btn,
+        tip,
+        direction,
+    }
 }
 
 #[cfg(test)]

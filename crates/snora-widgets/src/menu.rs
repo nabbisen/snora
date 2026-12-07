@@ -149,7 +149,9 @@ where
     // menu closes, whatever the page gained or lost (RFC-119).
     let trigger = match title_of {
         Some((titles, index)) => keeps_place(trigger, titles, index),
-        None => trigger,
+        // A menu on its own (`render_menu`) has no title list to be found by, and no id an application can
+        // give: the debug warning never asks for one (RFC-149).
+        None => snora_interaction::unwarned(trigger),
     };
 
     // Dropdown items — only built when this menu is active.
@@ -173,16 +175,20 @@ where
                 menu_item_id: item.id.clone(),
             });
 
+            // The items are snora's own, and an application cannot name one: the debug warning never
+            // asks for an id (RFC-149).
             items.push(
-                control(
-                    btn_content,
-                    menu_button_style,
-                    geometry.control,
-                    geometry.label_size,
-                    page_background,
+                snora_interaction::unwarned(
+                    control(
+                        btn_content,
+                        menu_button_style,
+                        geometry.control,
+                        geometry.label_size,
+                        page_background,
+                    )
+                    .padding(BUTTON_DEFAULT_PADDING)
+                    .on_press(msg),
                 )
-                .padding(BUTTON_DEFAULT_PADDING)
-                .on_press(msg)
                 .into(),
             );
         }

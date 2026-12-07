@@ -86,7 +86,7 @@ fn removable_with(
 ) -> Element<'static, M> {
     boxed(
         width,
-        chip::removable(tokens, label.to_owned(), false, M::Go, M::Go, d),
+        chip::removable(tokens, label.to_owned(), false, M::Go, M::Go, d).into(),
     )
 }
 

@@ -61,8 +61,8 @@ Message::AskToDelete => {
   control that has it.
 - **An id that no reachable control has,** including one under the dialog, focuses nothing and
   **leaves nothing focused.** `is_focused(id)` then gives no answer at all, so do not wait on it.
-- **The `design::button` variants take no id.** Build the control with
-  `snora::design::control` and the same style function, as above. **It draws exactly as the variant
+- **The `design::button` variants take an id from 0.70** (`button::primary(..).id(..)`); before, build the control
+  with `snora::design::control` and the same style function, as above. **That draws exactly as the variant
   does when its label is drawn at the label size,** `text(label).size(t.typography.label.size)`, as
   above. The padding is already the same. At iced's default text size the control is a little
   larger. *(Corrected 2026-11-13, twice: this first said it looked identical with no condition, and

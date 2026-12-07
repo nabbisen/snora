@@ -54,3 +54,30 @@ snora::control(text(node.name.as_str()))
 // ANCHOR_END: keeps_focus
 }
 }
+
+// RFC-149: a row's id stays the same, so focus stays on it when rows arrive.
+mod rows {
+    use iced::Element;
+    use iced::widget::text;
+
+    #[derive(Clone)]
+    enum Message {
+        Open(u64),
+    }
+
+    struct Row {
+        key: u64,
+        title: String,
+    }
+
+    #[rustfmt::skip]
+    fn row(row: &Row) -> Element<'_, Message> {
+// ANCHOR: rows_id
+snora::control(text(row.title.as_str()))
+    .on_press(Message::Open(row.key))
+    // The row's own key names it, not its place: focus stays on this row when rows arrive above it.
+    .id(format!("row:{}", row.key))
+    .into()
+// ANCHOR_END: rows_id
+}
+}

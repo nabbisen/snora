@@ -2224,7 +2224,9 @@ fn a_filter_chip_keeps_its_focus_when_it_becomes_selected() {
     for (preset, tokens) in presets() {
         assert_keeps_focus_after_its_press(
             &format!("{preset} chip::filter"),
-            &move |selected| snora::design::chip::filter(tokens, "Rust", selected, msg("toggle")),
+            &move |selected| {
+                snora::design::chip::filter(tokens, "Rust", selected, msg("toggle")).into()
+            },
             0,
             1,
         );
@@ -2248,6 +2250,7 @@ fn a_removable_chips_label_keeps_its_focus_when_it_becomes_selected() {
                     msg("remove"),
                     snora::LayoutDirection::Ltr,
                 )
+                .into()
             },
             0,
             2,

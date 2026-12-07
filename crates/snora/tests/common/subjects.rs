@@ -391,34 +391,34 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
         })
         .hosting_overlay(),
         subject("button::primary", &["primary"], move || {
-            button::primary(tokens, "Save", msg("primary"))
+            button::primary(tokens, "Save", msg("primary")).into()
         }),
         subject("button::secondary", &["secondary"], move || {
-            button::secondary(tokens, "Save", msg("secondary"))
+            button::secondary(tokens, "Save", msg("secondary")).into()
         }),
         subject("button::ghost", &["ghost"], move || {
-            button::ghost(tokens, "Save", msg("ghost"))
+            button::ghost(tokens, "Save", msg("ghost")).into()
         }),
         subject("button::link", &["link"], move || {
-            button::link(tokens, "Choose another folder", msg("link"))
+            button::link(tokens, "Choose another folder", msg("link")).into()
         }),
         subject("button::danger", &["danger"], move || {
-            button::danger(tokens, "Delete", msg("danger"))
+            button::danger(tokens, "Delete", msg("danger")).into()
         }),
         // A disabled button is not a focus target: Tab skips it.
         subject("button::primary_maybe(None)", &[], move || {
-            button::primary_maybe(tokens, "Save", None)
+            button::primary_maybe(tokens, "Save", None).into()
         }),
         // The other three `*_maybe` constructors, which make their button through the same helper and could each drift
         // (0.68 F2): a `None` is no focus target, and Tab and Enter publish nothing.
         subject("button::secondary_maybe(None)", &[], move || {
-            button::secondary_maybe(tokens, "Save", None)
+            button::secondary_maybe(tokens, "Save", None).into()
         }),
         subject("button::ghost_maybe(None)", &[], move || {
-            button::ghost_maybe(tokens, "Save", None)
+            button::ghost_maybe(tokens, "Save", None).into()
         }),
         subject("button::danger_maybe(None)", &[], move || {
-            button::danger_maybe(tokens, "Delete", None)
+            button::danger_maybe(tokens, "Delete", None).into()
         }),
         subject(
             "notice action and dismiss",
@@ -468,7 +468,7 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
             },
         ),
         subject("chip::filter", &["toggle"], move || {
-            chip::filter(tokens, "Rust", false, msg("toggle"))
+            chip::filter(tokens, "Rust", false, msg("toggle")).into()
         }),
         subject("chip::removable", &["toggle", "remove"], move || {
             chip::removable(
@@ -479,6 +479,7 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 msg("remove"),
                 snora::LayoutDirection::Ltr,
             )
+            .into()
         }),
         // **A control that is NOT reached** (RFC-119): the page's "page" control
         // is under an open dialog, so the tree reports one focus target, the
@@ -488,8 +489,9 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
             "a page control under an open dialog is not reached",
             &["dialog"],
             move || {
-                let body = button::primary(tokens, "Delete", msg("page"));
-                let ok = button::primary(tokens, "OK", msg("dialog"));
+                let body: Element<'static, Msg> =
+                    button::primary(tokens, "Delete", msg("page")).into();
+                let ok: Element<'static, Msg> = button::primary(tokens, "OK", msg("dialog")).into();
                 snora::design::render(
                     snora::AppLayout::new(body).dialog(snora::Dialog::new(ok)),
                     tokens,
@@ -707,29 +709,45 @@ fn result_card(
     selected: bool,
     on_select: Msg,
 ) -> Element<'static, Msg> {
+    result_card_with(tokens, selected, on_select, None)
+}
+
+/// The same card, given an id (RFC-149).
+#[cfg(feature = "design")]
+pub fn result_card_with(
+    tokens: &'static snora::design::Tokens,
+    selected: bool,
+    on_select: Msg,
+    id: Option<&'static str>,
+) -> Element<'static, Msg> {
     use snora::design::card;
     let content = iced::widget::column![
         iced::widget::text("Quarterly report").size(snora::design::style::text::label_size(tokens)),
         iced::widget::text("Updated yesterday").size(snora::design::style::text::body_size(tokens)),
     ]
     .spacing(tokens.spacing.xs);
-    snora::design::control(
+    let control = snora::design::control(
         tokens,
         if selected {
             card::selected(tokens, content)
         } else {
             card::surface(tokens, content)
         },
-    )
-    .on_press(on_select)
-    .padding(0)
-    .style(|_theme, _status| iced::widget::button::Style {
-        background: None,
-        border: iced::Border::default(),
-        shadow: iced::Shadow::default(),
-        text_color: iced::Color::TRANSPARENT,
-        snap: false,
-    })
-    .width(Length::Fill)
-    .into()
+    );
+    let control = match id {
+        Some(id) => control.id(id),
+        None => control,
+    };
+    control
+        .on_press(on_select)
+        .padding(0)
+        .style(|_theme, _status| iced::widget::button::Style {
+            background: None,
+            border: iced::Border::default(),
+            shadow: iced::Shadow::default(),
+            text_color: iced::Color::TRANSPARENT,
+            snap: false,
+        })
+        .width(Length::Fill)
+        .into()
 }

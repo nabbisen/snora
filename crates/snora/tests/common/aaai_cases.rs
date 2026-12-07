@@ -89,6 +89,22 @@ pub fn suggestion_design<M: Clone + 'static>(tokens: &'static Tokens, m: M) -> E
 }
 
 #[cfg(feature = "design")]
+pub fn suggestion_design_id<M: Clone + 'static>(
+    tokens: &'static Tokens,
+    m: M,
+    id: &'static str,
+) -> Element<'static, M> {
+    container(
+        design_control(tokens, text(SUGGESTION).wrapping(Wrapping::WordOrGlyph))
+            .on_press(m)
+            .id(id)
+            .width(Length::Fill),
+    )
+    .width(Length::Fixed(260.0))
+    .into()
+}
+
+#[cfg(feature = "design")]
 pub fn disabled_design<M: Clone + 'static>(tokens: &'static Tokens) -> Element<'static, M> {
     design_control(tokens, glyph_and_label())
         .on_press_maybe(None)

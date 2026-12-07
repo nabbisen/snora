@@ -360,8 +360,8 @@ fn a_link_is_as_tall_as_a_ghost_button_but_for_the_measured_exceptions() {
             t.typography.label.size = size;
             let t: &'static Tokens = Box::leak(Box::new(t));
             let height = |el: Element<'static, Msg>| Rig::new(el).targets()[0].bounds.height;
-            let l = height(button::link(t, "Open", Msg::Go));
-            let g = height(button::ghost(t, "Open", Msg::Go));
+            let l = height(button::link(t, "Open", Msg::Go).into());
+            let g = height(button::ghost(t, "Open", Msg::Go).into());
             near(
                 &format!("{name} at {size} px: link minus ghost"),
                 l - g,

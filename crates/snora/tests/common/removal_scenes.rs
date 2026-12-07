@@ -84,6 +84,7 @@ pub fn chips(ids: &[u8]) -> Element<'static, Msg> {
                 msg(format!("remove {i}")),
                 snora::LayoutDirection::Ltr,
             )
+            .into()
         }))
         .spacing(8),
     )
@@ -163,7 +164,7 @@ pub fn input_between(ids: &[u8]) -> Element<'static, Msg> {
 /// A page with an "Open" button under a **sheet** that holds the chips for `ids` (0.68 H4).
 pub fn sheet_with_chips(ids: &[u8]) -> Element<'static, Msg> {
     use snora::Sheet;
-    let page = button::ghost(tokens(), "Open", msg("open"));
+    let page: Element<'static, Msg> = button::ghost(tokens(), "Open", msg("open")).into();
     render(AppLayout::new(page).sheet(Sheet::new(chips(ids))))
 }
 
@@ -173,7 +174,7 @@ pub fn toasts_at(
     position: snora::ToastPosition,
     direction: LayoutDirection,
 ) -> Element<'static, Msg> {
-    let body = button::ghost(tokens(), "Page", msg("page"));
+    let body: Element<'static, Msg> = button::ghost(tokens(), "Page", msg("page")).into();
     let toasts = ids
         .iter()
         .map(|i| {
@@ -203,7 +204,7 @@ pub fn toasts_rtl(ids: &[u8]) -> Element<'static, Msg> {
 }
 
 fn toasts_in(ids: &[u8], direction: LayoutDirection) -> Element<'static, Msg> {
-    let body = button::ghost(tokens(), "Page", msg("page"));
+    let body: Element<'static, Msg> = button::ghost(tokens(), "Page", msg("page")).into();
     let toasts = ids
         .iter()
         .map(|i| {
@@ -481,7 +482,7 @@ pub fn list_of_rows_with_two_controls(ids: &[u8]) -> Element<'static, Msg> {
 /// A page with an "Open" button under a dialog that holds the chips for `ids`.
 pub fn dialog_with_chips(ids: &[u8]) -> Element<'static, Msg> {
     use snora::Dialog;
-    let page = button::ghost(tokens(), "Open", msg("open"));
+    let page: Element<'static, Msg> = button::ghost(tokens(), "Open", msg("open")).into();
     render(AppLayout::new(page).dialog(Dialog::new(chips(ids))))
 }
 
