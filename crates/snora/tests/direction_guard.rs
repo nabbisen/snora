@@ -27,8 +27,10 @@
 //!
 //! # What the guard cannot see
 //!
-//! A function that takes a `LayoutDirection` and ignores it passes. Each widget's own test
-//! (`five_widgets_mirrored.rs`, `mirrored_layout.rs`) is what reads the pixels and the bounds.
+//! A function that takes a `LayoutDirection` and ignores it passes **this list**. Each widget's own test
+//! (`five_widgets_mirrored.rs`, `mirrored_layout.rs`) is what reads the pixels and the bounds, and
+//! [`MIRROR_TESTS`] (below) is how the guard knows each widget has one: see "A widget with a signature and
+//! no test".
 //! And a widget that is built from a function this list calls "direction-free" and has a reading
 //! order after all is a wrong entry: every entry is checked to be live and to carry a reason, so a
 //! reviewer reads each reason once, here.
@@ -521,4 +523,520 @@ fn the_return_type_is_not_a_where_clauses_closure() {
     let sig = "render_menu<'a, Message, F>(menu: Menu, on_action: &'a F, is_active: bool, \
                direction: LayoutDirection) -> Element<'a, Message> where F: Fn(MenuAction) -> Message + 'a ";
     assert_eq!(return_type(sig), "Element<'a, Message>");
+}
+
+// ---- a widget with a signature and no test (0.69 coverage, tranche 3, K3) -----------------------------------------------------------
+
+/// **Every widget function that takes a direction, and the test that reads its mirror image.**
+///
+/// The guard above stops a widget from being added with no direction. It does not stop one from being added
+/// with a direction and **no test of what the direction does**, which is the same failure one step later: the
+/// parameter is there, the layout is left-to-right under it, and nothing fails. This table is that step.
+///
+/// One row per function the guard's own parser lists as taking a `LayoutDirection` (30 on the day it was
+/// written), as `(function, "file::test", call)`, **sorted by the function's file**, with a comment line before
+/// each file's group. It is a literal list, **not derived from the source it guards** (a table built from the
+/// functions would pass for a function with no test, which is the row). Reading it is a reviewer's job once.
+///
+/// What is checked, for each row:
+/// - the test file exists and has a `#[test]` of that name;
+/// - the test, **with the helper functions and constants of its own file that it names, and theirs in turn**,
+///   reads `Rtl`, makes the call (`call`, a literal, because the design and the unstyled path share a function
+///   name and one test could otherwise stand for both), and uses a mirror law ([`MIRROR_LAWS`]);
+///
+/// and, for the table as a whole, that it names every direction-taking function and no other (a function with
+/// no row fails, a row with no function is dead), is sorted, and has the length the parser lists.
+///
+/// **A name in a body is not a law, and this says so:** a test that mentions `Rtl`, the call and a helper called
+/// `assert_mirrored`, and then never calls it on that widget, passes. What the table stops is a widget with a
+/// signature and **no test at all**, and a test that is renamed, moved or emptied of its law. That the law is
+/// *applied to the widget* is what the planted-defect rows of each widget's own commit showed.
+/// `(function, "file::test", call)`: thirty rows.
+type MirrorTable = [(&'static str, &'static str, &'static str); 30];
+
+const MIRROR_TESTS: MirrorTable = [
+    // snora-widgets/src/crumb.rs
+    (
+        "crumb.rs::app_breadcrumb",
+        "mirrored_layout.rs::the_breadcrumb_is_a_mirror_image_and_its_separator_flips",
+        "snora::widget::app_breadcrumb(",
+    ),
+    // snora-widgets/src/design/chip.rs
+    (
+        "design/chip.rs::removable",
+        "five_widgets_mirrored.rs::the_removable_chip_is_a_mirror_image",
+        "chip::removable(",
+    ),
+    (
+        "design/chip.rs::removable_with_tooltip",
+        "five_widgets_mirrored.rs::the_removable_chip_is_a_mirror_image",
+        "chip::removable_with_tooltip(",
+    ),
+    // snora-widgets/src/design/form.rs
+    (
+        "design/form.rs::checkbox",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::design::checkbox(",
+    ),
+    (
+        "design/form.rs::radio_group",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::design::radio_group(",
+    ),
+    (
+        "design/form.rs::select",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::design::select(",
+    ),
+    (
+        "design/form.rs::slider",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::design::slider(",
+    ),
+    (
+        "design/form.rs::toggler",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::design::toggler(",
+    ),
+    // snora-widgets/src/design/notice.rs
+    (
+        "design/notice.rs::Notice::new",
+        "five_widgets_mirrored.rs::a_notice_is_a_mirror_image_in_every_combination",
+        "Notice::new(",
+    ),
+    // snora-widgets/src/design/progress.rs
+    (
+        "design/progress.rs::card",
+        "five_widgets_mirrored.rs::the_progress_row_and_card_are_mirror_images",
+        "progress::card(",
+    ),
+    (
+        "design/progress.rs::row",
+        "five_widgets_mirrored.rs::the_progress_row_and_card_are_mirror_images",
+        "progress::row(",
+    ),
+    // snora-widgets/src/design/widget.rs
+    (
+        "design/widget.rs::app_breadcrumb",
+        "mirrored_layout.rs::the_design_breadcrumb_is_a_mirror_image_and_its_separator_flips",
+        "dw::app_breadcrumb(",
+    ),
+    (
+        "design/widget.rs::app_footer",
+        "five_widgets_mirrored.rs::both_footers_put_their_content_at_the_start_edge",
+        "dw::app_footer(",
+    ),
+    (
+        "design/widget.rs::app_header",
+        "mirrored_layout.rs::the_header_is_a_mirror_image_in_every_variant",
+        "dw::app_header(",
+    ),
+    (
+        "design/widget.rs::app_side_bar",
+        "mirrored_layout.rs::the_default_rail_is_a_mirror_image_on_both_paths",
+        "dw::app_side_bar(",
+    ),
+    (
+        "design/widget.rs::app_side_bar_with",
+        "sidebar_labels.rs::beside_mirrors_under_rtl_design",
+        "design::widget::app_side_bar_with(",
+    ),
+    (
+        "design/widget.rs::app_tab_bar",
+        "mirrored_layout.rs::the_tab_bar_is_a_mirror_image_and_so_is_each_tab",
+        "dw::app_tab_bar(",
+    ),
+    // snora-widgets/src/direction.rs
+    (
+        "direction.rs::row_dir",
+        "mirrored_layout.rs::row_dir_and_row_dir_three_keep_logical_order_and_mirror_the_positions",
+        "row_dir(",
+    ),
+    (
+        "direction.rs::row_dir_three",
+        "mirrored_layout.rs::row_dir_and_row_dir_three_keep_logical_order_and_mirror_the_positions",
+        "row_dir_three(",
+    ),
+    // snora-widgets/src/footer.rs
+    (
+        "footer.rs::app_footer",
+        "mirrored_layout.rs::the_skeleton_is_a_mirror_image",
+        "snora::widget::app_footer(",
+    ),
+    // snora-widgets/src/form.rs
+    (
+        "form.rs::checkbox",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::checkbox(",
+    ),
+    (
+        "form.rs::radio_group",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::radio_group(",
+    ),
+    (
+        "form.rs::select",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::select(",
+    ),
+    (
+        "form.rs::slider",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::slider(",
+    ),
+    (
+        "form.rs::toggler",
+        "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
+        "snora::toggler(",
+    ),
+    // snora-widgets/src/header.rs
+    (
+        "header.rs::app_header",
+        "mirrored_layout.rs::the_header_is_a_mirror_image_in_every_variant",
+        "snora::widget::app_header(",
+    ),
+    // snora-widgets/src/menu.rs
+    (
+        "menu.rs::render_menu",
+        "five_widgets_mirrored.rs::a_bare_render_menu_lays_out_its_icon_and_label_for_the_direction",
+        "render_menu(",
+    ),
+    // snora-widgets/src/sidebar.rs
+    (
+        "sidebar.rs::app_side_bar",
+        "mirrored_layout.rs::the_default_rail_is_a_mirror_image_on_both_paths",
+        "snora::widget::app_side_bar(",
+    ),
+    (
+        "sidebar.rs::app_side_bar_with",
+        "mirrored_layout.rs::the_labelled_rail_mirrors_inside_itself",
+        "snora::widget::app_side_bar_with(",
+    ),
+    // snora-widgets/src/tab.rs
+    (
+        "tab.rs::app_tab_bar",
+        "mirrored_layout.rs::the_tab_bar_is_a_mirror_image_and_so_is_each_tab",
+        "snora::widget::app_tab_bar(",
+    ),
+];
+
+/// The helpers that assert the mirror law, each defined in the test files and each named for what it asserts:
+/// a box at `lo + hi - x - w` under RTL, a drawn frame that is the other's reflection, or an order that reverses.
+const MIRROR_LAWS: [&str; 6] = [
+    "assert_mirrored",
+    "assert_all_texts_mirrored",
+    "assert_a_mirror_image",
+    "assert_a_mirror_image_without_motion",
+    "assert_beside_mirrors",
+    "assert_order_mirrors",
+];
+
+/// A `fn`, `const` or `static` of a test file, with its text up to the next one. Nested items split a body,
+/// which is harmless here: the reading below follows every name a text mentions.
+struct Item {
+    name: String,
+    text: String,
+    /// A `#[test]` is within the few lines before it.
+    is_test: bool,
+}
+
+fn items_of(src: &str) -> Vec<Item> {
+    let lines: Vec<&str> = src.lines().collect();
+    let mut starts: Vec<(usize, String)> = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let t = line.trim_start();
+        let t = t
+            .strip_prefix("pub(crate) ")
+            .or_else(|| t.strip_prefix("pub "))
+            .unwrap_or(t);
+        for kw in ["fn ", "const ", "static "] {
+            if let Some(rest) = t.strip_prefix(kw) {
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_')
+                    .collect();
+                if !name.is_empty() {
+                    starts.push((i, name));
+                }
+                break;
+            }
+        }
+    }
+    starts
+        .iter()
+        .enumerate()
+        .map(|(k, (i, name))| {
+            let end = starts.get(k + 1).map_or(lines.len(), |next| next.0);
+            Item {
+                name: name.clone(),
+                text: lines[*i..end].join("\n"),
+                is_test: lines[i.saturating_sub(6)..*i]
+                    .iter()
+                    .any(|l| l.trim() == "#[test]"),
+            }
+        })
+        .collect()
+}
+
+fn contains_word(text: &str, word: &str) -> bool {
+    let ident = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(word).any(|(i, _)| {
+        !text[..i].chars().next_back().is_some_and(ident)
+            && !text[i + word.len()..].chars().next().is_some_and(ident)
+    })
+}
+
+/// A test's text, and the text of every item of its file that the text names, and so on until nothing new is
+/// named.
+fn reachable_text(items: &[Item], start: usize) -> String {
+    let mut seen = vec![false; items.len()];
+    seen[start] = true;
+    let mut text = items[start].text.clone();
+    loop {
+        let mut grew = false;
+        for (i, item) in items.iter().enumerate() {
+            if !seen[i] && contains_word(&text, &item.name) {
+                seen[i] = true;
+                text.push('\n');
+                text.push_str(&item.text);
+                grew = true;
+            }
+        }
+        if !grew {
+            return text;
+        }
+    }
+}
+
+/// Why the test `test` in a file whose source is `src` does not hold the widget function, if it does not.
+fn why_not_a_mirror_test(src: &str, test: &str, call: &str) -> Option<String> {
+    let items = items_of(src);
+    let Some(at) = items.iter().position(|i| i.name == test && i.is_test) else {
+        return Some(format!("there is no `#[test] fn {test}` in the file"));
+    };
+    let text = reachable_text(&items, at);
+    if !contains_word(&text, "Rtl") {
+        return Some("the test never reads `Rtl`".to_owned());
+    }
+    if !text.contains(call) {
+        return Some(format!("the test never makes the call `{call}`"));
+    }
+    if !MIRROR_LAWS.iter().any(|law| contains_word(&text, law)) {
+        return Some(format!(
+            "the test asserts none of the mirror laws ({})",
+            MIRROR_LAWS.join(", ")
+        ));
+    }
+    None
+}
+
+fn test_source(file: &str) -> Option<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join(file);
+    std::fs::read_to_string(path).ok()
+}
+
+/// What is wrong with a table, against the functions the parser lists: the whole check, so that a planted table
+/// can be put through it. `source_of` returns a test file's text.
+fn mirror_table_problems(
+    table: &[(&str, &str, &str)],
+    direction_taking: &BTreeSet<String>,
+    source_of: &dyn Fn(&str) -> Option<String>,
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    let ids: Vec<&str> = table.iter().map(|r| r.0).collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    if sorted != ids {
+        problems.push(
+            "the table is not sorted by function (so by file): keep each file's group together"
+                .to_owned(),
+        );
+    }
+    for id in &ids {
+        if !direction_taking.contains(*id) {
+            problems.push(format!(
+                "`{id}` is in the table and is not a widget function that takes a direction: remove the row"
+            ));
+        }
+    }
+    for id in direction_taking {
+        if !ids.contains(&id.as_str()) {
+            problems.push(format!(
+                "`{id}` takes a `LayoutDirection` and has no row: add one naming the test that reads its mirror image, \
+                 or write that test"
+            ));
+        }
+    }
+    for (id, named, call) in table {
+        let Some((file, test)) = named.split_once("::") else {
+            problems.push(format!("`{id}`: `{named}` is not `file::test`"));
+            continue;
+        };
+        match source_of(file) {
+            None => problems.push(format!("`{id}`: there is no test file `{file}`")),
+            Some(src) => {
+                if let Some(why) = why_not_a_mirror_test(&src, test, call) {
+                    problems.push(format!("`{id}` -> `{named}`: {why}"));
+                }
+            }
+        }
+    }
+    problems
+}
+
+fn direction_taking_ids() -> BTreeSet<String> {
+    widget_functions(&widget_crate_functions())
+        .iter()
+        .filter(|f| f.takes_a_direction())
+        .map(Func::id)
+        .collect()
+}
+
+/// Every direction-taking widget function has a row, every row has its function, and each row's test reads
+/// `Rtl`, makes the call and asserts a mirror law.
+#[test]
+fn every_direction_taking_widget_function_has_a_mirror_test() {
+    let taking = direction_taking_ids();
+    // The premise: the parser sees what it saw when the table was written, so an empty or short list cannot
+    // make an empty or short table pass.
+    assert_eq!(
+        taking.len(),
+        30,
+        "the parser lists {} direction-taking widget functions, and the table was written for 30: {taking:?}",
+        taking.len()
+    );
+    assert_eq!(MIRROR_TESTS.len(), 30);
+    let problems = mirror_table_problems(&MIRROR_TESTS, &taking, &test_source);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// The check is shown able to fail, on a table put through it: a function with no row, a row with no function, a
+/// test that does not exist, a file that does not exist, a test with no `Rtl`, no call or no law, and an unsorted
+/// table. (The same checks on the real tree, by planting in a source file and renaming a test, are in the
+/// breakage rows.)
+#[test]
+fn the_mirror_table_check_can_fail() {
+    let taking = direction_taking_ids();
+    let real = |file: &str| test_source(file);
+
+    let problems_of = |table: &[(&str, &str, &str)], taking: &BTreeSet<String>| {
+        mirror_table_problems(table, taking, &real)
+    };
+    // The real table is clean (the premise: every failure below is a change from it).
+    assert!(problems_of(&MIRROR_TESTS, &taking).is_empty());
+
+    // A widget function added with a direction and no row.
+    let mut more = taking.clone();
+    more.insert("design/toolbar.rs::toolbar".to_owned());
+    let p = problems_of(&MIRROR_TESTS, &more);
+    assert!(
+        p.iter()
+            .any(|m| m.contains("design/toolbar.rs::toolbar") && m.contains("has no row")),
+        "{p:?}"
+    );
+
+    // A row for a function that is not there.
+    let mut fewer = taking.clone();
+    fewer.remove("tab.rs::app_tab_bar");
+    let p = problems_of(&MIRROR_TESTS, &fewer);
+    assert!(
+        p.iter()
+            .any(|m| m.contains("tab.rs::app_tab_bar") && m.contains("remove the row")),
+        "{p:?}"
+    );
+
+    // One row changed at a time.
+    let row = |i: usize, with: (&'static str, &'static str, &'static str)| -> MirrorTable {
+        let mut t = MIRROR_TESTS;
+        t[i] = with;
+        t
+    };
+    let (id, named, call) = MIRROR_TESTS[0];
+    let cases: [(&str, MirrorTable, &str); 6] = [
+        (
+            "a test renamed",
+            row(
+                0,
+                (id, "mirrored_layout.rs::the_breadcrumb_was_renamed", call),
+            ),
+            "there is no `#[test] fn",
+        ),
+        (
+            "an empty test name",
+            row(0, (id, "mirrored_layout.rs::", call)),
+            "there is no `#[test] fn",
+        ),
+        (
+            "a file that is not there",
+            row(0, (id, "no_such_file.rs::a_test", call)),
+            "there is no test file",
+        ),
+        (
+            "a call the test does not make",
+            row(0, (id, named, "snora::widget::app_nothing(")),
+            "never makes the call",
+        ),
+        (
+            "a test with no direction (a count of tabs, no `Rtl`)",
+            row(
+                0,
+                (id, "tab_bar_edges.rs::unstyled_bar_has_a_bottom_rule", call),
+            ),
+            "never reads `Rtl`",
+        ),
+        (
+            "not a file::test",
+            row(0, (id, "just_a_name", call)),
+            "is not `file::test`",
+        ),
+    ];
+    for (what, table, want) in cases {
+        let p = problems_of(&table, &taking);
+        assert!(
+            !p.is_empty() && p.iter().any(|m| m.contains(want)),
+            "{what}: the check found {p:?}, wanted one saying {want:?}"
+        );
+    }
+
+    // An unsorted table.
+    let mut swapped = MIRROR_TESTS;
+    swapped.swap(0, 29);
+    let p = problems_of(&swapped, &taking);
+    assert!(p.iter().any(|m| m.contains("not sorted")), "{p:?}");
+
+    // The three things a test must hold, on source text of their own.
+    let law = "#[test]\nfn t() {\n    let d = LayoutDirection::Rtl;\n    snora::widget::thing(d);\n    assert_mirrored(a, b);\n}\nfn assert_mirrored() {}\n";
+    assert_eq!(
+        why_not_a_mirror_test(law, "t", "snora::widget::thing("),
+        None
+    );
+    let no_rtl = law.replace("Rtl", "Ltr");
+    assert!(
+        why_not_a_mirror_test(&no_rtl, "t", "snora::widget::thing(")
+            .unwrap()
+            .contains("Rtl")
+    );
+    let no_law = law
+        .replace("    assert_mirrored(a, b);\n", "")
+        .replace("fn assert_mirrored() {}\n", "");
+    assert!(
+        why_not_a_mirror_test(&no_law, "t", "snora::widget::thing(")
+            .unwrap()
+            .contains("mirror laws")
+    );
+    // A helper the test names carries the reading: `Rtl` and the law behind a scene function.
+    let via = "#[test]\nfn t() {\n    scene();\n}\nfn scene() {\n    let d = LayoutDirection::Rtl;\n    snora::widget::thing(d);\n    assert_mirrored(a, b);\n}\n";
+    assert_eq!(
+        why_not_a_mirror_test(via, "t", "snora::widget::thing("),
+        None
+    );
+    // A function that is not a `#[test]` is not one.
+    let not_a_test = law.replace("#[test]\n", "");
+    assert!(
+        why_not_a_mirror_test(&not_a_test, "t", "snora::widget::thing(")
+            .unwrap()
+            .contains("no `#[test] fn t`")
+    );
 }

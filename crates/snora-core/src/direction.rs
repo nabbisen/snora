@@ -100,4 +100,21 @@ mod tests {
         let d = LayoutDirection::Ltr;
         assert_eq!(d, d.flipped().flipped());
     }
+
+    // 0.69 coverage, tranche 3 (K1). The default is a promise to every
+    // application that never says a direction: left-to-right, as before. Two
+    // separate facts, each with its own way to change: the type's `#[default]`,
+    // and the value `AppLayout::new` starts with (which is written as a call to
+    // that default today, and could be written as a literal tomorrow).
+
+    #[test]
+    fn the_default_direction_is_left_to_right() {
+        assert_eq!(LayoutDirection::default(), LayoutDirection::Ltr);
+    }
+
+    #[test]
+    fn a_new_layout_starts_left_to_right() {
+        let layout = crate::layout::AppLayout::<(), ()>::new(());
+        assert_eq!(layout.direction, LayoutDirection::Ltr);
+    }
 }

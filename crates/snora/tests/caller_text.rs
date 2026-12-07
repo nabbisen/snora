@@ -63,6 +63,9 @@ fn verbatim() -> String {
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
     Dismiss,
+    Menu(snora::MenuAction<u8, u8>),
+    Tab(snora::TabAction<u8>),
+    Crumb(snora::BreadcrumbAction<u8>),
 }
 
 /// The string's size with nothing constraining it.
@@ -574,5 +577,225 @@ mod rail {
                 CAP,
             );
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Under right-to-left (0.69 coverage, tranche 3, K8)
+// ---------------------------------------------------------------------------
+
+/// **The same string, on every surface that takes caller text, under `Rtl`.**
+///
+/// `surfaces()` above is a second thing: the two toast fields, and the tests that read it ask whether
+/// a string is shown whole. This list is longer (the notice, the tab, the rail, the breadcrumb, the
+/// menu item and the header's title) and asks something else: whether **the direction touches the
+/// string**. A direction is the one input every one of these widgets takes that is not text, and a
+/// mark inserted for it (U+200F, U+200E, an isolate) or a trim or reorder done for it would change
+/// what the application wrote.
+///
+/// Two things are read, both against the same surface under `Ltr`:
+/// - **the string is found by its exact content** (`Simulator::find` matches a text widget's content),
+///   so a string with a mark added, a character removed or its edges trimmed is not found;
+/// - **its box is the size it is under `Ltr`**: no wrap and no reorder came with the direction.
+///
+/// What it does not read is what iced's shaper then does with a bidi override: that is iced's (see the
+/// header of this file).
+mod rtl {
+    use super::*;
+    use snora::widget::SideBarLabels;
+    use snora::{
+        AppLayout, BreadcrumbAction, Crumb, Icon, LayoutDirection, Menu, MenuAction, MenuItem,
+        SideBar, SideBarItem, Tab, TabAction, TabBar,
+    };
+
+    static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
+    static ON_TAB: fn(TabAction<u8>) -> Msg = Msg::Tab;
+    static ON_CRUMB: fn(BreadcrumbAction<u8>) -> Msg = Msg::Crumb;
+
+    /// What an application writes into a label that a direction could be tempted to touch: digits (the
+    /// characters bidi treats as weak), an ISO date (digits and hyphens), a path (separators, a dot),
+    /// tekstide's fixture (an override, a newline, a control character), and a label with spaces at
+    /// both ends (what a `trim` would change, which none of the others has).
+    fn fixtures() -> Vec<(&'static str, String)> {
+        vec![
+            ("digits", "0123456789".to_owned()),
+            ("an ISO date", "2026-12-07".to_owned()),
+            ("a path", "/usr/local/share/snora/index.html".to_owned()),
+            ("the verbatim fixture", verbatim()),
+            (
+                "a label with spaces at both ends",
+                "  two spaces each side  ".to_owned(),
+            ),
+        ]
+    }
+
+    /// A surface: what it is, and how it is built for a string and a direction. (Higher-ranked: the
+    /// element borrows the string, which the header's title does.)
+    type Build = for<'a> fn(&'a str, LayoutDirection) -> Element<'a, Msg>;
+
+    fn toast_with<'a>(title: &str, message: &str, dir: LayoutDirection) -> Element<'a, Msg> {
+        let toast = snora::Toast::new(
+            7,
+            snora::ToastIntent::Info,
+            title.to_owned(),
+            message.to_owned(),
+            Msg::Dismiss,
+        );
+        let body: Element<'a, Msg> = text("body").into();
+        snora::render(AppLayout::new(body).toasts(vec![toast]).direction(dir))
+    }
+
+    fn toast_title<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        toast_with(s, "short", dir)
+    }
+
+    fn toast_message<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        toast_with("short", s, dir)
+    }
+
+    #[cfg(feature = "design")]
+    fn notice_title<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        notice(Some(s), "body text", dir)
+    }
+
+    #[cfg(feature = "design")]
+    fn notice_body<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        notice(None, s, dir)
+    }
+
+    #[cfg(feature = "design")]
+    fn notice<'a>(title: Option<&str>, body: &str, dir: LayoutDirection) -> Element<'a, Msg> {
+        // Leaked: a `Notice` borrows its tokens, and a test process is short.
+        let tokens: &'static snora::design::Tokens =
+            Box::leak(Box::new(snora::design::Tokens::light()));
+        let mut n = snora::design::notice::Notice::new(
+            tokens,
+            snora::design::Tone::Info,
+            body.to_owned(),
+            dir,
+        );
+        if let Some(title) = title {
+            n = n.title(title.to_owned());
+        }
+        container(n.render())
+            .width(Length::Fixed(NOTICE_PARENT_WIDTH))
+            .into()
+    }
+
+    fn tab_label<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        let bar = TabBar {
+            tabs: vec![Tab {
+                id: 0u8,
+                label: s.to_owned(),
+                icon: None,
+            }],
+            active: 0,
+        };
+        snora::widget::app_tab_bar(bar, &ON_TAB, dir)
+    }
+
+    fn rail_with<'a>(s: &str, dir: LayoutDirection, labels: SideBarLabels) -> Element<'a, Msg> {
+        let bar = SideBar {
+            items: vec![SideBarItem {
+                view_id: 0u8,
+                icon: Icon::Text("S".into()),
+                tooltip: s.to_owned(),
+                on_press: Msg::Dismiss,
+            }],
+            active: 0,
+        };
+        iced::widget::row![
+            snora::widget::app_side_bar_with(bar, dir, labels),
+            container(text("page")).width(Length::Fill)
+        ]
+        .into()
+    }
+
+    fn rail_beneath<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        rail_with(s, dir, SideBarLabels::Beneath)
+    }
+
+    fn rail_beside<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        rail_with(s, dir, SideBarLabels::Beside)
+    }
+
+    fn crumb_ancestor<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        let trail = vec![Crumb::ancestor(0u8, s.to_owned()), Crumb::leaf(1, "Here")];
+        snora::widget::app_breadcrumb(trail, &ON_CRUMB, dir)
+    }
+
+    fn crumb_leaf<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        let trail = vec![Crumb::ancestor(0u8, "Root"), Crumb::leaf(1, s.to_owned())];
+        snora::widget::app_breadcrumb(trail, &ON_CRUMB, dir)
+    }
+
+    fn menu_item<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        let menu = Menu {
+            id: 0u8,
+            label: "File".into(),
+            icon: None,
+            items: vec![MenuItem {
+                menu_id: 0u8,
+                id: 0u8,
+                label: s.to_owned(),
+                icon: None,
+            }],
+        };
+        snora::widget::render_menu(menu, &ON_MENU, true, dir)
+    }
+
+    fn header_title<'a>(s: &'a str, dir: LayoutDirection) -> Element<'a, Msg> {
+        snora::widget::app_header(s, Vec::<Menu<u8, u8>>::new(), &ON_MENU, None, None, dir)
+    }
+
+    fn surfaces() -> Vec<(&'static str, Build)> {
+        let all: Vec<(&'static str, Build)> = vec![
+            ("toast title", toast_title),
+            ("toast message", toast_message),
+            ("tab label", tab_label),
+            ("side bar label, beneath", rail_beneath),
+            ("side bar label, beside", rail_beside),
+            ("breadcrumb ancestor", crumb_ancestor),
+            ("breadcrumb leaf", crumb_leaf),
+            ("menu item", menu_item),
+            ("header title", header_title),
+        ];
+        #[cfg(feature = "design")]
+        let all = [
+            all,
+            vec![
+                ("notice title", notice_title as Build),
+                ("notice body", notice_body),
+            ],
+        ]
+        .concat();
+        all
+    }
+
+    #[test]
+    fn caller_text_is_found_whole_and_the_same_size_under_rtl_on_every_surface() {
+        let surfaces = surfaces();
+        let mut checked = 0;
+        for (what, build) in &surfaces {
+            for (kind, s) in fixtures() {
+                // `rendered_size` panics, saying so, when the string is not found by its exact content.
+                let ltr = rendered_size(build(&s, LayoutDirection::Ltr), &s);
+                let rtl = rendered_size(build(&s, LayoutDirection::Rtl), &s);
+                assert!(
+                    (ltr.width - rtl.width).abs() <= 0.5 && (ltr.height - rtl.height).abs() <= 0.5,
+                    "{what}, {kind}: the string is {:.1}x{:.1} under LTR and {:.1}x{:.1} under RTL: \
+                     the direction wrapped, trimmed or reordered what the application wrote",
+                    ltr.width,
+                    ltr.height,
+                    rtl.width,
+                    rtl.height,
+                );
+                checked += 1;
+            }
+        }
+        // Premise: the walk is the whole list (a surface dropped from `surfaces` would not fail).
+        let expected_surfaces = if cfg!(feature = "design") { 11 } else { 9 };
+        assert_eq!(surfaces.len(), expected_surfaces, "the list of surfaces");
+        assert_eq!(checked, expected_surfaces * fixtures().len());
     }
 }

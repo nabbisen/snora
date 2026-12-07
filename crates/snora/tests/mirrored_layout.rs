@@ -398,18 +398,27 @@ fn row_dir_and_row_dir_three_keep_logical_order_and_mirror_the_positions() {
         );
         // A `Shrink` row is reflected about its own width, then sits where its container puts it. The container here is
         // `Fill`, and the row shrinks: both frames put it at the left, so compare the order of positions instead.
-        let xs = |t: &[(String, Rectangle)]| t.iter().map(|x| x.1.x).collect::<Vec<_>>();
-        assert!(
-            xs(&l).windows(2).all(|p| p[0] < p[1]),
-            "{what}: LTR left to right {:?}",
-            xs(&l)
-        );
-        assert!(
-            xs(&r).windows(2).all(|p| p[0] > p[1]),
-            "{what}: RTL right to left {:?}",
-            xs(&r)
-        );
+        assert_order_mirrors(what, &l, &r);
     }
+}
+
+/// **The law for a row that shrinks** (`row_dir`, `row_dir_three`): it sits at the left in both frames, so its
+/// positions cannot be mirrored about the window, and what is mirrored is the **order**: left to right under LTR,
+/// right to left under RTL, over the same children in the same tree order. Named, so that `direction_guard.rs`
+/// can tell this reading from an assertion that merely mentions `Rtl`.
+#[track_caller]
+fn assert_order_mirrors(what: &str, ltr: &[(String, Rectangle)], rtl: &[(String, Rectangle)]) {
+    let xs = |t: &[(String, Rectangle)]| t.iter().map(|x| x.1.x).collect::<Vec<_>>();
+    assert!(
+        xs(ltr).windows(2).all(|p| p[0] < p[1]),
+        "{what}: LTR left to right {:?}",
+        xs(ltr)
+    );
+    assert!(
+        xs(rtl).windows(2).all(|p| p[0] > p[1]),
+        "{what}: RTL right to left {:?}",
+        xs(rtl)
+    );
 }
 
 // ---- R-1, R-3: each place snora mirrors ---------------------------------------------------------------------------------
@@ -633,6 +642,79 @@ fn the_breadcrumb_is_a_mirror_image_and_its_separator_flips() {
         root.x > here.x && root.x + root.width > W - 40.0,
         "RTL: Root is at the right edge, got {root:?}"
     );
+}
+
+/// **The breadcrumb on the design path** (0.69 coverage, tranche 3, K3): `design::widget::app_breadcrumb` takes a
+/// direction too, and the test above builds only the unstyled one. The trail starts at the start edge and the
+/// separators flip, as there.
+#[test]
+fn the_design_breadcrumb_is_a_mirror_image_and_its_separator_flips() {
+    let trail = || {
+        vec![
+            Crumb::ancestor(0u8, "Root"),
+            Crumb::ancestor(1, "Mid"),
+            Crumb::leaf(2, "Here"),
+        ]
+    };
+    let [mut ltr, mut rtl] = scene_rig(|d| dw::app_breadcrumb(tokens(), trail(), &ON_CRUMB, d));
+    let (l, r) = (texts(&mut ltr), texts(&mut rtl));
+    let seps = |t: &[(String, Rectangle)], glyph: &str| t.iter().filter(|x| x.0 == glyph).count();
+    assert_eq!((seps(&l, "›"), seps(&l, "‹")), (2, 0), "LTR separators");
+    assert_eq!((seps(&r, "›"), seps(&r, "‹")), (0, 2), "RTL separators");
+    let norm = |t: &[(String, Rectangle)]| {
+        t.iter()
+            .map(|x| {
+                (
+                    if x.0 == "‹" {
+                        "›".to_owned()
+                    } else {
+                        x.0.clone()
+                    },
+                    x.1,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_all_texts_mirrored("design breadcrumb", &norm(&l), &norm(&r), &[], 0.0, W);
+}
+
+/// **The rail with no form named** (`app_side_bar`, on both paths): it is the `Beneath` rail, and mirrors inside its
+/// own box as the labelled-rail test above shows for `app_side_bar_with`.
+///
+/// **What this can and cannot see.** The `Beneath` form draws the same under both directions today (every arm of
+/// `labelled_rail` that handles it is symmetric), so a wrapper that dropped the direction on the way to
+/// `app_side_bar_with` would draw the same frame, and no test of drawn output could tell: that plant does not fail,
+/// and is not claimed. What is read is that **nothing in the default rail is physical**: a name inset on the left
+/// only, a left-aligned column, an icon at a fixed side would show here as a rail that is not its own reflection.
+#[test]
+fn the_default_rail_is_a_mirror_image_on_both_paths() {
+    type Make = fn(LayoutDirection) -> Element<'static, Msg>;
+    let plain: Make = |d| snora::widget::app_side_bar(rail(2), d);
+    let design: Make = |d| dw::app_side_bar(tokens(), rail(2), d);
+    for (what, make) in [("unstyled", plain), ("design", design)] {
+        let boxed = move |d| -> Element<'static, Msg> {
+            container(make(d)).width(Length::Shrink).id("probe").into()
+        };
+        let [mut ltr, mut rtl] = scene_rig(boxed);
+        let (bl, br) = (
+            container_bounds(&mut ltr, "probe"),
+            container_bounds(&mut rtl, "probe"),
+        );
+        assert_eq!(
+            (bl.x, bl.width),
+            (br.x, br.width),
+            "{what}: the rail is the same box"
+        );
+        let (l, r) = (texts(&mut ltr), texts(&mut rtl));
+        assert_all_texts_mirrored(
+            &format!("{what} default rail"),
+            &l,
+            &r,
+            &[],
+            bl.x,
+            bl.x + bl.width,
+        );
+    }
 }
 
 /// **Toasts** at all six positions: the box (done in 0.62) **and the inside** (R-1): the close mark is at the end edge of
