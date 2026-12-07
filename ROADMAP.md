@@ -261,18 +261,17 @@ everyone.** The shape:
   recipe. With it, [RFC-145](rfcs/done/145-snoras-own-marks-depend-on-the-machines-fonts.md) (snora's own tick,
   chevron and × from a font of its own) and [RFC-147](rfcs/done/147-tab-can-focus-a-control-scrolled-out-of-view.md)
   (focus that moves without the pointer is scrolled into view). See Recently shipped.
-  **Still running from the 0.69 cycle, and gating nothing:** the public rustdoc audit (read-only) and coverage tranche 3
-  (right-to-left and layout direction; tests only, so they land when ready).
+  **Coverage tranche 3** (right-to-left and layout direction) is reviewed in full: 18 rows. Its last commit, G, lands
+  after 0.70.0.
 
 **Scoped by the owner on 2026-12-07** (`.git-exclude/tasks/architect/scope-0-70.md`, each question checked against the
 owner's philosophy): **0.70 ships the two built pieces alone, as soon as they land,** so the published book (deployed from
 `main`) and crates.io agree within days. The size step keeps its date and takes the next number.
-- **0.70, toasts and ids:** [RFC-148](rfcs/accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md),
+- **0.70 (done, 2026-12-08), toasts and ids:** [RFC-148](rfcs/done/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md),
   the toast stack keeps each countdown itself and the attention relay is deprecated (owner, 2026-12-04); then
   [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md) part 1, focus stays on a control whose
   id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05). **Breaks compiling:**
-  `design::button` and the chips return builders, so code that needs an `Element` adds `.into()`. Cut as soon as both
-  have landed with green gates.
+  `design::button` and the chips return builders, so code that needs an `Element` adds `.into()`. See Recently shipped.
 - **0.71, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
   **every clip found there is fixed before the cut** (if Unit 0 finds more than one release can fix, the owner rules
   on a split), and the deferred engine-path floor's trigger (below) is re-examined. With it,
@@ -307,11 +306,21 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
 - An id on snora's prefab controls (tabs, sidebar items, the header's trigger, breadcrumb crumbs, a
   notice's buttons, menu items) (RFC-127 Q-3). The `design::button` variants and the chips have one since
   0.70 (RFC-149 round 2: snora's own warning named the fix), and a toast's close mark has one made from the
-  toast's id (round 3). The rest are followed by name where they keep their place, and never warned about.
+  toast's id (round 3). The rest are followed by name where they keep their place, and never warned about. Built when
+  an adopter asks.
 - An id per notice, so a notice's buttons follow their notice (RFC-149 round 3). Built when a report shows rows
   arriving above a focused notice.
 
 ## Recently shipped
+
+- **0.70.0** — toasts and ids. **One compile change:** `design::button`'s variants and two chips return a type that
+  takes an `.id(..)`; add `.into()` where an `Element` was expected.
+  - **The toast stack keeps each toast's time itself** (RFC-148) and sends `on_dismiss` when it runs out. Nothing
+    needs wiring, and a toast waiting for room no longer expires unseen. The relay is deprecated (removed in 0.73);
+    `Holds::sweep` and `Holds::attend` do nothing.
+  - **Focus stays on a control whose id stays the same when rows arrive** (RFC-149 part 1). A debug build names a
+    control snora cannot follow, once, and the fix is always an id the application can give.
+  - Scoped by the owner on 2026-12-07 to ship these two alone, so the published book and crates.io agree.
 
 - **0.69.0** — step 1 of selectable appearance, and focus kept in view. Nothing breaks at compile time.
   - **Focus that moves without the pointer is scrolled into view** (RFC-147, from aaai): Tab, a removal, a closing

@@ -71,7 +71,7 @@ for fuller fit guidance.
 ```toml
 [dependencies]
 iced  = { version = "0.14", features = ["tokio"] }
-snora = "0.69"
+snora = "0.70"
 ```
 
 ```rust

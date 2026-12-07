@@ -465,7 +465,11 @@ restate the guide's content.
     # Ruled 2026-11-30 (0.68 coverage, Unit 1): at the cut, not in CI. In
     # 0.x a minor may break, so `--release-type patch` is what lists the
     # breaks; it cannot see a facade re-export change, which
-    # public_signature_guard.rs covers. 0.67.0's one finding, Icon's
+    # public_signature_guard.rs covers. NOR A CHANGED RETURN TYPE: at the
+    # 0.70.0 cut it reported snora-widgets as needing nothing while
+    # design::button's variants had gone from Element to Button. Name every
+    # signature change from the CHANGELOG and the guide yourself; the tool's
+    # silence is not a clean bill. 0.67.0's one finding, Icon's
     # #[non_exhaustive], was declared: a true positive.
 [ ] Answer the four versioning-policy questions for any public API change
     (see docs/src/contributing/versioning-policy.md)

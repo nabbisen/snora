@@ -119,7 +119,9 @@ internal contents, only the surrounding layout.
   crates.
 - Mirrored icons. Lucide ships icons that already include
   direction-aware variants where appropriate; pick the right name.
-  snora does not flip raster or SVG content.
+  snora does not flip icons: an SVG icon is drawn the same in either
+  direction. snora draws no raster images; one you place yourself is
+  yours, and snora leaves it alone.
 
 ABDD is a layout discipline, not a complete i18n stack. snora gets the
 skeleton right; you bring the rest of the i18n story.
