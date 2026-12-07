@@ -26,6 +26,34 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.69.0] — 2026-12-07
+
+**Upgrading from 0.68:** read the [0.68 → 0.69 migration guide](docs/src/guides/migration-0.68-to-0.69.md).
+
+> **In short:** **focus that moves without the pointer is scrolled into view** (RFC-147, from aaai): Tab, a removal, a
+> closing dialog or your own `focus(id)` no longer leaves the focused control outside a scrollable's view. **Two soft
+> presets, and a way to choose** (RFC-144 step 1): `soft_light` and `soft_dark` for readers who find full contrast
+> glaring, `Appearance { scheme, contrast }` with the starter's Settings tab as the recipe, and `Palette::check()` for a
+> palette of your own. **snora's tick, chevron and × come from its own font** (RFC-145), so they are drawn on a machine
+> with no font for them. A tab or side bar item keeps focus after it switches the view, and a toast stack taller than
+> the window shows the newest toasts that fit whole. **Every action in the examples can be taken from the keyboard.**
+>
+> **Code:** none required. `Tokens::presets()` lists eight presets, not six (the soft pair is appended). The task
+> `traverse` and `focus_zone` return has a second action, a redraw. `snora_interaction::Keyed` is deprecated.
+> `cargo-semver-checks` against 0.68.0 found one thing, on six crates: that deprecation (a warning, not a break). **If your application began as a copy of an
+> example,** add what [the migration guide's §7](docs/src/guides/migration-0.68-to-0.69.md#7-if-your-application-began-as-a-copy-of-an-example)
+> lists: toast holds, Tab, and `snora::control` for iced's `button`.
+>
+> **Appearance:** the two high-contrast presets draw no shadow under a raised card or a tooltip. The ×'s and the
+> select chevron's boxes are about 3 px wider. A toast stack taller than the window shows fewer toasts, all whole. A
+> control that takes focus from the keyboard inside a `scrollable` is scrolled into view. The six earlier presets
+> otherwise draw what they drew.
+>
+> **Security:** no third-party crate changed since 0.68.0: `snora-interaction` now names `iced_graphics`, which was
+> already in every dependency tree. The advisory gate is clean, with the same accepted advisories.
+
 ### Fixed
 
 - **Focus that moves without the pointer is scrolled into view** (RFC-147; reported by aaai, 2026-12-02). Before, Tab, a
@@ -927,7 +955,8 @@ deprecated it.
 - **A wheel over a context menu's or an application `header_menu`'s backdrop scrolled the
   page beneath it.** It no longer does.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.68.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.69.0...HEAD
+[0.69.0]: https://github.com/nabbisen/snora/compare/0.68.0...0.69.0
 [0.68.0]: https://github.com/nabbisen/snora/compare/0.67.0...0.68.0
 [0.67.0]: https://github.com/nabbisen/snora/compare/0.66.0...0.67.0
 [0.66.0]: https://github.com/nabbisen/snora/compare/0.65.0...0.66.0

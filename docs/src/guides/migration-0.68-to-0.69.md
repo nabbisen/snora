@@ -3,7 +3,11 @@
 > **No code change is required.** Four things behave differently: **focus that moves without the pointer
 > now scrolls into view,** **the toast stack changed where the toasts do not all fit the window,**
 > **the two high-contrast presets draw no shadow under a raised card or tooltip,** and **`Tokens::presets()`
-> lists eight presets, not six** (the soft pair is new).
+> lists eight presets, not six** (the soft pair is new). snora's tick, chevron and × come from its own font, and
+> a tab keeps focus after it switches the view (§6).
+>
+> **If your application began as a copy of an example, read §7:** three examples held no toast, seven routed no
+> Tab, and eleven used a button no key could press.
 
 ## Who is affected
 
@@ -19,6 +23,9 @@
 | A test that runs `traverse`'s or `focus_zone`'s task by hand | The task has a second action, a redraw (§3) | Skip it |
 | `Tokens::presets()` and a test that expects six, or loops over it | It lists eight: `soft_light` and `soft_dark` are appended (§4) | Update the count, or filter by name |
 | A raised card or tooltip in `high_contrast_light` or `high_contrast_dark` | No shadow is drawn; the border separates it (§5) | Re-check screenshots; `tokens.elevation.shadow_alpha = 0.12` keeps it |
+| A checkbox, a `select` or a removable chip | The tick, the chevron and the × are drawn from snora's own font (§6); the × and the chevron are about 3 px wider | Re-check screenshots; nothing to change |
+| A tab, a side bar item or a header menu title that switches the view | It keeps focus after the switch, whatever the page gained or lost (§6) | Nothing |
+| An application that began as a copy of an example | The examples changed: toast holds, Tab, `snora::control` (§7) | Add the same lines |
 | `Tokens { .. }` built field by field | `Tokens` gains `elevation` (it is `#[non_exhaustive]`, so this already needed `..`) | Nothing |
 | Anything else | Nothing | Nothing |
 
@@ -85,3 +92,33 @@ A blurred shadow is neither a border nor a flat fill, so `high_contrast_light` a
 raised card or a tooltip from the page by its border alone (the new `Tokens::elevation.shadow_alpha` is 0.0 there, 0.12 in
 the other six). **Re-check screenshots of those two presets.** To keep the shadow, set `tokens.elevation.shadow_alpha =
 0.12`.
+
+## 6. Marks and focus snora keeps
+
+**The checkbox tick, the select chevron and the × are drawn from snora's own font** (RFC-145), loaded by snora, not
+from the machine's. They are there on a machine with no font for "✓", "▾" or "×", where before nothing was drawn. At
+default sizes the ×'s and the chevron's boxes are about 3 px wider than before. Tests and selectors still find the old
+characters. Windows, macOS and the web are untested.
+
+**A tab or side bar item keeps focus after it switches the view, and a header menu's title gets it back when its menu
+closes,** whatever the page gained or lost. Before, if the new view had another number of controls, nothing was focused
+and the next Tab started again at the header. If the press changes the bar itself, focus stays on the item with the same
+name in its place, or nowhere.
+
+## 7. If your application began as a copy of an example
+
+The examples were wrong in three ways, and an application copied from one carries the same gaps:
+
+- **Toast holds.** `starter`, `workbench` and `rtl` did not wire `on_toast_attention`, so no toast was held while it was
+  read. Add the same lines they have now if you want toasts held in 0.69. 0.70 is planned to keep each hold in the
+  stack itself and to deprecate these lines (RFC-148, as §2 says): an application that waits for 0.70 needs no lines.
+- **Tab.** `rtl`, `breadcrumb`, `design_workbench`, `header_menu`, `multi_view`, `responsive` and `skeleton` did not
+  route Tab and Shift+Tab, and iced binds no Tab of its own, so Tab reached none of their controls. Add the same arm and
+  subscription (`snora::keyboard::traverse`).
+- **Buttons.** `starter`, `tab`, `toast`, `workbench`, `breadcrumb`, `multi_view`, `rtl`, `dialog`, `sheet`,
+  `context_menu` and `responsive_body` used iced's `button`, which takes no keyboard input: in `starter`, no key opened
+  the dialog or added a toast. **Replace `button(…)` with `snora::control(…)`;** the builder is the same. The book's and
+  the style modules' examples said the same, and are corrected.
+
+The `context_menu` example now opens from the keyboard (Shift+F10 and the Menu key). snora binds neither key: copy the
+example's lines if you want them.

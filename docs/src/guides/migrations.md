@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.67, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.69, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -38,7 +38,8 @@ published guarantee), **0.54** (the keyboard claims), **0.59** (the header's dro
 **0.62** and **0.63** (two audits of the book,
 each with a *"Re-check if you acted on…"* table), **0.66** (the icons page: a toast's intent, the
 Lucide font, an SVG icon's colours), **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table),
-and **0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table).
+**0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table),
+and **0.69** (the examples and the book's recipes used a button no key could press, and three examples held no toast).
 
 *(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
 missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
@@ -46,6 +47,10 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
+- [0.68 → 0.69](migration-0.68-to-0.69.md) — **no code change.** Focus moved without the pointer is scrolled into
+  view; the soft presets and `Appearance` (`Tokens::presets()` lists eight); the high-contrast presets draw no shadow;
+  snora's tick, chevron and × from its own font; a full toast stack shows the newest that fit; what to add if your
+  application began as a copy of an example.
 - [0.67 → 0.68](migration-0.67-to-0.68.md) — **no code change.** The focus ring sits 2 px off every control
   (`ring_offset` 4 or 5); a dropdown with no room below opens above; a select's chevron and a chip's × keep their
   width; the labelled side bar's inset, the radio options' and the icon-only rail's sizes; what to re-check after the

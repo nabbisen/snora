@@ -191,6 +191,8 @@ Numbers remain stable forever and are never reused.
 | 141 | [A read-only tag has no primitive, and the recipe's is drawn disabled](./done/141-a-read-only-tag-has-no-primitive.md) | **v0.67.0** — from the 0.67 audit's request B (B3-043, measured): the result-card recipe's "read-only" tag is a disabled chip, its label 1.52 to 1.97:1. Proposed: `chip::tag(tokens, label)`, not a Tab stop, its label at the palette's level, swept; the recipe moves to it — **accepted 2026-11-28** |
 | 142 | [A feature turned on elsewhere breaks an exhaustive `match` on `Icon`](./done/142-a-feature-turned-on-elsewhere-breaks-an-exhaustive-match-on-icon.md) | **v0.67.0**, breaking — found checking the 0.67 audit's request D: `Icon`'s `Lucide` and `Svg` variants exist only under their features, so another crate turning one on breaks an application's exhaustive match (RFC-139's class). Proposed: `#[non_exhaustive]`, with `snora-widgets`' exhaustiveness held by a test — **accepted 2026-11-28** |
 | 143 | [A toast's intent, and a notice's tone, are shown by colour alone](./done/143-a-toasts-intent-is-shown-by-colour-alone.md) | **v0.67.0** — from the 0.67 audit's request A (A2-096), WCAG 1.4.1: the book said the toast carried intent by more than colour; RFC-093 Q-1's reopening sign. Proposed: a mark per intent that differs by shape, no optional font, on by default (reversing RFC-093's opt-in pre-ruling, the owner's to rule), one switch for an application with its own channel — **accepted 2026-11-28** |
+| 145 | [snora's own tick, chevron and × depend on the machine's fonts](./done/145-snoras-own-marks-depend-on-the-machines-fonts.md) | **v0.69.0** — from logolig's letter on 0.67.0: with no font for "✓", "▾" or "×", snora drew nothing. snora draws them from a font of its own, about 2 KB, identical on both renderers, no smaller than DejaVu's — **accepted 2026-12-04** |
+| 147 | [Tab can focus a control that is scrolled out of view](./done/147-tab-can-focus-a-control-scrolled-out-of-view.md) | **v0.69.0** — from aaai's letter on 0.67.0: focus that moves without the pointer is scrolled into view, with nothing to call; a pointer press never scrolls; a focus task asks for a redraw — **accepted 2026-12-04** |
 
 ## Accepted
 
@@ -201,11 +203,14 @@ state.
 | ID | Title | Target |
 |----|-------|--------|
 | 144 | [Selectable and customizable appearance, for older and visually impaired people and for everyone](./accepted/144-selectable-and-customizable-appearance.md) | **0.69 / 0.70 / 0.71** — the owner's 2026-11-26 question and 2026-11-27 ruling: an `Appearance` (scheme × contrast: `Soft`, `Standard`, `Enhanced`, `High`) resolved into the `Tokens` before `view`, so no widget changes; two low-glare palettes; a public check for a custom palette; high contrast without shadows; a text scale in steps and large targets; following the system through an opt-in feature that only adds an API; a settings recipe, not a widget — **accepted 2026-11-28** |
+| 148 | [A toast is held only if the application remembers to wire it](./accepted/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md) | **0.70** — the stack keeps each countdown itself and publishes `on_dismiss`; `Holds::sweep` and `Holds::attend` do nothing from 0.70 — **accepted 2026-12-04** |
+| 149 | [Rows that arrive leave focus on another control](./accepted/149-rows-that-arrive-leave-focus-on-another-control.md) | **0.70 / 0.71** — part 1: focus follows an id the application keeps, with a debug warning where snora cannot tell; part 2: `snora::list`, rows keyed by the application — **accepted 2026-12-05** |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
+| 146 | [A `radio_group` option cannot be disabled on its own](./proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md) | **0.70** — from orbok's letter on 0.67.0 |
 
 ## Archive
 

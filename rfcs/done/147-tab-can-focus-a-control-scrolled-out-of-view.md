@@ -1,6 +1,6 @@
 # RFC-147 — Tab can focus a control that is scrolled out of view
 
-**Status.** Accepted 2026-12-04 (owner): Q-1 yes, no companion task; Q-2 the reported reach. Amended 2026-12-04 after
+**Status.** Done — shipped v0.69.0. Accepted 2026-12-04 (owner): Q-1 yes, no companion task; Q-2 the reported reach. Amended 2026-12-04 after
 three units.
 **Raised.** 2026-12-02, from aaai's letter on 0.67.0 (`.git-exclude/upstream/receive/0.67.0/aaai-to-snora-2026-12-02.md`).
 The owner accepted that snora does this, built alongside 0.69, on 2026-12-03

@@ -130,18 +130,19 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.68.0**, re-counted at the cut (`cargo test --workspace --all-features
---doc`): **unchanged from 0.67.0.** The 0.68 coverage work added tests, not doctests. No new `ignore`.
+As of **0.69.0**, re-counted at the cut (`cargo test --workspace --all-features
+--doc`). Against 0.68.0: `snora-design` +4 (`Appearance`, `Elevation`, and two on `Palette::check`, RFC-144 step 1).
+No new `ignore`.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
 | `snora-core` | 28 | 0 |
-| `snora-design` | 11 | 0 |
+| `snora-design` | 15 | 0 |
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 0 | 0 |
 | `snora-widgets` | 13 | 0 |
 | `snora` | 19 | 1 |
-| **Total** | **78** | **2** |
+| **Total** | **82** | **2** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the

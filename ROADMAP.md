@@ -256,14 +256,13 @@ everyone.** The shape:
 **The schedule:**
 - **0.67 (done):** the themes RFC written and accepted as
   [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
-- **0.68 (done, 2026-12-03):** the coverage release (see Recently shipped). No themes code. The architect's RFC-144
-  step-1 handoff, listed for 0.68, is written before the 0.69 cycle begins.
-- **0.69, step 1, colour:** the check report, the two low-glare palettes, the colour axes and the recipe. The public
-  rustdoc audit runs alongside, read-only, and so does coverage tranche 3 (right-to-left and layout direction).
-  Also alongside: [RFC-145](rfcs/accepted/145-snoras-own-marks-depend-on-the-machines-fonts.md), drawing snora's own
-  tick, chevron and × from a font of its own instead of the machine's (built; owner, 2026-12-04). So is
-  [RFC-147](rfcs/accepted/147-tab-can-focus-a-control-scrolled-out-of-view.md): focus that moves without the pointer is
-  scrolled into view (owner, 2026-12-04).
+- **0.68 (done, 2026-12-03):** the coverage release (see Recently shipped). No themes code.
+- **0.69 (done, 2026-12-07), step 1, colour:** the check report, the two low-glare palettes, the colour axes and the
+  recipe. With it, [RFC-145](rfcs/done/145-snoras-own-marks-depend-on-the-machines-fonts.md) (snora's own tick,
+  chevron and × from a font of its own) and [RFC-147](rfcs/done/147-tab-can-focus-a-control-scrolled-out-of-view.md)
+  (focus that moves without the pointer is scrolled into view). See Recently shipped.
+  **Still running from the 0.69 cycle, and gating nothing:** the public rustdoc audit (read-only; its corrections
+  become 0.70's) and coverage tranche 3 (right-to-left and layout direction; tests only, so they land when ready).
 - **0.70, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
   and the deferred engine-path floor's trigger (below) is re-examined there. Coverage tranche 4 (the public API's
   shape) alongside. So is [RFC-146](rfcs/proposed/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), which lets one
@@ -277,7 +276,7 @@ everyone.** The shape:
   getting-started pages. Coverage tranche 5 (the rest) alongside. So is RFC-149 part 2's build, the keyed list.
 - **Letters to every team at 0.69 and at 0.71 only.**
 
-- **The next audit: the public rustdoc** outside keyboard and overlays (0.62 read those), alongside 0.69. It is what
+- **The public rustdoc audit,** outside keyboard and overlays (0.62 read those), running since 0.69. It is what
   developers read on docs.rs, about 9,000 doc lines.
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's
   `targets.min` already raises every floor (to AAA's 44, say), and the accessibility guide says the engine path has no such
@@ -299,6 +298,22 @@ everyone.** The shape:
   warning is the trigger.)
 
 ## Recently shipped
+
+- **0.69.0** — step 1 of selectable appearance, and focus kept in view. Nothing breaks at compile time.
+  - **Focus that moves without the pointer is scrolled into view** (RFC-147, from aaai): Tab, a removal, a closing
+    dialog or the application's own `focus(id)`. A pointer press never scrolls.
+  - **Two soft presets and a way to choose** (RFC-144 step 1): `soft_light` and `soft_dark` hold body text between
+    4.5:1 and 13:1; `Appearance { scheme, contrast }` resolves a reader's choice to a preset, and the starter's
+    Settings tab is the recipe. `Palette::check()` reports a custom palette's failing pairs. The high-contrast presets
+    draw no shadow, and the breadcrumb separator holds 3:1 everywhere.
+  - **snora's tick, chevron and × come from a font of its own** (RFC-145, from logolig), so a machine with no font for
+    them still shows them.
+  - A tab or side bar item keeps focus after it switches the view. A toast stack taller than the window shows the
+    newest toasts that fit whole.
+  - **Every action in the examples can be taken from the keyboard,** and the examples hold their toasts. The
+    migration guide says what to add to an application copied from one.
+  - RFC-148 (the stack keeps each toast's countdown) and RFC-149 part 1 (focus follows an id that stays) are built
+    and land for 0.70.
 
 - **0.68.0** — the coverage release. Nothing breaks at compile time.
   - **Every keyboard, focus and overlay claim in the book now has a test** (the triage of about 956 audit rows, and

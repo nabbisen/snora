@@ -11,7 +11,7 @@ only 1.85.)*
 ```toml
 [dependencies]
 iced  = { version = "0.14", features = ["tokio"] }
-snora = "0.68"
+snora = "0.69"
 ```
 
 You normally do **not** depend on `snora-core` directly. The `snora` crate
@@ -45,7 +45,7 @@ Advanced users who want to depend on `snora-core` without iced can do so — the
 Enable them on the `snora` line:
 
 ```toml
-snora = { version = "0.68", features = ["lucide-icons"] }
+snora = { version = "0.69", features = ["lucide-icons"] }
 ```
 
 When a feature is disabled the corresponding `Icon` variant does not
@@ -64,7 +64,7 @@ footer, menu) and do not want the prefab widgets compiled in can opt
 out:
 
 ```toml
-snora = { version = "0.68", default-features = false }
+snora = { version = "0.69", default-features = false }
 ```
 
 In this configuration the `snora-widgets` crate is not pulled in,
