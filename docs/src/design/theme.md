@@ -281,12 +281,22 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
   `text::primary`, `text::success`, `text::warning` and `text::danger`, and the text of every stock button, `pick_list`
   and `text_input` value (the pairs above).
 - **Not held, and named:**
-  - **`text::secondary`: 1.07 to 1.10:1.** It reads `secondary.base.color`, which is also the fill of every
+  - **`text::secondary`: 1.00 to 1.10:1** (1.00:1, so invisible, in the two high-contrast presets, where `surface` is the page). It reads `secondary.base.color`, which is also the fill of every
     `secondary` control (`button::secondary`, a progress track). `theme()` keeps that the neutral chrome fill
     (`surface`), so the text drawn in it is nearly the page. For secondary text, colour it from the
     token: `text(..).color(to_iced_color(tokens.palette.text_secondary))` (`snora::design::style::color::to_iced_color`).
-  - **A `text_input`'s placeholder: 1.5 to 1.7:1.** iced draws it in `background.strong`, the tier derived to be a border
-    against the page (1.5:1 at the least).
+  - **A `text_input`'s placeholder: 1.00 to 1.10:1,** the same colour as `text::secondary` (iced draws it in
+    `secondary.base.color`), and so invisible in the two high-contrast presets. **A placeholder is not a label:** put what
+    the reader must know in a label beside the input. **For a readable placeholder,** give the input a style whose
+    `placeholder` is `text_muted`, a colour the palette declares against the page (the input's fill) and holds at the
+    preset's level:
+
+    ```text
+    text_input("Search", &value).style(move |theme, status| text_input::Style {
+        placeholder: to_iced_color(tokens.palette.text_muted),
+        ..text_input::default(theme, status)
+    })
+    ```
   - **A disabled input's value** is exempt from contrast (WCAG 1.4.3 exempts inactive components) and is not measured.
 - **Nothing is stronger than the body text, under Soft.** `Soft` keeps `text_primary` at most 13:1 against the page, and
   a mark iced draws in a derived tier must not be stronger than that: a derived tier that the shift would take further

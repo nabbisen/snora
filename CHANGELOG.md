@@ -84,7 +84,8 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   than `text_primary` is mixed back toward its base. In the six earlier presets none reaches that line, so nothing moves;
   in `soft_dark` three `strong` tiers are held (iced's radio dot was 13.17:1 against the text's 11.73).
   `docs/src/design/theme.md` now says what iced's own styles draw, and names the three that stay low:
-  `text::secondary` (1.07 to 1.10:1), a placeholder (1.5 to 1.7:1), and a disabled input's value (exempt).
+  `text::secondary` and a `text_input`'s placeholder (1.00 to 1.10:1, the same colour; the page gives the one-line style that
+  reads `text_muted` instead), and a disabled input's value (exempt).
 - **The `context_menu` example opens from the keyboard:** Shift+F10 and the Menu key open it at the focused control, and
   its menu is snora's `render_menu`, so ↓ ↑ Home End move in it. It now draws a heading above its items. snora binds
   neither key: copy the example's lines if your application began from it.
