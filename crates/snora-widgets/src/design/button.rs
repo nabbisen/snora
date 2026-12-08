@@ -1,12 +1,12 @@
 //! Pilot button helper for Snora Design (RFC-028).
 //!
-//! Provides ergonomic, token-driven buttons for the four semantic
-//! variants: `primary`, `secondary`, `ghost`, and `danger`. Each is a
-//! `control` (RFC-116), styled from the tokens.
+//! Provides ergonomic, token-driven buttons in five variants: `primary`,
+//! `secondary`, `ghost`, `danger` and `link`. Each is a `control` (RFC-116),
+//! styled from the tokens.
 //!
 //! # Token cloning
 //!
-//! The returned `Element<'a, Message>` owns its iced style closure, which must
+//! The returned `Button<'a, Message>` owns its style closure, which must
 //! be `'a`. To avoid binding a `&'a Tokens` lifetime into the caller's `view`
 //! signature, each helper clones the `Tokens` once into the closure. `Tokens`
 //! is `Clone` and small; the clone cost is acceptable in a retained-mode
@@ -229,12 +229,12 @@ pub fn ghost_maybe<'a, Message: Clone + 'a>(
 ///
 /// - **a label of 40 px or more**, where half of the extra height exceeds the
 ///   button's default 5 px of padding, so there is none left to give back;
-/// - **a preset whose focus ring is wider than its offset** (the two
-///   high-contrast presets: 3 px wide, 2 px out), at a label of 24 px or more:
-///   the ring reaches inside the control, so the bottom padding keeps the
-///   underline clear of it, and the link is 1 px taller than a ghost (4 px
-///   from a label of 40 px, the case above plus that pixel). The text still
-///   sits where the ghost's does.
+/// - **a focus ring wider than its offset.** No preset has one: every preset
+///   keeps a 2 px band between a control and its ring, at every text scale.
+///   An application's own `Tokens::focus` may set one, and the ring then
+///   reaches inside the control, so the bottom padding keeps the underline
+///   clear of it by that reach plus 1 px. The text still sits where the
+///   ghost's does.
 ///
 /// The gap is measured from the line's box, which is all iced reports: a font
 /// whose descenders reach past its own line box would come closer to the

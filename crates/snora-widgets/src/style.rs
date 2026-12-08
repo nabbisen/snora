@@ -39,8 +39,7 @@ pub(crate) const TOOLTIP_MAX_WIDTH: f32 = 320.0;
 /// changes. This trades away the old (illegible) hover/press color
 /// differentiation; a future change may reintroduce it via a background
 /// highlight rather than a foreground shade, following the same pattern
-/// `crate::sidebar::sidebar_button_style` and
-/// `crate::crumb::crumb_button_style` already use for their own hover
+/// the side bar's and the breadcrumb's own button styles already use for their hover
 /// states — not done here, to keep this fix a re-pairing rather than an
 /// added visual element.
 pub fn menu_button_style(theme: &Theme, _status: button::Status) -> button::Style {

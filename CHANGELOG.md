@@ -49,6 +49,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   (no iced, no other snora crate); `Tokens` has an elevation scale. "Engine-only builds" now says that
   `default-features = false` also turns off iced's own default features, and the deprecated toast items say they
   are removed in 0.73.
+- **Twelve false sentences in the `snora-widgets` crate's rustdoc** (the 0.69 audit, request B). The design buttons,
+  chips and notice actions are snora `control`s, not wrapped iced widgets, and not every control takes Enter and
+  Space; there are five button variants (`link`); progress is drawn by snora; after an ancestor crumb is pressed,
+  focus lands on the same crumb in either direction; the toast does not repeat `icon_element_sized`; the tooltip rail
+  is 64 px only at default sizes; no preset's ring is wider than its offset; a raised card has no shadow in the
+  high-contrast presets; the notice's ring is measured against its own fill; and "everything here" is not all under
+  `snora::widget`. `design::widget`'s mapping table gains the side bar's name size and tooltip spacing, public pages
+  no longer point at private paths, and the crate's crates.io description names everything it holds.
 
 ## [0.70.0] — 2026-12-08
 

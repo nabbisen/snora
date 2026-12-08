@@ -657,10 +657,10 @@ fn the_underline_is_the_labels_colour_at_rest_hover_and_pressed() {
                 Font::DEFAULT,
                 pointer,
             );
-            // Only the rows inside the label's own box: a link in the
-            // high-contrast presets is a pixel taller than the ghost (room
-            // for the ring), and its fill's extra row differs from the ghost's
-            // too.
+            // Only the rows inside the label's own box: a link can be a pixel
+            // taller than the ghost (room for a ring wider than its offset,
+            // which no preset has since 0.68, but an application's tokens may),
+            // and its fill's extra row would differ from the ghost's too.
             let label = link.texts[0];
             let (lo, hi) = (
                 (label.y * 2.0) as u32,
@@ -676,9 +676,9 @@ fn the_underline_is_the_labels_colour_at_rest_hover_and_pressed() {
                 .collect();
             let want = snora::design::style::button::ghost(&tokens, status).text_color;
             // **The last run, not the first.** A hovered or pressed control has
-            // a fill, and in the high-contrast presets the link is a pixel
-            // taller than the ghost, so the fill's extra row is a one-row
-            // difference *above* the underline. A pressed control used to be
+            // a fill, and where the link is a pixel taller than the ghost (a
+            // ring wider than its offset; no preset since 0.68), the fill's
+            // extra row is a one-row difference *above* the underline. A pressed control used to be
             // focused too, and the ring covered that row in both frames; since
             // RFC-121 a press draws no ring, and the row shows (wgpu, where
             // CI's lavapipe and the local GPU both draw it). The underline is

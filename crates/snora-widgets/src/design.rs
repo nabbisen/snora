@@ -1,9 +1,9 @@
 //! Prefab design widgets for Snora Design tokens.
 //!
 //! This module is available when the `design` feature is enabled. It
-//! provides the token-styled prefab widgets — `button`, `card`,
-//! `notice`, `chip`, `progress`, and `widget` (chrome geometry). Each
-//! wraps a plain iced widget and applies [`snora_style`] styling
+//! provides the token-styled prefab widgets: `button`, `card`, `notice`,
+//! `chip`, `progress`, `form` (the five form controls) and `widget` (the
+//! chrome). Each is styled from the tokens through [`snora_style`]
 //! internally; none of them expose the underlying style functions
 //! themselves.
 //!
@@ -23,12 +23,16 @@
 //! `iced::widget::button::Status` exposes `Active | Hovered | Pressed |
 //! Disabled` only — there is **no focused state** — and iced 0.14's `button`
 //! registers no focus target. The style bridge maps the statuses iced does
-//! expose, and the prefab widgets in this module are therefore not iced
-//! buttons: each is a `control` (RFC-116) that is a focus target, is pressed
-//! by Enter and Space, and draws its own ring from `Tokens::focus`.
+//! expose, so the controls in this module are not iced buttons. **Every
+//! control here is a `control` (RFC-116):** a focus target that draws its own
+//! ring from `Tokens::focus`. That is the buttons, the chips' and the notice's
+//! actions, and the five form controls. **Which keys act differs:** a button
+//! is pressed by Enter and Space, and each form control's page lists its own
+//! keys. Cards, progress and `chip::tag` take no input and are not focus
+//! targets.
 //!
-//! See `docs/src/contributing/semantic-accessibility.md` for the documented
-//! limitation.
+//! See the book's [semantic accessibility](https://nabbisen.github.io/snora/contributing/semantic-accessibility.html)
+//! page for the documented limitation.
 //!
 //! # Data flow
 //!
@@ -55,9 +59,10 @@
 
 /// Ergonomic pilot button helpers (RFC-028).
 ///
-/// Wraps `iced::widget::button` with Snora Design token styling.
-/// See [`button::primary`], [`button::secondary`], [`button::ghost`],
-/// [`button::danger`], and their `*_maybe` disabled-state variants.
+/// Each returns a snora `control` ([`button::Button`]), not an
+/// `iced::widget::button`, styled from the tokens. See [`button::primary`],
+/// [`button::secondary`], [`button::ghost`], [`button::danger`] and
+/// [`button::link`], and the `*_maybe` disabled-state variants.
 pub mod button;
 
 /// Ergonomic pilot card helpers (RFC-029).
@@ -84,8 +89,9 @@ pub mod chip;
 
 /// Progress row and card primitives (RFC-032).
 ///
-/// See [`progress::row`] and [`progress::card`]. Backed by
-/// `iced::widget::progress_bar`. Indeterminate state is rendered as
+/// See [`progress::row`] and [`progress::card`]. Drawn by snora, not by
+/// `iced::widget::progress_bar`, so that it fills from the start edge in
+/// either direction. Indeterminate state is rendered as
 /// 0% with a "…" suffix (iced 0.14 limitation).
 pub mod progress;
 

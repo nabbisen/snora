@@ -10,10 +10,9 @@
 //!
 //! # One implementation, two geometry sources
 //!
-//! Every widget's body is written exactly once — in its home module
-//! (`crate::header`, `crate::footer`, `crate::sidebar`, `crate::tab`,
-//! `crate::crumb`), as a `pub(crate) fn build_*` taking a small geometry
-//! struct. The unstyled `snora::widget::*` function passes that struct's
+//! Every widget's body is written exactly once, in its own (private) module
+//! for the header, footer, side bar, tab bar and breadcrumb, as one builder
+//! taking a small geometry struct. The unstyled `snora::widget::*` function passes that struct's
 //! `::unstyled()` constructor (today's literals, unchanged); the styled
 //! functions here pass a token-derived one instead. Drift between the two
 //! is structurally impossible, not merely discouraged: there is nowhere
@@ -41,6 +40,9 @@
 //! | sidebar | `gap` | 16 | `Spacing::md` | **no** | reclassified: sibling icon buttons in one list read as "ordinary component gap", not "section spacing" — deliberately not reproducing 16 |
 //! | sidebar | `vertical_padding` | 16 | `Spacing::lg` | yes | rail's padding above the first and below the last button. Horizontal padding is **not** token-mapped — see below |
 //! | sidebar | `button_radius` | 6 | `Radius::md` | yes | `Radius::md` is documented "buttons, chips, notices" |
+//! | sidebar | `label_size` (the names, and the tooltip's text) | host's default (RFC-104: no literal) | `Typography::label` (14) | — | same role as the tab's: a control's own text |
+//! | sidebar | tooltip padding | `[4, 8]` | `[Spacing::xs, Spacing::sm]` | yes | the unstyled body is derived to the same shape (RFC-102 Q-2) |
+//! | sidebar | tooltip gap from the rail | 4 | `Spacing::xs` | yes | as above |
 //! | tab | `bar_gap` | 2 | `Spacing::xs` | **no** | no clean equivalent; `xs` is the smallest available |
 //! | tab | `bar_pad_x` | 12 | `Spacing::md` | yes | ordinary component padding |
 //! | tab | `content_gap` | 6 | `Spacing::sm` | **no** | shared "icon-label inline gap" rhythm with menu/crumb, below |

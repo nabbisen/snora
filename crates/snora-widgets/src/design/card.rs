@@ -73,7 +73,9 @@ pub fn surface<'a, Message: 'a>(
     make_card(tokens, content, style::container::card_surface)
 }
 
-/// Elevated card on a `surface_raised` background with a soft drop shadow.
+/// Elevated card on a `surface_raised` background, with a soft drop shadow
+/// in the presets that draw one. The two high-contrast presets draw none, and
+/// the card's border defines it there.
 ///
 /// Use for content that visually floats above surrounding material — floating
 /// panels, highlighted sections, or primary feature cards.

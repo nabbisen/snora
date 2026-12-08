@@ -1,6 +1,6 @@
 [package]
 name = "snora-widgets"
-description = "Optional prefab iced widgets for the Snora GUI framework — header, footer, sidebar, menu, icon."
+description = "Optional prefab iced widgets for the Snora GUI framework — header, side bar, tab bar, breadcrumb, footer, menu, icons, form controls and the Snora Design widgets."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -333,7 +333,9 @@ where
 ///
 /// The rail is content-sized in the two labelled forms — as wide as its
 /// longest name needs, and never wider than 240px, which the names wrap
-/// at. In [`SideBarLabels::Tooltip`] it is the fixed 64px icon rail.
+/// at. In [`SideBarLabels::Tooltip`] it is the icon rail: 64 px wide at the
+/// default sizes, and wider when the target floor needs it (a `targets.min`
+/// of 60, or 40 px text, makes it 76 px).
 ///
 /// Every form of the rail is reachable by keyboard: see [`SideBarLabels`].
 pub fn app_side_bar_with<'a, Message, ViewId>(

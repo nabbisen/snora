@@ -95,8 +95,9 @@ pub(crate) const SEPARATOR_SHARE: f32 = 0.5;
 /// **Where focus goes when an ancestor is pressed (RFC-120).** Pressing an
 /// ancestor makes it the current page: it becomes plain text, and the crumbs
 /// deeper than it go. If it had focus, focus moves to **the nearest crumb still
-/// there in the bar, the one before it** (its new parent; the other way round
-/// under right-to-left, where Tab runs the other way), so it stays in the bar.
+/// there in the bar, the one before it** (its new parent), so it stays in the
+/// bar. It is the same crumb under right-to-left, where Tab also follows the
+/// reading order.
 /// From the root crumb there is no crumb left, and **nothing is focused**: not
 /// the controls beyond the bar.
 ///

@@ -12,9 +12,11 @@
 //!
 //! This crate exists so that snora's engine (the `snora` crate) can
 //! evolve independently of widget visuals. Applications normally do
-//! **not** depend on `snora-widgets` directly — `snora` re-exports
-//! everything here under the `snora::widget` module when its
-//! `widgets` feature is enabled (the default).
+//! **not** depend on `snora-widgets` directly. With its `widgets` feature
+//! (the default), `snora` re-exports the chrome builders as `snora::widget`,
+//! the five form controls at its root, `direction`, `style` and `lucide` as
+//! `snora::direction`, `snora::style` and `snora::lucide`, and the `design`
+//! module's widgets under `snora::design`.
 //!
 //! Direct `snora-widgets` use is supported for two cases:
 //!
@@ -54,9 +56,9 @@ mod state_register;
 /// Prefab design widgets for Snora Design tokens.
 ///
 /// Available when the `design` feature is enabled. Provides the
-/// token-styled prefab widgets (`button`, `card`, `notice`, `chip`,
-/// `progress`, chrome geometry) — each wraps a plain iced widget and
-/// applies [`snora_style`] styling internally. **The iced style
+/// token-styled prefab widgets: `button`, `card`, `notice`, `chip`,
+/// `progress`, the five form controls (`form`), and the chrome (`widget`).
+/// Each is styled from the tokens through [`snora_style`] internally. **The iced style
 /// bridge itself is [`snora_style`], not this module** — see this
 /// module's own doc comment for the full boundary.
 #[cfg(feature = "design")]

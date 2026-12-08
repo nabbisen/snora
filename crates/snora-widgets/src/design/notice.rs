@@ -31,7 +31,7 @@
 //! - Tone colors all pass WCAG AA contrast (verified in `snora-design` tests).
 //! - The focus ring is drawn by the control, from `Tokens::focus`, in
 //!   whichever of that colour or black and white clears 3:1 against the
-//!   surface the notice sits on.
+//!   notice's own fill, `palette.surface`, whatever the notice is placed on.
 //! - The dismiss button shows `"×"` in every build, the same glyph as the
 //!   removable chip (RFC-100, RFC-139).
 //!   [`Notice::dismiss_tooltip`](crate::design::notice::Notice::dismiss_tooltip)
