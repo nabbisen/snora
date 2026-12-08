@@ -32,7 +32,8 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **Seven false sentences in the `snora` crate's rustdoc** (the 0.69 audit, request A). `snora::design::button`'s
   functions return a snora `control`, not an `iced::widget::button`; the five form controls do not all take Enter and
   Space (each one's page lists its keys); `snora::design`'s primitives (`button`, `card`, `notice`, `chip`,
-  `progress`) need `widgets` as well as `design`, and its list now names everything it exports; the crate's lead
+  `progress`) need `widgets` as well as `design`, and its list now names everything it exports; `snora::widget`'s
+  list names the tab bar and the breadcrumb too; the crate's lead
   names all its entry points; `snora-interaction` also depends on `iced_graphics`; `snora-core` has dependencies
   (no iced, no other snora crate); `Tokens` has an elevation scale. "Engine-only builds" now says that
   `default-features = false` also turns off iced's own default features, and the deprecated toast items say they

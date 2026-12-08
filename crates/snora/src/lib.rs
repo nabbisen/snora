@@ -200,8 +200,8 @@ pub use snora_widgets::direction;
 #[cfg(feature = "widgets")]
 pub use snora_widgets::style;
 
-/// Optional prefab `iced::Element` builders for header / sidebar / footer
-/// / menu / icon. Re-exported from `snora-widgets`.
+/// Optional prefab `iced::Element` builders: header, side bar, tab bar,
+/// breadcrumb, footer, menu and icon. Re-exported from `snora-widgets`.
 ///
 /// This module is only available when the `widgets` feature is enabled
 /// (which is the default).
