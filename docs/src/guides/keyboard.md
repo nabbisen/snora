@@ -84,6 +84,12 @@ plan, L-8).
 2. **A shortcut works unless the focused control uses that key, and a focused text field
    uses every arrow key, with any modifier.** A code editor keeps `Alt+↑`. A text field
    keeps `Cmd+↑` (macOS: start of text) and `Alt+↑`.
+   **Ctrl (Cmd on macOS) with a key, and without Alt, never types a character** in anything
+   `render` or `design::render` draws, overlays included. So `Ctrl+1` from a focused text
+   field changes tab and types nothing, and an application's own listener hears
+   `Ctrl+0` beside a field (0.71). Copy, cut, paste and select-all still work, and AltGr
+   still types. A field an application places outside the element `render` returns is its
+   own.
 3. **Every shortcut needs a modifier** (Ctrl, Alt or Cmd). No single key is ever a
    shortcut, so a stray keystroke cannot trigger one.
 4. **The keyboard does what the pointer can.** With a dialog, a sheet, or a menu with its

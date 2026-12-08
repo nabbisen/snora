@@ -27,8 +27,19 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Under `render` and `design::render`, a key press with Ctrl (Cmd on macOS) and without Alt carries no `text`.**
+  iced's text fields typed the character a chord carries, and on X11 `Ctrl+0`, `1`, `9`, `-`, `=` and `+` carry
+  one. `key` and `modifiers` are unchanged, so copy, cut, paste and select-all still work, and AltGr (Ctrl+Alt) still
+  types. **Anything that read `text` from such a chord now gets `None`:** a custom widget, or a `text_editor`'s
+  `key_binding` closure (`KeyPress::text`). A field placed outside the element `render` returns is not affected.
+
 ### Fixed
 
+- **`Ctrl+1` and `Ctrl+9` from a focused text field typed a digit and did not change tab** (X11; `Ctrl+2` to `Ctrl+8`
+  worked). They now change tab and type nothing. An application's own chords beside a focused field
+  (`iced::keyboard::listen`) are now heard too.
 - **Seven false sentences in the `snora` crate's rustdoc** (the 0.69 audit, request A). `snora::design::button`'s
   functions return a snora `control`, not an `iced::widget::button`; the five form controls do not all take Enter and
   Space (each one's page lists its keys); `snora::design`'s primitives (`button`, `card`, `notice`, `chip`,
