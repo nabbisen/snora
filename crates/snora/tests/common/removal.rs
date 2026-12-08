@@ -351,6 +351,39 @@ impl<M: Clone + 'static> Rig<M> {
         statuses[0]
     }
 
+    /// A key press **with the `text` a real keyboard sends beside it**, and a clipboard. [`press_on`](Self::press_on) sends no
+    /// `text`, so no test that uses it can see what a text field types. The modifiers are announced first, as a window does
+    /// (iced's fields take copy and paste from them).
+    pub fn press_typing(
+        &mut self,
+        key: iced::keyboard::Key,
+        physical: iced::keyboard::key::Physical,
+        modifiers: iced::keyboard::Modifiers,
+        text: Option<&str>,
+        clipboard: &mut dyn clipboard::Clipboard,
+    ) -> iced_runtime::core::event::Status {
+        let events = [
+            Event::Keyboard(iced::keyboard::Event::ModifiersChanged(modifiers)),
+            Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                key: key.clone(),
+                modified_key: key,
+                physical_key: physical,
+                location: iced::keyboard::Location::Standard,
+                modifiers,
+                repeat: false,
+                text: text.map(Into::into),
+            }),
+        ];
+        let (_, statuses) = self.ui.update(
+            &events,
+            self.cursor,
+            &mut *self.renderer,
+            clipboard,
+            &mut self.messages,
+        );
+        statuses[1]
+    }
+
     /// A plain named key, with `repeat` (a held key), and the `Status` the interface gave it.
     pub fn named(&mut self, key: Named, repeat: bool) -> iced_runtime::core::event::Status {
         self.batch(&[key_event(key, repeat, iced::keyboard::Modifiers::empty())])[0]

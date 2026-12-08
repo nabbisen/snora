@@ -346,8 +346,9 @@ where
 
     // ↓ ↑ Home End in an open menu (RFC-123): answered here, around the whole stack, so an
     // application that renders through `snora::render` gets them with no wiring, as it gets
-    // Escape.
-    snora_interaction::MenuKeys::new(layers).into()
+    // Escape. **Outermost: a command chord never types** (`ChordText`), in every layer and in
+    // any overlay of theirs.
+    snora_interaction::ChordText::new(snora_interaction::MenuKeys::new(layers)).into()
 }
 
 // -----------------------------------------------------------------------
