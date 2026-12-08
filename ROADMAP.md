@@ -272,7 +272,10 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md) part 1, focus stays on a control whose
   id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05). **Breaks compiling:**
   `design::button` and the chips return builders, so code that needs an `Element` adds `.into()`. See Recently shipped.
-- **0.71, step 2, size:** a text scale, and large targets on the design path. Layouts are measured at 150% and 200%,
+- **0.71, step 2, size:** a text scale, and large targets on the design path. Unit 0 (2026-12-08) found two clips, so
+  0.71 is one release: **the tab bar wraps** when its tabs do not fit, and **a sheet grows to its content** (never
+  smaller than what it holds, one target short of the window). Unit 1 is the build
+  (`rfcs/handoffs/144-step2-size/unit1-handoff.md`). Layouts are measured at 150% and 200%,
   **every clip found there is fixed before the cut** (if Unit 0 finds more than one release can fix, the owner rules
   on a split), and the deferred engine-path floor's trigger (below) is re-examined. With it,
   [RFC-146](rfcs/accepted/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), one `radio_group` option
@@ -291,6 +294,9 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's
   `targets.min` already raises every floor (to AAA's 44, say), and the accessibility guide says the engine path has no such
   setting. Revisit when a second adopter asks, or when iced gains a way to carry a page-wide value to a widget's layout.
+  *Re-examined at step 2's Unit 0 (2026-12-08): iced 0.14 still passes `layout` no theme and no page-wide value, and
+  200 % host text already gives 48 px targets (51.6 measured). Only large targets at standard text need the value.
+  Kept deferred. The engine path's runtime text scale has the same cause and the same trigger.*
 
 ## Future wanted
 

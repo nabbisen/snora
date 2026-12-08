@@ -118,6 +118,12 @@ let tokens = appearance.tokens()
 - `TextScale` is discrete: 100, 125, 150, 175 and 200 % (Q-2). It scales all six typography roles, and the target
   floors follow text, as they do (`1.5 × text`).
 - `TargetSize::{Standard, Large}`: `targets.min` 24 or 44 (WCAG 2.5.8, 2.5.5).
+  **Amended 2026-12-08 (the owner, on the 0.71 scope's Q-2): there is no `TargetSize`.** `targets.min` stays the one
+  way to set the floor. Every value of it is already enforced by each control's own layout, and 44 and 60 were measured
+  in 0.6x, so an enum of two would only take working values away. `with_text_scale` sets the scale and never multiplies
+  it; it records the scale privately (`Tokens::text_scale()`) and rescales the focus ring's width with the text, not its
+  offset. A sheet becomes at least its `SheetSize`, growing to its content up to one target short of the window (Q-3).
+  The handoff is `rfcs/handoffs/144-step2-size/unit1-handoff.md`.
 - **It works on an application's own palette too.** Size never replaces colours.
 - **Layouts measured at 150 % and 200 %** for clipping, on both paths, both renderers and both directions. A clip found
   there is a defect today for any host with large text, and is fixed in this step.
