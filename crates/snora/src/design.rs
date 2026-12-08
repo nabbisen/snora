@@ -132,9 +132,10 @@ pub mod widget {
 
 /// Pilot button helpers (RFC-028).
 ///
-/// Each function wraps `iced::widget::button` with Snora Design token
-/// styling. Token ownership is handled internally via `Clone`; callers
-/// do not need to annotate lifetimes.
+/// Each function returns a snora [`control`](crate::control), not an
+/// `iced::widget::button`: a focus target that Enter and Space press, drawn
+/// with Snora Design token styling. Token ownership is handled internally via
+/// `Clone`; callers do not need to annotate lifetimes.
 ///
 /// `widgets`-gated (RFC-055): see [`style::button`] for the underlying
 /// style functions these wrap, which work without `widgets`.

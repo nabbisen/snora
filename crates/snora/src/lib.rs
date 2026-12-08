@@ -2,10 +2,12 @@
 //!
 //! The iced engine for the Snora GUI framework.
 //!
-//! This crate binds [`snora_core`] vocabulary to iced. It exposes a single
-//! entry point, [`render()`], a toast lifecycle helper module, and — when
-//! the `widgets` feature is enabled (the default) — a re-exported set of
-//! prefab `iced::Element` builders from the [`snora-widgets`] crate.
+//! This crate binds [`snora_core`] vocabulary to iced. [`render()`] and
+//! [`responsive_render()`] draw an `AppLayout` as one `iced::Element`; with
+//! the `design` feature, `design::render` and `design::responsive_render` draw
+//! the same from tokens. With the `widgets` feature (the default) it also
+//! re-exports the prefab `iced::Element` builders of the [`snora-widgets`]
+//! crate, as `snora::widget`, and the five form controls.
 //!
 //! # Layering
 //!
@@ -37,8 +39,8 @@
 //!   token vocabulary (`Tokens`, `Palette`, contrast utilities).
 //! * `snora-style` depends on `iced` and `snora-design` only. It owns the
 //!   iced style bridge that turns tokens into `iced::*::Style`.
-//! * `snora-interaction` depends on `iced` and `iced_core` only, and on
-//!   nothing of snora's. It owns the focusable, key-activatable
+//! * `snora-interaction` depends on `iced`, `iced_core` and `iced_graphics`
+//!   only, and on nothing of snora's. It owns the focusable, key-activatable
 //!   control (RFC-116). It is an **internal** crate, published only
 //!   because `snora` and `snora-widgets` cannot be without it, and
 //!   versioned in lockstep with them: depend on `snora`, not on it.
@@ -122,6 +124,12 @@
 //! In this configuration `snora-widgets` is not pulled in and the
 //! `snora::widget` module does not exist.
 //!
+//! **It also turns off `iced-default`, iced's own default features** (the
+//! renderers and windowing backends among them). An application that depends
+//! on `iced` with its default features is unaffected; one that does not must
+//! add `features = ["iced-default"]` back, or name its own iced features, or
+//! nothing draws.
+//!
 //! [`snora-widgets`]: https://docs.rs/snora-widgets
 
 #![warn(missing_docs)]
@@ -161,10 +169,10 @@ pub use snora_core::ToastAttention;
 pub use snora_core::focus;
 
 // ---- Engine modules (always present) ----------------------------------
+mod control;
 /// Stable identifiers snora attaches to the surfaces it renders itself
 /// (RFC-047). Private module; the identifier reference page under
 /// `docs/src/reference/` is the public-facing form of this contract.
-mod control;
 mod identifiers;
 /// Keyboard helpers and the shortcuts router: [`keyboard::traverse`], [`keyboard::cycle_zones`].
 pub mod keyboard;
@@ -204,9 +212,9 @@ pub mod widget;
 /// host's iced theme. `snora::design::{checkbox, toggler, radio_group, select, slider}` are the
 /// same, drawn from the tokens.
 ///
-/// Each is one control: Tab lands on it once, Enter and Space press it, the focus ring shows, and a
-/// click and a key publish the same message. See [`checkbox`], [`toggler`], [`radio_group`],
-/// [`select`] and [`slider`] for each one's keys.
+/// Each is one focus target: Tab lands on it once, the focus ring shows, and a click and a key
+/// publish the same message. **Which keys act differs by control:** see [`checkbox`], [`toggler`],
+/// [`radio_group`], [`select`] and [`slider`] for each one's keys.
 #[cfg(feature = "widgets")]
 pub use snora_widgets::{
     Checkbox, RadioGroup, Select, Slider, Toggler, checkbox, radio_group, select, slider, toggler,
@@ -227,19 +235,26 @@ pub use snora_widgets::lucide;
 
 /// Snora Design token types, iced style bridge, and contrast utilities.
 ///
-/// Available when the `design` feature is enabled. Exposes:
+/// With the `design` feature:
 ///
 /// * Token vocabulary from [`snora_design`]: [`design::Tokens`],
 ///   [`design::Palette`], [`design::Color`], and the full variant /
 ///   sub-token set.
 /// * The iced style bridge under [`design::style`]: color conversion,
-///   semantic button styles, and card/container styles.
-/// * Shallow UI primitives: [`design::button`], [`design::card`],
-///   [`design::notice`], [`design::chip`], [`design::progress`].
+///   semantic button styles, and card/container styles, and
+///   `design::theme`, the iced theme a [`design::Tokens`] gives.
+/// * `design::control`, a [`control()`] styled from the tokens.
+/// * `design::render` and `design::responsive_render`: the engine's two
+///   entry points with the dialog card and the dim drawn from the tokens.
 /// * Pure-Rust WCAG contrast utilities under [`design::contrast`]:
 ///   [`design::contrast::relative_luminance`],
 ///   [`design::contrast::contrast_ratio`],
 ///   [`design::contrast::composite_over`].
+///
+/// **With `widgets` as well** (the default): the prefab builders drawn from
+/// the tokens under `design::widget`, the primitives [`design::button`],
+/// [`design::card`], [`design::notice`], [`design::chip`] and
+/// [`design::progress`], and the five form controls.
 ///
 /// # Keyboard focus: snora's controls have it, iced's `button` does not
 ///

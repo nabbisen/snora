@@ -1,27 +1,26 @@
 //! Token-derived engine surface styling for Snora Design (RFC-039).
 //!
 //! [`render()`] is a sibling to [`crate::render::render`], not a
-//! replacement: with `design` inactive, [`crate::render::render`]'s
-//! output is byte-for-byte unchanged (RFC-037's gating invariant).
+//! replacement: [`crate::render::render`] reads no token, and draws the
+//! same with or without `design` (RFC-037's gating invariant).
 //! Applications opt in by calling the other function; nothing here runs
 //! unless they do.
 //!
 //! # Why a sibling entry point, not a field on `AppLayout`
 //!
-//! `AppLayout` lives in `snora-core`, which has **no dependencies at
-//! all** — adding a `Tokens` field would pull `snora-design` into every
+//! `AppLayout` lives in `snora-core`, which depends on no iced and on no
+//! other snora crate — adding a `Tokens` field would pull `snora-design` into every
 //! engine-only build, defeating the opt-in size discipline (DEC-11) and
 //! inverting the documented crate-dependency direction. `snora` already
 //! depends on both `snora-core` and (behind `design`) `snora-design`, so
 //! the sibling function lives here instead.
 //!
-//! # Two surfaces, both within the frozen token surface
+//! # Two surfaces, derived from existing tokens
 //!
-//! RFC-036's additive-only covenant freezes `snora-design`'s `Palette`
-//! (18 roles) and `Tokens` (no shadow/elevation scale). Neither surface
-//! this module styles has a purpose-built token — deriving from existing
-//! roles, not extending the frozen surface, is the owner-confirmed
-//! approach (RFC-039 §"The covenant bites here").
+//! Neither surface this module styles has a purpose-built token in
+//! `snora-design`: both are derived from existing roles rather than adding
+//! tokens for them (RFC-039 §"The covenant bites here", under RFC-036's
+//! additive-only covenant).
 //!
 //! ## The dialog card
 //!
@@ -62,18 +61,12 @@
 //! **The derivation itself lives in [`snora_design::surfaces::modal_dim`]
 //! (RFC-065), not here.** `dim_color` is a thin adapter: it calls that
 //! function and converts the result to [`iced::Color`].
-//! [`snora_design::surfaces::DIM_ALPHA`] is `0.44`, repaired from `0.40`
-//! because the `light` preset's dialog card was measured at 2.85:1 against
-//! its own dimmed backdrop, below SC 1.4.11's 3:1 floor. **That measurement
-//! describes the pre-repair state at alpha `0.40`**, where neither signal
-//! cleared: fill|dim 2.85:1 and border|dim 1.00:1. It is not the claim
-//! the 0.38→0.39 guide withdrew — that one said the border is what
-//! identifies the card against the dim, and it is not; the card is
+//! [`snora_design::surfaces::DIM_ALPHA`] is `0.44`, raised from `0.40`:
+//! at `0.40` the `light` preset's dialog card measured 2.85:1 against its
+//! own dimmed backdrop, below SC 1.4.11's 3:1 floor. The card is
 //! fill-defined against the dim and border-defined against its own
-//! surface. Reported as a stale withdrawn claim twice (aaai, 2026-08 and
-//! 2026-09) and re-measured both times; the sentence is accurate and the
-//! wording, not the fact, is what was fixed here. The unstyled path
-//! took the same `0.44` (`UNSTYLED_DIM_ALPHA`), so the two paths agree again. See
+//! surface. The unstyled path takes the same `0.44`
+//! (`UNSTYLED_DIM_ALPHA`), so the two paths agree. See
 //! `crates/snora-design/src/tests.rs` for the either-signal assertion
 //! this repair answers, and `render/tests.rs` for the alpha and pole
 //! tests on this crate's own adapter.

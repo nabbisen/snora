@@ -9,15 +9,16 @@
 //! keyboard; when that ends, the whole time starts again. A persistent toast never
 //! expires.
 //!
-//! What is left here from before, **deprecated in 0.70** and kept until a later
-//! release so that applications still compile: [`subscription`](crate::toast::subscription),
+//! What is left here from before, **deprecated in 0.70** and removed in 0.73 (the
+//! third minor after, by the versioning policy), kept until then so that applications
+//! still compile: [`subscription`](crate::toast::subscription),
 //! the tick, and [`Holds`](crate::toast::Holds), the sweep. **The sweep does nothing
 //! now,** so an application that still calls it loses no toast the stack holds.
-//!
-//! The links above are spelled as full paths on purpose. This module's `//!` docs
-//! are concatenated with the `///` docs on `pub mod toast;` in `lib.rs`, and the
-//! whole is then resolved in **`lib.rs`'s** scope, where `Holds` is not a name — so
-//! a bare `[`Holds`]` here is a broken link that only `cargo doc` reports.
+
+// The links above are spelled as full paths on purpose. This module's `//!` docs
+// are concatenated with the `///` docs on `pub mod toast;` in `lib.rs`, and the
+// whole is then resolved in **`lib.rs`'s** scope, where `Holds` is not a name — so
+// a bare `[`Holds`]` here is a broken link that only `cargo doc` reports.
 
 // The relay (RFC-113, RFC-120) is deprecated in 0.70: the layout still reports attention, and
 // `Holds` does nothing.
