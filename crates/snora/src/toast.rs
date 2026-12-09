@@ -745,7 +745,7 @@ fn close_button_style(
 )]
 #[deprecated(
     since = "0.70.0",
-    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): the stack wakes itself; remove the tick"
+    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): the stack wakes itself; remove the tick. Removed in 0.73.0."
 )]
 pub fn subscription<Message, F>(toasts: &[Toast<Message>], tick_message: F) -> Subscription<Message>
 where
@@ -772,7 +772,7 @@ where
 /// nothing and changes nothing.
 #[deprecated(
     since = "0.70.0",
-    note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes on_dismiss. Delete it."
+    note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes on_dismiss. Delete it. Removed in 0.73.0."
 )]
 #[derive(Debug, Default, Clone)]
 pub struct Holds {
@@ -786,7 +786,7 @@ impl Holds {
     /// (RFC-148).
     #[deprecated(
         since = "0.70.0",
-        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call."
+        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call. Removed in 0.73.0."
     )]
     pub fn attend<M: Clone>(
         &mut self,
@@ -801,7 +801,7 @@ impl Holds {
     /// stack publishes a toast's `on_dismiss` when its time is up.
     #[deprecated(
         since = "0.70.0",
-        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call."
+        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call. Removed in 0.73.0."
     )]
     pub fn sweep<M: Clone>(&mut self, _toasts: &mut Vec<Toast<M>>, _now: Instant) {}
 }

@@ -47,7 +47,7 @@ style bridge with your own `iced::widget::container`:
 
 ## Accessibility notes
 
-- Cards in v0.20 are **non-interactive visual grouping surfaces**. They do
+- Cards are **non-interactive visual grouping surfaces**. They do
   not emit events and must not appear to be interactive controls.
 - If a card must be clickable (e.g. navigating to a detail view), wrap it in
   `snora::design::control`, as the [result card recipe](recipes/result-card.md)

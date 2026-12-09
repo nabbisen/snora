@@ -114,6 +114,9 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
     set `Aa`; a focus ring's floor is WCAG 1.4.11; `button.rs` in iced reads `background.strong` as a fill; and
     four figures (`light`'s range, the `check` example, the tab's 6.07:1, the dim's 1.2 %).
   - Repository paths on these pages are now links to the book.
+- **The nine deprecation notes now name the release that removes the item,** as the versioning policy says they
+  do: 0.73.0 for the toast relay and its parts, 0.72.0 for `snora_interaction::Keyed`. The book no longer says
+  `Tokens` has no elevation scale, and "in v0.20" is gone from present-tense rustdoc and book pages.
 
 ## [0.70.0] — 2026-12-08
 

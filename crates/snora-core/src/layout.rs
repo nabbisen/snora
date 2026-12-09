@@ -441,7 +441,7 @@ where
     /// Unset, the toast layer carries no tracking at all.
     #[deprecated(
         since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this call and handle on_dismiss alone"
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this call and handle on_dismiss alone. Removed in 0.73.0."
     )]
     #[must_use]
     pub fn on_toast_attention(mut self, f: fn(u64, ToastAttention) -> Message) -> Self {

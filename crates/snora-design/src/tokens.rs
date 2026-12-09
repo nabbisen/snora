@@ -36,7 +36,7 @@ pub struct Tokens {
     /// Pointer-target tokens: the minimum size of a control's target
     /// (RFC-115, RFC-116).
     pub targets: TargetTokens,
-    /// UI density. All v0.20 presets are [`Density::Comfortable`].
+    /// UI density. Every preset is [`Density::Comfortable`], and nothing reads it yet.
     pub density: Density,
     /// The shadow a raised surface casts: `0.12` in the six presets that draw one and `0.0` in the two high-contrast presets
     /// (RFC-144 R-4).

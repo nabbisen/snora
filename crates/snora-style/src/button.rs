@@ -178,7 +178,7 @@ pub fn ghost(tokens: &Tokens, status: button::Status) -> button::Style {
 
 /// Filled danger/destructive button (`danger` background, `danger_text` foreground).
 ///
-/// The `danger_text on danger` contrast pair is mandatory in v0.20 and is
+/// The `danger_text on danger` contrast pair is mandatory and is
 /// verified by the `snora-design` automated contrast tests.
 ///
 /// Reserve for irreversible actions (delete, revoke, reset).

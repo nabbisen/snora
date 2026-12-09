@@ -45,7 +45,7 @@ Snora Design does not and cannot guarantee:
 - that arbitrary application content is accessible;
 - full screen-reader semantics (beyond what iced exposes);
 - OS accessibility-setting synchronization (reduced motion, system contrast
-  mode) — this is not implemented in v0.20;
+  mode) — this is not implemented yet;
 - complete keyboard navigation of custom application flows;
 - translation, locale formatting, and bidirectional text shaping.
 
@@ -311,9 +311,9 @@ should meet knowingly, not discover by a red CI run.
 ```text
 [ ] Any animation or transition in this primitive (hover fade, toast slide,
     progress pulse) is noted as not yet gated on an OS reduced-motion
-    preference in v0.20.
+    preference.
 [ ] The limitation is recorded in this checklist if relevant.
-    (OS reduced-motion synchronization is not part of v0.20 scope.)
+    (OS reduced-motion synchronization is not implemented yet.)
 ```
 
 ### Disabled state readability

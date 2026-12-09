@@ -9,7 +9,7 @@ Offer a high-contrast toggle when your application targets users who rely on
 strong visual separation: users with low vision, users who work in bright
 environments, or users who explicitly request higher contrast from OS settings.
 
-Snora Design does not detect OS contrast preferences automatically in v0.20.
+Snora Design does not detect OS contrast preferences automatically yet.
 Preference detection is application responsibility.
 
 ## What the presets guarantee

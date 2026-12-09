@@ -6,7 +6,7 @@ use crate::{Color, TextContrast};
 ///
 /// Roles are named by *meaning*, not by a color scale. Status background roles
 /// (`success`/`warning`/`danger`/`info`) each have a paired on-status
-/// foreground (`*_text`) so status surfaces — starting with the v0.20 danger
+/// foreground (`*_text`) so status surfaces — starting with the danger
 /// button — have a contrast-tested foreground rather than borrowing
 /// `accent_text`.
 ///

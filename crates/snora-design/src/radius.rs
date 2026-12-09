@@ -23,7 +23,7 @@ pub struct Radius {
 }
 
 impl Radius {
-    /// The default radius scale shared by all v0.20 presets.
+    /// The default radius scale shared by every preset.
     #[must_use]
     pub const fn default_roles() -> Self {
         Self {

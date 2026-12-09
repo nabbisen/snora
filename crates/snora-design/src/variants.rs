@@ -42,13 +42,13 @@ pub enum Tone {
     Info,
 }
 
-/// UI density. In v0.20 the field exists and all presets are
+/// UI density. The field exists and every preset is
 /// [`Density::Comfortable`]; compact resolution is deferred.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Density {
     /// Comfortable (default) spacing.
     Comfortable,
-    /// Compact spacing (reserved; not resolved in v0.20).
+    /// Compact spacing (reserved; not resolved).
     Compact,
 }
 

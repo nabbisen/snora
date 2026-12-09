@@ -28,7 +28,7 @@ pub struct Spacing {
 }
 
 impl Spacing {
-    /// The default ("comfortable") spacing scale shared by all v0.20 presets.
+    /// The default ("comfortable") spacing scale shared by every preset.
     #[must_use]
     pub const fn comfortable() -> Self {
         Self {

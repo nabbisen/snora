@@ -53,7 +53,7 @@ struct State {
 /// A list whose focus follows its items' keys.
 #[deprecated(
     since = "0.69.0",
-    note = "snora's toast stack is `ToastStack`; nothing in snora uses `Keyed`"
+    note = "snora's toast stack is `ToastStack`; nothing in snora uses `Keyed`. Removed in 0.72.0."
 )]
 pub struct Keyed<'a, Message> {
     content: Element<'a, Message>,

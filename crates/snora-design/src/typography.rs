@@ -39,7 +39,7 @@ pub struct TextRole {
 /// major page titles. Longer text surfaces (notices, empty states, guidance)
 /// should use roles with readable line-height.
 ///
-/// No font family is selected in v0.20 — that remains application-owned.
+/// No font family is selected: that remains application-owned.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Typography {
     /// Ordinary explanatory text.
@@ -57,7 +57,7 @@ pub struct Typography {
 }
 
 impl Typography {
-    /// The default text-role scale shared by all v0.20 presets.
+    /// The default text-role scale shared by every preset (before [`Tokens::with_text_scale`](crate::Tokens::with_text_scale)).
     #[must_use]
     pub const fn default_roles() -> Self {
         Self {

@@ -40,7 +40,7 @@ entry points. *(Corrected 2026-11-30, from the 0.68 coverage triage: this left o
 ## Working within the frozen token surface
 
 RFC-036's additive-only covenant freezes `snora-design`'s `Palette` (18
-roles) and `Tokens` (no shadow or elevation scale). Neither surface below
+roles) and `Tokens` (which had no shadow or elevation scale until 0.69). Neither surface below
 has a purpose-built token role. Both derive from existing roles instead
 of extending the frozen surface — the owner-confirmed approach, since
 extending it would require resetting RFC-036's D-3/D-4 decisions to open

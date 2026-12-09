@@ -178,7 +178,7 @@ const MINIMUM_READING_SECONDS: usize = 6;
 /// [`AppLayout::on_toast_attention`]: crate::AppLayout::on_toast_attention
 #[deprecated(
     since = "0.70.0",
-    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this and handle on_dismiss alone"
+    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this and handle on_dismiss alone. Removed in 0.73.0."
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -422,7 +422,7 @@ impl<Message: Clone> Toast<Message> {
     /// longer shortens or lengthens it (RFC-148).
     #[deprecated(
         since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): a toast's time starts when it is first shown, whatever this says"
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): a toast's time starts when it is first shown, whatever this says. Removed in 0.73.0."
     )]
     #[must_use]
     pub fn with_created_at(mut self, created_at: Instant) -> Self {
@@ -438,7 +438,7 @@ impl<Message: Clone> Toast<Message> {
     /// [`on_dismiss`](Self::on_dismiss) when a toast's time runs out (RFC-148).
     #[deprecated(
         since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): it publishes on_dismiss when the time runs out, so do not sweep"
+        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): it publishes on_dismiss when the time runs out, so do not sweep. Removed in 0.73.0."
     )]
     #[must_use]
     pub fn is_expired(&self, now: Instant) -> bool {

@@ -22,9 +22,9 @@ iced's palette. As of v0.27.0, the dialog card, the modal dim
 automatically: each requires calling the corresponding `design`-gated
 entry point instead of its unstyled `snora::render` /
 `snora::widget::*` counterpart, per the compatibility promise below.
-Elevation remains out of scope: `Tokens` carries no shadow or elevation
-scale, and adding one is a frozen-surface change (RFC-036) no RFC in
-this milestone made.
+Elevation was out of scope in that milestone. Since 0.69 (RFC-144 step 1),
+`Tokens` carries one: `elevation.shadow_alpha`, the alpha of a raised
+surface's shadow (`0.0` in the high-contrast presets).
 
 **Compatibility promise, as asserted.** `design` changes nothing unless you
 call it. Without it, snora's **composition** is unchanged: layer order,
