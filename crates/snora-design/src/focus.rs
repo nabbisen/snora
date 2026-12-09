@@ -15,17 +15,14 @@ use crate::Color;
 /// is no offset — so a ring drawn *outside* the control's edge is not
 /// expressible as a container border alone. Honour the offset with padding or
 /// a nested container, or accept an inset ring and decide that deliberately;
-/// inset rings read differently against dense content. Named because a
-/// consumer read this paragraph carefully and still had to ask (arama,
-/// 2026-08-18).
+/// inset rings read differently against dense content.
 ///
 /// What iced 0.14 does not support is **standard** `button`/`container`
 /// styling telling its *own* style closure that the widget is focused —
 /// iced does not report that state, so a closure that does not already
-/// know it cannot draw a ring from it. This affects only widgets that let
-/// iced own focus (snora's own prefab widgets do); it does not affect
-/// applications with their own focus state. See the `snora-style` style
-/// bridge for the documented limitation.
+/// know it cannot draw a ring from it. This affects only iced's own
+/// widgets; snora's controls draw their own ring from these tokens, and
+/// applications with their own focus state are not affected.
 ///
 /// ```
 /// use snora_design::{Color, FocusTokens};

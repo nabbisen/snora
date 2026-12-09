@@ -68,8 +68,8 @@ pub struct Palette {
     pub focus: Color,
 
     /// The contrast level snora holds **every hovered and pressed label** to (RFC-129): `Aa` is
-    /// 4.5:1, `Aaa` is 7:1. It is not a colour role, and `light` and `dark` set `Aa`; `light_aaa`,
-    /// `dark_aaa` and both high-contrast presets set `Aaa`.
+    /// 4.5:1, `Aaa` is 7:1. It is not a colour role. `light`, `dark`, `soft_light` and `soft_dark`
+    /// set `Aa`; `light_aaa`, `dark_aaa` and both high-contrast presets set `Aaa`.
     ///
     /// **It is a level snora aims the states at, and the level [`Palette::check`] holds the resting colours to.** At rest the
     /// colours are the application's, and snora cannot hold them. Changing `accent` on `light_aaa` leaves `Aaa`: the hovered and
@@ -99,7 +99,7 @@ pub struct Palette {
 pub enum ThresholdClass {
     /// WCAG AA body text, 4.5:1 (or the palette's own [`TextContrast`] level: 7:1 at AAA).
     Text,
-    /// A focus ring, 3:1 (WCAG 2.4.11 and 1.4.11).
+    /// A focus ring, 3:1 against what it sits on (WCAG 1.4.11, Non-text Contrast).
     Focus,
     /// A non-text boundary other than focus, 3:1 (WCAG 1.4.11).
     NonText,
@@ -371,7 +371,7 @@ impl Palette {
 /// The floor for a non-text boundary, WCAG 1.4.11. Named apart from the contrast suite's own constants (which a script pins by name
 /// and count): this one is the runtime's, and the suite does not read it.
 const NON_TEXT_FLOOR: f32 = 3.0;
-/// The floor for a focus ring, WCAG 2.4.11 and 1.4.11: separate from [`NON_TEXT_FLOOR`] for the reason the classes are.
+/// The floor for a focus ring, 3:1 (WCAG 1.4.11, Non-text Contrast): separate from [`NON_TEXT_FLOOR`] for the reason the classes are.
 const FOCUS_FLOOR: f32 = 3.0;
 
 /// What is wrong with one declared pair, in a [`PaletteReport`] (RFC-144 R-3).
@@ -498,7 +498,7 @@ impl Palette {
     /// and a focus ring at 3:1. A pair that cannot be measured (a translucent or out-of-range colour) is a failure too, not a skip.
     ///
     /// **It never changes a colour.** A user's explicit choice still wins: the application decides what to do with the report
-    /// (warn, refuse, or accept), and snora has no "adjust to pass" in 0.69.
+    /// (warn, refuse, or accept), and snora has no "adjust to pass".
     ///
     /// ```
     /// use snora_design::Tokens;
@@ -512,7 +512,7 @@ impl Palette {
     /// let report = palette.check();
     /// assert!(!report.is_ok());
     /// for failure in report.failures() {
-    ///     println!("{failure}"); // text_muted on background: 1.77:1, needs 4.5:1
+    ///     println!("{failure}"); // text_muted on background: 1.83:1, needs 4.5:1
     /// }
     /// ```
     ///

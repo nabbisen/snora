@@ -42,8 +42,9 @@
 //! at all in this workspace, and no documentation ever directed anyone
 //! to `snora-widgets` directly. `snora::design::*` is unaffected; only
 //! a direct `snora_widgets::design::style`/`::theme` import breaks, with
-//! a compile error naming this crate as the replacement. See
-//! `docs/src/guides/migration-0.32-to-0.33.md`.
+//! a plain "unresolved import" error that does not name this crate:
+//! import from `snora::design` instead. See the book's
+//! [migration guide](https://nabbisen.github.io/snora/guides/migration-0.32-to-0.33.html).
 
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]

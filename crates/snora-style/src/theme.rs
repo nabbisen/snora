@@ -63,8 +63,8 @@
 //! contrast-increasing direction, so every background tier darkened from
 //! an already near-black background — invisible borders, since iced reads
 //! `background.strong` as a border color
-//! (`iced_widget-0.14.2/src/button.rs:700,721`,
-//! `checkbox.rs:574,581`). `Background` tiers are compared against each
+//! (`iced_widget-0.14.2/src/checkbox.rs:574,581`; a button reads it as
+//! its pressed fill). `Background` tiers are compared against each
 //! other (borders vs. adjacent surfaces), not against text, so the
 //! text-relative guarantee that helps semantic sets does not apply and
 //! only picked the wrong direction. Two independent signals confirmed the
@@ -79,13 +79,14 @@
 //!
 //! # The 18 → 6 mapping
 //!
-//! Full table and rationale: `docs/src/design/theme.md`. Summary:
+//! Full table and rationale: the book's [Theme](https://nabbisen.github.io/snora/design/theme.html) page. Summary:
 //!
 //! - The six-slot base [`iced::theme::Palette`] (what `Theme::palette()`
 //!   reports) maps directly: `background`, `text` ← `text_primary`,
 //!   `primary` ← `accent`, `success`, `warning`, `danger`.
 //! - The full `Extended` palette (what widgets actually read via
-//!   `extended_palette()`) is constructed exhaustively from all 18 roles;
+//!   `extended_palette()`) is constructed exhaustively, field by field, from
+//!   **11 of the 18 roles** (the seven below are not read);
 //!   `Extended` is not `#[non_exhaustive]`, so a future iced field addition
 //!   is a compile error here, not a silent default.
 //! - `secondary` has no corresponding token role (round-1 correction:
@@ -95,13 +96,14 @@
 //!   it to `info` rendered every stock secondary control in the info hue).
 //!   Now derived from `surface`/`text_primary`, the neutral family, matching
 //!   iced's own derivation shape.
-//! - `text_secondary`, `text_muted`, `border`, and `focus` are not
-//!   represented in the emitted theme at all. `border` was tried as an
+//! - **Seven roles are not represented in the emitted theme at all:**
+//!   `surface_raised`, `text_secondary`, `text_muted`, `border`, `info`,
+//!   `info_text` and `focus`. `border` was tried as an
 //!   eighth background-fill tier and reverted: in `high_contrast_light` it
 //!   is bitwise identical to `text_primary` (both pure black), so pairing
 //!   it as a background emitted invisible black-on-black text — caught by
 //!   the contrast tests exactly as intended, not shipped. Applications
-//!   needing these four roles read `tokens.palette` directly.
+//!   needing these seven roles read `tokens.palette` directly.
 //!
 //! # `is_dark`
 //!
@@ -476,9 +478,10 @@ fn to_sn_color(color: iced::Color) -> snora_design::Color {
 
 /// Derives a complete `iced::Theme` from a Snora Design token bundle.
 ///
-/// The returned theme's `extended_palette()` carries every one of
-/// `snora-design`'s verified color roles as its `base` tiers, with `weak`
-/// and `strong` tiers computed deterministically — see the module
+/// The returned theme's `extended_palette()` carries 11 of
+/// `snora-design`'s 18 colour roles as its `base` tiers (the module
+/// documentation names the seven it does not), with `weak` and `strong`
+/// tiers computed deterministically — see the module
 /// documentation for the full mapping and the base/derived distinction.
 /// `Theme::palette()` (the six-slot base) is a lossy view; widgets read
 /// `extended_palette()`, which this function constructs in full.
@@ -487,11 +490,8 @@ fn to_sn_color(color: iced::Color) -> snora_design::Color {
 /// application stores the returned value and passes it to iced's
 /// `.theme()` hook:
 ///
-/// `ignore` (RFC-064): calls `.run()`, a real event loop with no
-/// headless mode, and references an undefined `App` type standing in for
-/// the reader's own application — neither is satisfiable without the
-/// padding this policy explicitly rejects.
-///
+// Not compiled (RFC-064): it calls `.run()`, a real event loop with no
+// headless mode, and uses an `App` type standing for the reader's own.
 /// ```rust,ignore
 /// use snora::design::{Tokens, theme};
 ///

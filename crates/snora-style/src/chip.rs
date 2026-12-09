@@ -55,7 +55,7 @@ fn fill_in_state(tokens: &Tokens, label: Color, fill: Color, today: f32) -> Colo
 /// **The label is held at the palette's [`text_contrast`](snora_design::Palette::text_contrast)** in
 /// every state but disabled, on every neutral surface: at rest by the palette's own pairs, and
 /// hovered and pressed by the rule in the [module](self) section. The suites that hold it are
-/// `state/tests.rs` here (level and visible step, exactly) and `text_floor.rs` in `snora` (as drawn).
+/// this crate's own tests (level and visible step, exactly) and `text_floor.rs` in `snora` (as drawn).
 #[must_use]
 pub fn selected(tokens: &Tokens, status: button::Status) -> button::Style {
     let accent = to_iced_color(tokens.palette.accent);

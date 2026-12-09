@@ -96,7 +96,7 @@ impl Tokens {
         crate::presets::light::tokens()
     }
 
-    /// Low-glare dark theme with readable text and visible borders.
+    /// Dark theme with readable text and visible borders. For low glare, see [`Tokens::soft_dark`].
     #[must_use]
     pub fn dark() -> Self {
         crate::presets::dark::tokens()
@@ -143,7 +143,7 @@ impl Tokens {
     ///
     /// *Soft* is not *fails*: every declared text pair is still held at **AA (4.5:1)**, and body text (`text_primary`) is held
     /// **under 13:1** against each surface, snora's own ceiling (no standard sets one), so that Soft is clearly softer than
-    /// [`Tokens::light`] (16.9 to 17.8:1). Non-text is held at 3:1 like every preset.
+    /// [`Tokens::light`] (16.4 to 17.8:1). Non-text is held at 3:1 like every preset.
     #[must_use]
     pub fn soft_light() -> Self {
         crate::presets::soft_light::tokens()

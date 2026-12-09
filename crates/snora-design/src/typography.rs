@@ -5,7 +5,7 @@
 /// `line_height` is a **renderer-independent multiplier** (e.g. `1.4` means
 /// 140% of the font size). Applying it to the pinned iced version's own
 /// `iced::widget::text::LineHeight::Relative` is the application's own
-/// call (see `docs/src/design/typography.md`); this crate does not depend
+/// call (see the book's [Typography](https://nabbisen.github.io/snora/design/typography.html) page); this crate does not depend
 /// on iced or apply it itself.
 ///
 /// ```
@@ -22,7 +22,7 @@ pub struct TextRole {
     /// **Not applying this at all is not the same as "no line-height"**:
     /// the pinned iced version renders text at its own default,
     /// `Relative(1.3)`, whenever `.line_height()` is never called (see
-    /// `docs/src/design/typography.md` for the source citation).
+    /// the book's [Typography](https://nabbisen.github.io/snora/design/typography.html) page for the source citation).
     /// `Typography::default_roles()`'s six values are stated against
     /// that baseline, not only against each other — `title`'s `1.3`
     /// *is* the default (applying it changes nothing observable), and

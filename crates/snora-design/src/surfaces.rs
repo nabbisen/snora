@@ -17,13 +17,10 @@ use crate::tokens::Tokens;
 
 /// Alpha applied to the derived modal dim (RFC-065).
 ///
-/// Not the unstyled path's `0.4` (see `ChromeStyle`'s default in the
-/// `snora` crate's `render` module) — measured against `light`'s SC
-/// 1.4.11 floor and chosen to clear it with real margin (8%, 3.24:1)
-/// rather than hug it the way `0.42` (1.3%, 3.04:1) would, matching the
-/// precedent RFC-058 set for `border`'s repair. The two paths were
-/// symmetric at `0.40` by coincidence, not by design; they diverge here
-/// on purpose.
+/// The same `0.44` as the unstyled path's dim, so the two paths agree.
+/// Measured against `light`'s SC 1.4.11 floor and chosen to clear it with
+/// real margin (8%, 3.24:1) rather than hug it the way `0.42` (1.2%,
+/// 3.04:1) would, matching the precedent RFC-058 set for `border`'s repair.
 pub const DIM_ALPHA: f32 = 0.44;
 
 /// Derives the modal dim color for a token bundle: opaque black or white

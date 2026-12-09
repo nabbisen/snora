@@ -22,8 +22,8 @@
 //! uses heavily, with no compiler error to warn a consumer who reached for
 //! the wrong one. Removing a frozen-surface item is forbidden under
 //! RFC-036's additive-only covenant except through its own reopening
-//! condition; this RFC paid that price explicitly — see
-//! `docs/src/contributing/api-freeze-review.md`'s D-3/D-4 rows.
+//! condition; this RFC paid that price explicitly — see the D-3 and D-4
+//! rows of the book's [API freeze review](https://nabbisen.github.io/snora/contributing/api-freeze-review.html).
 
 /// Semantic intent of a styled element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

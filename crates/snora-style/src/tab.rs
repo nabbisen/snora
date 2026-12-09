@@ -15,10 +15,11 @@
 //!
 //! An inactive tab's label was `mix(text_primary, background, 0.3)`: a colour no palette declares.
 //! Against the page it reads 6.58:1 on `light` and `light_aaa`, which clears `light`'s 4.5 and not
-//! `light_aaa`'s 7; and on `surface`, which a tab bar can sit on, 6.10:1. It is now the first mix,
+//! `light_aaa`'s 7; and on `surface`, which a tab bar can sit on, 6.07:1. It is now the first mix,
 //! from 30% toward the page down to the text itself in steps of 2%, that holds the palette's level on
-//! all three neutral surfaces (`state::muted`). **A mix that held the level does not
-//! move**: five of the six presets draw exactly what they drew; `light_aaa` takes 26% (a little
+//! all three neutral surfaces. **A mix that held the level does not
+//! move**: of the six presets snora had then, all but `light_aaa` draw exactly what they drew (the soft pair, added
+//! later, take 28% and 30%); `light_aaa` takes 26% (a little
 //! nearer the text, 7.01:1 on `surface`, its lowest).
 //!
 //! **The underline carries the state.** The active tab is told apart by its underline, held at 3:1;

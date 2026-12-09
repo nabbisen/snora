@@ -36,6 +36,8 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **The starter's Settings tab** offers text size (Ctrl+Plus, Ctrl+Minus, Ctrl+0) and target size (24 or 44 px),
   and the starter now uses `design::render`.
 - **A sheet scrolls what does not fit**, with Page Up, Page Down, Home and End when nothing in the sheet uses them.
+- **`snora::design::style::form`**, the form rows' style, re-exported like the other style modules. It needed a
+  direct `snora-style` dependency before.
 - `snora-interaction` gains `sheet_layer`, `SheetSide`, `SheetLength`, `SheetMeasure`, `scrollbar_style` and
   `keeps_scroll_keys`. **They are for snora's own crates, not for applications.**
 
@@ -101,6 +103,17 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
     leaf is told apart by the missing rule, not by colour; `on_focus_change` and `ToastStack::report` serve only the
     deprecated relay; the crate pages' lists and their "single channel" for closing; a sheet's backdrop at any edge;
     and `Underlined::reach` now says what a unit is.
+- **Twelve false sentences in the rustdoc of `snora-design` and `snora-style`** (the 0.69 audit, request D).
+  - **`snora::design::theme`** said it carries every colour role. It reads 11 of the 18; the seven it does not
+    (`surface_raised`, `text_secondary`, `text_muted`, `border`, `info`, `info_text`, `focus`) are named.
+  - `DIM_ALPHA` said the two paths' dims differ on purpose; both are 0.44.
+  - The old `snora_widgets::design::style` import fails with a plain "unresolved import", not an error naming
+    `snora-style`.
+  - Also corrected: `snora-design` puts iced style types in `snora-style`, not `snora-widgets`; `FocusTokens` says
+    snora's controls draw their own ring; a raised card has no shadow in the high-contrast presets; the soft presets
+    set `Aa`; a focus ring's floor is WCAG 1.4.11; `button.rs` in iced reads `background.strong` as a fill; and
+    four figures (`light`'s range, the `check` example, the tab's 6.07:1, the dim's 1.2 %).
+  - Repository paths on these pages are now links to the book.
 
 ## [0.70.0] — 2026-12-08
 

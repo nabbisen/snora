@@ -31,15 +31,15 @@
 //!
 //! ## Accessibility note
 //!
-//! The built-in palettes are written to target WCAG AA contrast for body text
-//! on their primary surfaces and are protected by automated, pure-Rust
+//! The built-in palettes hold every declared text pair to WCAG AA (4.5:1) at
+//! least, and the AAA and high-contrast presets to 7:1, and are protected by automated, pure-Rust
 //! contrast tests (see the [`contrast`] module and the crate test suite).
 //! Snora Design provides accessibility-oriented *defaults*; it cannot
 //! guarantee that arbitrary application content is accessible.
 //!
 //! ## Non-goals
 //!
-//! * No iced style types (those live in `snora-widgets`).
+//! * No iced style types (those live in `snora-style`).
 //! * No font loading or default font family.
 //! * No OS theme/contrast detection.
 //! * No global theme registry or CSS-like cascade.

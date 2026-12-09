@@ -87,8 +87,8 @@ pub fn composite_over(fg: Color, bg: Color) -> Color {
 /// a number so that no palette can promise a level WCAG does not name.
 ///
 /// It is read through [`crate::Palette::text_contrast`]. Each preset sets it:
-/// [`Aa`](Self::Aa) for `light` and `dark`; [`Aaa`](Self::Aaa) for `light_aaa`, `dark_aaa` and
-/// the two high-contrast presets.
+/// [`Aa`](Self::Aa) for `light`, `dark`, `soft_light` and `soft_dark`; [`Aaa`](Self::Aaa) for
+/// `light_aaa`, `dark_aaa` and the two high-contrast presets.
 ///
 /// There is no `Default`, on purpose: a level nobody chose would be a silent promise. Start from a
 /// preset, which sets the level of its own colours.

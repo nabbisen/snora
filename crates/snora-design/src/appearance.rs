@@ -59,7 +59,7 @@ pub enum ContrastLevel {
 /// `snora::design::theme(&appearance.tokens())` is the theme for iced's own widgets.
 ///
 /// *Text size and target size are not part of an `Appearance`:* they are applied to any `Tokens`, an application's own palette
-/// included (a later step of RFC-144).
+/// included, with [`Tokens::with_text_scale`](crate::Tokens::with_text_scale) and `targets.min`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Appearance {
     /// The colour scheme.
