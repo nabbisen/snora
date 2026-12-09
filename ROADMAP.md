@@ -285,7 +285,8 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
 - **0.72, step 3, following the system:** the opt-in subscription, and the book recommending it from the
   getting-started pages. With it, RFC-149 part 2's build, the keyed list (its unit was measured during 0.69).
 - **Gating no release:** the rustdoc audit's corrections (each ships with the next release after it lands), coverage
-  tranche 4 (the public API's shape, 161 rows; its build list after 0.70, against the API 0.70 settles) and tranche 5
+  tranche 4 (the public API's shape, 161 rows, with the 0.69 rustdoc audit's accepted tests; handoff written
+  2026-12-09, `rfcs/handoffs/coverage-0-71-tranche4/`) and tranche 5
   (the rest, 188 rows). "Alongside" means running during, not finished by.
 - **Deprecated items are removed in the third minor after their deprecation** (the versioning policy):
   `snora_interaction::Keyed` in 0.72, RFC-148's relay in 0.73.
