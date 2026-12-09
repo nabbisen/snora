@@ -24,8 +24,8 @@ use iced::Color;
 
 /// WCAG 1.4.3 AA for body text.
 ///
-/// One of the copies `scripts/check-wcag-floors.sh` counts, and the only one the
-/// runtime rule in this file reads.
+/// The only copy the runtime rule in this file reads. snora's CI checks that it agrees
+/// with the others.
 pub const AA_TEXT: f32 = 4.5;
 
 /// Relative luminance, per WCAG 2.x.
@@ -67,8 +67,8 @@ pub fn stronger_pole(fill: Color) -> Color {
 /// The caller's `preferred` colour when it clears AA against `fill`, and the
 /// stronger pole when it does not.
 ///
-/// iced derives each pair from whatever palette the application set, and six of its
-/// 22 built-in themes produce a pair under 4.5:1 (worst 2.42 on Kanagawa Dragon). The
+/// iced derives each pair from whatever palette the application set, and on several of
+/// its built-in themes some pairs fall under 4.5:1. The
 /// preference is kept wherever it holds, because it is the one that looks
 /// deliberate; the fallback only replaces a pairing that fails.
 #[must_use]

@@ -141,7 +141,8 @@ impl Underlined {
 
     /// How much **taller** than plain text each line of the label is at this
     /// text size, in logical pixels: four units, split equally above and
-    /// below the text. A label of `n` lines is `n` times this taller than a
+    /// below the text. A unit is a sixteenth of the text size, rounded, and at least
+    /// 1 px: 4 px in all at 16 px text, 8 px at 24 px. A label of `n` lines is `n` times this taller than a
     /// plain one, and the text is centred in each line. The underline is
     /// inside that height.
     #[must_use]

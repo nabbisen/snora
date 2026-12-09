@@ -125,8 +125,10 @@ where
     ///
     /// **`app_header`'s own dropdown does not need this:** it floats over the page
     /// from its trigger, and the engine learns that it is open from the tree, so
-    /// setting [`Self::on_close_menus`] is enough (an empty element here, which
-    /// older guides taught, is harmless and no longer needed).
+    /// setting [`Self::on_close_menus`] is enough. Older guides set an empty element
+    /// here while that dropdown was open; it is no longer needed. **Set while no menu is
+    /// open, any element here covers the page:** a click on the page closes a menu that is
+    /// not there, and the page takes no focus.
     pub header_menu: Option<Node>,
     /// Optional floating context menu (right-click menu). Same backdrop
     /// behavior as `header_menu`.
@@ -194,7 +196,7 @@ where
     pub on_close_menus: Option<Message>,
 
     /// Dispatched when the user clicks the dim backdrop of a dialog or
-    /// bottom sheet. Semantics mirror [`Self::on_close_menus`].
+    /// sheet, at any edge. Semantics mirror [`Self::on_close_menus`].
     ///
     /// **Published on a press, and on Escape. Not on a wheel** (RFC-125): before 0.60 a
     /// wheel scroll over the dim published it too, once per wheel event, so a scroll that
@@ -274,10 +276,12 @@ where
     // ---------------------------------------------------------------
     // Overlay setters.
     // ---------------------------------------------------------------
-    /// Set the header dropdown menu. Setting any value (typically an
-    /// empty `Space`) opts the application into the click-outside
-    /// backdrop; the actual dropdown items are drawn inline by the
-    /// header widget.
+    /// Set menu content of the application's own, under the header, **while that
+    /// menu is open**. While it is set, a press anywhere outside it publishes
+    /// [`Self::on_close_menus`], and the page beneath takes no click and no focus.
+    /// Leave it unset when the menu is closed.
+    ///
+    /// `app_header`'s own dropdown does not need it: see [`Self::header_menu`].
     #[must_use]
     pub fn header_menu(mut self, menu: Node) -> Self {
         self.header_menu = Some(menu);

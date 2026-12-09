@@ -66,15 +66,15 @@ impl<Node, Message> Dialog<Node, Message> {
 /// vocabulary in snora. `Top` / `Bottom` are direction-independent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum SheetEdge {
-    /// Slides up from the bottom of the window. The historical default;
+    /// Along the bottom of the window. The historical default;
     /// matches the "drawer from below" idiom.
     #[default]
     Bottom,
-    /// Slides down from the top of the window.
+    /// Along the top of the window.
     Top,
-    /// Slides in from the logical start edge (LTR=left, RTL=right).
+    /// Along the logical start edge (LTR=left, RTL=right).
     Start,
-    /// Slides in from the logical end edge (LTR=right, RTL=left).
+    /// Along the logical end edge (LTR=right, RTL=left).
     End,
 }
 

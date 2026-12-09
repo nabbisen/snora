@@ -88,8 +88,8 @@ impl TabGeometry {
 
 /// Build a horizontal tab bar.
 ///
-/// * `bar` — the tab list and the currently active id. Cloned by the
-///   widget; the application keeps its own copy.
+/// * `bar` — the tab list and the currently active id, taken by value:
+///   pass a clone if the application keeps its own.
 /// * `on_action` — maps [`TabAction`] into your message type.
 /// * `direction` — application's reading direction. Determines the
 ///   visual order of the tabs.

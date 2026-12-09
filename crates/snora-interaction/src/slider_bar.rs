@@ -1,36 +1,6 @@
-//! [`SliderBar`]: the track, the fill and the thumb of a slider, and the pointer's way of
-//! moving it (RFC-134).
+//! [`SliderBar`]: a slider's bar.
 //!
-//! iced 0.14's `slider` registers no focus target and takes ← → only while the pointer is over
-//! it, so snora draws its own: this is **what is drawn and what the pointer does**, and nothing
-//! else. The keys, Tab and the ring are [`Control`](crate::Control)'s, which the slider is built
-//! around (a `focus_only` control with [`Control::on_key`](crate::Control::on_key)).
-//!
-//! # What a click means
-//!
-//! The thumb is a circle that stays inside the bar's bounds, so its centre runs from one thumb
-//! **radius** in from the start edge to one radius in from the end. **A click at `x` means the
-//! value whose thumb centre is at `x`**, on that run, and a click on the first or last radius
-//! means the end. (The Unit 0 probe measured a click at 25% reading 0.267: it mapped `x` over the
-//! whole width, thumb and padding included.)
-//!
-//! # Direction
-//!
-//! The fill runs from the **start edge**: from the left under LTR and from the right under RTL, and
-//! a click on the right half means the lower half of the range under RTL.
-//!
-//! # A drag
-//!
-//! A press on the bar starts one and a release ends it. The pointer may leave the bar and the
-//! window while it is down: the value follows it, clamped to the run, and **a release anywhere
-//! ends it, as does the window losing focus** (a release the window never saw must not leave the
-//! next move dragging).
-//!
-//! # Sizes
-//!
-//! In ems of the text it sits with: the bar is 1.5 em high, the thumb 1.25 em across and the
-//! track 0.375 em thick. On the unstyled path an em is the host's `default_text_size`, which only
-//! layout can read; the design path hands the label size in with [`SliderBar::unit`].
+//! Its rules are on the public page of [`SliderBar`], which docs.rs renders; this module is private.
 
 use iced::{Border, Color, Element, Event, Length, Pixels, Rectangle, Shadow, Size, Theme, touch};
 use iced_core::layout::{self, Layout};
@@ -61,7 +31,39 @@ pub struct BarColors {
     pub thumb_outline: Color,
 }
 
-/// A slider's bar. See the module documentation for what a click means, the direction and a drag.
+/// A slider's bar: the track, the fill and the thumb of a slider, and the pointer's way of
+/// moving it (RFC-134).
+///
+/// iced 0.14's `slider` registers no focus target and takes ← → only while the pointer is over
+/// it, so snora draws its own: this is **what is drawn and what the pointer does**, and nothing
+/// else. The keys, Tab and the ring are [`Control`](crate::Control)'s, which the slider is built
+/// around (a `focus_only` control with [`Control::on_key`](crate::Control::on_key)).
+///
+/// # What a click means
+///
+/// The thumb is a circle that stays inside the bar's bounds, so its centre runs from one thumb
+/// **radius** in from the start edge to one radius in from the end. **A click at `x` means the
+/// value whose thumb centre is at `x`**, on that run, and a click on the first or last radius
+/// means the end. (The Unit 0 probe measured a click at 25% reading 0.267: it mapped `x` over the
+/// whole width, thumb and padding included.)
+///
+/// # Direction
+///
+/// The fill runs from the **start edge**: from the left under LTR and from the right under RTL, and
+/// a click on the right half means the lower half of the range under RTL.
+///
+/// # A drag
+///
+/// A press on the bar starts one and a release ends it. The pointer may leave the bar and the
+/// window while it is down: the value follows it, clamped to the run, and **a release anywhere
+/// ends it, as does the window losing focus** (a release the window never saw must not leave the
+/// next move dragging).
+///
+/// # Sizes
+///
+/// In ems of the text it sits with: the bar is 1.5 em high, the thumb 1.25 em across and the
+/// track 0.375 em thick. On the unstyled path an em is the host's `default_text_size`, which only
+/// layout can read; the design path hands the label size in with [`SliderBar::unit`].
 pub struct SliderBar<'a, Message> {
     fraction: f32,
     rtl: bool,

@@ -1,38 +1,6 @@
 //! [`Control`]: `button`'s behaviour, plus focus.
 //!
-//! What it adds to iced's `button`, and nothing else:
-//!
-//! - **`operate` registers it as a focus target** (`Focusable`), so
-//!   `focus_next` / `focus_previous` can land on it;
-//! - **Enter and Space press it** while focused, publishing **the same
-//!   message a click publishes** — a control with two ways in and two
-//!   messages out would let an application handle one and not the
-//!   other, with nothing to say so — **once per press**: a held key's
-//!   auto-repeat presses nothing. **With Ctrl, Alt or the logo key held
-//!   it is a chord and not a press** (Shift does not count), and the
-//!   control does not capture it either, so it reaches the application's
-//!   shortcuts (RFC-130; the predicate is `press::is_press`, read by
-//!   this widget and by `Inert`'s removal observer);
-//! - **a click presses it and does not focus it** (RFC-121). Focus moves
-//!   only by the keyboard (Tab, through `snora::keyboard::traverse`) or by
-//!   the application, so a ring means the keyboard is there, and no key
-//!   answers for a control the reader only clicked. A press anywhere else
-//!   takes focus away from a focused control, so at most one holds it;
-//! - **a focus ring** is drawn while it is focused;
-//! - **it tells the runtime when its look changes** — `button`'s own
-//!   mechanism, recorded status compared on each event — so a hover
-//!   colour appears when the pointer arrives and not when something
-//!   else next redraws the window;
-//! - **a control with no handler is disabled, and is not a focus
-//!   target**: reaching a control that does nothing is the confusion
-//!   the owner's rule forbids;
-//! - **it is at least `max(24, 1.5 x its text, the minimum-target
-//!   token)`** in both directions, with its content centred in whatever
-//!   the floor adds (RFC-115's amendment): see [`Control::min_target`] and
-//!   [`Control::text_size`].
-//!
-//! Everything else — padding, size, the style closure, `clip`,
-//! `on_press_with` and `on_press_maybe` — is as on `button`.
+//! Its rules are on the public page of [`Control`], which docs.rs renders; this module is private.
 
 use iced::border::Border;
 use iced::keyboard;
@@ -320,7 +288,39 @@ impl Focusable for State {
 
 /// A focusable, key-activatable control: `button` plus focus.
 ///
-/// See the module documentation for exactly what it adds.
+/// What it adds to iced's `button`, and nothing else:
+///
+/// - **`operate` registers it as a focus target** (`Focusable`), so
+///   `focus_next` / `focus_previous` can land on it;
+/// - **Enter and Space press it** while focused, publishing **the same
+///   message a click publishes** — a control with two ways in and two
+///   messages out would let an application handle one and not the
+///   other, with nothing to say so — **once per press**: a held key's
+///   auto-repeat presses nothing. **With Ctrl, Alt or the logo key held
+///   it is a chord and not a press** (Shift does not count), and the
+///   control does not capture it either, so it reaches the application's
+///   shortcuts (RFC-130; the predicate is `press::is_press`, read by
+///   this widget and by `Inert`'s removal observer);
+/// - **a click presses it and does not focus it** (RFC-121). Focus moves
+///   only by the keyboard (Tab, through `snora::keyboard::traverse`) or by
+///   the application, so a ring means the keyboard is there, and no key
+///   answers for a control the reader only clicked. A press anywhere else
+///   takes focus away from a focused control, so at most one holds it;
+/// - **a focus ring** is drawn while it is focused;
+/// - **it tells the runtime when its look changes** — `button`'s own
+///   mechanism, recorded status compared on each event — so a hover
+///   colour appears when the pointer arrives and not when something
+///   else next redraws the window;
+/// - **a control with no handler is disabled, and is not a focus
+///   target**: reaching a control that does nothing is the confusion
+///   the owner's rule forbids;
+/// - **it is at least `max(24, 1.5 x its text, the minimum-target
+///   token)`** in both directions, with its content centred in whatever
+///   the floor adds (RFC-115's amendment): see [`Control::min_target`] and
+///   [`Control::text_size`].
+///
+/// Everything else — padding, size, the style closure, `clip`,
+/// `on_press_with` and `on_press_maybe` — is as on `button`.
 pub struct Control<'a, Message> {
     content: Element<'a, Message>,
     /// `None` is a **disabled** control: it ignores the pointer and the
@@ -441,8 +441,8 @@ impl<'a, Message> Control<'a, Message> {
     ///
     /// A control sees its focus change **at its next update** (a focus
     /// operation raises no event), so the message comes with the redraw the
-    /// runtime sends before showing the ring. The engine uses this for the
-    /// toast hold (RFC-120 R-3).
+    /// runtime sends before showing the ring. The engine uses it only for the
+    /// deprecated `on_toast_attention` relay, which is removed in 0.73.
     #[must_use]
     pub fn on_focus_change(mut self, gained: Message, lost: Message) -> Self {
         self.focus_change = Some((gained, lost));
@@ -548,10 +548,6 @@ impl<'a, Message> Control<'a, Message> {
         self
     }
 
-    /// Draw the content within this control's own bounds, so content
-    /// wider than the control is cut off at its edge rather than running
-    /// on past it. As `button`'s own.
-    ///
     /// The control's `widget::Id`, chosen by the caller instead of made when it is built
     /// (RFC-127), so that iced's `focus(id)` can reach it. Without one it keeps the unique
     /// id it was made with.
@@ -566,11 +562,11 @@ impl<'a, Message> Control<'a, Message> {
         self
     }
 
-    /// **Public since RFC-122.** Until then no dependent used it and it was
-    /// crate-private, behind an `expect(dead_code)` tripwire: the day a dependent
-    /// needed it, the build would say so and making it `pub` would be a decision
-    /// rather than a drift. `snora::control` is that dependent (its builder is
-    /// `button`'s, and `button` has `clip`), and the decision is taken.
+    /// Draw the content within this control's own bounds, so content
+    /// wider than the control is cut off at its edge rather than running
+    /// on past it. As `button`'s own.
+    // Public since RFC-122: `snora::control` is the dependent that needed it
+    // (its builder is `button`'s, and `button` has `clip`).
     #[must_use]
     pub fn clip(mut self, clip: bool) -> Self {
         self.clip = clip;

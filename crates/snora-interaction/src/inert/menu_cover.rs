@@ -1,44 +1,6 @@
 //! The cover an open menu puts over the layer it is in (RFC-124).
 //!
-//! An [`Inert`](super::Inert) built with
-//! [`beneath_menus`](super::Inert::beneath_menus) is covered **while a menu is open in
-//! its content**, with no signal from the application: the menu's anchor reports a
-//! mark ([`MenuAnchor`](crate::MenuAnchor)) and the layer surveys for it. Covered by a
-//! menu means, for the layer's content:
-//!
-//! - **the keyboard does not reach it** and its focus targets are hidden, exactly as
-//!   under a modal (RFC-119), and the focus it held is set aside and comes back when
-//!   the menu closes;
-//! - **the pointer does not reach it either**: a press that the menu did not take
-//!   closes the menu and goes no further, and the page gets no cursor at all, so no
-//!   hover, no pointer cursor, and a tooltip already showing goes away;
-//! - **Escape closes the menu** (Law 7: the application's escape message if it set
-//!   one, otherwise the close message);
-//! - **the menu's own overlay is let through** where any other overlay of a covered
-//!   layer is hidden. `Inert` is handed an overlay it cannot look into, so it cannot
-//!   pick the menu's out of a group; it relies on the page having no cursor instead.
-//!
-//! **A modal switches this off** (the engine passes `None`): nothing of a covered layer
-//! floats above the dim.
-//!
-//! # A known limit
-//!
-//! Because `Inert` cannot tell the menu's overlay from another overlay of the page, an
-//! overlay that does **not** depend on the pointer and is open when a menu opens would
-//! stay above the menu. A `pick_list`'s open list is one: an application would have to
-//! open the menu from its own code while the list is open, since a press anywhere else
-//! closes the list first. Overlays that need the pointer (a tooltip) go on their own,
-//! because the page is given none. This is a literal exception to "nothing from a covered
-//! layer floats above what covers it" for a menu (never for a modal), recorded here by
-//! the architect's ruling.
-//!
-//! # When it looks
-//!
-//! A menu opens or closes only when the application rebuilds its view, so the survey
-//! runs **once per rebuild** (`diff` marks it stale), at the first call that has a
-//! layout and a renderer. That can be `overlay()`, which the runtime asks for before
-//! it updates anything: a survey that waited for the first event would draw the
-//! dropdown a frame late.
+//! Its rules are on the public page of [`Inert::beneath_menus`](super::Inert::beneath_menus), which docs.rs renders; this module is private.
 
 use iced::keyboard::{self, key};
 use iced_core::widget::{Id, Operation, Tree};
@@ -81,12 +43,53 @@ impl Operation for FindOpenMenu {
 }
 
 impl<'a, Message: Clone> Inert<'a, Message> {
-    /// While a menu is open in the content, this layer is covered by it (see the cover's
-    /// module docs, `inert/menu_cover.rs`). `close` is what a press outside the menu publishes; `escape`
+    /// While a menu is open in the content, this layer is covered by it. `close` is what a press outside the menu publishes; `escape`
     /// is what Escape publishes if the application set one, else `close` is.
     ///
     /// `None` for `close` switches the cover off, which is what a modal above does,
     /// and what an application with no close message gets: the page stays live.
+    ///
+    /// # The cover (RFC-124)
+    ///
+    /// An [`Inert`](super::Inert) built with
+    /// [`beneath_menus`](super::Inert::beneath_menus) is covered **while a menu is open in
+    /// its content**, with no signal from the application: the menu's anchor reports a
+    /// mark ([`MenuAnchor`](crate::MenuAnchor)) and the layer surveys for it. Covered by a
+    /// menu means, for the layer's content:
+    ///
+    /// - **the keyboard does not reach it** and its focus targets are hidden, exactly as
+    ///   under a modal (RFC-119), and the focus it held is set aside and comes back when
+    ///   the menu closes;
+    /// - **the pointer does not reach it either**: a press that the menu did not take
+    ///   closes the menu and goes no further, and the page gets no cursor at all, so no
+    ///   hover, no pointer cursor, and a tooltip already showing goes away;
+    /// - **Escape closes the menu** (Law 7: the application's escape message if it set
+    ///   one, otherwise the close message);
+    /// - **the menu's own overlay is let through** where any other overlay of a covered
+    ///   layer is hidden. `Inert` is handed an overlay it cannot look into, so it cannot
+    ///   pick the menu's out of a group; it relies on the page having no cursor instead.
+    ///
+    /// **A modal switches this off** (the engine passes `None`): nothing of a covered layer
+    /// floats above the dim.
+    ///
+    /// # A known limit
+    ///
+    /// Because `Inert` cannot tell the menu's overlay from another overlay of the page, an
+    /// overlay that does **not** depend on the pointer and is open when a menu opens would
+    /// stay above the menu. A `pick_list`'s open list is one: an application would have to
+    /// open the menu from its own code while the list is open, since a press anywhere else
+    /// closes the list first. Overlays that need the pointer (a tooltip) go on their own,
+    /// because the page is given none. This is a literal exception to "nothing from a covered
+    /// layer floats above what covers it" for a menu (never for a modal), recorded here by
+    /// the architect's ruling.
+    ///
+    /// # When it looks
+    ///
+    /// A menu opens or closes only when the application rebuilds its view, so the survey
+    /// runs **once per rebuild** (`diff` marks it stale), at the first call that has a
+    /// layout and a renderer. That can be `overlay()`, which the runtime asks for before
+    /// it updates anything: a survey that waited for the first event would draw the
+    /// dropdown a frame late.
     #[must_use]
     pub fn beneath_menus(mut self, close: Option<Message>, escape: Option<Message>) -> Self {
         self.menu = close.map(|close| Cover {

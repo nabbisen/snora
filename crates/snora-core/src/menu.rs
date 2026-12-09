@@ -5,9 +5,9 @@
 //! interaction is reported back via [`MenuAction`] messages. snora-core
 //! has no opinion on how the menu is rendered.
 //!
-//! `MenuId` and `MenuItemId` are application-defined types. They must
-//! implement `Clone` for message dispatch and `PartialEq` for tracking
-//! which menu is currently open.
+//! `MenuId` and `MenuItemId` are application-defined types. Both must
+//! implement `Clone` (for message dispatch) and `Debug`; `MenuId` must also
+//! implement `PartialEq`, for tracking which menu is currently open.
 //!
 //! The recommended pattern is a pair of application-owned enums:
 //!

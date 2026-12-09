@@ -143,7 +143,8 @@ impl Operation for FocusItem {
     }
 }
 
-/// `trigger`, with `dropdown` floating below it while there is one.
+/// `trigger`, with `dropdown` floating below it while there is one, or above it when it
+/// does not fit below and there is more room above.
 pub struct MenuAnchor<'a, Message> {
     /// The trigger, then the dropdown if the menu is open.
     elements: Vec<Element<'a, Message>>,
@@ -158,7 +159,7 @@ impl<'a, Message> MenuAnchor<'a, Message> {
     /// a tall one scroll and keep the focused item in view), if open.
     ///
     /// `gap` is how far outside a control its focus ring reaches (`Ring::offset`): the
-    /// card starts that far below the trigger.
+    /// card starts that far from the trigger (below it, or above it when it opens upwards).
     pub fn new(
         trigger: impl Into<Element<'a, Message>>,
         dropdown: Option<Element<'a, Message>>,

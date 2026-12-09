@@ -78,10 +78,10 @@ impl std::fmt::Display for ToastIntent {
 /// New toasts are inserted so that the **most recent toast is closest to
 /// the anchor edge**:
 ///
-/// * `Top*`: new toasts appear *below* older ones; the newest sits closest
-///   to the top edge.
-/// * `Bottom*`: new toasts appear *above* older ones; the newest sits
-///   closest to the bottom edge.
+/// * `Top*`: the newest sits closest to the top edge, so a new toast
+///   appears *above* the older ones and pushes them down.
+/// * `Bottom*`: the newest sits closest to the bottom edge, so a new toast
+///   appears *below* the older ones and pushes them up.
 ///
 /// The engine is responsible for honoring this invariant; applications
 /// only push to the back of their `Vec<Toast<_>>` in chronological order.
@@ -196,7 +196,10 @@ pub enum ToastAttention {
 /// Auto-dismiss policy for a toast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastLifetime {
-    /// Toast vanishes once `created_at + duration < now`.
+    /// The toast is removed once it has been shown for this long **with nobody on it**:
+    /// the stack counts from when it first shows the toast, pauses while keyboard focus
+    /// or the pointer is on it, and starts the count again when the reader leaves.
+    /// `created_at` is not read.
     Transient(Duration),
     /// Toast stays until the user clicks the close button.
     /// Use sparingly — reserved for errors that must be acknowledged.

@@ -63,7 +63,7 @@
 /// ```
 ///
 /// See the crate-level documentation and the
-/// [Icons guide](https://github.com/nabbisen/snora/blob/main/docs/guides/icons.md)
+/// [Icons guide](https://nabbisen.github.io/snora/guides/icons.html)
 /// for the full discussion of when to use each variant.
 ///
 /// Implements [`PartialEq`] when all active features support it.

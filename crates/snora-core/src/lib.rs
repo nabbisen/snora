@@ -2,7 +2,7 @@
 //!
 //! The contract and vocabulary layer of the Snora GUI framework.
 //!
-//! This crate has **no dependency on iced**. It defines:
+//! This crate has **no dependency on iced**. It defines, among others:
 //!
 //! * The shape of an application layout ([`AppLayout`]) — the skeleton an
 //!   engine implementation is expected to render.
@@ -10,7 +10,13 @@
 //!   can make: [`LayoutDirection`], [`ToastIntent`], [`ToastLifetime`],
 //!   [`ToastPosition`], [`SheetEdge`], [`SheetSize`], [`Icon`].
 //! * Data contracts for secondary surfaces: [`Toast`], [`Dialog`],
-//!   [`Sheet`], [`Menu`], [`MenuItem`], [`SideBar`], [`SideBarItem`].
+//!   [`Sheet`], [`Menu`], [`MenuItem`], [`SideBar`], [`SideBarItem`],
+//!   [`TabBar`], [`Tab`], [`Crumb`].
+//! * The messages those surfaces publish: [`MenuAction`], [`TabAction`],
+//!   [`BreadcrumbAction`], [`ShortcutAction`].
+//! * The keyboard's data: [`Shortcuts`] and its routes, and [`Escape`].
+//!
+//! The full list is the crate's item index.
 //!
 //! The `snora` sibling crate binds these contracts to iced and provides the
 //! actual render engine. Other engines (e.g. a test double, a WGPU frontend,
@@ -25,10 +31,12 @@
 //!   forcing users to plumb them manually. v0.4 drops the trait and keeps
 //!   all overlay state as plain fields on [`AppLayout`].
 //!
-//! * **No user-extensible close hooks.** Closing an overlay is a single
-//!   concern with a single channel: [`AppLayout::on_close_menus`] and
-//!   [`AppLayout::on_close_modals`]. Individual `Dialog` / `Sheet`
-//!   values do *not* carry their own close messages.
+//! * **No user-extensible close hooks.** Closing an overlay is the layout's
+//!   concern, not each overlay's: a press outside publishes
+//!   [`AppLayout::on_close_menus`] or [`AppLayout::on_close_modals`], and
+//!   Escape publishes those or [`AppLayout::escape`]'s own messages.
+//!   Individual `Dialog` / `Sheet` values do *not* carry their own close
+//!   messages.
 
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
@@ -44,11 +52,11 @@ pub mod focus;
 pub mod icon;
 /// The application skeleton ([`AppLayout`]).
 pub mod layout;
-/// Header / context menu vocabulary.
+/// The header's menus ([`Menu`], [`MenuItem`], [`MenuAction`]). A context menu is an
+/// element of the application's own ([`AppLayout::context_menu`]) and uses none of them.
 pub mod menu;
 /// Modal overlay surfaces — [`Dialog`], [`Sheet`].
 pub mod overlay;
-/// Vertical navigation rail.
 pub mod shortcuts;
 pub mod sidebar;
 /// Horizontal tab bar — [`TabBar`], [`Tab`], [`TabAction`].

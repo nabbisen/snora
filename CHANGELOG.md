@@ -82,6 +82,25 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   high-contrast presets; the notice's ring is measured against its own fill; and "everything here" is not all under
   `snora::widget`. `design::widget`'s mapping table gains the side bar's name size and tooltip spacing, public pages
   no longer point at private paths, and the crate's crates.io description names everything it holds.
+  `app_tab_bar` takes its `TabBar` by value (it said "cloned by the widget"), and `Select`'s page now says itself
+  what needs `snora::render`, instead of pointing at a module page that does not render.
+- **Eighteen false sentences in the rustdoc of `snora-interaction` and `snora-core`** (the 0.69 audit, request C).
+  - **`AppLayout::header_menu()` said that setting any value, "typically an empty `Space`", opts into the
+    click-outside backdrop.** Set while no menu is open, it covers the page: a click closes a menu that is not there,
+    and the page takes no focus. The setter and the field now say to set it only while the application's own menu is
+    open.
+  - **`ToastPosition` contradicted itself:** the newest toast nearest the top edge appears *above* the older ones.
+  - `ToastLifetime::Transient` described the countdown before 0.70: the stack counts from first showing, pauses while
+    the reader is on the toast, and does not read `created_at`.
+  - `Control::id`'s page began with `clip`'s description, and `clip` had none.
+  - **Six pages (`Control`, `StatusMark`, `SliderBar`, `ChordText`, `MenuKeys`, `Inert::beneath_menus`) pointed at
+    module documentation that docs.rs does not show;** that text is now on the pages themselves.
+  - Also corrected: `snora_core::shortcuts`' page carried the sidebar's sentence; the `Icon` page's link to the icons
+    guide was broken; `SheetEdge` said a sheet slides in (none is animated); `readable_text` quoted figures that do
+    not reproduce; a menu opens above its trigger when it fits only there; the menu ids' required traits; the crumb
+    leaf is told apart by the missing rule, not by colour; `on_focus_change` and `ToastStack::report` serve only the
+    deprecated relay; the crate pages' lists and their "single channel" for closing; a sheet's backdrop at any edge;
+    and `Underlined::reach` now says what a unit is.
 
 ## [0.70.0] — 2026-12-08
 

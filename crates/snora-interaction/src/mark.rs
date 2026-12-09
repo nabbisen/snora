@@ -1,58 +1,6 @@
-//! [`StatusMark`]: the mark that says *what kind* of message a toast or a notice is, by
-//! **shape**, so that the colour is not the only thing saying it (RFC-143, WCAG 1.4.1).
+//! [`StatusMark`]: the mark that says *what kind* of message a toast or a notice is.
 //!
-//! # Drawn, not typed
-//!
-//! A mark is not a glyph. A glyph the system does not cover draws **nothing** (measured in
-//! RFC-143 Unit 0: on both renderers an uncovered codepoint leaves a gap and no box), which
-//! would put the toast back to colour alone with no sign that it had. This widget draws
-//! rounded rectangles only, which every renderer draws, in the same pixels everywhere.
-//!
-//! # The set (RFC-143 round 2, ruled 2026-11-28)
-//!
-//! Every mark has its own **outline**, so that the five survive blur, and the **fill**
-//! carries a rule a reader can learn: filled means *attention* (Error, Warning), hollow
-//! means *calm* (Info, Success). The inner part adds the familiar meaning when it can be
-//! seen; when blur takes it, the outline still separates all five.
-//!
-//! | Kind | Outline | Fill | Inner part |
-//! |---|---|---|---|
-//! | [`Error`](StatusKind::Error) | circle | filled | a bar cut out (the "no entry" sign) |
-//! | [`Warning`](StatusKind::Warning) | rounded square | filled | a "!" cut out |
-//! | [`Info`](StatusKind::Info) | circle | hollow | an "i" |
-//! | [`Success`](StatusKind::Success) | circle | hollow | a filled centre disc |
-//! | [`Debug`](StatusKind::Debug) | a small dot | filled | none |
-//!
-//! Success has no conventional picture (a check mark needs a diagonal, which rounded
-//! rectangles cannot draw). It is arbitrary, but nothing contradicts its meaning, and it
-//! sits in the calm half of the rule. **It is not a square**: round 3 of RFC-143 found that
-//! a hollow rounded square at card size is an unchecked checkbox, which snora draws itself,
-//! and an empty checkbox says "not done", the opposite of success. A centre disc suggests no
-//! control to tick. A 6-unit disc survives blur far longer than Info's "i" does, so the two
-//! rings still part when blur has taken the inner parts.
-//!
-//! # Beside its line
-//!
-//! A mark belongs beside the line it labels, not the middle of a block of lines: a mark centred
-//! on a many-line message floats away from the title. [`beside_line`](StatusMark::beside_line)
-//! makes the mark's slot as tall as the first line of text and draws the shape centred in it, so
-//! a row that aligns its children to the top puts the shape level with that line.
-//!
-//! # Not interactive
-//!
-//! It is information: no Tab stop, no press, nothing for the pointer. It takes no event.
-//!
-//! # Colours
-//!
-//! The mark is drawn in two colours, **ink** (the shape) and **ground** (the surface it sits
-//! on, which the cut-out parts and the hollow centres are painted in). They come from a
-//! function of the theme, read when the mark is drawn, so a toast's mark follows the same
-//! colour pair the toast's text does and cannot be given a pairing of its own.
-//!
-//! **Not for applications.** Public because `snora` (the toast) and `snora-widgets` (the notice)
-//! both draw it, so one function draws both and the two cannot drift. An application chooses a
-//! toast's intent or a notice's tone; the mark follows, and `AppLayout::toast_marks` and
-//! `Notice::mark` are the switches.
+//! Its rules are on the public page of [`StatusMark`], which docs.rs renders; this module is private.
 
 use iced::{Background, Border, Color, Length, Pixels, Rectangle, Size, Theme};
 use iced_core::layout::{self, Layout, Limits};
@@ -144,8 +92,64 @@ enum Line {
 /// The two colours a mark is drawn in, as `(ink, ground)`.
 type Colors<'a> = Box<dyn Fn(&Theme) -> (Color, Color) + 'a>;
 
-/// A status mark: a square slot with the kind's shape in it. See the module documentation. Built by `snora`
+/// A status mark: a square slot with the kind's shape in it. Built by `snora`
 /// and `snora-widgets`; not for applications.
+///
+/// It is the mark that says *what kind* of message a toast or a notice is, by
+/// **shape**, so that the colour is not the only thing saying it (RFC-143, WCAG 1.4.1).
+///
+/// # Drawn, not typed
+///
+/// A mark is not a glyph. A glyph the system does not cover draws **nothing** (measured in
+/// RFC-143 Unit 0: on both renderers an uncovered codepoint leaves a gap and no box), which
+/// would put the toast back to colour alone with no sign that it had. This widget draws
+/// rounded rectangles only, which every renderer draws, in the same pixels everywhere.
+///
+/// # The set (RFC-143 round 2, ruled 2026-11-28)
+///
+/// Every mark has its own **outline**, so that the five survive blur, and the **fill**
+/// carries a rule a reader can learn: filled means *attention* (Error, Warning), hollow
+/// means *calm* (Info, Success). The inner part adds the familiar meaning when it can be
+/// seen; when blur takes it, the outline still separates all five.
+///
+/// | Kind | Outline | Fill | Inner part |
+/// |---|---|---|---|
+/// | [`Error`](StatusKind::Error) | circle | filled | a bar cut out (the "no entry" sign) |
+/// | [`Warning`](StatusKind::Warning) | rounded square | filled | a "!" cut out |
+/// | [`Info`](StatusKind::Info) | circle | hollow | an "i" |
+/// | [`Success`](StatusKind::Success) | circle | hollow | a filled centre disc |
+/// | [`Debug`](StatusKind::Debug) | a small dot | filled | none |
+///
+/// Success has no conventional picture (a check mark needs a diagonal, which rounded
+/// rectangles cannot draw). It is arbitrary, but nothing contradicts its meaning, and it
+/// sits in the calm half of the rule. **It is not a square**: round 3 of RFC-143 found that
+/// a hollow rounded square at card size is an unchecked checkbox, which snora draws itself,
+/// and an empty checkbox says "not done", the opposite of success. A centre disc suggests no
+/// control to tick. A 6-unit disc survives blur far longer than Info's "i" does, so the two
+/// rings still part when blur has taken the inner parts.
+///
+/// # Beside its line
+///
+/// A mark belongs beside the line it labels, not the middle of a block of lines: a mark centred
+/// on a many-line message floats away from the title. [`beside_line`](StatusMark::beside_line)
+/// makes the mark's slot as tall as the first line of text and draws the shape centred in it, so
+/// a row that aligns its children to the top puts the shape level with that line.
+///
+/// # Not interactive
+///
+/// It is information: no Tab stop, no press, nothing for the pointer. It takes no event.
+///
+/// # Colours
+///
+/// The mark is drawn in two colours, **ink** (the shape) and **ground** (the surface it sits
+/// on, which the cut-out parts and the hollow centres are painted in). They come from a
+/// function of the theme, read when the mark is drawn, so a toast's mark follows the same
+/// colour pair the toast's text does and cannot be given a pairing of its own.
+///
+/// **Not for applications.** Public because `snora` (the toast) and `snora-widgets` (the notice)
+/// both draw it, so one function draws both and the two cannot drift. An application chooses a
+/// toast's intent or a notice's tone; the mark follows, and `AppLayout::toast_marks` and
+/// `Notice::mark` are the switches.
 ///
 /// Sized in **ems of the host's text** by default (1 em, resolved when the layout runs, so it
 /// follows `default_text_size` as [`Glyph`](crate::Glyph) does), or in pixels

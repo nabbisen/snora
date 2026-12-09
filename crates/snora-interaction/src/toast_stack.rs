@@ -146,8 +146,9 @@ impl<'a, Message> ToastStack<'a, Message> {
     }
 
     /// Tell the application, **once, from a stack just built,** that keyboard focus and the
-    /// pointer are not on the toasts they are not on: a hold an earlier stack reported would
-    /// otherwise never be let go.
+    /// pointer are not on the toasts they are not on. Used only for the deprecated
+    /// `on_toast_attention` relay (removed in 0.73): since 0.70 the stack keeps each toast's
+    /// time itself, and an application needs no report.
     pub fn report(mut self, report: impl Fn(u64, ToastReport) -> Message + 'a) -> Self {
         self.report = Some(Box::new(report));
         self

@@ -1,18 +1,6 @@
 //! A command chord never types.
 //!
-//! **The rule:** a key press with Ctrl (Cmd on macOS, iced's `Modifiers::command`) and **without Alt** reaches the content with
-//! `text: None`. Everything else about the event is unchanged.
-//!
-//! iced 0.14's `text_input` and `text_editor` type the character a key press carries without looking at the modifiers, and keep the
-//! key. A window sends that character for some chords (on X11: `Ctrl+0`, `1`, `9`, `-`, `=`, `+`), so a focused field typed it, and
-//! neither snora's shortcut nor the application's own listener heard the chord.
-//!
-//! - **Copy, cut, paste and select-all are unaffected:** iced matches them on the key.
-//! - **AltGr is unaffected:** it arrives as Ctrl and Alt where it arrives as modifiers at all, and the rule excludes Alt.
-//! - **Input methods are unaffected:** composed text arrives as `InputMethod` events, not as key presses.
-//!
-//! The wrapper is transparent: it has no node, state or tag of its own. iced updates an **overlay** (a dropdown, a popover) apart
-//! from the tree that owns it, so the overlay the content returns is wrapped too, and so is any overlay of that one.
+//! Its rules are on the public page of [`ChordText`], which docs.rs renders; this module is private.
 
 use iced::keyboard;
 use iced::{Element, Length, Rectangle, Size, Theme, Vector};
@@ -46,8 +34,21 @@ fn untyped(event: &Event) -> Option<Event> {
     }
 }
 
-/// The engine's layer stack, in which a command chord never types (see the module). Built by `snora::render` around the whole
-/// stack; not for applications.
+/// The engine's layer stack, in which a command chord never types. Built by `snora::render` around the whole stack; not for applications.
+///
+/// **The rule:** a key press with Ctrl (Cmd on macOS, iced's `Modifiers::command`) and **without Alt** reaches the content with
+/// `text: None`. Everything else about the event is unchanged.
+///
+/// iced 0.14's `text_input` and `text_editor` type the character a key press carries without looking at the modifiers, and keep the
+/// key. A window sends that character for some chords (on X11: `Ctrl+0`, `1`, `9`, `-`, `=`, `+`), so a focused field typed it, and
+/// neither snora's shortcut nor the application's own listener heard the chord.
+///
+/// - **Copy, cut, paste and select-all are unaffected:** iced matches them on the key.
+/// - **AltGr is unaffected:** it arrives as Ctrl and Alt where it arrives as modifiers at all, and the rule excludes Alt.
+/// - **Input methods are unaffected:** composed text arrives as `InputMethod` events, not as key presses.
+///
+/// The wrapper is transparent: it has no node, state or tag of its own. iced updates an **overlay** (a dropdown, a popover) apart
+/// from the tree that owns it, so the overlay the content returns is wrapped too, and so is any overlay of that one.
 pub struct ChordText<'a, Message> {
     content: Element<'a, Message>,
 }

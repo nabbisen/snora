@@ -1115,8 +1115,13 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
 
 /// A select (a pick list) the keyboard can reach: Tab lands on its trigger once; Enter, Space or ↓
 /// opens it; inside, ↓ ↑ Home End move, Enter chooses and Escape closes, and focus returns to the
-/// trigger. (↓ ↑ Home End and the click-outside need `snora::render`; see the
-/// module documentation.)
+/// trigger.
+///
+/// **↓ ↑ Home End, the cover over the page and the click-outside work only inside
+/// `snora::render`** (or `snora::design::render`), as a header's menu does; elsewhere a select
+/// gets Tab, Enter, Space and Escape. **It is open when the application says so**, and it is
+/// closed by the one `on_close_menus` message the application gives the engine: with two
+/// selects, map that message to "close whichever is open".
 ///
 /// Made by [`select`] or `snora::design::select`. **It is open when the application says so**
 /// ([`opened`](Self::opened)), and says so back through [`on_open_change`](Self::on_open_change):

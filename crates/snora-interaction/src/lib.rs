@@ -14,8 +14,9 @@
 //! every control this crate makes possible is reached through it, with the
 //! API snora commits to keeping stable. This crate is published only because
 //! `snora` and `snora-widgets` cannot be, without it; it is **versioned in
-//! lockstep with them**, and its public items are exactly the ones those two
-//! crates use — no more.
+//! lockstep with them**, and its public items are there for those two crates.
+//! (`Keyed`, deprecated and removed in 0.72, is used by neither; nor are `contrast`'s
+//! `AA_TEXT` and `relative_luminance`.)
 //!
 //! # Why it exists at all
 //!
