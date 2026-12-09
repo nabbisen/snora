@@ -294,8 +294,10 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for SliderBar<'_, Message> 
             }
             Event::Mouse(mouse::Event::CursorMoved { .. }) if state.dragging => {
                 // The cursor, as the runtime tracks it: `CursorMoved`'s own position is the
-                // window's, and a bar inside a scrollable is not where the window says.
-                if let Some(at) = cursor.position() {
+                // window's, and a bar inside a scrollable is not where the window says. Landed:
+                // a scrollable lifts the cursor off its content once the pointer leaves it, and
+                // the drag goes on there, as iced's own slider's does.
+                if let Some(at) = cursor.land().position() {
                     self.publish_at(state, bounds, at.x, shell);
                 }
                 shell.capture_event();

@@ -76,6 +76,9 @@ pub(crate) struct ChromeStyle {
     /// `design` path could not reach them at all: `ChromeStyle` carried
     /// only the dim and the dialog card.
     pub(crate) toast: ToastStyle,
+    /// What a sheet's size is measured in (RFC-144 step 2): the body text,
+    /// the smallest target and the focus ring's reach.
+    pub(crate) sheet: snora_interaction::SheetMeasure,
 }
 
 /// Alpha for the unstyled modal dim.
@@ -89,6 +92,10 @@ pub(crate) struct ChromeStyle {
 /// with a comment naming its twin, rather than couple two crates for a
 /// float.
 pub(crate) const UNSTYLED_DIM_ALPHA: f32 = 0.44;
+
+/// How far outside a control the unstyled focus ring is drawn: `snora::control`'s
+/// ring offset, which a scrolling sheet keeps free around its content.
+const UNSTYLED_RING_REACH: f32 = 4.0;
 
 /// How the modal backdrop decides its colour.
 ///
@@ -165,6 +172,12 @@ impl ChromeStyle {
             dialog_card: None,
             // Inherit the host's text size; derive colours from the theme.
             toast: ToastStyle::default(),
+            // The host's text size, and the unstyled controls' ring.
+            sheet: snora_interaction::SheetMeasure {
+                body: None,
+                min_target: 0.0,
+                ring_reach: UNSTYLED_RING_REACH,
+            },
         }
     }
 }
@@ -314,7 +327,7 @@ where
             layers = layers.push(
                 Inert::new(
                     OnEscape::maybe(
-                        render_sheet(sheet, layout.direction),
+                        render_sheet(sheet, layout.direction, style.sheet),
                         layout.escape.modal.clone(),
                     ),
                     false,

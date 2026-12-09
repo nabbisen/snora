@@ -1,16 +1,14 @@
 //! Edge-anchored sheet renderer.
 //!
 //! Resolves a [`Sheet`] (content + [`SheetEdge`] + [`SheetSize`]) to an
-//! `iced::Element` placed against the chosen window edge, occupying the
-//! configured size along the perpendicular axis.
+//! `iced::Element` placed against the chosen window edge.
 //!
 //! # Size resolution
 //!
-//! * Ratio-based sizes ([`SheetSize::OneThird`], `Half`, `TwoThirds`,
-//!   `Ratio`) use `Length::FillPortion` — the spacer on the opposite side
-//!   gets the remaining portion, the sheet gets the declared one.
-//! * [`SheetSize::Pixels`] uses `Length::Fixed` for the sheet and
-//!   `Length::Fill` for the spacer.
+//! The declared size is a share of the window (`OneThird`, `Half`,
+//! `TwoThirds`, `Ratio`, as [`portions`] out of 100) or pixels. How it
+//! grows with the text and with its content, and when the content
+//! scrolls, is `snora_interaction::sheet_layer`'s (RFC-144 step 2).
 //!
 //! # Corner radius
 //!
@@ -24,165 +22,56 @@
 use iced::{
     Element, Length,
     border::Radius,
-    widget::{column, container, opaque, row, space},
+    widget::{container, opaque},
 };
 use snora_core::{LayoutDirection, Sheet, SheetEdge, SheetSize};
+use snora_interaction::{SheetLength, SheetMeasure, SheetSide, sheet_layer};
 
 pub(crate) fn render_sheet<'a, Message>(
     sheet: Sheet<Element<'a, Message>, Message>,
     direction: LayoutDirection,
+    measure: SheetMeasure,
 ) -> Element<'a, Message>
 where
     Message: Clone + 'a,
 {
     let edge = sheet.edge;
-    let size = sheet.size;
+    // Resolve a logical edge to a side of the window.
+    let side = match (edge, direction) {
+        (SheetEdge::Top, _) => SheetSide::Top,
+        (SheetEdge::Bottom, _) => SheetSide::Bottom,
+        (SheetEdge::Start, LayoutDirection::Ltr) | (SheetEdge::End, LayoutDirection::Rtl) => {
+            SheetSide::Left
+        }
+        (SheetEdge::End, LayoutDirection::Ltr) | (SheetEdge::Start, LayoutDirection::Rtl) => {
+            SheetSide::Right
+        }
+    };
+    let length = match sheet.size {
+        SheetSize::Pixels(pixels) => SheetLength::Pixels(pixels),
+        size => {
+            let (spacer, sheet) = portions(size.as_ratio().unwrap_or(1.0 / 3.0));
+            SheetLength::Portions { spacer, sheet }
+        }
+    };
 
-    // Sheet content must capture its own events; otherwise clicks inside
-    // the sheet fall through to the modal backdrop and dismiss it.
-    let body_surface = container(sheet.content)
-        .style(move |theme: &iced::Theme| sheet_surface_style(theme, edge, direction))
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .id(crate::identifiers::SHEET_PANEL);
-    let body = opaque(body_surface);
-
-    if edge.is_vertical() {
-        render_vertical(body, edge, size)
-    } else {
-        render_horizontal(body, edge, size, direction)
-    }
-}
-
-/// Layout for top- or bottom-anchored sheets.
-fn render_vertical<'a, Message>(
-    body: Element<'a, Message>,
-    edge: SheetEdge,
-    size: SheetSize,
-) -> Element<'a, Message>
-where
-    Message: Clone + 'a,
-{
-    let (top_cell, bottom_cell) = match (edge, size) {
-        // Pixel-sized sheets: fixed sheet height, spacer fills the rest.
-        (SheetEdge::Bottom, SheetSize::Pixels(px)) => (
-            Element::from(space().height(Length::Fill)),
-            Element::from(
-                container(body)
+    sheet_layer(
+        sheet.content,
+        |content| {
+            // The sheet must capture its own events; otherwise clicks inside
+            // it fall through to the modal backdrop and dismiss it.
+            opaque(
+                container(content)
+                    .style(move |theme: &iced::Theme| sheet_surface_style(theme, edge, direction))
                     .width(Length::Fill)
-                    .height(Length::Fixed(px)),
-            ),
-        ),
-        (SheetEdge::Top, SheetSize::Pixels(px)) => (
-            Element::from(
-                container(body)
-                    .width(Length::Fill)
-                    .height(Length::Fixed(px)),
-            ),
-            Element::from(space().height(Length::Fill)),
-        ),
-        // Ratio-sized sheets: portions split the available height.
-        (SheetEdge::Bottom, _) => {
-            let ratio = size.as_ratio().unwrap_or(1.0 / 3.0);
-            let (spacer_pct, sheet_pct) = portions(ratio);
-            (
-                Element::from(space().height(Length::FillPortion(spacer_pct))),
-                Element::from(
-                    container(body)
-                        .width(Length::Fill)
-                        .height(Length::FillPortion(sheet_pct)),
-                ),
+                    .height(Length::Fill)
+                    .id(crate::identifiers::SHEET_PANEL),
             )
-        }
-        (SheetEdge::Top, _) => {
-            let ratio = size.as_ratio().unwrap_or(1.0 / 3.0);
-            // portions returns (spacer, sheet); Top wants sheet first, so
-            // swap — same pattern render_horizontal's on_left branch uses.
-            let (spacer_pct, sheet_pct) = portions(ratio);
-            (
-                Element::from(
-                    container(body)
-                        .width(Length::Fill)
-                        .height(Length::FillPortion(sheet_pct)),
-                ),
-                Element::from(space().height(Length::FillPortion(spacer_pct))),
-            )
-        }
-        // Unreachable: caller filtered to vertical edges.
-        _ => unreachable!("render_vertical called with horizontal edge"),
-    };
-
-    column![top_cell, bottom_cell]
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
-}
-
-/// Layout for start- or end-anchored sheets.
-fn render_horizontal<'a, Message>(
-    body: Element<'a, Message>,
-    edge: SheetEdge,
-    size: SheetSize,
-    direction: LayoutDirection,
-) -> Element<'a, Message>
-where
-    Message: Clone + 'a,
-{
-    // Resolve logical edge to physical (left vs right) so we know which
-    // side of the row the sheet sits on.
-    let on_left = match (edge, direction) {
-        (SheetEdge::Start, LayoutDirection::Ltr) => true,
-        (SheetEdge::Start, LayoutDirection::Rtl) => false,
-        (SheetEdge::End, LayoutDirection::Ltr) => false,
-        (SheetEdge::End, LayoutDirection::Rtl) => true,
-        _ => unreachable!("render_horizontal called with vertical edge"),
-    };
-
-    let (left_cell, right_cell) = match size {
-        SheetSize::Pixels(px) => {
-            let sheet_cell = container(body)
-                .width(Length::Fixed(px))
-                .height(Length::Fill);
-            let spacer_cell = space().width(Length::Fill);
-            if on_left {
-                (Element::from(sheet_cell), Element::from(spacer_cell))
-            } else {
-                (Element::from(spacer_cell), Element::from(sheet_cell))
-            }
-        }
-        _ => {
-            let ratio = size.as_ratio().unwrap_or(1.0 / 3.0);
-            // `portions` returns (spacer, sheet), whichever side the sheet is on.
-            // 0.4.0 to 0.61.0 bound that pair to (sheet, spacer) unswapped when the
-            // sheet was on the right, so a right-hand sheet had the spacer's width.
-            let (spacer_pct, sheet_pct) = portions(ratio);
-            // Always put the sheet on the chosen side.
-            if on_left {
-                (
-                    Element::from(
-                        container(body)
-                            .width(Length::FillPortion(sheet_pct))
-                            .height(Length::Fill),
-                    ),
-                    Element::from(space().width(Length::FillPortion(spacer_pct))),
-                )
-            } else {
-                (
-                    Element::from(space().width(Length::FillPortion(spacer_pct))),
-                    Element::from(
-                        container(body)
-                            .width(Length::FillPortion(sheet_pct))
-                            .height(Length::Fill),
-                    ),
-                )
-            }
-        }
-    };
-
-    row![left_cell, right_cell]
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+        },
+        side,
+        length,
+        measure,
+    )
 }
 
 /// Split a 0..1 ratio into (spacer_portion, sheet_portion) as `u16`s for

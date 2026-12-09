@@ -1,0 +1,913 @@
+//! The engine's sheet: how big it is, and what scrolls in it (RFC-144 step 2).
+//!
+//! **The size.** A sheet's declared size is its size at [`REFERENCE_BODY`] body text; with larger text it grows in proportion,
+//! never past the window less one target, which leaves a strip of dim to click. A top or bottom sheet also grows to its content,
+//! to the same limit. A declared size is never made smaller.
+//!
+//! **The scrolling.** Content is first laid out in the sheet as it is, so that a list set to fill the sheet, or a button pushed
+//! to its foot, behaves as in any container. Only where a part is given less height than it asks for, and no scroll area of the
+//! content's own takes up the shortfall, does the sheet lay the content out at its full height and scroll it. Page Up, Page
+//! Down, Home and End scroll it too, where no widget in the sheet took the key and the focused one is not a slider.
+//!
+//! **Content built from the height it is offered** (iced's `responsive`) cannot be asked how tall it would be: asking offers it a
+//! height no window has. It shows itself by another shape, or another height, for another offer; it is then given the sheet's
+//! height, as before there was a scroll area, and is not asked again.
+//!
+//! **Where nothing is cut, the scroll area is not there to the content:** it is given the cursor and the viewport the sheet's
+//! layer was given, so that a focus ring or a tooltip at the sheet's edge is drawn past it, as before there was a scroll area.
+//!
+//! Three widgets, one for each question: the frame (how big, and where), the scroller (the keys), the content (which layout).
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use iced::keyboard::{self, Key, key::Named};
+use iced::widget::scrollable::{self, Scrollbar};
+use iced::{Element, Length, Pixels, Rectangle, Size, Theme, Vector};
+use iced_core::layout::{self, Layout};
+use iced_core::text::Renderer as _;
+use iced_core::widget::operation::{Focusable, Scrollable, scrollable::AbsoluteOffset};
+use iced_core::widget::{Id, Operation, Tree, tree};
+use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
+
+use crate::into_view::FocusReport;
+use crate::{scrollbar_style, target_floor};
+
+/// The body text a declared sheet size is stated at, in logical pixels: iced's default, and every preset's `body`.
+const REFERENCE_BODY: f32 = 16.0;
+
+/// A height no content reaches: "as tall as you ask to be", while staying a number a widget can do arithmetic with.
+const UNLIMITED: f32 = 100_000.0;
+
+/// Layout is arithmetic in `f32`: less than this is the same size.
+const SLACK: f32 = 0.5;
+
+/// Which side of the window a sheet is against. Built by `snora::render`; not for applications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SheetSide {
+    /// Along the top.
+    Top,
+    /// Along the bottom.
+    Bottom,
+    /// Down the left side.
+    Left,
+    /// Down the right side.
+    Right,
+}
+
+impl SheetSide {
+    /// The sheet's declared size is a height.
+    fn is_vertical(self) -> bool {
+        matches!(self, Self::Top | Self::Bottom)
+    }
+}
+
+/// The size the application declared, along the sheet's axis. Built by `snora::render`; not for applications.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SheetLength {
+    /// A share of the window: `sheet` parts of `sheet + spacer`.
+    Portions {
+        /// The parts left of the window.
+        spacer: u16,
+        /// The sheet's parts.
+        sheet: u16,
+    },
+    /// Logical pixels.
+    Pixels(f32),
+}
+
+/// What a sheet's sizes are measured in. Built by `snora::render`; not for applications.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SheetMeasure {
+    /// The body text. `None` is the host's default size.
+    pub body: Option<Pixels>,
+    /// The smallest target the application asks for.
+    pub min_target: f32,
+    /// How far outside a control its focus ring is drawn: the room scrolled content keeps around it, so that a ring at an edge
+    /// is not clipped.
+    pub ring_reach: f32,
+}
+
+impl SheetMeasure {
+    fn body_of(self, renderer: &iced::Renderer) -> Pixels {
+        self.body.unwrap_or_else(|| renderer.default_size())
+    }
+
+    fn target(self, renderer: &iced::Renderer) -> f32 {
+        target_floor(self.body_of(renderer), self.min_target)
+    }
+}
+
+/// What the three widgets tell each other during one layout.
+#[derive(Default)]
+struct Told {
+    /// The room the sheet gives its content.
+    room: Cell<Size>,
+    /// The height the content asks for, where the sheet is too small for it.
+    asked: Cell<Option<f32>>,
+    /// The content is laid out at its full height, and scrolls.
+    scrolls: Cell<bool>,
+    /// The cursor and the viewport the sheet's layer was given last.
+    cursor: Cell<Option<mouse::Cursor>>,
+    viewport: Cell<Option<Rectangle>>,
+}
+
+/// A sheet's layer: `content`, drawn on the surface `surface` makes around it, against `side` of the window. Built by
+/// `snora::render`; not for applications.
+pub fn sheet_layer<'a, Message: 'a>(
+    content: Element<'a, Message>,
+    surface: impl FnOnce(Element<'a, Message>) -> Element<'a, Message>,
+    side: SheetSide,
+    length: SheetLength,
+    measure: SheetMeasure,
+) -> Element<'a, Message> {
+    let told = Rc::new(Told::default());
+    let fitted = Element::new(Fitted {
+        content,
+        measure,
+        told: Rc::clone(&told),
+    });
+    let area = scrollable::Scrollable::with_direction(
+        fitted,
+        scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
+    )
+    .style(scrollbar_style)
+    .width(Length::Fill)
+    .height(Length::Fill);
+    let scroller = Element::new(Scroller {
+        area: area.into(),
+        measure,
+        told: Rc::clone(&told),
+    });
+    Element::new(Frame {
+        body: surface(scroller),
+        side,
+        length,
+        measure,
+        told,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// The content: laid out as it is, or at its full height.
+// ---------------------------------------------------------------------------
+
+struct Fitted<'a, Message> {
+    content: Element<'a, Message>,
+    measure: SheetMeasure,
+    told: Rc<Told>,
+}
+
+/// What has been learnt of the content, kept while the sheet is.
+struct Learnt {
+    /// It is built from the height it is offered. **Asking again would rebuild it** for a height it is not drawn at, and lose
+    /// what its widgets hold, so it is learnt once.
+    from_height: bool,
+    /// The content this was learnt of.
+    of: tree::Tag,
+}
+
+impl<Message> Fitted<'_, Message> {
+    /// What the content is given: the scroll area's cursor and viewport where it scrolls, the sheet layer's own where not.
+    fn seen(&self, cursor: mouse::Cursor, viewport: Rectangle) -> (mouse::Cursor, Rectangle) {
+        if self.told.scrolls.get() {
+            (cursor, viewport)
+        } else {
+            (
+                self.told.cursor.get().unwrap_or(cursor),
+                self.told.viewport.get().unwrap_or(viewport),
+            )
+        }
+    }
+
+    /// The content as tall as it asks to be, where it may take up to `limit`.
+    fn natural(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &iced::Renderer,
+        width: f32,
+        limit: f32,
+    ) -> layout::Node {
+        self.content.as_widget_mut().layout(
+            tree,
+            renderer,
+            &layout::Limits::with_compression(
+                Size::ZERO,
+                Size::new(width, limit),
+                Size::new(false, true),
+            ),
+        )
+    }
+
+    /// The content in a room of this size: what a container gives it.
+    fn given(&mut self, tree: &mut Tree, renderer: &iced::Renderer, room: Size) -> layout::Node {
+        self.content
+            .as_widget_mut()
+            .layout(tree, renderer, &layout::Limits::new(Size::ZERO, room))
+    }
+
+    /// The height the content asks for, if a room of this size would cut part of it.
+    fn cut(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &iced::Renderer,
+        room: Size,
+        from_height: &mut bool,
+    ) -> Option<f32> {
+        if *from_height {
+            return None;
+        }
+        let natural = self.natural(tree, renderer, room.width, UNLIMITED);
+        let given = self.given(tree, renderer, room);
+        if !same_shape(&given, &natural) {
+            *from_height = true;
+            return None;
+        }
+        let wanted = natural.bounds().height;
+        if wanted <= room.height + SLACK || !short(&given, &natural, self.measure.target(renderer))
+        {
+            return None;
+        }
+        // Offered twice as much, content with a height of its own keeps it.
+        let offered_more = self.natural(tree, renderer, room.width, 2.0 * UNLIMITED);
+        if (offered_more.bounds().height - wanted).abs() > SLACK {
+            *from_height = true;
+            return None;
+        }
+        Some(wanted)
+    }
+}
+
+/// The same widgets in both layouts, as far as their nodes tell.
+fn same_shape(one: &layout::Node, other: &layout::Node) -> bool {
+    one.children().len() == other.children().len()
+        && one
+            .children()
+            .iter()
+            .zip(other.children())
+            .all(|(a, b)| same_shape(a, b))
+}
+
+/// Whether some part of `given` has less height than it has in `natural`, and no scroll area takes up the difference.
+fn short(given: &layout::Node, natural: &layout::Node, target: f32) -> bool {
+    if less(given, natural) && !absorbed(given, natural, target) {
+        return true;
+    }
+    given
+        .children()
+        .iter()
+        .zip(natural.children())
+        .any(|(g, n)| short(g, n, target))
+}
+
+fn less(given: &layout::Node, natural: &layout::Node) -> bool {
+    given.bounds().height + SLACK < natural.bounds().height
+}
+
+/// This node's shortfall is a scroll area's: it is one, or a child of it that is short has it absorbed.
+///
+/// A scroll area shows itself by a single child that is laid out the same either way and is taller than it. One with less than
+/// a target of room is not counted: nothing in it can be pressed.
+fn absorbed(given: &layout::Node, natural: &layout::Node, target: f32) -> bool {
+    let height = given.bounds().height;
+    if let ([inner], [whole]) = (given.children(), natural.children())
+        && !less(inner, whole)
+        && inner.bounds().height > height + SLACK
+        && height >= target
+    {
+        return true;
+    }
+    given
+        .children()
+        .iter()
+        .zip(natural.children())
+        .any(|(g, n)| less(g, n) && absorbed(g, n, target))
+}
+
+impl<Message> Widget<Message, Theme, iced::Renderer> for Fitted<'_, Message> {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<Learnt>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(Learnt {
+            from_height: false,
+            of: self.content.as_widget().tag(),
+        })
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree::new(&self.content)]
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        let of = self.content.as_widget().tag();
+        let learnt = tree.state.downcast_mut::<Learnt>();
+        if learnt.of != of {
+            *learnt = Learnt {
+                from_height: false,
+                of,
+            };
+        }
+        tree.diff_children(std::slice::from_ref(&self.content));
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Shrink)
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &iced::Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        let room = self.told.room.get();
+        let width = limits.max().width;
+        let mut from_height = tree.state.downcast_ref::<Learnt>().from_height;
+        let learnt = &mut tree.state;
+        let tree = &mut tree.children[0];
+
+        // What a taller sheet would need is asked at the sheet's whole width, with no scrollbar beside the content.
+        let asked = self.cut(tree, renderer, room, &mut from_height);
+        self.told.asked.set(asked);
+        let here = Size::new(width, room.height);
+        let cut = if width + SLACK < room.width {
+            self.cut(tree, renderer, here, &mut from_height)
+        } else {
+            asked
+        };
+        learnt.downcast_mut::<Learnt>().from_height = from_height;
+
+        self.told.scrolls.set(cut.is_some());
+        let child = if cut.is_none() {
+            self.given(tree, renderer, here)
+        } else {
+            let reach = self.measure.ring_reach;
+            self.natural(tree, renderer, (width - 2.0 * reach).max(0.0), UNLIMITED)
+                .move_to((reach, reach))
+        };
+        let size = if cut.is_none() {
+            let bounds = child.bounds();
+            Size::new(bounds.width, bounds.height)
+        } else {
+            Size::new(width, child.bounds().height + 2.0 * self.measure.ring_reach)
+        };
+        layout::Node::with_children(size, vec![child])
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        self.content.as_widget_mut().operate(
+            &mut tree.children[0],
+            only(layout),
+            renderer,
+            operation,
+        );
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &iced::Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        let (cursor, viewport) = self.seen(cursor, *viewport);
+        self.content.as_widget_mut().update(
+            &mut tree.children[0],
+            event,
+            only(layout),
+            cursor,
+            renderer,
+            clipboard,
+            shell,
+            &viewport,
+        );
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut iced::Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        let (cursor, viewport) = self.seen(cursor, *viewport);
+        self.content.as_widget().draw(
+            &tree.children[0],
+            renderer,
+            theme,
+            style,
+            only(layout),
+            cursor,
+            &viewport,
+        );
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &iced::Renderer,
+    ) -> mouse::Interaction {
+        let (cursor, viewport) = self.seen(cursor, *viewport);
+        self.content.as_widget().mouse_interaction(
+            &tree.children[0],
+            only(layout),
+            cursor,
+            &viewport,
+            renderer,
+        )
+    }
+
+    fn overlay<'b>(
+        &'b mut self,
+        tree: &'b mut Tree,
+        layout: Layout<'b>,
+        renderer: &iced::Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+    ) -> Option<overlay::Element<'b, Message, Theme, iced::Renderer>> {
+        let (_, viewport) = self.seen(mouse::Cursor::Unavailable, *viewport);
+        self.content.as_widget_mut().overlay(
+            &mut tree.children[0],
+            only(layout),
+            renderer,
+            &viewport,
+            translation,
+        )
+    }
+}
+
+/// The one child of a layout these widgets made.
+fn only(layout: Layout<'_>) -> Layout<'_> {
+    layout
+        .children()
+        .next()
+        .expect("a sheet's widgets lay out one child")
+}
+
+// ---------------------------------------------------------------------------
+// The scroller: the keys.
+// ---------------------------------------------------------------------------
+
+struct Scroller<'a, Message> {
+    area: Element<'a, Message>,
+    measure: SheetMeasure,
+    told: Rc<Told>,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Motion {
+    PageUp,
+    PageDown,
+    Start,
+    End,
+}
+
+fn motion(event: &Event) -> Option<Motion> {
+    let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
+        return None;
+    };
+    if !modifiers.is_empty() {
+        return None;
+    }
+    match key {
+        Key::Named(Named::PageUp) => Some(Motion::PageUp),
+        Key::Named(Named::PageDown) => Some(Motion::PageDown),
+        Key::Named(Named::Home) => Some(Motion::Start),
+        Key::Named(Named::End) => Some(Motion::End),
+        _ => None,
+    }
+}
+
+/// Whether the focused widget says the scrolling keys are its own ([`keeps_scroll_keys`](crate::keeps_scroll_keys)).
+#[derive(Default)]
+struct Kept {
+    /// The last focus target met is the focused one: what it reports next is its.
+    awaiting: bool,
+    kept: bool,
+}
+
+impl Operation for Kept {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn focusable(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Focusable) {
+        self.awaiting = state.is_focused();
+    }
+
+    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+        if self.awaiting
+            && let Some(report) = state.downcast_mut::<FocusReport>()
+        {
+            self.kept |= report.scroll_keys;
+            self.awaiting = false;
+        }
+    }
+}
+
+/// Moves the first scroll area it meets, which is the sheet's own, and no area inside it.
+struct Move {
+    motion: Motion,
+    /// Kept on screen from one page to the next.
+    overlap: f32,
+    met: bool,
+    moved: bool,
+}
+
+impl Operation for Move {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        if !self.met {
+            operate(self);
+        }
+    }
+
+    fn scrollable(
+        &mut self,
+        _id: Option<&Id>,
+        bounds: Rectangle,
+        content_bounds: Rectangle,
+        translation: Vector,
+        state: &mut dyn Scrollable,
+    ) {
+        if self.met {
+            return;
+        }
+        self.met = true;
+        let end = (content_bounds.height - bounds.height).max(0.0);
+        let page = (bounds.height - self.overlap).max(bounds.height / 2.0);
+        let from = translation.y.clamp(0.0, end);
+        let to = match self.motion {
+            Motion::PageUp => from - page,
+            Motion::PageDown => from + page,
+            Motion::Start => 0.0,
+            Motion::End => end,
+        }
+        .clamp(0.0, end);
+        if (to - from).abs() > SLACK {
+            state.scroll_by(
+                AbsoluteOffset {
+                    x: 0.0,
+                    y: to - from,
+                },
+                bounds,
+                content_bounds,
+            );
+            self.moved = true;
+        }
+    }
+}
+
+impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree::new(&self.area)]
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        tree.diff_children(std::slice::from_ref(&self.area));
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Fill)
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &iced::Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        self.told.room.set(limits.max());
+        let child = self
+            .area
+            .as_widget_mut()
+            .layout(&mut tree.children[0], renderer, limits);
+        let bounds = child.bounds();
+        layout::Node::with_children(Size::new(bounds.width, bounds.height), vec![child])
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        self.area
+            .as_widget_mut()
+            .operate(&mut tree.children[0], only(layout), renderer, operation);
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &iced::Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        self.area.as_widget_mut().update(
+            &mut tree.children[0],
+            event,
+            only(layout),
+            cursor,
+            renderer,
+            clipboard,
+            shell,
+            viewport,
+        );
+        // What the sheet's content took is its own: a field's Home, a slider's Page Up.
+        if shell.is_event_captured() {
+            return;
+        }
+        if let Some(motion) = motion(event) {
+            let mut focused = Kept::default();
+            self.area.as_widget_mut().operate(
+                &mut tree.children[0],
+                only(layout),
+                renderer,
+                &mut focused,
+            );
+            if focused.kept {
+                return;
+            }
+            let mut act = Move {
+                motion,
+                overlap: self.measure.target(renderer),
+                met: false,
+                moved: false,
+            };
+            self.area.as_widget_mut().operate(
+                &mut tree.children[0],
+                only(layout),
+                renderer,
+                &mut act,
+            );
+            if act.moved {
+                shell.capture_event();
+                shell.request_redraw();
+            }
+        }
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut iced::Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.area.as_widget().draw(
+            &tree.children[0],
+            renderer,
+            theme,
+            style,
+            only(layout),
+            cursor,
+            viewport,
+        );
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &iced::Renderer,
+    ) -> mouse::Interaction {
+        self.area.as_widget().mouse_interaction(
+            &tree.children[0],
+            only(layout),
+            cursor,
+            viewport,
+            renderer,
+        )
+    }
+
+    fn overlay<'b>(
+        &'b mut self,
+        tree: &'b mut Tree,
+        layout: Layout<'b>,
+        renderer: &iced::Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+    ) -> Option<overlay::Element<'b, Message, Theme, iced::Renderer>> {
+        self.area.as_widget_mut().overlay(
+            &mut tree.children[0],
+            only(layout),
+            renderer,
+            viewport,
+            translation,
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The frame: how big the sheet is, and where.
+// ---------------------------------------------------------------------------
+
+struct Frame<'a, Message> {
+    body: Element<'a, Message>,
+    side: SheetSide,
+    length: SheetLength,
+    measure: SheetMeasure,
+    told: Rc<Told>,
+}
+
+impl<Message> Widget<Message, Theme, iced::Renderer> for Frame<'_, Message> {
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree::new(&self.body)]
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        tree.diff_children(std::slice::from_ref(&self.body));
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Fill)
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &iced::Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        let window = limits.max();
+        let vertical = self.side.is_vertical();
+        let axis = if vertical {
+            window.height
+        } else {
+            window.width
+        };
+        // `spacer` is where a share of the window puts a sheet on the far side: kept, so that a sheet that has not grown is
+        // where it always was.
+        let (declared, spacer) = match self.length {
+            SheetLength::Portions { spacer, sheet } => {
+                let total = f32::from(spacer) + f32::from(sheet);
+                (
+                    axis * f32::from(sheet) / total,
+                    Some(axis * f32::from(spacer) / total),
+                )
+            }
+            SheetLength::Pixels(pixels) => (pixels.min(axis).max(0.0), None),
+        };
+        let text_scale = self.measure.body_of(renderer).0 / REFERENCE_BODY;
+        // Growth stops here. The declared size is the least: neither smaller text nor the limit takes from it.
+        let limit = axis - self.measure.target(renderer);
+        let mut length = declared.max((declared * text_scale).min(limit));
+
+        let body = &mut self.body;
+        let tree = &mut tree.children[0];
+        let mut lay = |length: f32| {
+            let size = if vertical {
+                Size::new(window.width, length)
+            } else {
+                Size::new(length, window.height)
+            };
+            body.as_widget_mut()
+                .layout(tree, renderer, &layout::Limits::new(Size::ZERO, size))
+        };
+        let mut node = lay(length);
+        if vertical && let Some(asked) = self.told.asked.get() {
+            let grown = asked.min(limit).max(length);
+            if grown > length + SLACK {
+                length = grown;
+                node = lay(length);
+            }
+        }
+
+        let far = if length <= declared {
+            spacer.unwrap_or(axis - length)
+        } else {
+            axis - length
+        };
+        let at = match self.side {
+            SheetSide::Top | SheetSide::Left => (0.0, 0.0),
+            SheetSide::Bottom => (0.0, far),
+            SheetSide::Right => (far, 0.0),
+        };
+        layout::Node::with_children(window, vec![node.move_to(at)])
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        self.body
+            .as_widget_mut()
+            .operate(&mut tree.children[0], only(layout), renderer, operation);
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &iced::Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        self.told.cursor.set(Some(cursor));
+        self.told.viewport.set(Some(*viewport));
+        self.body.as_widget_mut().update(
+            &mut tree.children[0],
+            event,
+            only(layout),
+            cursor,
+            renderer,
+            clipboard,
+            shell,
+            viewport,
+        );
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut iced::Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.told.cursor.set(Some(cursor));
+        self.told.viewport.set(Some(*viewport));
+        self.body.as_widget().draw(
+            &tree.children[0],
+            renderer,
+            theme,
+            style,
+            only(layout),
+            cursor,
+            viewport,
+        );
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &iced::Renderer,
+    ) -> mouse::Interaction {
+        self.told.cursor.set(Some(cursor));
+        self.told.viewport.set(Some(*viewport));
+        self.body.as_widget().mouse_interaction(
+            &tree.children[0],
+            only(layout),
+            cursor,
+            viewport,
+            renderer,
+        )
+    }
+
+    fn overlay<'b>(
+        &'b mut self,
+        tree: &'b mut Tree,
+        layout: Layout<'b>,
+        renderer: &iced::Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+    ) -> Option<overlay::Element<'b, Message, Theme, iced::Renderer>> {
+        self.told.viewport.set(Some(*viewport));
+        self.body.as_widget_mut().overlay(
+            &mut tree.children[0],
+            only(layout),
+            renderer,
+            viewport,
+            translation,
+        )
+    }
+}

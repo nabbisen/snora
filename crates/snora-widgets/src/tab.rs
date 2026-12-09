@@ -141,8 +141,11 @@ where
     // primary tab means. The tree order is the declaration order, so Tab and
     // the tab shortcuts go start to end, and a change of direction keeps every
     // tab's state.
+    // **A bar whose tabs do not fit continues on a further row** (RFC-144 step 2): no tab is squeezed, scrolled out of sight or
+    // cut, because a reader who cannot see that a tab exists cannot know it is missing. Each row starts at the start edge.
     let mut tab_row = LogicalRow::new(direction)
         .spacing(geometry.bar_gap)
+        .wrapping(geometry.bar_gap)
         .align_y(Center);
 
     // What the bar's tabs are called, which is how a pressed one is told apart after a rebuild.

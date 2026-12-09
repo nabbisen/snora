@@ -36,6 +36,8 @@ pub(crate) struct FocusReport {
     /// of snora's own that an application cannot give an id ([`unwarned`](crate::unwarned)): the
     /// warning is never about it.
     pub(crate) chrome: bool,
+    /// The keys that scroll are its own ([`keeps_scroll_keys`](crate::keeps_scroll_keys)).
+    pub(crate) scroll_keys: bool,
 }
 
 /// Which focus target a widget state is. iced keeps a widget's state in place while the widget stays

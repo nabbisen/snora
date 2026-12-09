@@ -179,6 +179,11 @@ fn chrome_style(tokens: &Tokens) -> ChromeStyle {
         dim: crate::render::DimFill::Fixed(dim_color(tokens)),
         dialog_card: Some(dialog_card_style(tokens)),
         toast: toast_style(tokens),
+        sheet: snora_interaction::SheetMeasure {
+            body: Some(snora_style::text::body_size(tokens)),
+            min_target: tokens.targets.min,
+            ring_reach: tokens.focus.ring_offset,
+        },
     }
 }
 

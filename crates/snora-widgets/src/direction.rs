@@ -73,6 +73,8 @@ pub struct LogicalRow<'a, Message> {
     /// `width` before or after a `push` is not the same row, and the row is built by replaying them.
     steps: Vec<Step<'a, Message>>,
     yields: bool,
+    /// Continue on a further row when the children do not fit: the gap between rows (RFC-144 step 2, the tab bar).
+    wraps: Option<Pixels>,
     direction: LayoutDirection,
 }
 
@@ -91,6 +93,7 @@ impl<'a, Message: 'a> LogicalRow<'a, Message> {
         Self {
             steps: Vec::new(),
             yields: false,
+            wraps: None,
             direction,
         }
     }
@@ -132,6 +135,14 @@ impl<'a, Message: 'a> LogicalRow<'a, Message> {
     /// reflected.
     pub fn padding(mut self, padding: impl Into<Padding>) -> Self {
         self.steps.push(Step::Padding(padding.into()));
+        self
+    }
+
+    /// **Children that do not fit continue on a further row** (RFC-144 step 2): none is squeezed, scrolled out of sight or cut.
+    /// Each row starts at the start edge, which is the right edge under RTL, and the children stay in reading order in the tree,
+    /// so Tab goes row by row, start to end. `between_rows` is the gap between rows. Not combined with `first_yields`.
+    pub(crate) fn wrapping(mut self, between_rows: impl Into<Pixels>) -> Self {
+        self.wraps = Some(between_rows.into());
         self
     }
 
@@ -178,6 +189,7 @@ impl<'a, Message: 'a> From<LogicalRow<'a, Message>> for Element<'a, Message> {
             }
             return MirroredRow::new(YieldingRow::new(children, spacing, align), mirrored).into();
         }
+        let wraps = row.wraps;
         let inner = row
             .steps
             .into_iter()
@@ -189,7 +201,12 @@ impl<'a, Message: 'a> From<LogicalRow<'a, Message>> for Element<'a, Message> {
                 Step::Height(h) => row.height(h),
                 Step::Padding(p) => row.padding(p),
             });
-        MirroredRow::new(inner, mirrored).into()
+        match wraps {
+            Some(between_rows) => {
+                MirroredRow::new(inner.wrap().vertical_spacing(between_rows), mirrored).into()
+            }
+            None => MirroredRow::new(inner, mirrored).into(),
+        }
     }
 }
 

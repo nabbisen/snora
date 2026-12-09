@@ -1050,6 +1050,7 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
         if enabled {
             let on_change = Rc::clone(&s.on_change);
             let page = step * 10.0;
+            control = snora_interaction::keeps_scroll_keys(control);
             control = control.focus_only().on_key(move |key, mods| {
                 if !mods.is_empty() {
                     return None;
@@ -1277,7 +1278,10 @@ where
                 LayoutDirection::Rtl => Alignment::End,
             };
             let card: Element<'a, Message> = container(
+                // `spacing` puts the scrollbar **beside** the items when the list overflows (iced draws it over them otherwise, over
+                // the end side of an item's ring); a list that fits is laid out as before.
                 scrollable(container(column(items).align_x(start)).padding(reach))
+                    .spacing(0)
                     .style(scrollbar_style),
             )
             .style(dropdown_card)

@@ -286,7 +286,8 @@ struct Dropdown<'a, 'b, Message> {
     anchor: Rectangle,
     end_aligned: bool,
     gap: f32,
-    /// The window, as the overlay path was given it.
+    /// The trigger's viewport, as the overlay path handed it down: inside a scroll area it is that
+    /// area. Read through [`Dropdown::window`], which the list is drawn and updated against.
     viewport: Rectangle,
     translation: Vector,
     /// Where the overlay's placement inputs are kept for the arrows' walk.
@@ -347,6 +348,17 @@ fn place<Message>(
     node.move_to(Point::new(x, top))
 }
 
+impl<Message> Dropdown<'_, '_, Message> {
+    /// **The window**, which the list floats in: a scroll area around the trigger does not cut it.
+    /// iced makes a new overlay for each pass and lays out only some, so the size is the one kept
+    /// when the list was last laid out.
+    fn window(&self) -> Rectangle {
+        self.placed
+            .as_ref()
+            .map_or(self.viewport, |placed| Rectangle::with_size(placed.window))
+    }
+}
+
 impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, '_, Message> {
     fn layout(&mut self, renderer: &iced::Renderer, bounds: Size) -> layout::Node {
         *self.placed = Some(Placed {
@@ -379,7 +391,7 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
             style,
             layout,
             cursor,
-            &self.viewport,
+            &self.window(),
         );
     }
 
@@ -410,15 +422,9 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
         clipboard: &mut dyn Clipboard,
         shell: &mut Shell<'_, Message>,
     ) {
+        let window = self.window();
         self.content.as_widget_mut().update(
-            self.tree,
-            event,
-            layout,
-            cursor,
-            renderer,
-            clipboard,
-            shell,
-            &self.viewport,
+            self.tree, event, layout, cursor, renderer, clipboard, shell, &window,
         );
     }
 
@@ -432,7 +438,7 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
             self.tree,
             layout,
             cursor,
-            &self.viewport,
+            &self.window(),
             renderer,
         )
     }

@@ -39,9 +39,9 @@ pub struct Target {
 /// Headless renderers a finished rig gave back, for the next to take. A `static`, not a thread-local:
 /// a renderer dropped as a thread is torn down reaches thread-locals of the GPU stack that are gone by
 /// then, which aborts the process; a static is never dropped, and the process ends with it.
-static POOL: std::sync::Mutex<Vec<iced::Renderer>> = std::sync::Mutex::new(Vec::new());
+static POOL: std::sync::Mutex<Vec<(u32, iced::Renderer)>> = std::sync::Mutex::new(Vec::new());
 
-fn pool() -> std::sync::MutexGuard<'static, Vec<iced::Renderer>> {
+fn pool() -> std::sync::MutexGuard<'static, Vec<(u32, iced::Renderer)>> {
     POOL.lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
@@ -56,15 +56,26 @@ fn pool() -> std::sync::MutexGuard<'static, Vec<iced::Renderer>> {
 /// `UserInterface::draw` resets them again), its fonts are the process's, and the default font and
 /// size are the ones every rig asks for. (B-1's comparison: every cell of both sweeps, on both
 /// renderers, reads exactly as it did with a renderer of its own.)
-struct Lent(Option<iced::Renderer>);
+/// The renderer, and the host's default text size it was made with (the engine path's size: RFC-144 step 2, the size sweep). Renderers are
+/// pooled **per size**, so a size is never lent to a rig that asked for another.
+/// iced's own default text size, and the one every rig has unless it asks for another.
+pub const STANDARD_HOST_TEXT: f32 = 16.0;
+
+struct Lent(Option<iced::Renderer>, u32);
 
 impl Lent {
-    fn take(wanted: &str) -> Self {
-        let taken = pool().pop();
+    fn take(wanted: &str, host_text: f32) -> Self {
+        let bits = host_text.to_bits();
+        let taken = {
+            let mut pool = pool();
+            pool.iter()
+                .position(|(b, _)| *b == bits)
+                .map(|at| pool.remove(at).1)
+        };
         let mut renderer = taken.unwrap_or_else(|| {
             iced::futures::executor::block_on(<iced::Renderer as Headless>::new(
                 Font::DEFAULT,
-                Pixels(16.0),
+                Pixels(host_text),
                 Some(wanted),
             ))
             .expect("the requested renderer starts")
@@ -75,7 +86,7 @@ impl Lent {
             "another renderer drew: not the pixels under test"
         );
         iced_runtime::core::Renderer::reset(&mut renderer, Rectangle::with_size(WINDOW));
-        Self(Some(renderer))
+        Self(Some(renderer), bits)
     }
 }
 
@@ -99,7 +110,7 @@ impl std::ops::DerefMut for Lent {
 impl Drop for Lent {
     fn drop(&mut self) {
         if let Some(renderer) = self.0.take() {
-            pool().push(renderer);
+            pool().push((self.1, renderer));
         }
     }
 }
@@ -108,7 +119,9 @@ impl Drop for Lent {
 /// that no two threads start a renderer at once (the GPU stack does not take that: see `par.rs`).
 pub fn warm(n: usize) {
     let wanted = backend();
-    let held: Vec<Lent> = (0..n).map(|_| Lent::take(&wanted)).collect();
+    let held: Vec<Lent> = (0..n)
+        .map(|_| Lent::take(&wanted, STANDARD_HOST_TEXT))
+        .collect();
     drop(held);
 }
 
@@ -144,9 +157,21 @@ impl<M: Clone + 'static> Rig<M> {
         rig
     }
 
+    /// A rig whose renderer's **default text size** is `host_text`: the engine path's size (the host's `default_text_size`), which a
+    /// text with no size of its own takes, and which `target_floor`'s `1.5 x text` reads. `Rig::sized` is 16.
+    pub fn sized_hosted(root: Element<'static, M>, size: Size, host_text: f32) -> Self {
+        let mut rig = Self::built_with(root, size, host_text);
+        rig.redraw();
+        rig
+    }
+
     fn built(root: Element<'static, M>, size: Size) -> Self {
+        Self::built_with(root, size, STANDARD_HOST_TEXT)
+    }
+
+    fn built_with(root: Element<'static, M>, size: Size, host_text: f32) -> Self {
         let wanted = backend();
-        let mut renderer = Lent::take(&wanted);
+        let mut renderer = Lent::take(&wanted, host_text);
         let ui = UserInterface::build(root, size, user_interface::Cache::default(), &mut renderer);
         Self {
             ui,

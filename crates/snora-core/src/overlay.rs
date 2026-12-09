@@ -23,6 +23,9 @@
 //!
 //! This is intentional: a single `SheetSize::Half` reads naturally as
 //! "half of the relevant axis" no matter which edge the sheet attaches to.
+//!
+//! The size is the sheet's **at 16 px body text**. See [`SheetSize`] for how it grows with larger
+//! text, and [`Sheet`] for what scrolls.
 
 use std::marker::PhantomData;
 
@@ -103,29 +106,45 @@ impl SheetEdge {
     }
 }
 
-/// The size a sheet should occupy along the axis perpendicular to its
-/// anchor edge.
+/// The size of a sheet along the axis perpendicular to its anchor edge: **its size at 16 px body
+/// text, grown in proportion with larger text, up to the window less one target.**
 ///
-/// * For a top- or bottom-anchored sheet, `SheetSize` is a height.
-/// * For a start- or end-anchored sheet, `SheetSize` is a width.
+/// * For a top- or bottom-anchored sheet, `SheetSize` is a height. Such a sheet also grows to its
+///   content, to the same limit.
+/// * For a start- or end-anchored sheet, `SheetSize` is a width. Its content does not widen it.
+///
+/// The body text is the tokens' `body` size on the design path and the application's
+/// `default_text_size` otherwise. At 32 px a `Half` sheet takes the whole window less one target;
+/// at 16 px or less it is half. One target is the larger of 24 px, one and a half times the body
+/// text and, on the design path, `targets.min`; the strip of that size left beside the sheet is the
+/// dim backdrop, where a click still closes the sheet. A size declared larger than the limit is not
+/// made smaller.
+///
+/// **What snora does not promise:** that a row wider than the sheet fits it. Wrap it.
+///
+/// Nor does a sheet grow to or scroll **content built from the height it is offered** (iced's
+/// `responsive`), which is given the sheet's height: give it a scroll area of its own. One form of
+/// it is not recognised: a height breakpoint whose two forms hold the same widgets and differ only
+/// in their sizes. Where the roomy form is taller than the sheet, it is the one shown, and the
+/// sheet grows to it or scrolls it.
 ///
 /// Use the named variants for canonical proportions; use [`SheetSize::Ratio`]
 /// for arbitrary fractions (clamped to `0.0..=1.0`); use [`SheetSize::Pixels`]
-/// for a fixed pixel size independent of window dimensions (discouraged for
-/// responsive apps).
+/// for a size that does not follow the window (discouraged for responsive apps).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SheetSize {
-    /// 33 % of the window's relevant axis — the default "drawer" size.
+    /// 33 % of the window's relevant axis at 16 px body text: the default "drawer" size.
     OneThird,
-    /// 50 % of the window's relevant axis.
+    /// 50 % of the window's relevant axis at 16 px body text.
     Half,
-    /// 67 % of the window's relevant axis.
+    /// 67 % of the window's relevant axis at 16 px body text.
     TwoThirds,
-    /// Arbitrary fraction of the window's relevant axis. Values outside
+    /// An arbitrary fraction of the window's relevant axis at 16 px body text. Values outside
     /// `0.0..=1.0` are clamped by the engine.
     Ratio(f32),
-    /// Fixed pixel size. Only use when the content has a natural size that
-    /// does not scale with the window.
+    /// Logical pixels at 16 px body text, whatever the window's size (a window smaller than this
+    /// holds the sheet to its own size). Larger text makes it larger in proportion. Only use it
+    /// when the content has a natural size that does not follow the window.
     Pixels(f32),
 }
 
@@ -206,6 +225,25 @@ impl SheetSize {
 /// panel filled with the theme's background and edged with its weak border colour, so content
 /// placed directly in a sheet sits on the theme's background. (A [`Dialog`] has none: see its
 /// documentation.) On the design path the surface is the tokens' card.
+///
+/// # Content that does not fit
+///
+/// **Content taller than the sheet scrolls, in every sheet.** A top or bottom sheet first grows to
+/// its content, as far as [`SheetSize`] says. Content that arranges itself within the sheet's
+/// height (a footer pushed to the foot, a scroll area of its own set to fill what is left) does so,
+/// and nothing scrolls around it. The sheet scrolls when some part would get less height than it
+/// asks for and no scroll area of the content's own takes up the shortfall (one with less than a
+/// target of room does not count). **While the sheet scrolls, its content is laid out at its full height:** a part
+/// set to fill the height has none to fill, and a scroll area of the content's own opens to its
+/// whole length. There is no sideways scrolling.
+///
+/// **One exception: content built from the height it is offered**, such as iced's `responsive`, is
+/// given the sheet's height and the sheet does not grow to it or scroll it. Give it a scroll area
+/// of its own.
+///
+/// Page Up, Page Down, Home and End scroll the sheet, unless a widget in it takes the key (a text
+/// field's Home and End, every one of the four in a text editor) or a slider has focus. Focus
+/// that moves to a control out of sight brings it into view.
 pub struct Sheet<Node, Message> {
     /// The sheet's body content. The engine wraps this in a styled surface
     /// sized according to `size` and anchored to `edge`.

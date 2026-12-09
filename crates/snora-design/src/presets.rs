@@ -37,5 +37,6 @@ pub(crate) fn assemble(palette: Palette, ring_width: f32, shadow_alpha: f32) -> 
         targets: TargetTokens::new(24.0),
         density: Density::Comfortable,
         elevation: Elevation::new(shadow_alpha),
+        text_scale: crate::TextScale::Percent100,
     }
 }

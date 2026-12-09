@@ -1422,8 +1422,9 @@ fn tooltip_cells(out: &mut Vec<Cell>) {
 /// **A scrollbar** (row 32), in a menu taller than the window: its thumb against the page it sits on (the dropdown
 /// card) and against its track. The thumb is read where it is (the top of the rail), the track where it is not.
 ///
-/// **Left as it is, on purpose (0.68 audit, item 8).** The offsets are fixed against the card (the thumb at its top + 15, the
-/// track at its top + 450, within 9.5 px of its right edge). They depend on the card's height (the window's room, about 540 px,
+/// **Left as it is, on purpose (0.68 audit, item 8).** The offsets are fixed against the list's scroll area (the thumb at its
+/// top + 15, the track at its top + 450, within 9.5 px of its right edge: the bar is beside the items, not over them, since
+/// RFC-144 step 2). They depend on the card's height (the window's room, about 540 px,
 /// so 90 px of margin at the bottom) and on its top (the header's height): both **vertical**, so font-independent, and a change
 /// of either fails here first. The right-edge offset is the scrollbar's own width, not a text's.
 fn scrollbar_cells(out: &mut Vec<Cell>) {
@@ -1442,16 +1443,12 @@ fn scrollbar_cells(out: &mut Vec<Cell>) {
         );
         let mut rig = Rig::new(snora::design::render(AppLayout::new(page()).header(h), t));
         rig.redraw();
-        let els = elements(&mut rig);
         let frame = rig.frame_scaled(&theme, EDGE as f32);
-        let card = els
-            .iter()
-            .filter(|(k, r)| {
-                *k == El::Container && r.width < 400.0 && r.height > 300.0 && r.y > 30.0
-            })
-            .max_by(|a, b| a.1.height.total_cmp(&b.1.height))
-            .map(|x| x.1)
-            .expect("the dropdown card of a menu taller than the window");
+        let card = rig
+            .scrollable_viewports()
+            .into_iter()
+            .find(|r| r.width < 400.0 && r.height > 300.0 && r.y > 30.0)
+            .expect("the scroll area of a menu taller than the window");
         let s = EDGE as f32;
         let page_colour = px(
             &frame,

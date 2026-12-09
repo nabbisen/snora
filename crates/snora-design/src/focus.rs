@@ -42,7 +42,8 @@ pub struct FocusTokens {
     /// surface between the control and its ring.
     ///
     /// **Every preset's value is `ring_width + 2`** (4 for the 2 px rings, 5 for the 3 px ones of the
-    /// high-contrast presets), and an application building its own tokens should keep
+    /// high-contrast presets) at 100 % text, and [`Tokens::with_text_scale`](crate::Tokens::with_text_scale) moves this by as
+    /// much as it widens the ring, so the 2 px band holds at every scale. An application building its own tokens should keep
     /// `ring_offset >= ring_width + 2`. The band is what gives the ring **one neighbour**: the surface
     /// the control stands on, which is what the ring's colour is chosen against. A ring that touches its
     /// control has two (the surface and the control's own fill), and no one colour clears 3:1 against

@@ -1,6 +1,8 @@
 //! The top-level [`Tokens`] bundle and its preset constructors.
 
-use crate::{Density, Elevation, FocusTokens, Palette, Radius, Spacing, TargetTokens, Typography};
+use crate::{
+    Density, Elevation, FocusTokens, Palette, Radius, Spacing, TargetTokens, TextScale, Typography,
+};
 
 /// A complete, resolved set of design tokens.
 ///
@@ -39,9 +41,55 @@ pub struct Tokens {
     /// The shadow a raised surface casts: `0.12` in the six presets that draw one and `0.0` in the two high-contrast presets
     /// (RFC-144 R-4).
     pub elevation: Elevation,
+    /// The text scale the sizes above are at. **Private on purpose**: the only way to set it is [`Tokens::with_text_scale`],
+    /// which also moves the sizes. A public field would be a second way, and one that changes no size.
+    pub(crate) text_scale: TextScale,
 }
 
 impl Tokens {
+    /// These tokens at a text scale: the six text roles' sizes and the focus ring's **width**, at 100 % to 200 % of the standard.
+    /// The ring's offset moves with its width, so the ring never closes on its control.
+    ///
+    /// **A scale reaches only what the tokens size.** It does not reach a `text` with no size, iced's own widgets (which take
+    /// the host's default size, fixed at start-up), or the engine path, which has no runtime scale. Size your own text from the
+    /// tokens, with `snora::design::style::text::*_size(&tokens)`; a size set by hand is taken as a size at the current scale.
+    /// See [`TextScale`].
+    ///
+    /// **It sets the scale and never multiplies it**: each size is divided by the current scale's factor, then multiplied by
+    /// the new one, so `t.with_text_scale(a).with_text_scale(b)` equals `t.with_text_scale(b)` and 100 % gives the preset back.
+    ///
+    /// **[`FocusTokens::ring_offset`] is the distance to the ring's outer edge, so it moves by exactly as much as the width
+    /// does.** The band of surface between a control and its ring is the same at every scale (2 px in the presets).
+    ///
+    /// **Not touched:** the line heights (ratios); `targets.min` (an absolute minimum; a control's floor already follows its
+    /// text); `spacing`; `radius`; `elevation`.
+    #[must_use]
+    pub fn with_text_scale(mut self, scale: TextScale) -> Self {
+        let (from, to) = (self.text_scale.factor(), scale.factor());
+        let y = &mut self.typography;
+        for role in [
+            &mut y.body,
+            &mut y.body_small,
+            &mut y.label,
+            &mut y.title,
+            &mut y.heading,
+            &mut y.display,
+        ] {
+            role.size = role.size / from * to;
+        }
+        let width = self.focus.ring_width;
+        self.focus.ring_width = width / from * to;
+        self.focus.ring_offset += self.focus.ring_width - width;
+        self.text_scale = scale;
+        self
+    }
+
+    /// The text scale these tokens were last set to with [`Tokens::with_text_scale`]; [`TextScale::Percent100`] for a preset.
+    #[must_use]
+    pub fn text_scale(&self) -> TextScale {
+        self.text_scale
+    }
+
     /// Calm, readable light theme for productivity apps.
     #[must_use]
     pub fn light() -> Self {
@@ -59,7 +107,8 @@ impl Tokens {
     ///
     /// Light and Dark remain AA presets, which is their stated floor.
     /// This is for an application that wants Light's look at AAA without
-    /// the starkness of [`Tokens::high_contrast_light`]. The background
+    /// the starkness of [`Tokens::high_contrast_light`]. **"AAA" here is contrast (WCAG 1.4.6)**: the targets are the standard
+    /// 24 px; for target size 2.5.5 (AAA), set `targets.min = 44.0`. The background
     /// and surfaces are Light's own; the text roles and fills are
     /// darkened only as far as 7:1 requires, and the
     /// `text_primary`/`text_secondary`/`text_muted` hierarchy keeps its
@@ -70,7 +119,8 @@ impl Tokens {
     }
 
     /// [`Tokens::dark`]'s character, with every declared text pair at
-    /// WCAG AAA (RFC-118). See [`Tokens::light_aaa`].
+    /// WCAG AAA (RFC-118). See [`Tokens::light_aaa`]. "AAA" is contrast (1.4.6); its targets are the standard 24 px (for 2.5.5,
+    /// set `targets.min = 44.0`).
     #[must_use]
     pub fn dark_aaa() -> Self {
         crate::presets::dark_aaa::tokens()

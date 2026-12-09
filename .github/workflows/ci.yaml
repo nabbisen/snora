@@ -624,6 +624,28 @@ jobs:
           read -r -a targets <<< "$(scripts/rendered-targets.sh sweeps all-features)"
           cargo test -p snora --all-features "${targets[@]}" -- --test-threads=1 --nocapture
 
+  rendered-size-sweep-tiny-skia:
+    name: Size sweep on tiny-skia
+    runs-on: ubuntu-26.04
+    # The size sweep (0.71, RFC-144 step 2): every scene, on both paths, at the five text sizes (100 to 200 %), in two windows and
+    # both directions, read for what clips. A job of its own, so that it adds no wall-clock time to the others; the wgpu job runs the
+    # same target with the rest, at 100 and 200 %. `size_sweep` is named in `scripts/rendered-targets.sh` (SIZE), whose `check`
+    # makes sure no other job also runs it.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the runner's fonts
+        # The sweep reads where text breaks, so it reads the runner's fonts: the premise of `scripts/ci-fonts`, as in the job above.
+        run: scripts/check-ci-fonts-premise.sh
+      - name: Install the Rust toolchain
+        run: scripts/install-rust-toolchain.sh stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Size sweep on tiny-skia
+        env:
+          ICED_TEST_BACKEND: tiny-skia
+        run: |
+          read -r -a targets <<< "$(scripts/rendered-targets.sh size all-features)"
+          cargo test -p snora --all-features "${targets[@]}" -- --test-threads=1 --nocapture
+
   rendered-tiny-skia-no-lucide:
     name: Rendered tests on tiny-skia, design without lucide-icons
     runs-on: ubuntu-26.04

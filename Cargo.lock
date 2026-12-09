@@ -3155,6 +3155,7 @@ name = "snora-example-starter"
 version = "0.70.0"
 dependencies = [
  "iced",
+ "iced_test",
  "snora",
 ]
 

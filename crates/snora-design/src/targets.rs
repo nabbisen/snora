@@ -16,6 +16,11 @@
 ///
 /// Every preset sets it to `24.0`, so choosing a preset changes no size.
 ///
+/// **Two figures to know.** `24.0` is WCAG 2.5.8 (Target Size, Minimum), level **AA**. `44.0` is WCAG 2.5.5 (Target Size,
+/// Enhanced), level **AAA**. Any value is enforced by each control's own layout, so `tokens.targets.min = 44.0` is all it
+/// takes. [`Tokens::with_text_scale`](crate::Tokens::with_text_scale) does **not** change it: it is an absolute minimum, and
+/// a control's floor already follows its text (1.5 times the text).
+///
 /// ```
 /// use snora_design::Tokens;
 ///

@@ -1490,7 +1490,11 @@ fn a_control_in_a_sheets_scrollable_is_shown() {
     focus(&mut rig, 30);
     rig.redraw();
     let seen = focused(&mut rig).expect("focused");
-    assert_eq!(seen.views.len(), 1, "premise: the sheet's scrollable");
+    assert_eq!(
+        seen.views.len(),
+        2,
+        "premise: the sheet's own scroll area, and the content's inside it"
+    );
     assert!(seen.in_view(RING), "{seen:?}");
 }
 

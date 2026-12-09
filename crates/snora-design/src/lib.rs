@@ -71,6 +71,8 @@ pub mod spacing;
 pub mod surfaces;
 /// Pointer-target tokens ([`TargetTokens`]).
 pub mod targets;
+/// [`TextScale`]: the five text-size steps.
+pub mod text_scale;
 /// The top-level [`Tokens`] bundle and its constructors.
 pub mod tokens;
 /// Text role and [`Typography`] scale (size + line-height).
@@ -89,6 +91,7 @@ pub use palette::{
 pub use radius::Radius;
 pub use spacing::Spacing;
 pub use targets::TargetTokens;
+pub use text_scale::TextScale;
 pub use tokens::Tokens;
 pub use typography::{TextRole, Typography};
 pub use variants::{Density, Tone};

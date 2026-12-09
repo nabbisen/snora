@@ -275,6 +275,17 @@ pub fn unwarned<'a, Message>(mut control: Control<'a, Message>) -> Control<'a, M
     control
 }
 
+/// Declares that **Page Up, Page Down, Home and End are `control`'s while it has focus**, also where
+/// its handler makes no message of one (a slider already at its limit): a scrolling sheet does not
+/// scroll on them (RFC-144 step 2). The keys are not captured for that, and reach the application as
+/// they did.
+///
+/// A function and not a method, and in no re-export of `snora`: it is for snora's own slider.
+pub fn keeps_scroll_keys<'a, Message>(mut control: Control<'a, Message>) -> Control<'a, Message> {
+    control.scroll_keys = true;
+    control
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct State {
     is_pressed: bool,
@@ -329,6 +340,8 @@ pub struct Control<'a, Message> {
     /// snora's own, and nothing an application can name: the debug warning never asks for an id
     /// ([`unwarned`]).
     unwarned: bool,
+    /// Declared with [`keeps_scroll_keys`].
+    scroll_keys: bool,
     width: Length,
     height: Length,
     padding: Padding,
@@ -397,6 +410,7 @@ impl<'a, Message> Control<'a, Message> {
             id: Id::unique(),
             named: false,
             unwarned: false,
+            scroll_keys: false,
             width: Length::Shrink,
             height: Length::Shrink,
             padding: Padding::ZERO,
@@ -728,6 +742,7 @@ where
                 serial: state.serial,
                 named: self.named,
                 chrome: self.unwarned || matches!(self.effect, PressEffect::KeepsPlace(_)),
+                scroll_keys: self.scroll_keys,
             };
             operation.custom(Some(&self.id), bounds, &mut report);
             // Tab's starting point, for `sequential_focus`, keyed by the
