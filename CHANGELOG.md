@@ -27,7 +27,28 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Added
+
+- **Larger text, on the design path (RFC-144 step 2):** `Tokens::with_text_scale(TextScale)`, in five steps from
+  100 % to 200 %, and `Tokens::text_scale()`. It sets the six text roles, every target floor, icons and the focus
+  ring's width. Spacing, radii and `targets.min` are not scaled. **Text you draw with no size, and iced's own
+  widgets, do not follow it:** size your text from the tokens. See [Text size and target size](https://nabbisen.github.io/snora/design/text-and-target-size.html).
+- **The starter's Settings tab** offers text size (Ctrl+Plus, Ctrl+Minus, Ctrl+0) and target size (24 or 44 px),
+  and the starter now uses `design::render`.
+- **A sheet scrolls what does not fit**, with Page Up, Page Down, Home and End when nothing in the sheet uses them.
+- `snora-interaction` gains `sheet_layer`, `SheetSide`, `SheetLength`, `SheetMeasure`, `scrollbar_style` and
+  `keeps_scroll_keys`. **They are for snora's own crates, not for applications.**
+
 ### Changed
+
+- **A sheet grows with the text.** Its `SheetSize` is its size at 16 px body text. With larger body text it grows
+  in proportion, up to the window less one target; a top or bottom sheet also grows to its content. **An
+  application that sets `default_text_size` above 16 sees its sheets grow** (by 12.5 % at 18 px). At 16 px or
+  below nothing changes.
+- **A tab bar whose tabs do not fit wraps onto more rows**, starting at the right under right-to-left. Before, the
+  last tabs were cut. A bar that fits is unchanged.
+- **The focus ring's width follows the text scale**, and its offset moves with it, so the 2 px band between a
+  control and its ring is kept at every size.
 
 - **Under `render` and `design::render`, a key press with Ctrl (Cmd on macOS) and without Alt carries no `text`.**
   iced's text fields typed the character a chord carries, and on X11 `Ctrl+0`, `1`, `9`, `-`, `=` and `+` carry
@@ -37,6 +58,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A select's open list was cut by a scroll area around the select**, and **a slider stopped following a drag
+  that left a scroll area.** Both are fixed, on both paths.
+- **A sheet's buttons could be cut off by the window at large text** (the "Apply" button in a form sheet). They
+  are reached now, by growing the sheet or by scrolling.
 - **`Ctrl+1` and `Ctrl+9` from a focused text field typed a digit and did not change tab** (X11; `Ctrl+2` to `Ctrl+8`
   worked). They now change tab and type nothing. An application's own chords beside a focused field
   (`iced::keyboard::listen`) are now heard too.

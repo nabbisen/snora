@@ -122,6 +122,12 @@ internal contents, only the surrounding layout.
   snora does not flip icons: an SVG icon is drawn the same in either
   direction. snora draws no raster images; one you place yourself is
   yours, and snora leaves it alone.
+- Mirror a vertical scrollbar. iced 0.14 draws it on the right in either
+  direction, and offers no setting to move it. Under right-to-left, the
+  scrollbars of a sheet, a menu and a select's list are therefore on the
+  edge where a line ends, not where it starts. They still work with the
+  pointer, and every one of them scrolls from the keyboard. snora will
+  mirror them once iced can.
 
 ABDD is a layout discipline, not a complete i18n stack. snora gets the
 skeleton right; you bring the rest of the i18n story.

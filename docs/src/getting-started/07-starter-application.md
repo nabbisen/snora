@@ -17,6 +17,8 @@ don't.
 | LTR/RTL toggle | `direction: LayoutDirection` + `ToggleDirection` message |
 | Tab bar | `TabBar` + `TabAction` message |
 | Sidebar navigation | `SideBar` + `SideBarItem` |
+| Appearance, text size and target size | the Settings tab: four `design::radio_group`s, and Ctrl+Plus, Ctrl+Minus and Ctrl+0 for the text size ([the recipes](../design/soft-presets.md#choosing-one), [text size](../design/text-and-target-size.md)) |
+| The design path | `snora::design::render::render(layout, &tokens)`, with every text sized from the tokens (0.71) |
 
 ## Running it
 
@@ -39,7 +41,8 @@ Message, Update, View and Main.
    Escape needs no code: the engine closes a menu or dialog that has a close
    message.
 4. **View** — builds slots with prefab widgets, assembles `AppLayout`,
-   hands it to `snora::render`. The comment on `direction` explains why
+   hands it to `snora::design::render::render` with the tokens (the design
+   path, since 0.71, so that the text scale reaches everything). The comment on `direction` explains why
    one field drives all mirroring.
 5. **Main** — `iced::application`, with the subscriptions.
 

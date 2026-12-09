@@ -88,6 +88,7 @@
 - [High contrast](design/high-contrast.md)
 - [AAA presets](design/aaa-presets.md)
 - [Soft presets](design/soft-presets.md)
+- [Text size and target size](design/text-and-target-size.md)
 - [Buttons](design/buttons.md)
 - [Cards](design/cards.md)
 - [Notices](design/notices.md)
