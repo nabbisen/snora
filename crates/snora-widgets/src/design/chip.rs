@@ -109,8 +109,11 @@ use crate::style::design_control;
 fn unwrapped_pill_radius(tokens: &Tokens) -> f32 {
     let label = style::text::label_size(tokens);
     let line = iced::widget::text::LineHeight::default().to_absolute(label);
-    let natural = line.0 + 2.0 * tokens.spacing.xs;
-    natural.max(snora_interaction::target_floor(label, tokens.targets.min)) / 2.0
+    let natural = line.0 + 2.0 * crate::sound::length(tokens.spacing.xs);
+    natural.max(snora_interaction::target_floor(
+        label,
+        crate::sound::length(tokens.targets.min),
+    )) / 2.0
 }
 
 /// The `remove` button's square pointer-target size (RFC-061): computed
@@ -118,7 +121,9 @@ fn unwrapped_pill_radius(tokens: &Tokens) -> f32 {
 /// — so the width fix tracks any future token change automatically
 /// rather than hard-coding a second "24".
 fn remove_btn_target_size(tokens: &Tokens) -> f32 {
-    tokens.typography.label.size * tokens.typography.label.line_height + 2.0 * tokens.spacing.xs
+    let label = style::text::label_size(tokens);
+    style::text::label_line_height(tokens).to_absolute(label).0
+        + 2.0 * crate::sound::length(tokens.spacing.xs)
 }
 
 /// The close glyph shared by the removable chip's remove control and the
@@ -175,11 +180,14 @@ pub(super) fn with_close_tooltip<'a, Message: 'a>(
                 .wrapping(Wrapping::WordOrGlyph),
         )
         .max_width(crate::style::TOOLTIP_MAX_WIDTH)
-        .padding([tokens.spacing.xs, tokens.spacing.sm])
+        .padding([
+            crate::sound::length(tokens.spacing.xs),
+            crate::sound::length(tokens.spacing.sm),
+        ])
         .style(move |_| style::container::card_raised(&t)),
         tooltip::Position::Top,
     )
-    .gap(tokens.spacing.xs)
+    .gap(crate::sound::length(tokens.spacing.xs))
     .into()
 }
 
@@ -292,7 +300,10 @@ pub fn filter<'a, Message: Clone + 'a>(
             tokens.palette.background,
         )
         .on_press_maybe(on_toggle.into())
-        .padding([tokens.spacing.xs, tokens.spacing.sm]),
+        .padding([
+            crate::sound::length(tokens.spacing.xs),
+            crate::sound::length(tokens.spacing.sm),
+        ]),
     }
 }
 
@@ -330,7 +341,10 @@ pub fn filter<'a, Message: Clone + 'a>(
 pub fn tag<'a, Message: 'a>(tokens: &Tokens, label: impl Into<String>) -> Element<'a, Message> {
     let t = tokens.clone();
     container(text(label.into()).size(style::text::label_size(tokens)))
-        .padding([tokens.spacing.xs, tokens.spacing.sm])
+        .padding([
+            crate::sound::length(tokens.spacing.xs),
+            crate::sound::length(tokens.spacing.sm),
+        ])
         .style(move |_theme: &Theme| style::chip::tag(&t))
         .into()
 }
@@ -432,7 +446,10 @@ fn build_removable<'a, Message: Clone + 'a>(
         tokens.palette.background,
     )
     .on_press_maybe(on_toggle.into())
-    .padding([tokens.spacing.xs, tokens.spacing.sm]);
+    .padding([
+        crate::sound::length(tokens.spacing.xs),
+        crate::sound::length(tokens.spacing.sm),
+    ]);
 
     // Pointer-target size (RFC-061): the glyph's own advance width is
     // not token-derivable (font/shaping-dependent — measured at 15.0px
@@ -446,7 +463,7 @@ fn build_removable<'a, Message: Clone + 'a>(
     // child when the button is simply widened (see `layout::padded`),
     // so the centering has to happen one level in.
     let target_size = remove_btn_target_size(tokens);
-    let content_width = target_size - 2.0 * tokens.spacing.xs;
+    let content_width = target_size - 2.0 * crate::sound::length(tokens.spacing.xs);
     let remove_btn = design_control(
         tokens,
         container(close_glyph(tokens, None)).center_x(content_width),
@@ -456,7 +473,10 @@ fn build_removable<'a, Message: Clone + 'a>(
     .on_press_maybe(on_remove.into())
     // Removing the chip takes its label control with it (RFC-120).
     .removes(1, 0)
-    .padding([tokens.spacing.xs, tokens.spacing.xs]);
+    .padding([
+        crate::sound::length(tokens.spacing.xs),
+        crate::sound::length(tokens.spacing.xs),
+    ]);
 
     Removable {
         tokens: tokens.clone(),

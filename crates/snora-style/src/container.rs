@@ -31,7 +31,7 @@ pub fn card_surface(tokens: &Tokens) -> container::Style {
         text_color: Some(to_iced_color(tokens.palette.text_primary)),
         background: Some(to_iced_color(tokens.palette.surface).into()),
         border: Border::default()
-            .rounded(tokens.radius.lg)
+            .rounded(crate::sound::length(tokens.radius.lg))
             .color(to_iced_color(tokens.palette.border))
             .width(1.0),
         shadow: Shadow::default(),
@@ -60,7 +60,8 @@ fn raised_border(tokens: &Tokens) -> Color {
     let p = &tokens.palette;
     let role = to_iced_color(p.border);
     let text = to_iced_color(p.text_primary);
-    let under_shadow = 1.0 - tokens.elevation.shadow_alpha * SHADOW_AT_THE_EDGE;
+    let under_shadow =
+        1.0 - crate::sound::alpha(tokens.elevation.shadow_alpha) * SHADOW_AT_THE_EDGE;
     let surfaces = [p.background, p.surface, p.surface_raised].map(|c| {
         snora_design::Color::rgb(c.r * under_shadow, c.g * under_shadow, c.b * under_shadow)
     });
@@ -96,7 +97,7 @@ pub fn card_raised(tokens: &Tokens) -> container::Style {
         text_color: Some(to_iced_color(tokens.palette.text_primary)),
         background: Some(to_iced_color(tokens.palette.surface_raised).into()),
         border: Border::default()
-            .rounded(tokens.radius.lg)
+            .rounded(crate::sound::length(tokens.radius.lg))
             .color(raised_border(tokens))
             .width(1.0),
         shadow: raised_shadow(tokens),
@@ -107,7 +108,7 @@ pub fn card_raised(tokens: &Tokens) -> container::Style {
 /// The raised card's shadow, from `Tokens::elevation.shadow_alpha`: black at that alpha, 2 px down, 8 px of blur. **None at all
 /// when the alpha is 0** (the high-contrast presets, RFC-144 R-4): not a shadow drawn at no strength.
 fn raised_shadow(tokens: &Tokens) -> Shadow {
-    let alpha = tokens.elevation.shadow_alpha;
+    let alpha = crate::sound::alpha(tokens.elevation.shadow_alpha);
     if alpha > 0.0 {
         Shadow {
             color: Color {
@@ -132,7 +133,7 @@ pub fn card_selected(tokens: &Tokens) -> container::Style {
         text_color: Some(to_iced_color(tokens.palette.text_primary)),
         background: Some(to_iced_color(tokens.palette.surface).into()),
         border: Border::default()
-            .rounded(tokens.radius.lg)
+            .rounded(crate::sound::length(tokens.radius.lg))
             .color(to_iced_color(tokens.palette.accent))
             .width(2.0),
         shadow: Shadow::default(),
@@ -290,7 +291,8 @@ mod tests {
                 ("surface", t.palette.surface),
                 ("surface_raised", t.palette.surface_raised),
             ] {
-                let under = Color::from_rgb(s.r * dark, s.g * dark, s.b * dark);
+                let under =
+                    to_iced_color(snora_design::Color::rgb(s.r * dark, s.g * dark, s.b * dark));
                 let r = ratio(border, under);
                 assert!(
                     r >= 3.0,

@@ -181,8 +181,8 @@ fn chrome_style(tokens: &Tokens) -> ChromeStyle {
         toast: toast_style(tokens),
         sheet: snora_interaction::SheetMeasure {
             body: Some(snora_style::text::body_size(tokens)),
-            min_target: tokens.targets.min,
-            ring_reach: tokens.focus.ring_offset,
+            min_target: crate::sound::length(tokens.targets.min),
+            ring_reach: crate::sound::length(tokens.focus.ring_offset),
         },
     }
 }
@@ -204,8 +204,11 @@ fn toast_style(tokens: &Tokens) -> ToastStyle {
         title_size: Some(snora_style::text::title_size(tokens).0),
         message_size: Some(snora_style::text::body_size(tokens).0),
         intents: Some(toast_intent_colors(tokens)),
-        min_target: tokens.targets.min,
-        ring: Some((tokens.focus.ring_width, tokens.focus.ring_offset)),
+        min_target: crate::sound::length(tokens.targets.min),
+        ring: Some((
+            crate::sound::length(tokens.focus.ring_width),
+            crate::sound::length(tokens.focus.ring_offset),
+        )),
     }
 }
 
@@ -261,7 +264,7 @@ fn dialog_card_style(tokens: &Tokens) -> DialogCardStyle {
     style.border.color = to_iced_color(tokens.palette.border);
 
     DialogCardStyle {
-        padding: tokens.spacing.lg,
+        padding: crate::sound::length(tokens.spacing.lg),
         style,
     }
 }

@@ -156,7 +156,7 @@ fn progress_content<'a, Message: 'a>(
             .align_x(start_aligned(direction)),
         bar(t, display_value, tone, direction),
     ]
-    .spacing(t.spacing.xs)
+    .spacing(crate::sound::length(t.spacing.xs))
     .into()
 }
 

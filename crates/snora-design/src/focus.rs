@@ -49,6 +49,9 @@ pub struct FocusTokens {
     /// `the_ring_is_as_wide_and_as_far_out_as_the_path_says` in `crates/snora/tests/public_control.rs`.
     pub ring_offset: f32,
     /// Focus-ring color.
+    ///
+    /// [`Palette::check`](crate::Palette::check) does not cover this colour; `ring_color.is_valid()` does
+    /// ([`Color::is_valid`]). A channel outside `0.0..=1.0`, or NaN, is drawn clamped (NaN as `0.0`).
     pub ring_color: Color,
 }
 

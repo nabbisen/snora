@@ -51,7 +51,7 @@ fn make_card<'a, Message: 'a>(
     content: impl Into<Element<'a, Message>>,
     style_fn: fn(&Tokens) -> container::Style,
 ) -> Element<'a, Message> {
-    let padding = tokens.spacing.md;
+    let padding = crate::sound::length(tokens.spacing.md);
     let t = tokens.clone();
     container(content)
         .padding(padding)

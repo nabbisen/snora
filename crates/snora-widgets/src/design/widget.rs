@@ -178,12 +178,12 @@ where
 
 fn header_geometry(tokens: &Tokens) -> HeaderGeometry {
     HeaderGeometry {
-        gap: tokens.spacing.md,
-        pad_x: tokens.spacing.lg,
-        pad_y: tokens.spacing.sm,
-        radius: tokens.radius.sm,
+        gap: crate::sound::length(tokens.spacing.md),
+        pad_x: crate::sound::length(tokens.spacing.lg),
+        pad_y: crate::sound::length(tokens.spacing.sm),
+        radius: crate::sound::length(tokens.radius.sm),
         title_size: Some(snora_style::text::title_size(tokens).0),
-        menu_gap: tokens.spacing.sm,
+        menu_gap: crate::sound::length(tokens.spacing.sm),
         menu_label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
     }
@@ -204,9 +204,9 @@ where
 
 fn footer_geometry(tokens: &Tokens) -> FooterGeometry {
     FooterGeometry {
-        pad_x: tokens.spacing.lg,
-        pad_y: tokens.spacing.sm,
-        radius: tokens.radius.sm,
+        pad_x: crate::sound::length(tokens.spacing.lg),
+        pad_y: crate::sound::length(tokens.spacing.sm),
+        radius: crate::sound::length(tokens.radius.sm),
     }
 }
 
@@ -259,17 +259,20 @@ fn side_bar_tooltip_body(tokens: &Tokens) -> TooltipBody {
     let for_style = tokens.clone();
     TooltipBody::new(
         std::rc::Rc::new(move |_theme| snora_style::container::card_raised(&for_style)),
-        Padding::from([tokens.spacing.xs, tokens.spacing.sm]),
-        tokens.spacing.xs,
+        Padding::from([
+            crate::sound::length(tokens.spacing.xs),
+            crate::sound::length(tokens.spacing.sm),
+        ]),
+        crate::sound::length(tokens.spacing.xs),
         Some(snora_style::text::label_size(tokens).0),
     )
 }
 
 fn side_bar_geometry(tokens: &Tokens) -> SideBarGeometry {
     SideBarGeometry {
-        gap: tokens.spacing.md,
-        vertical_padding: tokens.spacing.lg,
-        button_radius: tokens.radius.md,
+        gap: crate::sound::length(tokens.spacing.md),
+        vertical_padding: crate::sound::length(tokens.spacing.lg),
+        button_radius: crate::sound::length(tokens.radius.md),
         label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
     }
@@ -303,11 +306,11 @@ where
 
 fn tab_geometry(tokens: &Tokens) -> TabGeometry {
     TabGeometry {
-        bar_gap: tokens.spacing.xs,
-        bar_pad_x: tokens.spacing.md,
-        content_gap: tokens.spacing.sm,
-        tab_pad_x: tokens.spacing.md,
-        tab_pad_y: tokens.spacing.sm,
+        bar_gap: crate::sound::length(tokens.spacing.xs),
+        bar_pad_x: crate::sound::length(tokens.spacing.md),
+        content_gap: crate::sound::length(tokens.spacing.sm),
+        tab_pad_x: crate::sound::length(tokens.spacing.md),
+        tab_pad_y: crate::sound::length(tokens.spacing.sm),
         label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
     }
@@ -330,12 +333,12 @@ where
 
 fn breadcrumb_geometry(tokens: &Tokens) -> CrumbGeometry {
     CrumbGeometry {
-        gap: tokens.spacing.sm,
-        row_pad_x: tokens.spacing.md,
-        row_pad_y: tokens.spacing.xs,
-        btn_pad_x: tokens.spacing.xs,
-        btn_pad_y: tokens.spacing.xs,
-        btn_radius: tokens.radius.sm,
+        gap: crate::sound::length(tokens.spacing.sm),
+        row_pad_x: crate::sound::length(tokens.spacing.md),
+        row_pad_y: crate::sound::length(tokens.spacing.xs),
+        btn_pad_x: crate::sound::length(tokens.spacing.xs),
+        btn_pad_y: crate::sound::length(tokens.spacing.xs),
+        btn_radius: crate::sound::length(tokens.radius.sm),
         label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
         separator_share: separator_share(&tokens.palette),

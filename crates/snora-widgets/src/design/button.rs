@@ -273,7 +273,9 @@ pub fn link<'a, Message: Clone + 'a>(
     // tokens may, so the bottom padding keeps the underline clear of the
     // ring, plus a pixel for snapping the underline down. Only the bottom:
     // the text stays where a ghost button's is.
-    let ring_inside = (tokens.focus.ring_width - tokens.focus.ring_offset).max(0.0);
+    let ring_inside = (crate::sound::length(tokens.focus.ring_width)
+        - crate::sound::length(tokens.focus.ring_offset))
+    .max(0.0);
     let bottom = vertical.max(ring_inside + 1.0);
     Button {
         control: design_control(

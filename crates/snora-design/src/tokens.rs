@@ -20,6 +20,15 @@ use crate::{
 ///
 /// `Copy` is intentionally not derived (future fields may be non-`Copy`);
 /// `Tokens` is cheap to `Clone`.
+///
+/// **A bad number in `Tokens` never panics or hangs a draw.** A colour channel outside `0.0..=1.0`, or NaN, is drawn
+/// clamped (NaN as `0.0`), and [`Palette::check`] reports it. A length (a spacing, a radius, the focus ring's width or offset,
+/// `targets.min`) that is NaN is drawn as 0, and one past a million pixels is held there; an alpha (`elevation.shadow_alpha`)
+/// that is NaN is drawn as 0, and the rest is held to `0.0..=1.0`. A text size that is not a finite number above 0 is drawn at
+/// 16 px, **at any text scale**: a scale applies to the sizes you set, not to the fallback. A line height that is not a finite
+/// number above 0 is drawn at 1.3 times the size. A size past 1000 px, or a line height past 100 times the size, is held there.
+/// These are fallbacks that keep the frame drawing, not a promise that it looks right: check tokens you build yourself.
+/// `Palette::check` does not cover `focus.ring_color`; `ring_color.is_valid()` does ([`Color::is_valid`](crate::Color::is_valid)).
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tokens {

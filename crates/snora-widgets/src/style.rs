@@ -167,9 +167,9 @@ impl ControlGeometry {
     #[cfg(feature = "design")]
     pub(crate) fn from_tokens(tokens: &snora_design::Tokens) -> Self {
         Self {
-            min_target: tokens.targets.min,
-            ring_width: tokens.focus.ring_width,
-            ring_offset: tokens.focus.ring_offset,
+            min_target: crate::sound::length(tokens.targets.min),
+            ring_width: crate::sound::length(tokens.focus.ring_width),
+            ring_offset: crate::sound::length(tokens.focus.ring_offset),
             ring_preferred: Some(snora_style::color::to_iced_color(tokens.focus.ring_color)),
         }
     }

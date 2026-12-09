@@ -32,7 +32,7 @@ pub fn toned(tokens: &Tokens, tone: Tone) -> progress_bar::Style {
         background: to_iced_color(p.surface).into(),
         bar: bar.into(),
         border: Border::default()
-            .rounded(tokens.radius.sm)
+            .rounded(crate::sound::length(tokens.radius.sm))
             .color(to_iced_color(p.border))
             .width(1.0),
     }

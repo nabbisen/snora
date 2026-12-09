@@ -170,7 +170,7 @@ fn candidates(today: f32) -> impl Iterator<Item = f32> {
 #[must_use]
 pub fn shifted(palette: &Palette, knob: Knob, today: f32, rest: Pair, state: Pair) -> Pair {
     let surfaces = [palette.background, palette.surface, palette.surface_raised]
-        .map(|c| Color::from_rgb(c.r, c.g, c.b));
+        .map(|c| crate::color::to_iced_color(snora_design::Color::rgb(c.r, c.g, c.b)));
     let level = palette.text_contrast.ratio();
     let apply = |amount: f32| match knob {
         Knob::Fill => Pair {
@@ -228,7 +228,7 @@ pub(crate) const MUTED_TODAY: f32 = 0.3;
 #[must_use]
 pub(crate) fn muted(palette: &Palette, text: Color, page: Color, today: f32) -> Color {
     let surfaces = [palette.background, palette.surface, palette.surface_raised]
-        .map(|c| Color::from_rgb(c.r, c.g, c.b));
+        .map(|c| crate::color::to_iced_color(snora_design::Color::rgb(c.r, c.g, c.b)));
     let level = palette.text_contrast.ratio();
     let mix = |share: f32| Color {
         r: text.r * (1.0 - share) + page.r * share,

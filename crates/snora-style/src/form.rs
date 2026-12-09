@@ -46,7 +46,7 @@ fn tint_in_state(tokens: &Tokens, ink: Color, alpha: f32, today: f32) -> Pair {
 #[must_use]
 pub fn row(tokens: &Tokens, status: button::Status) -> button::Style {
     let ink = to_iced_color(tokens.palette.text_primary);
-    let radius = iced::border::Radius::from(tokens.radius.md);
+    let radius = iced::border::Radius::from(crate::sound::length(tokens.radius.md));
     let (background, text_color) = match status {
         button::Status::Active => (Color::TRANSPARENT, ink),
         button::Status::Hovered => {

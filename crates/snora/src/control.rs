@@ -225,15 +225,15 @@ pub(crate) fn designed<'a, Message: Clone + 'a>(
         clip: false,
         style: Box::new(move |_theme, status| snora_style::button::ghost(&for_style, status)),
         ring: RingConfig {
-            width: tokens.focus.ring_width,
-            offset: tokens.focus.ring_offset,
+            width: crate::sound::length(tokens.focus.ring_width),
+            offset: crate::sound::length(tokens.focus.ring_offset),
             preferred: Some(snora_style::color::to_iced_color(tokens.focus.ring_color)),
             behind: Some(snora_style::color::to_iced_color(tokens.palette.background)),
         },
-        min_target: tokens.targets.min,
+        min_target: crate::sound::length(tokens.targets.min),
         // The target is measured against the text the control carries, which on
         // this path is drawn at the label size.
-        text_size: Some(tokens.typography.label.size),
+        text_size: Some(snora_style::text::label_size(tokens).0),
         id: None,
         keeps_focus: false,
     }

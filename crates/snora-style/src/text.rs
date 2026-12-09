@@ -19,6 +19,10 @@
 //! beside `body_size(&tokens)`, mirrored in name, order, and shape, for all
 //! six roles.
 //!
+//! **A size or a line height that is not a finite number above 0 is drawn at the default** (16 px, and 1.3 times the
+//! size), and one past 1000 px (or 100 times) is held there, so that a bad number in `Tokens` never panics or hangs a draw.
+//! This holds at any text scale: a scale applies to the sizes you set, not to the fallback.
+//!
 //! # Usage
 //!
 //! ```rust,no_run
@@ -40,43 +44,43 @@ use snora_design::Tokens;
 /// Returns the `body` text size as [`Pixels`].
 #[must_use]
 pub fn body_size(tokens: &Tokens) -> Pixels {
-    tokens.typography.body.size.into()
+    sound_size(tokens.typography.body.size)
 }
 
 /// Returns the `body` line-height as a relative [`LineHeight`].
 #[must_use]
 pub fn body_line_height(tokens: &Tokens) -> LineHeight {
-    LineHeight::Relative(tokens.typography.body.line_height)
+    sound_line_height(tokens.typography.body.line_height)
 }
 
 /// Returns the `body_small` text size as [`Pixels`].
 #[must_use]
 pub fn body_small_size(tokens: &Tokens) -> Pixels {
-    tokens.typography.body_small.size.into()
+    sound_size(tokens.typography.body_small.size)
 }
 
 /// Returns the `body_small` line-height as a relative [`LineHeight`].
 #[must_use]
 pub fn body_small_line_height(tokens: &Tokens) -> LineHeight {
-    LineHeight::Relative(tokens.typography.body_small.line_height)
+    sound_line_height(tokens.typography.body_small.line_height)
 }
 
 /// Returns the `label` text size as [`Pixels`].
 #[must_use]
 pub fn label_size(tokens: &Tokens) -> Pixels {
-    tokens.typography.label.size.into()
+    sound_size(tokens.typography.label.size)
 }
 
 /// Returns the `label` line-height as a relative [`LineHeight`].
 #[must_use]
 pub fn label_line_height(tokens: &Tokens) -> LineHeight {
-    LineHeight::Relative(tokens.typography.label.line_height)
+    sound_line_height(tokens.typography.label.line_height)
 }
 
 /// Returns the `title` text size as [`Pixels`].
 #[must_use]
 pub fn title_size(tokens: &Tokens) -> Pixels {
-    tokens.typography.title.size.into()
+    sound_size(tokens.typography.title.size)
 }
 
 /// Returns the `title` line-height as a relative [`LineHeight`].
@@ -92,31 +96,58 @@ pub fn title_size(tokens: &Tokens) -> Pixels {
 /// omitting it would change anything.
 #[must_use]
 pub fn title_line_height(tokens: &Tokens) -> LineHeight {
-    LineHeight::Relative(tokens.typography.title.line_height)
+    sound_line_height(tokens.typography.title.line_height)
 }
 
 /// Returns the `heading` text size as [`Pixels`].
 #[must_use]
 pub fn heading_size(tokens: &Tokens) -> Pixels {
-    tokens.typography.heading.size.into()
+    sound_size(tokens.typography.heading.size)
 }
 
 /// Returns the `heading` line-height as a relative [`LineHeight`].
 #[must_use]
 pub fn heading_line_height(tokens: &Tokens) -> LineHeight {
-    LineHeight::Relative(tokens.typography.heading.line_height)
+    sound_line_height(tokens.typography.heading.line_height)
 }
 
 /// Returns the `display` text size as [`Pixels`].
 #[must_use]
 pub fn display_size(tokens: &Tokens) -> Pixels {
-    tokens.typography.display.size.into()
+    sound_size(tokens.typography.display.size)
 }
 
 /// Returns the `display` line-height as a relative [`LineHeight`].
 #[must_use]
 pub fn display_line_height(tokens: &Tokens) -> LineHeight {
-    LineHeight::Relative(tokens.typography.display.line_height)
+    sound_line_height(tokens.typography.display.line_height)
+}
+
+/// The default size a bad one is drawn at, at any text scale: iced's own default text size.
+const FALLBACK_SIZE: f32 = 16.0;
+/// The largest size drawn; a larger one is held here.
+const MAX_SIZE: f32 = 1000.0;
+/// The default line height a bad one is drawn at: iced's own default ratio.
+const FALLBACK_LINE_HEIGHT: f32 = 1.3;
+/// The largest line height drawn, as a multiple of the size.
+const MAX_LINE_HEIGHT: f32 = 100.0;
+
+/// A text size from `Tokens` that iced can lay out: cosmic-text panics on a size of 0 or NaN and spins on a negative one.
+fn sound_size(v: f32) -> Pixels {
+    Pixels(if v.is_finite() && v > 0.0 {
+        v.min(MAX_SIZE)
+    } else {
+        FALLBACK_SIZE
+    })
+}
+
+/// A line height from `Tokens` that iced can lay out, for the same reasons as [`sound_size`].
+fn sound_line_height(v: f32) -> LineHeight {
+    LineHeight::Relative(if v.is_finite() && v > 0.0 {
+        v.min(MAX_LINE_HEIGHT)
+    } else {
+        FALLBACK_LINE_HEIGHT
+    })
 }
 
 #[cfg(test)]
@@ -247,5 +278,37 @@ mod tests {
             sizes_in_visual_order.windows(2).all(|w| w[0] <= w[1]),
             "sizes are not monotonically non-decreasing in visual order: {sizes_in_visual_order:?}"
         );
+    }
+
+    /// **A bad size is drawn at 16 px at any text scale, and a bad line height at 1.3** (the module's doc, and `Tokens`' page): a
+    /// scale applies to the sizes an application sets, not to the fallback. A size past 1000 px, and a line height past 100, are
+    /// held there. The figures are written here, not read from the module's constants.
+    #[test]
+    fn a_bad_size_is_16_px_and_a_bad_line_height_1_3_at_any_text_scale() {
+        use snora_design::TextScale;
+        for scale in TextScale::ALL {
+            for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, -1.0, 0.0] {
+                let mut t = Tokens::light();
+                t.typography.body.size = bad;
+                t.typography.body.line_height = bad;
+                let t = t.with_text_scale(scale);
+                assert_eq!(body_size(&t), Pixels(16.0), "size {bad} at {scale:?}");
+                assert_eq!(
+                    body_line_height(&t),
+                    LineHeight::Relative(1.3),
+                    "line height {bad} at {scale:?}"
+                );
+            }
+        }
+        let mut t = Tokens::light();
+        t.typography.display.size = f32::MAX;
+        t.typography.display.line_height = f32::MAX;
+        assert_eq!(display_size(&t), Pixels(1000.0));
+        assert_eq!(display_line_height(&t), LineHeight::Relative(100.0));
+        // A good size passes through unchanged, at every scale.
+        for scale in TextScale::ALL {
+            let t = Tokens::light().with_text_scale(scale);
+            assert_eq!(body_size(&t), Pixels(t.typography.body.size));
+        }
     }
 }

@@ -58,6 +58,8 @@ pub mod button;
 
 pub(crate) mod state;
 
+mod sound;
+
 pub mod chip;
 
 /// The look of a form control's row (RFC-134).

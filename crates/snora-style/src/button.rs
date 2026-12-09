@@ -79,7 +79,7 @@ pub(crate) fn disabled_alpha(color: Color) -> Color {
 }
 
 fn border_radius(tokens: &Tokens) -> iced::border::Radius {
-    tokens.radius.md.into()
+    crate::sound::length(tokens.radius.md).into()
 }
 
 // ---- public style functions -----------------------------------------------

@@ -41,6 +41,8 @@ mod header;
 mod icon;
 mod menu;
 mod sidebar;
+#[cfg(feature = "design")]
+mod sound;
 pub mod style;
 mod tab;
 

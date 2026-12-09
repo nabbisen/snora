@@ -139,9 +139,12 @@ impl Skin {
             look: Look::Designed(Rc::new(tokens.clone())),
             geometry: ControlGeometry::from_tokens(tokens),
             label_size: Some(snora_style::text::label_size(tokens).0),
-            gap: tokens.spacing.sm,
-            between: 2.0 * tokens.spacing.sm,
-            padding: Padding::from([tokens.spacing.xs, tokens.spacing.sm]),
+            gap: crate::sound::length(tokens.spacing.sm),
+            between: 2.0 * crate::sound::length(tokens.spacing.sm),
+            padding: Padding::from([
+                crate::sound::length(tokens.spacing.xs),
+                crate::sound::length(tokens.spacing.sm),
+            ]),
         }
     }
 

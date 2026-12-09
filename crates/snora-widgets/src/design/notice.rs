@@ -273,7 +273,9 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
 
         // Main row: the accent bar at the start edge, then the content, then the controls: a logical
         // row, so under RTL the bar is on the right and the controls on the left.
-        let content_area: Element<'a, Message> = column(content_col).spacing(t.spacing.xs).into();
+        let content_area: Element<'a, Message> = column(content_col)
+            .spacing(crate::sound::length(t.spacing.xs))
+            .into();
         // The tone's mark, at the start edge of the content (RFC-143), **level with its first line** (round 3): the
         // title's, or the body's when there is none. A logical row aligned to the top, so under RTL it is on the
         // right with the text. It is 1 body line square, in a slot as tall as that first line.
@@ -288,7 +290,7 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
                     .pixels(style::text::body_size(t).0)
                     .beside_line(Some(first_line));
                 LogicalRow::new(direction)
-                    .spacing(t.spacing.sm)
+                    .spacing(crate::sound::length(t.spacing.sm))
                     .align_y(iced::Alignment::Start)
                     .push(mark)
                     .push(container(content_area).width(Length::Fill))
@@ -308,20 +310,26 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
 
         main_row = main_row.push(
             container(content_area)
-                .padding([t.spacing.sm, t.spacing.md])
+                .padding([
+                    crate::sound::length(t.spacing.sm),
+                    crate::sound::length(t.spacing.md),
+                ])
                 .width(Length::Fill),
         );
 
         if !controls.is_empty() {
             let mut control_row = LogicalRow::new(direction)
-                .spacing(t.spacing.xs)
+                .spacing(crate::sound::length(t.spacing.xs))
                 .align_y(iced::Alignment::Center);
             for control in controls {
                 control_row = control_row.push(control);
             }
             main_row = main_row.push(
                 container(control_row)
-                    .padding([t.spacing.sm, t.spacing.sm])
+                    .padding([
+                        crate::sound::length(t.spacing.sm),
+                        crate::sound::length(t.spacing.sm),
+                    ])
                     .align_y(iced::alignment::Vertical::Center),
             );
         }
@@ -331,7 +339,7 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
         // height it is offered, and the notice grows with its parent.
         let main_row = main_row.height(Length::Shrink);
 
-        let radius = t.radius.md;
+        let radius = crate::sound::length(t.radius.md);
 
         container(main_row)
             .style(move |_| notice_outer_style(surface, accent_color, radius))

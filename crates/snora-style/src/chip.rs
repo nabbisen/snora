@@ -78,7 +78,7 @@ pub fn selected(tokens: &Tokens, status: button::Status) -> button::Style {
         background: Some(bg.into()),
         text_color,
         border: Border::default()
-            .rounded(tokens.radius.pill)
+            .rounded(crate::sound::length(tokens.radius.pill))
             .color(border_color)
             .width(1.0),
         shadow: Shadow::default(),
@@ -119,7 +119,7 @@ pub fn unselected(tokens: &Tokens, status: button::Status) -> button::Style {
         background: Some(bg.into()),
         text_color,
         border: Border::default()
-            .rounded(tokens.radius.pill)
+            .rounded(crate::sound::length(tokens.radius.pill))
             .color(border_color)
             .width(1.0),
         shadow: Shadow::default(),
