@@ -6,7 +6,8 @@
 //! * [`card`] — the same content wrapped in a `card::surface` for prominence.
 //!
 //! Both accept `Option<f32>` for the value:
-//! * `Some(v)` — determinate progress, `v` clamped to `0.0..=1.0`.
+//! * `Some(v)` — determinate progress, `v` clamped to `0.0..=1.0`. **A NaN is not a known value and is
+//!   drawn as `None`.**
 //! * `None` — indeterminate; renders the bar at 0% with a "…" label suffix
 //!   (iced 0.14 has no native indeterminate animation; documented limitation).
 //!
@@ -132,7 +133,8 @@ fn progress_content<'a, Message: 'a>(
     direction: LayoutDirection,
 ) -> Element<'a, Message> {
     let t = tokens;
-    let (display_value, label_suffix) = match value {
+    // NaN is "no known value", which is what indeterminate says; infinities clamp to an end.
+    let (display_value, label_suffix) = match value.filter(|v| !v.is_nan()) {
         Some(v) => (
             v.clamp(0.0, 1.0),
             format!("{:.0}%", v.clamp(0.0, 1.0) * 100.0),
@@ -165,8 +167,8 @@ fn progress_content<'a, Message: 'a>(
 /// Compact progress indicator: label + bar, no outer card.
 ///
 /// Use inside an existing card or panel. The progress value is clamped to
-/// `0.0..=1.0`; pass `None` for indeterminate state. The bar fills from the start edge of
-/// `direction`.
+/// `0.0..=1.0`; pass `None` for indeterminate state, which a NaN is drawn as too. The bar fills from
+/// the start edge of `direction`.
 #[must_use]
 pub fn row<'a, Message: 'a>(
     tokens: &'a Tokens,
@@ -183,8 +185,8 @@ pub fn row<'a, Message: 'a>(
 /// Progress indicator wrapped in a `card::surface` for visual prominence.
 ///
 /// Use when the progress item is a primary focus of a region. The progress
-/// value is clamped to `0.0..=1.0`; pass `None` for indeterminate state. The bar fills from the
-/// start edge of `direction`.
+/// value is clamped to `0.0..=1.0`; pass `None` for indeterminate state, which a NaN is drawn as
+/// too. The bar fills from the start edge of `direction`.
 #[must_use]
 pub fn card<'a, Message: 'a>(
     tokens: &'a Tokens,

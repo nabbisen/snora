@@ -10,7 +10,7 @@ set -euo pipefail
 #   no lucide-icons    rendered-tiny-skia-no-lucide          the same as the first, and the doc-tests, as the feature set
 #
 # **The size sweep is a third half** (0.71, RFC-144 step 2): `size_sweep` draws every scene at the five text sizes on both paths (about
-# 80 s on tiny-skia), and has a job of its own (`rendered-size-sweep-tiny-skia`), beside the others, so that it adds no wall-clock
+# 280 s on tiny-skia on CI's runner), and has a job of its own (`rendered-size-sweep-tiny-skia`), beside the others, so that it adds no wall-clock
 # time to any of them. The wgpu job runs it with the rest (`--tests`), at two of the five sizes.
 #
 # **The sweeps are not run without `lucide-icons`** (RFC-139 round 3). Since RFC-139 the marks snora draws are the same

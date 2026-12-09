@@ -908,6 +908,11 @@ where
 /// Values are `f32`. (iced's slider is generic over the number type; this one is not, and an
 /// integer value is `value as f32`.)
 ///
+/// **The range:** a reversed one (`100.0..=0.0`) is swapped. **A number the slider cannot show draws it
+/// disabled**, with the thumb at the start, whatever [`disabled`](Self::disabled) says: a bound that is
+/// NaN or infinite, two finite bounds so far apart that their distance is not (`f32::MIN..=f32::MAX`),
+/// or a NaN value. A value outside the range, an infinite one included, is held at the nearer end.
+///
 /// **Disabled by [`disabled(true)`](Self::disabled)**, because its handler is a required argument (as
 /// iced's own shape has it): it is no Tab stop, takes no key, ignores the pointer and draws dimmed.
 #[must_use = "a slider does nothing until it is added to a view"]
@@ -919,11 +924,21 @@ pub struct Slider<'a, Message> {
     step: Option<f32>,
     direction: LayoutDirection,
     disabled: bool,
+    /// A number given cannot be shown: disabled, whatever `disabled` says.
+    unusable: bool,
     width: Length,
     id: Option<Id>,
 }
 
 /// A slider on the engine path: `range`, the current `value`, and what a new value makes.
+///
+/// See [`Slider`] for the keys, the step and the range.
+///
+/// # Panics
+///
+/// Never, whatever the numbers. A range or a value computed from data can hold a NaN (an empty set's
+/// average, a division of zero by zero), and a view is no place to stop the application: such a slider
+/// is drawn disabled, where it is seen.
 pub fn slider<'a, Message>(
     range: std::ops::RangeInclusive<f32>,
     value: f32,
@@ -947,6 +962,15 @@ impl<'a, Message> Slider<'a, Message> {
         } else {
             (end, start)
         };
+        // A NaN or infinite bound makes the distance NaN or infinite too. A NaN value has no place
+        // on the track (the software renderer panics on it). Such a slider keeps a range that can
+        // be drawn, with the thumb at its start.
+        let unusable = !(end - start).is_finite() || value.is_nan();
+        let (start, end, value) = if unusable {
+            (0.0, 1.0, 0.0)
+        } else {
+            (start, end, value)
+        };
         Self {
             skin,
             range: (start, end),
@@ -955,14 +979,18 @@ impl<'a, Message> Slider<'a, Message> {
             step: None,
             direction,
             disabled: false,
+            unusable,
             width: Length::Fill,
             id: None,
         }
     }
 
     /// The amount a key moves, and the grid a click or drag snaps to. Unset: a hundredth of the range.
+    ///
+    /// **It takes effect only when it is finite and greater than zero.** Any other step (zero,
+    /// negative, NaN or infinite) is as if none had been given.
     pub fn step(mut self, step: f32) -> Self {
-        self.step = Some(step);
+        self.step = (step.is_finite() && step > 0.0).then_some(step);
         self
     }
 
@@ -1004,7 +1032,7 @@ fn snapped(value: f32, start: f32, end: f32, step: f32) -> f32 {
 impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message> {
     fn from(s: Slider<'a, Message>) -> Self {
         let skin = s.skin;
-        let enabled = !s.disabled;
+        let enabled = !s.disabled && !s.unusable;
         let (start, end) = s.range;
         let step = s.step.unwrap_or((end - start) / 100.0);
         let value = s.value;

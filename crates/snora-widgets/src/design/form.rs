@@ -72,6 +72,10 @@ where
 }
 
 /// A slider drawn from `tokens`. See [`Slider`].
+///
+/// # Panics
+///
+/// Never, whatever the numbers: a slider given a number it cannot show is drawn disabled.
 pub fn slider<'a, Message>(
     tokens: &Tokens,
     range: std::ops::RangeInclusive<f32>,
