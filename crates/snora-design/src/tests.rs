@@ -1059,12 +1059,93 @@ fn level_floor(level: crate::TextContrast) -> f32 {
     }
 }
 
-/// The table names exactly the presets, so a seventh preset cannot go unlisted.
+/// The table names exactly the presets, so a seventh preset cannot go unlisted. **And so do the two rustdoc sentences that say
+/// which preset sets which level** (P19, audit D's T-8): `TextContrast`'s ("Each preset sets it: `Aa` for ...") and
+/// `Palette::text_contrast`'s ("`light`, `dark`, ... set `Aa`; ..."), read from the source and compared with what
+/// `Tokens::presets()` returns, name by name and level by level. "the two high-contrast presets" (or "both") names
+/// `high_contrast_light` and `high_contrast_dark`.
+///
+/// **What it would not catch:** a sentence elsewhere that names presets (the book's pages are their own tests'), and a rewording
+/// that drops the anchor phrase (`Each preset sets it`, `It is not a colour role`): that fails here too, with the anchor named.
 #[test]
 fn the_text_level_table_names_every_preset_and_only_them() {
     let presets: Vec<&str> = all_presets().into_iter().map(|(n, _)| n).collect();
     let table: Vec<&str> = TEXT_LEVELS.iter().map(|(n, _)| *n).collect();
     assert_eq!(presets, table);
+
+    let mut want: Vec<(String, crate::TextContrast)> = all_presets()
+        .into_iter()
+        .map(|(n, t)| (n.to_owned(), t.palette.text_contrast))
+        .collect();
+    want.sort_by(|a, b| a.0.cmp(&b.0));
+    for (file, source, anchor) in [
+        (
+            "contrast.rs",
+            include_str!("contrast.rs"),
+            "Each preset sets it",
+        ),
+        (
+            "palette.rs",
+            include_str!("palette.rs"),
+            "It is not a colour role",
+        ),
+    ] {
+        let mut got = presets_named_beside_a_level(source, anchor)
+            .unwrap_or_else(|| panic!("{file}: no doc paragraph with `{anchor}`"));
+        got.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(
+            got, want,
+            "{file}: the presets its rustdoc names beside each level"
+        );
+    }
+}
+
+/// The presets a doc paragraph (the one containing `anchor`) names beside a level: each sentence or `;`-clause that names a
+/// preset in backticks, at `Aaa` if the clause says `Aaa` and at `Aa` otherwise.
+fn presets_named_beside_a_level(
+    source: &str,
+    anchor: &str,
+) -> Option<Vec<(String, crate::TextContrast)>> {
+    let mut paragraphs = vec![String::new()];
+    for line in source.lines() {
+        let Some(doc) = line.trim_start().strip_prefix("///") else {
+            paragraphs.push(String::new());
+            continue;
+        };
+        let doc = doc.trim();
+        if doc.is_empty() {
+            paragraphs.push(String::new());
+        } else {
+            let last = paragraphs.last_mut().expect("one paragraph at least");
+            last.push(' ');
+            last.push_str(doc);
+        }
+    }
+    let paragraph = paragraphs.into_iter().find(|p| p.contains(anchor))?;
+    let mut out = Vec::new();
+    for clause in paragraph.split(['.', ';']) {
+        let mut names: Vec<String> = clause
+            .split('`')
+            .skip(1)
+            .step_by(2)
+            .filter(|w| !w.is_empty() && w.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+            .map(str::to_owned)
+            .collect();
+        if clause.contains("high-contrast presets") {
+            names.push("high_contrast_light".to_owned());
+            names.push("high_contrast_dark".to_owned());
+        }
+        if names.is_empty() {
+            continue;
+        }
+        let level = if clause.contains("`Aaa`") {
+            crate::TextContrast::Aaa
+        } else {
+            crate::TextContrast::Aa
+        };
+        out.extend(names.into_iter().map(|n| (n, level)));
+    }
+    Some(out)
 }
 
 /// **A flipped token fails here**: every preset's `text_contrast` equals the suite's table.
@@ -1575,4 +1656,62 @@ fn an_on_status_text_is_measured_on_its_own_fill() {
     let report = palette.check();
     let lines: Vec<String> = report.failures().iter().map(ToString::to_string).collect();
     assert_eq!(lines, ["success_text on success: 1.00:1, needs 4.5:1"]);
+}
+
+/// **P12. `Tokens` carries no preset identity: it is the eight token groups and nothing else** (V1-042, C1-A17): an exhaustive
+/// destructure, in the defining crate, with no `..`. A `name` or `preset` field (or any other) stops this from compiling, and the
+/// one who adds it reads why here: tokens are values, and two `Tokens` with the same fields are the same, whatever preset they came
+/// from (`theme()` takes `&Tokens` only, which `snora-style`'s theme tests hold).
+///
+/// `text_scale` is crate-private and set only through `with_text_scale`: it is named because an exhaustive pattern must name it,
+/// not because it is a ninth group.
+///
+/// **What it would not catch:** an identity carried inside a group (a `Palette` field is P10's, a `Typography` field P13's).
+#[test]
+fn p12_tokens_are_the_eight_groups_and_carry_no_preset_identity() {
+    let Tokens {
+        palette: _,
+        spacing: _,
+        typography: _,
+        radius: _,
+        focus: _,
+        targets: _,
+        density: _,
+        elevation: _,
+        text_scale: _,
+    } = Tokens::light();
+}
+
+/// **P15. A boundary below 3:1 fails `check`, and one at 3:1 passes** (audit D, T-3: WCAG 1.4.11's floor for a non-text boundary).
+/// `border` on `light`'s white background: a grey of 2.90:1 (`0.594`) is reported, with `needs` 3.0 exactly; a grey of 3.04:1
+/// (`0.58`) is not. The two ratios are WCAG's formula worked by hand for these greys against white, not read from the code.
+///
+/// **What it would not catch:** a floor moved between 2.91 and 3.03 (both greys stay on the same side); `needs` being exactly 3.0
+/// holds that.
+#[test]
+fn p15_a_border_below_three_to_one_fails_check_and_one_at_three_passes() {
+    use crate::palette::PaletteProblem;
+    let failure_on_background = |grey: f32| {
+        let mut p = Tokens::light().palette;
+        assert_eq!(
+            p.background,
+            crate::Color::rgb(1.0, 1.0, 1.0),
+            "premise: light's background is white"
+        );
+        p.border = crate::Color::rgb(grey, grey, grey);
+        p.check()
+            .failures()
+            .iter()
+            .find(|f| f.role == "border" && f.surface == "background")
+            .cloned()
+    };
+    let below = failure_on_background(0.594).expect("a border at 2.90:1 on white is reported");
+    assert_eq!(below.problem, PaletteProblem::BelowFloor);
+    assert_eq!(below.class, ThresholdClass::NonText);
+    assert_eq!(below.needs, 3.0, "a non-text boundary needs 3:1");
+    assert_eq!(below.ratio, 2.90, "the ratio, cut to two decimals");
+    assert!(
+        failure_on_background(0.58).is_none(),
+        "a border at 3.04:1 on white is reported, and 3:1 is the floor"
+    );
 }

@@ -485,3 +485,35 @@ where
         self
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **P21. `AppLayout::new(body)` is the body and nothing else, with the documented defaults** (A1-043, A1-047): every other slot
+    /// and handler is `None`, there are no toasts, the direction is left-to-right, toasts sit at the top end, and toasts carry their
+    /// marks. The fields are public, so an application reads these defaults directly; the values are written out here.
+    ///
+    /// **What it would not catch:** `escape`'s default, which `escape.rs` holds.
+    #[test]
+    fn p21_new_is_the_body_alone_with_the_defaults() {
+        let l: AppLayout<u8, ()> = AppLayout::new(7);
+        assert_eq!(l.body, 7);
+        assert!(l.header.is_none(), "header");
+        assert!(l.side_bar.is_none(), "side_bar");
+        assert!(l.footer.is_none(), "footer");
+        assert!(l.header_menu.is_none(), "header_menu");
+        assert!(l.context_menu.is_none(), "context_menu");
+        assert!(l.dialog.is_none(), "dialog");
+        assert!(l.sheet.is_none(), "sheet");
+        assert!(l.shortcuts.is_none(), "shortcuts");
+        assert!(l.on_close_menus.is_none(), "on_close_menus");
+        assert!(l.on_close_modals.is_none(), "on_close_modals");
+        assert!(l.on_toast_attention.is_none(), "on_toast_attention");
+        assert!(l.toasts.is_empty(), "toasts");
+        assert_eq!(l.direction, LayoutDirection::Ltr);
+        assert_eq!(LayoutDirection::default(), LayoutDirection::Ltr);
+        assert_eq!(l.toast_position, ToastPosition::TopEnd);
+        assert!(l.toast_marks, "toast_marks");
+    }
+}

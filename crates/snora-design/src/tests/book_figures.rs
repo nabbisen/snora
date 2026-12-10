@@ -607,3 +607,336 @@ fn a_high_contrast_presets_surface_is_its_background() {
         );
     }
 }
+
+// ---------------------------------------------------------------------
+// 0.71 tranche 4, commit 3: the shape of the token surface, read from the source
+// ---------------------------------------------------------------------
+
+/// The `pub` fields of `item` (a line starting with it, like `pub struct Palette`), as `(name, type)`, in source order, up to the
+/// struct's closing `}`. Doc comments, attributes and `pub(crate)` fields are not `pub` fields and are left out.
+fn pub_fields(source: &str, item: &str) -> Vec<(String, String)> {
+    let mut lines = source
+        .lines()
+        .skip_while(|l| !l.trim_start().starts_with(item));
+    assert!(lines.next().is_some(), "`{item}` is not in the source");
+    let mut out = Vec::new();
+    for l in lines {
+        let t = l.trim();
+        if t == "}" {
+            return out;
+        }
+        if let Some(rest) = t.strip_prefix("pub ") {
+            let (name, ty) = rest.split_once(':').expect("a field is `pub name: Type,`");
+            out.push((
+                name.trim().to_owned(),
+                ty.trim().trim_end_matches(',').to_owned(),
+            ));
+        }
+    }
+    panic!("`{item}` has no closing brace");
+}
+
+/// The 18 colour roles, written out as the pages print them (`stability.md`: "`Palette` and its 18 role fields").
+const ROLES: [&str; 18] = [
+    "background",
+    "surface",
+    "surface_raised",
+    "text_primary",
+    "text_secondary",
+    "text_muted",
+    "border",
+    "accent",
+    "accent_text",
+    "success",
+    "success_text",
+    "warning",
+    "warning_text",
+    "danger",
+    "danger_text",
+    "info",
+    "info_text",
+    "focus",
+];
+
+/// **P10. `Palette` is 18 colour roles and one level, and each role is one colour with no variants** (W2-S03, V1-007, C1-A16, the
+/// first half of V2-008): read from `palette.rs`, `pub struct Palette`'s `Color` fields are exactly the 18 roles above, in that order;
+/// `text_contrast: TextContrast` is its one other field; and `usages()` declares each role and no other (`accent` twice: once as a
+/// fill and once as text). No field and no label ends in `_weak`, `_strong`, `_hover` or `_pressed`: a state is derived by the style
+/// bridge, never a second role.
+///
+/// **What it would not catch:** a role renamed in both the struct and this list in the same commit; that is a forbidden change the
+/// covenant asks to be stated (D-3, D-4), and the list's edit is where it shows.
+#[test]
+fn p10_palette_is_eighteen_roles_and_one_level() {
+    let fields = pub_fields(include_str!("../palette.rs"), "pub struct Palette");
+    let colours: Vec<&str> = fields
+        .iter()
+        .filter(|(_, ty)| ty == "Color")
+        .map(|(n, _)| n.as_str())
+        .collect();
+    assert_eq!(colours, ROLES, "`Palette`'s `Color` fields");
+    let others: Vec<(&str, &str)> = fields
+        .iter()
+        .filter(|(_, ty)| ty != "Color")
+        .map(|(n, ty)| (n.as_str(), ty.as_str()))
+        .collect();
+    assert_eq!(
+        others,
+        [("text_contrast", "TextContrast")],
+        "`Palette`'s fields that are not roles"
+    );
+
+    let mut labels: Vec<String> = Tokens::light()
+        .palette
+        .usages()
+        .iter()
+        .map(|u| {
+            u.label
+                .strip_suffix(" (as text)")
+                .unwrap_or(u.label)
+                .to_owned()
+        })
+        .collect();
+    labels.sort();
+    labels.dedup();
+    let mut roles: Vec<String> = ROLES.iter().map(|r| (*r).to_owned()).collect();
+    roles.sort();
+    assert_eq!(
+        labels, roles,
+        "`usages()` declares each role, and only the roles"
+    );
+
+    for name in fields
+        .iter()
+        .map(|(n, _)| n.as_str())
+        .chain(Tokens::light().palette.usages().iter().map(|u| u.label))
+    {
+        for variant in ["_weak", "_strong", "_hover", "_pressed"] {
+            assert!(
+                !name.ends_with(variant),
+                "`{name}` is a variant of a role ({variant}); a state is the style bridge's, not a second role"
+            );
+        }
+    }
+}
+
+/// **P13. A text role is a size and a line height, and nothing else; `Compact` is reserved; `Spacing` has one constructor** (V3-041,
+/// W1-003, W1-082): read from the source. `TextRole` has exactly `size: f32` and `line_height: f32` (no weight: a weight is the
+/// application's font, not a token); `Typography` has exactly the six roles, each a `TextRole`; `variants.rs` still says `Compact` is
+/// "reserved; not resolved", and no preset is `Compact`; `impl Spacing` has exactly one `pub const fn`, `comfortable`.
+///
+/// **What it would not catch:** a weight carried somewhere other than `TextRole` (a new `Typography` field that is not a role fails
+/// the six-roles half; a field on `Tokens` is P12's).
+#[test]
+fn p13_text_roles_are_size_and_line_height_compact_is_reserved_spacing_has_one_constructor() {
+    let typography = include_str!("../typography.rs");
+    assert_eq!(
+        pub_fields(typography, "pub struct TextRole"),
+        [
+            ("size".to_owned(), "f32".to_owned()),
+            ("line_height".to_owned(), "f32".to_owned())
+        ],
+        "`TextRole`'s fields"
+    );
+    let roles: Vec<(String, String)> =
+        ["body", "body_small", "label", "title", "heading", "display"]
+            .iter()
+            .map(|r| ((*r).to_owned(), "TextRole".to_owned()))
+            .collect();
+    assert_eq!(
+        pub_fields(typography, "pub struct Typography"),
+        roles,
+        "`Typography`'s fields"
+    );
+
+    let variants = include_str!("../variants.rs");
+    let compact_doc = variants
+        .lines()
+        .take_while(|l| !l.trim_start().starts_with("Compact,"))
+        .last()
+        .expect("`Compact` has a doc line")
+        .trim();
+    assert_eq!(compact_doc, "/// Compact spacing (reserved; not resolved).");
+    for (name, t) in Tokens::presets() {
+        assert_eq!(
+            t.density,
+            crate::Density::Comfortable,
+            "{name} is not Comfortable"
+        );
+    }
+
+    let spacing = include_str!("../spacing.rs");
+    let impl_block: String = spacing
+        .lines()
+        .skip_while(|l| !l.starts_with("impl Spacing"))
+        .take_while(|l| *l != "}")
+        .collect::<Vec<_>>()
+        .join("\n");
+    let constructors: Vec<&str> = impl_block
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("pub "))
+        .collect();
+    assert_eq!(
+        constructors,
+        ["pub const fn comfortable() -> Self {"],
+        "`impl Spacing`'s public items"
+    );
+}
+
+/// **B2-024. `Tokens` carries an elevation scale: `elevation.shadow_alpha`, `0.0` in the high-contrast presets** (`overview.md`, since
+/// 0.69; before then the page said `Tokens` had none, and this row held that). The values are `Tokens`' own doc's, written out: `0.12`
+/// in the six presets that draw a shadow, `0.0` in the two high-contrast presets, which draw a border instead.
+#[test]
+fn b2_024_tokens_carry_an_elevation_scale_with_no_shadow_in_high_contrast() {
+    let fields = pub_fields(include_str!("../tokens.rs"), "pub struct Tokens");
+    assert!(
+        fields
+            .iter()
+            .any(|(n, ty)| n == "elevation" && ty == "Elevation"),
+        "`Tokens` has no `elevation: Elevation`: {fields:?}"
+    );
+    for (name, t) in Tokens::presets() {
+        let want = if name.starts_with("high_contrast_") {
+            0.0
+        } else {
+            0.12
+        };
+        assert_eq!(
+            t.elevation.shadow_alpha, want,
+            "{name}: elevation.shadow_alpha"
+        );
+    }
+}
+
+/// The frozen token surface, as `snora-design`'s source names it: every `pub mod` and `pub use` of `lib.rs`, the signature of every
+/// `pub` function and constant of `contrast` and `surfaces` (`ratio` is `TextContrast::ratio`), and `Tokens`' constructors. Checked
+/// in, one item a line.
+const FROZEN: &str = "\
+lib.rs: pub mod appearance
+lib.rs: pub mod color
+lib.rs: pub mod contrast
+lib.rs: pub mod elevation
+lib.rs: pub mod focus
+lib.rs: pub mod palette
+lib.rs: pub mod radius
+lib.rs: pub mod spacing
+lib.rs: pub mod surfaces
+lib.rs: pub mod targets
+lib.rs: pub mod text_scale
+lib.rs: pub mod tokens
+lib.rs: pub mod typography
+lib.rs: pub mod variants
+lib.rs: pub use appearance::{Appearance, ContrastLevel, Scheme}
+lib.rs: pub use color::Color
+lib.rs: pub use contrast::TextContrast
+lib.rs: pub use elevation::Elevation
+lib.rs: pub use focus::FocusTokens
+lib.rs: pub use palette::{Palette, PaletteFailure, PaletteProblem, PaletteReport, RoleUsage, ThresholdClass}
+lib.rs: pub use radius::Radius
+lib.rs: pub use spacing::Spacing
+lib.rs: pub use targets::TargetTokens
+lib.rs: pub use text_scale::TextScale
+lib.rs: pub use tokens::Tokens
+lib.rs: pub use typography::{TextRole, Typography}
+lib.rs: pub use variants::{Density, Tone}
+contrast.rs: pub fn relative_luminance(color: Color) -> f32
+contrast.rs: pub fn contrast_ratio(a: Color, b: Color) -> f32
+contrast.rs: pub fn composite_over(fg: Color, bg: Color) -> Color
+contrast.rs: pub fn ratio(self) -> f32
+surfaces.rs: pub const DIM_ALPHA: f32 = 0.44
+surfaces.rs: pub fn modal_dim(tokens: &Tokens) -> Color
+tokens.rs: pub fn light() -> Self
+tokens.rs: pub fn dark() -> Self
+tokens.rs: pub fn light_aaa() -> Self
+tokens.rs: pub fn dark_aaa() -> Self
+tokens.rs: pub fn high_contrast_light() -> Self
+tokens.rs: pub fn high_contrast_dark() -> Self
+tokens.rs: pub fn soft_light() -> Self
+tokens.rs: pub fn soft_dark() -> Self
+tokens.rs: pub fn presets() -> Vec<(&'static str, Tokens)>
+";
+
+/// The items `source` makes public at its top level (`pub mod`, `pub use`, `pub fn`, `pub const`), signature only, with a
+/// multi-line `pub use { .. }` folded onto one line. `only` keeps the lines that start with one of its prefixes.
+fn surface_of(file: &str, source: &str, only: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut lines = source.lines();
+    while let Some(line) = lines.next() {
+        let t = line.trim();
+        if !only.iter().any(|p| t.starts_with(p)) {
+            continue;
+        }
+        let mut item = t.to_owned();
+        if item.starts_with("pub use") && item.ends_with('{') {
+            for more in lines.by_ref() {
+                item.push(' ');
+                item.push_str(more.trim());
+                if more.trim().ends_with("};") {
+                    break;
+                }
+            }
+            item = item
+                .replace("{ ", "{")
+                .replace(", }", "}")
+                .replace(",}", "}");
+        }
+        let item = item.trim_end_matches(" {").trim_end_matches(';').to_owned();
+        out.push(format!("{file}: {item}"));
+    }
+    out
+}
+
+/// **P11. The frozen token surface is pinned** (W2-S01, W2-S02, W2-S07, D1-072; `stability.md`, `api-governance.md`'s "Additive-only
+/// covenant"): `snora-design`'s public modules and re-exports, the three contrast functions' and the dim's signatures, and the eight
+/// constructors and `presets()`, read from the source and compared with the list above. The three contrast functions are also held
+/// by their types (a coercion to a function pointer), so that they are named individually and not only as text.
+///
+/// **A failure here is a forbidden change:** removing, renaming or retyping any of these reopens gates D-3 and D-4 in
+/// `api-freeze-review.md`, in the same commit, stated explicitly. **An addition** shows as one line missing from the list; add it.
+///
+/// **What it would not catch:** a change of meaning with the same name and type (a token's meaning is the covenant's too, and no
+/// source read shows it), and the style bridge's functions, which `snora`'s `frozen_surface.rs` pins (`snora-design` cannot see
+/// `snora-style`). Re-exports through `snora::design` are compiled there too.
+#[test]
+fn p11_the_frozen_token_surface_is_pinned() {
+    let _: fn(crate::Color) -> f32 = crate::contrast::relative_luminance;
+    let _: fn(crate::Color, crate::Color) -> f32 = crate::contrast::contrast_ratio;
+    let _: fn(crate::Color, crate::Color) -> crate::Color = crate::contrast::composite_over;
+    let _: fn(&Tokens) -> crate::Color = crate::surfaces::modal_dim;
+    let _: f32 = crate::surfaces::DIM_ALPHA;
+
+    let mut got = Vec::new();
+    got.extend(surface_of(
+        "lib.rs",
+        include_str!("../lib.rs"),
+        &["pub mod ", "pub use "],
+    ));
+    got.extend(surface_of(
+        "contrast.rs",
+        include_str!("../contrast.rs"),
+        &["pub fn ", "pub const "],
+    ));
+    got.extend(surface_of(
+        "surfaces.rs",
+        include_str!("../surfaces.rs"),
+        &["pub fn ", "pub const "],
+    ));
+    got.extend(
+        surface_of("tokens.rs", include_str!("../tokens.rs"), &["pub fn "])
+            .into_iter()
+            .filter(|l| {
+                // `Tokens`' constructors and `presets`: the functions that take no `self`.
+                !l.contains("self")
+            }),
+    );
+    let want: Vec<String> = FROZEN.lines().map(str::to_owned).collect();
+    let missing: Vec<&String> = want.iter().filter(|w| !got.contains(w)).collect();
+    let added: Vec<&String> = got.iter().filter(|g| !want.contains(g)).collect();
+    assert!(
+        missing.is_empty() && added.is_empty(),
+        "the frozen token surface changed.\n  gone or changed: {missing:#?}\n  new or changed: {added:#?}\n\
+         Removing, renaming or retyping a frozen item is a forbidden change: reset D-3 and D-4 in api-freeze-review.md in the same \
+         commit. A new item is allowed: add its line to FROZEN."
+    );
+}

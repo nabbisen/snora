@@ -498,7 +498,22 @@ fn every_field_the_tests_set_changes_a_frame() {
     );
 }
 
-/// The four fields no frame shows are read by no snora crate, so that "no frame shows them" is not a gap in the steps.
+/// The two scans below read a crate's code, not its tests: a test that names a field in order to set it is not a read that draws.
+/// **One rule for both, and for B2-002's guard in `snora_style::color`:** a file named `tests.rs` (or `*_tests.rs`) is skipped, and
+/// a file is read only up to its first `#[cfg(test)]` (or `#[cfg(all(test, ..))]`) line, where its test module starts. A test module
+/// placed above code would hide that code from both scans; snora puts its test modules last.
+fn is_test_file(name: &str) -> bool {
+    name == "tests.rs" || name.ends_with("_tests.rs")
+}
+
+/// Where a file's test module starts (see [`is_test_file`]).
+fn starts_test_code(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with("#[cfg(test)]") || line.starts_with("#[cfg(all(test")
+}
+
+/// The four fields no frame shows are read by no snora crate, so that "no frame shows them" is not a gap in the steps. Code only:
+/// a test module that names one of them to set it is not a read (see [`is_test_file`]).
 #[test]
 fn no_snora_crate_reads_the_fields_no_frame_shows() {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -517,10 +532,15 @@ fn no_snora_crate_reads_the_fields_no_frame_shows() {
                 let path = entry.expect("an entry").path();
                 if path.is_dir() {
                     dirs.push(path);
-                } else if path.extension().is_some_and(|e| e == "rs") {
+                } else if path.extension().is_some_and(|e| e == "rs")
+                    && !is_test_file(path.file_name().and_then(|n| n.to_str()).unwrap_or(""))
+                {
                     files += 1;
                     let source = std::fs::read_to_string(&path).expect("a source file");
                     for (n, line) in source.lines().enumerate() {
+                        if starts_test_code(line) {
+                            break;
+                        }
                         let code = line.split("//").next().unwrap_or("");
                         for needle in [
                             ".spacing.xl",
@@ -550,8 +570,9 @@ fn no_snora_crate_reads_the_fields_no_frame_shows() {
             }
         }
     }
+    // 90 code files at 0.71 (the five crates' `src`, test files left out); before test files were skipped it was over 100.
     assert!(
-        files > 100,
+        files > 80,
         "only {files} source files read: the walk stopped"
     );
     assert!(
@@ -614,20 +635,14 @@ fn every_token_number_is_read_through_its_guard() {
                     .and_then(|n| n.to_str())
                     .unwrap_or("")
                     .to_owned();
-                if !name.ends_with(".rs")
-                    || name == "tests.rs"
-                    || name.ends_with("_tests.rs")
-                    || name.ends_with("_register.rs")
-                {
+                if !name.ends_with(".rs") || is_test_file(&name) || name.ends_with("_register.rs") {
                     continue;
                 }
                 files += 1;
                 let text_rs = krate == "snora-style" && name == "text.rs";
                 let source = std::fs::read_to_string(&path).expect("a source file");
                 for (n, line) in source.lines().enumerate() {
-                    if line.trim_start().starts_with("#[cfg(test)]")
-                        || line.trim_start().starts_with("#[cfg(all(test")
-                    {
+                    if starts_test_code(line) {
                         break;
                     }
                     let code = line.split("//").next().unwrap_or("");

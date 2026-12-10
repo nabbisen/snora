@@ -193,3 +193,25 @@ fn every_shortcut_binding_has_a_modifier_on_both_platforms() {
         "the table's size (a binding added or dropped needs this line read)"
     );
 }
+
+/// **P18. The two paths dim the page by the same amount** (audit D's T-7): `snora_design::surfaces::DIM_ALPHA`, the design path's
+/// dim, equals `UNSTYLED_DIM_ALPHA`, the engine path's, both written out here as 0.44. `design/render.rs` says "the two paths agree";
+/// this crate is the one place that sees both constants, so the test lives here, under `design`.
+///
+/// **What it would not catch:** the colour of the dim (each path picks its pole; the tests above hold the engine's, and
+/// `snora-design`'s hold `modal_dim`).
+#[cfg(feature = "design")]
+#[test]
+fn p18_the_design_dim_alpha_is_the_unstyled_one() {
+    assert_eq!(
+        snora_design::surfaces::DIM_ALPHA,
+        0.44,
+        "the design path's dim"
+    );
+    assert_eq!(UNSTYLED_DIM_ALPHA, 0.44, "the engine path's dim");
+    assert_eq!(
+        snora_design::surfaces::DIM_ALPHA,
+        UNSTYLED_DIM_ALPHA,
+        "the two paths agree"
+    );
+}

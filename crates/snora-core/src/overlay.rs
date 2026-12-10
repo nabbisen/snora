@@ -331,4 +331,25 @@ mod tests {
         assert_eq!(s.edge, SheetEdge::Start);
         assert_eq!(s.size, SheetSize::Half);
     }
+
+    /// **P20. A sheet is a third of the window unless told otherwise, and only a pixel size has pixels** (C1-V16, audit C's T-6):
+    /// `SheetSize::DEFAULT` is `OneThird`, and a new sheet takes it; `as_pixels` is `Some(p)` for `Pixels(p)` and `None` for the four
+    /// ratio variants. Before this, the default was held only by a drawn height in `snora`'s suite (audit C's plant moving it to
+    /// `Half` passed this crate's own tests).
+    #[test]
+    fn p20_the_default_sheet_is_one_third_and_only_pixels_have_pixels() {
+        assert_eq!(SheetSize::DEFAULT, SheetSize::OneThird);
+        let s: Sheet<(), ()> = Sheet::new(());
+        assert_eq!(s.size, SheetSize::OneThird, "a new sheet's size");
+        assert_eq!(s.size, SheetSize::DEFAULT, "a new sheet takes the default");
+        assert_eq!(SheetSize::Pixels(280.0).as_pixels(), Some(280.0));
+        for ratio in [
+            SheetSize::OneThird,
+            SheetSize::Half,
+            SheetSize::TwoThirds,
+            SheetSize::Ratio(0.25),
+        ] {
+            assert_eq!(ratio.as_pixels(), None, "{ratio:?} has no pixel size");
+        }
+    }
 }

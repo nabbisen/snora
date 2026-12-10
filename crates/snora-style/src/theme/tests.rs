@@ -1203,3 +1203,14 @@ fn no_earlier_preset_has_a_tier_held_back() {
         "the tiers held at the body text's contrast"
     );
 }
+
+/// **P12 (the other half). `theme()` takes `&Tokens` and nothing else** (V1-042): a coercion to the function-pointer type. A second
+/// parameter (a preset's name, say) stops this from compiling: the theme is a function of the tokens' values alone, so two `Tokens`
+/// that are equal give the same theme, whichever preset they came from.
+#[test]
+fn p12_theme_takes_tokens_only() {
+    let theme_of: fn(&Tokens) -> iced::Theme = theme;
+    let a = Tokens::light();
+    let b = Tokens::light();
+    assert_eq!(theme_of(&a).palette(), theme_of(&b).palette());
+}

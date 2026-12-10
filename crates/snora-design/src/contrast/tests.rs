@@ -172,3 +172,27 @@ fn composite_over_blends_all_three_channels_and_returns_an_opaque_colour() {
         "alpha 1 is the foreground"
     );
 }
+
+/// **P14. `composite_over` panics in a debug build when the background is not opaque** (V1-078, audit D's T-2): its "# Panics (debug
+/// only)" section, held. Compositing over a translucent background needs the layer beneath it, which the function does not have, so
+/// it refuses rather than return a colour that looks right and is not. The message is the one the section's reader will see.
+///
+/// **What it would not catch:** a release build, where the assertion is compiled out (the doc says "debug only"); this test runs
+/// only with debug assertions on, which `cargo test` has by default.
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "bg must be opaque")]
+fn p14_composite_over_a_translucent_background_panics_in_debug() {
+    let _ = composite_over(
+        Color::rgba(0.2, 0.4, 0.6, 0.5),
+        Color::rgba(1.0, 1.0, 1.0, 0.5),
+    );
+}
+
+/// **P14 (the other half): a translucent foreground over an opaque background does not panic**, and gives an opaque colour, so the
+/// assertion above is about the background only.
+#[test]
+fn p14_a_translucent_foreground_over_an_opaque_background_does_not_panic() {
+    let out = composite_over(Color::rgba(0.2, 0.4, 0.6, 0.5), Color::rgb(1.0, 1.0, 1.0));
+    assert!(out.is_opaque());
+}
