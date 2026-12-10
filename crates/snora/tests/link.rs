@@ -596,25 +596,419 @@ fn an_underline_clears_the_next_lines_ink() {
     assert_clean("gap-above", failures);
 }
 
-/// Scale 1.5, once, as a figure: nothing asserted, because the logical pixel
-/// is not the physical grid there and the renderer decides the edge.
+/// **P26 (V2-056): at scale 1.5 the rule holds, within the grid.** At 1.5 a logical pixel is not a whole number of physical
+/// rows, and **the two renderers place the underline's edges differently** (measured, tranche 4): tiny-skia draws an edge that
+/// falls mid-row as a half-covered row (coverage 0.50, and 1.00 between); wgpu snaps each edge to a whole row (an underline of
+/// `u × 1.5` = 1.5 rows is 1 or 2 whole rows, and its top lands up to a third of a logical pixel lower). So the rule is read
+/// from the ink, which both draw, in three fonts, at 12, 16, 24 and 32 px, on `TALL_STARTS` (four lines):
+///
+/// * **one underline per line**;
+/// * **thickness:** the underline's ink, summed down one column (each row's coverage, from the page's colour to the label's),
+///   is within **`[floor(u × 1.5), ceil(u × 1.5)]` rows** (±0.1);
+/// * **the top edge** (its first row, less that row's uncovered part), in logical pixels, is **at least `u` below the text's
+///   own box, and less than `u + 1 + 1/1.5`**: `u` as ruled, the logical grid's snap down (up to 1), and the renderer's own
+///   snap to a physical row (up to one row, 1/1.5); never up toward the text;
+/// * **the gap below the descenders** is at least `floor(u × 1.5)` rows.
+///
+/// The register proposed "thickness within `[floor(u × 1.5), ceil(u × 1.5)]` **rows**", counting the rows touched. That is
+/// false on tiny-skia today: at 24 and 32 px an underline whose edges fall mid-row touches **4** rows, two of them half
+/// covered, with 3.0 rows of ink. The same bound on the **ink** holds on both renderers, and is what is asserted.
+///
+/// Until tranche 4 this printed figures and asserted nothing (`report_scale_one_and_a_half`). It still prints them.
+///
+/// **What it would not catch:** the gap above the next line's ink at 1.5 (printed, not asserted); a top edge up to a third
+/// of a pixel lower than the logical rule (the window allows the renderer's snap); a thickness error inside the
+/// `[floor, ceil]` window (on tiny-skia, 1.5 rows of ink could be 1.9).
 #[test]
-fn report_scale_one_and_a_half() {
-    for size in SIZES {
-        let m = measure(
-            &tokens_at(size),
-            TALL_STARTS,
-            1.5,
-            Font::DEFAULT,
-            Pointer::Away,
-        );
-        println!(
-            "scale 1.5, {size}px: rows {:?}, gap below text {:?}, gap above next {:?}",
-            m.found.iter().map(Underline::rows).collect::<Vec<_>>(),
-            m.clear.iter().map(|c| c.below_text).collect::<Vec<_>>(),
-            m.clear.iter().map(|c| c.above_next).collect::<Vec<_>>(),
-        );
+fn at_scale_one_and_a_half_the_rule_holds() {
+    const SCALE: f32 = 1.5;
+    let mut failures = Vec::new();
+    for (name, font) in fonts() {
+        for size in SIZES {
+            let tokens = tokens_at(size);
+            let bg = bg_of(&tokens);
+            let ink =
+                snora::design::style::button::ghost(&tokens, iced::widget::button::Status::Active)
+                    .text_color;
+            let m = measure(&tokens, TALL_STARTS, SCALE, font, Pointer::Away);
+            let u = ruled(size);
+            println!(
+                "scale 1.5, {name} {size}px: rows {:?}, gap below text {:?}, gap above next {:?}",
+                m.found.iter().map(Underline::rows).collect::<Vec<_>>(),
+                m.clear.iter().map(|c| c.below_text).collect::<Vec<_>>(),
+                m.clear.iter().map(|c| c.above_next).collect::<Vec<_>>(),
+            );
+            if m.found.len() != 4 {
+                failures.push(format!(
+                    "{name} {size}px: {} underlines for 4 lines",
+                    m.found.len()
+                ));
+                continue;
+            }
+            // How much of the label's colour a pixel carries: 0 on the page, 1 on full ink, on the channel that moves most.
+            let coverage = |c: Color| {
+                [(c.r, ink.r, bg.r), (c.g, ink.g, bg.g), (c.b, ink.b, bg.b)]
+                    .into_iter()
+                    .max_by(|a, b| (a.1 - a.2).abs().total_cmp(&(b.1 - b.2).abs()))
+                    .map(|(c, i, b)| (c - b) / (i - b))
+                    .expect("three channels")
+            };
+            let label = m.link.texts[0];
+            let x = ((label.x + 3.0) * SCALE) as u32;
+            let line_box = 1.3 * size + 4.0 * u;
+            for (k, line) in m.found.iter().enumerate() {
+                let covered: Vec<f32> = (line.top..=line.bottom)
+                    .map(|y| coverage(m.link.pixel(x, y)))
+                    .collect();
+                let thickness: f32 = covered.iter().sum();
+                let (thin, thick) = ((u * SCALE).floor(), (u * SCALE).ceil());
+                if thickness < thin - 0.1 || thickness > thick + 0.1 {
+                    failures.push(format!(
+                        "{name} {size}px: line {k}'s underline carries {thickness:.2} rows of ink ({covered:.2?}); \
+                         u x 1.5 is {:.2}, so {thin} to {thick}",
+                        u * SCALE
+                    ));
+                }
+                let top = (line.top as f32 + (1.0 - covered[0])) / SCALE;
+                let box_bottom = label.y + k as f32 * line_box + line_box - 2.0 * u;
+                let below = top - box_bottom;
+                let most = u + 1.0 + 1.0 / SCALE;
+                if !(below >= u - 0.05 && below < most - 0.05) {
+                    failures.push(format!(
+                        "{name} {size}px: line {k}'s underline starts {below:.3} px below the text's box; the rule \
+                         and the grid allow [{u}, {most:.3})"
+                    ));
+                }
+            }
+            let thin = i64::from((u * SCALE).floor() as u32);
+            for (k, c) in m.clear.iter().enumerate() {
+                match c.below_text {
+                    Some(g) if g < thin => failures.push(format!(
+                        "{name} {size}px: line {k}'s underline is {g} row(s) below its descenders, under {thin}"
+                    )),
+                    None => failures.push(format!(
+                        "{name} {size}px: line {k} has no ink above its underline"
+                    )),
+                    Some(_) => {}
+                }
+            }
+        }
     }
+    assert_clean("scale-1.5", failures);
+}
+
+/// A link and a ghost with the same label, side by side in two frames (same window, same column), in one pointer state, and
+/// the underline runs found between them: **the rows where the two differ**. A link draws its text where the ghost does (C-2),
+/// so outside the underline the two frames are the same, and every differing row is reported, not only those in the label.
+fn link_against_ghost(
+    tokens: &Tokens,
+    label: &str,
+    scale: f32,
+    pointer: Pointer,
+) -> (Shot, Shot, Vec<Underline>) {
+    let theme = snora::design::theme(tokens);
+    let bg = bg_of(tokens);
+    let link = shoot(
+        window_of(tokens, link_of(tokens, label)),
+        &theme,
+        scale,
+        Font::DEFAULT,
+        pointer,
+    );
+    let ghost = shoot(
+        window_of(tokens, ghost_of(tokens, label)),
+        &theme,
+        scale,
+        Font::DEFAULT,
+        pointer,
+    );
+    let found = underlines(&link, &ghost, bg);
+    (link, ghost, found)
+}
+
+/// Rows where two frames differ at all (any pixel, any count), in order.
+fn differing_rows(a: &Shot, b: &Shot) -> Vec<u32> {
+    assert_eq!((a.width, a.height), (b.width, b.height));
+    (0..a.height)
+        .filter(|&y| (0..a.width).any(|x| a.differs(b, x, y)))
+        .collect()
+}
+
+/// **P23 (V2-054): at the default label size, `u` is 1 px.** A link built from `Tokens::light()` **unchanged** (its label is
+/// 14 px, asserted as the premise) has one underline, **1 row thick at scale 1 and 2 rows at scale 2**: the 1 is written here
+/// from the book's sentence, not from `ruled`. The underline is found against a ghost button with the same label, so the
+/// text's own spacing cannot be mistaken for it.
+///
+/// **What it would not catch:** a thickness wrong at another size only; `an_underlines_thickness_is_the_ruled_one` reads 7 to
+/// 40 px.
+#[test]
+fn at_the_default_label_size_the_underline_is_one_pixel() {
+    let tokens = Tokens::light();
+    assert_eq!(
+        tokens.typography.label.size, 14.0,
+        "premise: the default label size the book names is 14 px"
+    );
+    let mut failures = Vec::new();
+    for (scale, want) in [(1.0_f32, 1_u32), (2.0, 2)] {
+        let (_, _, found) = link_against_ghost(&tokens, "Open the notes", scale, Pointer::Away);
+        match found.as_slice() {
+            [one] if one.rows() == want => {}
+            [one] => failures.push(format!(
+                "scale {scale}: the underline is {} rows, the book's 1 px is {want}",
+                one.rows()
+            )),
+            more => failures.push(format!(
+                "scale {scale}: {} runs differ from the ghost, one underline expected",
+                more.len()
+            )),
+        }
+    }
+    assert_clean("default-size", failures);
+}
+
+/// The runs of rows, within `x0..x1`, that carry ink against `bg`.
+fn ink_runs(shot: &Shot, bg: Color, y0: u32, y1: u32) -> Vec<(u32, u32)> {
+    let x0 = (PAD * shot.scale) as u32;
+    let x1 = (((PAD + COLUMN + 20.0) * shot.scale) as u32).min(shot.width);
+    let mut runs: Vec<(u32, u32)> = Vec::new();
+    for y in y0..y1.min(shot.height) {
+        if (x0..x1).any(|x| contrast_ratio(shot.pixel(x, y), bg) > 1.02) {
+            match runs.last_mut() {
+                Some(r) if r.1 + 1 == y => r.1 = y,
+                _ => runs.push((y, y)),
+            }
+        }
+    }
+    runs
+}
+
+/// **P24 (V2-053): a link's lines are 4 u further apart than plain text's, with the text centred in each, measured
+/// directly.** A two-line link (`HEEL`, which has no descenders, so each line's glyphs and its underline are separate runs of
+/// ink) against **plain text drawn by iced's own `text` at its default line height, placed `2u` below the link's label box**:
+///
+/// * **layout:** the label's box, from the tree, is `2 × (1.3 em + 4u)` tall;
+/// * **centred:** the first line's glyphs start on the same physical row as the plain text's first line, so they sit `2u`
+///   into the line box, as plain text sits `0` into its own;
+/// * **the pitch:** from the first line's glyphs to the second's is the plain text's pitch plus `4u × scale` rows, exactly.
+///
+/// The reference is not built from the link's rule, as `reference_of` is (which only *implies* the spacing, through extra
+/// "underline" rows): it is plain text placed by hand. On every preset this target runs (`par::presets()`), at 14 and 24 px,
+/// at scale 1 and 2.
+///
+/// **What it would not catch:** a line more than two lines down (two lines are drawn), and a wrong colour (P25).
+#[test]
+fn a_links_lines_are_four_units_apart_with_the_text_centred() {
+    let mut failures = Vec::new();
+    for (preset, base) in common::par::presets() {
+        for size in [14.0_f32, 24.0] {
+            let mut tokens = base.clone();
+            tokens.typography.label.size = size;
+            let theme = snora::design::theme(&tokens);
+            let bg = bg_of(&tokens);
+            let u = ruled(size);
+            for scale in SCALES {
+                let what = format!("{preset} {size}px @ {scale}");
+                let link = shoot(
+                    window_of(&tokens, link_of(&tokens, "HEEL\nHEEL")),
+                    &theme,
+                    scale,
+                    Font::DEFAULT,
+                    Pointer::Away,
+                );
+                let label = link.texts[0];
+                let want_height = 2.0 * (1.3 * size + 4.0 * u);
+                if (label.height - want_height).abs() > 0.01 {
+                    failures.push(format!(
+                        "{what}: the label's box is {:.2} tall, two lines of 1.3 em + 4u are {want_height:.2}",
+                        label.height
+                    ));
+                }
+                let colour = snora::design::style::button::ghost(
+                    &tokens,
+                    iced::widget::button::Status::Active,
+                )
+                .text_color;
+                let plain = iced::widget::text("HEEL\nHEEL")
+                    .size(size)
+                    .shaping(iced::widget::text::Shaping::Advanced)
+                    .color(colour);
+                let reference = shoot(
+                    window_of(
+                        &tokens,
+                        container(plain)
+                            .padding(iced::Padding {
+                                top: label.y + 2.0 * u - PAD,
+                                left: label.x - PAD,
+                                ..iced::Padding::ZERO
+                            })
+                            .into(),
+                    ),
+                    &theme,
+                    scale,
+                    Font::DEFAULT,
+                    Pointer::Away,
+                );
+                let (y0, y1) = (
+                    (label.y * scale) as u32,
+                    ((label.y + label.height) * scale).ceil() as u32 + 2,
+                );
+                let l = ink_runs(&link, bg, y0, y1);
+                let p = ink_runs(&reference, bg, y0, y1);
+                // Glyphs, underline, glyphs, underline; and the plain text's two lines of glyphs.
+                if l.len() != 4 || p.len() != 2 {
+                    failures.push(format!(
+                        "{what}: {} runs of ink in the link (4 expected), {} in the plain text (2 expected): {l:?} {p:?}",
+                        l.len(),
+                        p.len()
+                    ));
+                    continue;
+                }
+                if l[0].0 != p[0].0 {
+                    failures.push(format!(
+                        "{what}: the link's first line starts at row {}, plain text placed 2u into the line box at {}: \
+                         the text is not centred",
+                        l[0].0, p[0].0
+                    ));
+                }
+                let (pitch_link, pitch_plain) = (
+                    i64::from(l[2].0) - i64::from(l[0].0),
+                    i64::from(p[1].0) - i64::from(p[0].0),
+                );
+                let extra = (4.0 * u * scale) as i64;
+                if pitch_link - pitch_plain != extra {
+                    failures.push(format!(
+                        "{what}: the link's lines are {pitch_link} rows apart, plain text's {pitch_plain}: \
+                         {} more, the rule says 4u = {extra}",
+                        pitch_link - pitch_plain
+                    ));
+                }
+            }
+        }
+    }
+    assert_clean("line-pitch", failures);
+}
+
+/// **P25 (V2-048, V2-049): a link is its ghost, but for the underline, in every state; and the underline is the label's drawn
+/// colour.** On every preset this target runs, at rest, hovered and pressed, at 14 and 24 px (scale 2, where a glyph's stem
+/// covers whole pixels and so reaches its own colour):
+///
+/// * the link's frame and the ghost's **differ on the underline's rows and nowhere else**: one run, `u × 2` rows;
+/// * the label's strongest ink (furthest from the control's own fill in that state) **is the ghost style's `text_color`**;
+/// * the underline's own first row, mid-label, **is that same drawn ink**.
+///
+/// **What it would not catch:** a colour within 1.5/255 of the right one, and a label so thin that no pixel of it is fully
+/// covered (the label is at least 28 physical px here).
+#[test]
+fn a_link_is_its_ghost_but_for_the_underline_in_every_state() {
+    let mut failures = Vec::new();
+    for (preset, base) in common::par::presets() {
+        for size in [14.0_f32, 24.0] {
+            let mut tokens = base.clone();
+            tokens.typography.label.size = size;
+            for (state, pointer, status) in [
+                ("rest", Pointer::Away, iced::widget::button::Status::Active),
+                (
+                    "hover",
+                    Pointer::Over,
+                    iced::widget::button::Status::Hovered,
+                ),
+                (
+                    "pressed",
+                    Pointer::Down,
+                    iced::widget::button::Status::Pressed,
+                ),
+            ] {
+                let what = format!("{preset} {size}px {state}");
+                let (link, ghost, _) = link_against_ghost(&tokens, "Open", 2.0, pointer);
+                let rows = differing_rows(&link, &ghost);
+                let want_rows = (ruled(size) * 2.0) as usize;
+                let one_run = rows.windows(2).all(|w| w[1] == w[0] + 1);
+                if rows.len() != want_rows || !one_run {
+                    failures.push(format!(
+                        "{what}: the link differs from the ghost on rows {rows:?}; only the underline's {want_rows} were expected"
+                    ));
+                    continue;
+                }
+                let want = snora::design::style::button::ghost(&tokens, status).text_color;
+                let label = link.texts[0];
+                let own = link.controls[0];
+                // The control's own fill in this state: a pixel inside it, left of the label.
+                let fill = link.pixel(
+                    ((own.x + 2.0) * 2.0) as u32,
+                    ((own.y + own.height / 2.0) * 2.0) as u32,
+                );
+                let (x0, x1) = (
+                    (label.x * 2.0) as u32,
+                    ((label.x + label.width) * 2.0).ceil() as u32,
+                );
+                let peak = ((label.y * 2.0) as u32..rows[0])
+                    .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+                    .map(|(x, y)| link.pixel(x, y))
+                    .max_by(|a, b| contrast_ratio(*a, fill).total_cmp(&contrast_ratio(*b, fill)))
+                    .expect("the label has pixels");
+                let close = |a: Color, b: Color| {
+                    (a.r - b.r).abs() <= 1.5 / 255.0
+                        && (a.g - b.g).abs() <= 1.5 / 255.0
+                        && (a.b - b.b).abs() <= 1.5 / 255.0
+                };
+                if !close(peak, want) {
+                    failures.push(format!(
+                        "{what}: the label's strongest ink is {peak:?}, the ghost's text colour is {want:?}"
+                    ));
+                }
+                let under = link.pixel(((label.x + label.width / 2.0) * 2.0) as u32, rows[0]);
+                if !close(under, peak) {
+                    failures.push(format!(
+                        "{what}: the underline is {under:?}, the label's own ink is {peak:?}"
+                    ));
+                }
+            }
+        }
+    }
+    assert_clean("ghost-but-underline", failures);
+}
+
+/// **P27 (V2-052): the underline's top edge is `u` below the text's box, and snapping only ever moves it down, by less than
+/// a pixel.** The text's own box is read from the tree: the label's box (one line, `1.3 em + 4u` tall, from `operate`) less
+/// the `2u` the text is centred above its bottom. The underline's top row is read from the frame. In logical pixels, the top
+/// edge less the box's bottom is in **`[u, u + 1)`**: `u` as ruled, and up to one logical pixel more for snapping down to the
+/// grid, never less. At scale 1 and 2, three fonts, 12, 14, 16, 20, 24, 28 and 32 px, one line (`Open`, which no size here wraps).
+///
+/// The register proposed `top_row − ceil(box_bottom × scale)` in `[u × scale, u × scale + 1)` physical rows. At scale 2 that
+/// is half a logical pixel tighter than the rule: the underline snaps to the *logical* grid (`Underlined`'s `ceil`), which is
+/// two rows there, so a box ending at `.2` of a pixel puts it `u × 2 + 1` rows below `ceil(box × 2)`, as ruled. The window
+/// here is the rule's, in logical pixels.
+///
+/// **What it would not catch:** a fractional scale (P26 reads 1.5, with looser bounds), and a font whose descenders pass its
+/// own box (the box is all iced reports; the module doc says so).
+#[test]
+fn an_underlines_top_edge_is_u_below_the_text_box() {
+    let mut failures = Vec::new();
+    for (name, font) in fonts() {
+        for scale in SCALES {
+            for size in [12.0_f32, 14.0, 16.0, 20.0, 24.0, 28.0, 32.0] {
+                let tokens = tokens_at(size);
+                let u = ruled(size);
+                let m = measure(&tokens, "Open", scale, font, Pointer::Away);
+                let label = m.link.texts[0];
+                let box_bottom = label.y + label.height - 2.0 * u;
+                let Some(line) = m.found.first() else {
+                    failures.push(format!("{name} {size}px @ {scale}: no underline"));
+                    continue;
+                };
+                let below = line.top as f32 / scale - box_bottom;
+                if !(below >= u - 1e-3 && below < u + 1.0 - 1e-3) {
+                    failures.push(format!(
+                        "{name} {size}px @ {scale}: the underline's top is {below:.3} px below the text's box \
+                         (box bottom {box_bottom:.3}, top row {}); the rule says [{u}, {})",
+                        line.top,
+                        u + 1.0
+                    ));
+                }
+            }
+        }
+    }
+    assert_clean("top-edge", failures);
 }
 
 /// **The underline is the label's colour, in every state** — and the label's

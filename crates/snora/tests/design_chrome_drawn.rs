@@ -340,6 +340,18 @@ fn the_side_bars_padding_and_gap_are_the_mapped_tokens_as_drawn() {
     }
 }
 
+/// A link's height less a ghost's with the same label, by `typography.label.size`, in px: the table the drawn test below
+/// asserts on every preset, and the figures the book prints (P30 reads the two together).
+const LINK_EXTRA_HEIGHT: [(f32, f32); 7] = [
+    (14.0, 0.0),
+    (23.0, 0.0),
+    (24.0, 0.0),
+    (32.0, 0.0),
+    (39.0, 0.0),
+    (40.0, 3.0),
+    (48.0, 3.0),
+];
+
 /// **A link is as tall as a ghost button, with one measured exception** (`buttons.md`, the link section; the 0.63
 /// audit measured it and no test did). Link minus ghost, in pixels, by `typography.label.size`:
 /// - every preset: 0 up to 39 px, +3 from 40 px (the label's extra leading no longer fits in the button's own padding);
@@ -349,13 +361,11 @@ fn the_side_bars_padding_and_gap_are_the_mapped_tokens_as_drawn() {
 #[test]
 fn a_link_is_as_tall_as_a_ghost_button_but_for_the_measured_exceptions() {
     use snora::design::button;
-    let sizes = [14.0_f32, 23.0, 24.0, 32.0, 39.0, 40.0, 48.0];
     for (name, base) in common::par::presets() {
         // One row for every preset: until 0.68 the high-contrast presets (a 3 px ring only 2 px out, so 1 px inside the control)
         // had a second exception, +1 from 24 px and +4 from 40 px; with the ring's offset its width plus 2 no ring reaches the
         // underline, and they follow the others.
-        let want: [f32; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 3.0];
-        for (size, want) in sizes.into_iter().zip(want) {
+        for (size, want) in LINK_EXTRA_HEIGHT {
             let mut t = base.clone();
             t.typography.label.size = size;
             let t: &'static Tokens = Box::leak(Box::new(t));
@@ -369,4 +379,47 @@ fn a_link_is_as_tall_as_a_ghost_button_but_for_the_measured_exceptions() {
             );
         }
     }
+}
+
+/// **P30 (V2-059): the figures the book prints for a link's extra height are the ones drawn.** `docs/src/design/buttons.md`
+/// says a link is as tall as a ghost "except for a label of **N** px or more, where ... it is **M** px taller". The table the
+/// drawn test above asserts on every preset (`LINK_EXTRA_HEIGHT`) must say the same: 0 below N, M from N. The sentence is read
+/// from the page, so a figure changed on either side fails here.
+///
+/// **What it would not catch:** a change to the sentence's wording that this no longer finds (it then fails, saying it found
+/// no sentence), and the height of a size the table does not list.
+#[test]
+fn the_books_link_height_figures_are_the_drawn_ones() {
+    let page = include_str!("../../../docs/src/design/buttons.md");
+    let text = page.split_whitespace().collect::<Vec<_>>().join(" ");
+    let number_before = |marker: &str| -> f32 {
+        let at = text.find(marker).unwrap_or_else(|| {
+            panic!("buttons.md: no sentence with {marker:?} (the link's extra height)")
+        });
+        let before = &text[..at];
+        let digits: String = before
+            .chars()
+            .rev()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        digits
+            .parse()
+            .unwrap_or_else(|_| panic!("buttons.md: no number before {marker:?}"))
+    };
+    let from = number_before(" px or more, where there is no padding left to give");
+    let taller = number_before(" px taller.");
+    for (size, extra) in LINK_EXTRA_HEIGHT {
+        let book = if size >= from { taller } else { 0.0 };
+        assert_eq!(
+            book, extra,
+            "at {size} px the book's figures give a link {book} px taller than a ghost; the drawn table, {extra} px"
+        );
+    }
+    assert!(
+        LINK_EXTRA_HEIGHT.iter().any(|&(size, _)| size == from),
+        "the table has no row at the book's {from} px, where the step is"
+    );
 }
