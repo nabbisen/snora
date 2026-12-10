@@ -8,9 +8,9 @@ keeps the design system from becoming a broad component catalog.
 
 ## API states
 
-Every Snora Design API is in one of these states. **Nothing in the code records which:** no item is marked
-experimental today (`git grep -i experimental -- crates` finds none), so every public design item is a stable
-primitive, a deprecated one, or gone. The state is this page's classification, not a marker a tool can read.
+Every Snora Design API is in one of these states. **Nothing in the code records which:** no public item is marked
+experimental today (no `#[doc(alias = "experimental")]`, and no doc comment calling it experimental), so every public
+design item is a stable primitive, a deprecated one, or gone. The state is this page's classification, not a marker a tool can read.
 
 | State | Meaning |
 |---|---|

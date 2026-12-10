@@ -127,8 +127,9 @@ where
     /// from its trigger, and the engine learns that it is open from the tree, so
     /// setting [`Self::on_close_menus`] is enough. Older guides set an empty element
     /// here while that dropdown was open; it is no longer needed. **Set while no menu is
-    /// open, any element here covers the page:** a click on the page closes a menu that is
-    /// not there, and the page takes no focus.
+    /// open, with [`Self::on_close_menus`] set, any element here covers the page:** a click
+    /// on the page closes a menu that is not there, and the page takes no focus. Without
+    /// `on_close_menus` nothing is covered.
     pub header_menu: Option<Node>,
     /// Optional floating context menu (right-click menu). Same backdrop
     /// behavior as `header_menu`.
@@ -277,8 +278,8 @@ where
     // Overlay setters.
     // ---------------------------------------------------------------
     /// Set menu content of the application's own, under the header, **while that
-    /// menu is open**. While it is set, a press anywhere outside it publishes
-    /// [`Self::on_close_menus`], and the page beneath takes no click and no focus.
+    /// menu is open**. While it is set, and [`Self::on_close_menus`] is too, a press anywhere
+    /// outside it publishes that message, and the page beneath takes no click and no focus.
     /// Leave it unset when the menu is closed.
     ///
     /// `app_header`'s own dropdown does not need it: see [`Self::header_menu`].
