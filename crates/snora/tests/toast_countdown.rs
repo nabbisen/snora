@@ -530,3 +530,55 @@ fn no_menu_cover_or_tooltip_of_snoras_takes_the_wake_up_away() {
     }
     assert_eq!(taken, vec![], "the wake-up was not asked for");
 }
+
+/// **P48 (A1-067): `.with_lifetime(ToastLifetime::seconds(10))` is a custom auto-dismiss, on an `Error` toast too.** The book's
+/// table: "`.with_lifetime(ToastLifetime::seconds(10))` | Custom auto-dismiss", and "Errors are persistent by default"
+/// (`docs/src/getting-started/04-toasts.md`). A default is what the override overrides: an `Error` toast given ten seconds is
+/// dismissed by the stack at **10,000 ms and not at 9,999 ms**, through its own `on_dismiss`, once. (The 10 s boundary of an `Info`
+/// toast is `each_toast_keeps_its_own_time_as_others_come_and_go`'s.) Premise: the same `Error` toast **without** the override is
+/// not dismissed after an hour.
+///
+/// **What it would not catch:** an override that works for ten seconds and not another length, and one that `.persistent()` called
+/// after it should undo (the builders' order is `snora-core`'s doctests').
+#[test]
+fn an_error_toast_given_a_lifetime_is_dismissed_when_it_is_up() {
+    let error = |lifetime: Option<u64>| {
+        let t = Toast::new(
+            4,
+            ToastIntent::Error,
+            "Upload failed",
+            "Try again",
+            Msg::Dismiss(4),
+        );
+        match lifetime {
+            Some(s) => t.with_lifetime(ToastLifetime::seconds(s)),
+            None => t,
+        }
+    };
+
+    let clock = Clock::new();
+    let mut rig = shown(vec![error(None)], clock);
+    rig.redraw_at(clock.at(3_600_000));
+    assert_eq!(
+        heard(&mut rig),
+        vec![],
+        "premise: an Error toast with no lifetime of its own stays"
+    );
+
+    let clock = Clock::new();
+    let mut rig = shown(vec![error(Some(10))], clock);
+    rig.redraw_at(clock.at(9_999));
+    assert_eq!(
+        heard(&mut rig),
+        vec![],
+        "an Error toast given 10 s, at 9.999 s"
+    );
+    rig.redraw_at(clock.at(10_000));
+    assert_eq!(
+        heard(&mut rig),
+        vec![Msg::Dismiss(4)],
+        "an Error toast given 10 s is dismissed at 10 s: the persistent default is overridden"
+    );
+    rig.redraw_at(clock.at(60_000));
+    assert_eq!(heard(&mut rig), vec![], "once");
+}

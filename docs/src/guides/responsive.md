@@ -36,6 +36,10 @@ narrower, more conservative contract. If you need height too, use
 its closure — the same shared z-stack (`snora::render`) is available to
 call from there.
 
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/guide_responsive.rs:responsive_height}}
+```
+
 ## A sibling to `render`, not a replacement
 
 `snora::render` is unchanged; applications that do not call

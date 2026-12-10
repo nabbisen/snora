@@ -499,6 +499,10 @@ fn the_two_render_paths_compose_the_same_elements() {
 /// (`toasts(vec![])`), and the close messages set with no menu and no modal to close — draws the same bytes and has the same focus
 /// targets as the bare page, on both paths, and a press on the page reaches the page even with `on_close_*` set. Each populated
 /// layer (a context menu, a dialog, a sheet, a toast) is shown to change the frame, so that "the same" means something.
+///
+/// **This is also audit 0.69 A's U-4** (coverage tranche 4, P51): "an empty toast queue draws no pixel". The toast layer is always
+/// built (`render.rs`, layer 7), so the bare layout already has it: that is why the bare layout is compared with the page drawn
+/// alone, and `toasts(vec![])` with the bare layout. Shown failing with a 1 px border drawn around the empty layer.
 #[test]
 fn a_layer_exists_only_when_its_field_is_populated() {
     let target_bounds = |rig: &mut Rig<Msg>| {
@@ -749,6 +753,12 @@ fn bytes_of(c: Color) -> [u8; 3] {
 /// one click publishes that layer's message. Then the order of what is under a modal: a menu is **drawn under the dim**, the
 /// context menu wins over the header menu where they overlap, the menu backdrop is under both, the dim is under the dialog and
 /// the sheet, and a toast is above all of them.
+///
+/// **This is also audit 0.69 A's U-3** (coverage tranche 4, P50): "the order of the menu backdrop, `header_menu` and
+/// `context_menu` among themselves" (`render.rs`'s layer list, bottom to top: skeleton, menu backdrop, `header_menu`,
+/// `context_menu`). The peel reads it: with both menus up, the context menu's pixel and its click win at the shared point; with the
+/// header menu alone, the header menu's do, and a click away from both answers the backdrop (`CloseMenus`), not the page. Shown
+/// failing with `header_menu` and `context_menu` swapped in `render.rs`, and with the backdrop pushed above `header_menu`.
 #[test]
 fn the_z_stack_is_drawn_and_pressed_in_order() {
     let top_down: [(&str, Layers, Color); 5] = [
@@ -943,4 +953,153 @@ fn the_menu_backdrop_draws_nothing_over_the_page() {
             "{path}: the menu's backdrop draws something over the page"
         );
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Coverage tranche 4, commit 6
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// **P43, the engine half (A2-116): `snora::responsive_render` goes through `render`: no card, and `render`'s dim.** The book:
+/// "`snora::responsive_render` renders through `snora::render` — the engine path, no card, no derived dim"
+/// (`docs/src/guides/responsive.md`). A modal dialog through it: `snora-dialog-card` does not resolve, and the empty page pixel
+/// under the dim is **143** in each channel (44 % black over the white page, as [`DIMMED`] writes out), the same as through
+/// `snora::render`.
+///
+/// **What it would not catch:** a `responsive_render` that drew some other card without the identifier, and a dim that differs
+/// from `render`'s only away from the one pixel read (the dim is one flat layer, so a difference would have to be a shape).
+#[test]
+fn the_engine_responsive_render_has_no_card_and_renders_dim() {
+    let layout = || {
+        AppLayout::new(page())
+            .dialog(dialog())
+            .on_close_modals(Msg::CloseModals)
+    };
+    let mut through_render = Rig::new(snora::render(layout()));
+    let mut through_responsive = Rig::new(snora::responsive_render(move |_| layout()));
+    assert!(
+        through_responsive
+            .container_bounds("snora-dialog-card")
+            .is_none(),
+        "snora::responsive_render drew the design path's dialog card"
+    );
+    let (r, w) = (px(&through_render.frame()), px(&through_responsive.frame()));
+    assert!(
+        r.iter().all(|c| c.abs_diff(DIMMED) <= 1),
+        "premise: render's dim over white is {r:?}, 44 % is {DIMMED}"
+    );
+    assert_eq!(
+        w, r,
+        "snora::responsive_render's dim over the page is {w:?}, snora::render's is {r:?}"
+    );
+}
+
+/// **P43, the design half (A2-117): `design::responsive_render(.., &tokens)` keeps the card and the dim derived from the tokens.**
+/// The book: it "keeps the styled dialog card and token-derived modal dim that the engine-path function does not have"
+/// (`responsive.md`). In every preset, drawn in the preset's own theme: `snora-dialog-card` resolves, and the empty page pixel under
+/// the dim is `design::render`'s, which is the modal dim written out (44 % black over a light page, 44 % white over a dark one).
+///
+/// **Then the half a picture in the preset's own theme cannot show.** There the engine's dim, which picks its pole from the
+/// *theme*, is the same colour as the token-derived one, which picks it from the *tokens*: the two rules agree on every preset's
+/// own theme (`render.rs`, `DimFill::FromTheme`). So each preset is drawn again **under the stock theme of the other darkness**
+/// (`Theme::Dark` for a light preset, `Theme::Light` for a dark one), where the two rules disagree: there the design dim is still
+/// the tokens' pole, 44 % over that theme's page, and the engine path's (`snora::responsive_render`) is the other pole. A design
+/// `responsive_render` that drew the engine's dim passes the first half and fails this one.
+///
+/// **What it would not catch:** a dim derived from the tokens by another rule that picks the same pole (the alpha is read only
+/// within 1 of 44 %), and a card that resolves but is styled wrongly (`the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset`
+/// reads the card through `design::render`, not through this function).
+#[cfg(feature = "design")]
+#[test]
+fn the_design_responsive_render_keeps_the_card_and_the_token_dim() {
+    use iced::Theme;
+    use snora::design::Color as DColor;
+    let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
+    let bytes = |c: iced::Color| {
+        [
+            (c.r * 255.0).round() as u8,
+            (c.g * 255.0).round() as u8,
+            (c.b * 255.0).round() as u8,
+        ]
+    };
+    // 44 % of `pole` (0 black, 1 white) over `page`, composited as the renderer does (a straight alpha blend).
+    let dim_over = |pole: f32, page: iced::Color| {
+        let over = |b: f32| pole * 0.44 + b * 0.56;
+        bytes(iced::Color::from_rgb(
+            over(page.r),
+            over(page.g),
+            over(page.b),
+        ))
+    };
+    let layout = || {
+        AppLayout::new(page())
+            .dialog(dialog())
+            .on_close_modals(Msg::CloseModals)
+    };
+    let pixel = |frame: &[u8]| px(frame);
+    let mut failures = Vec::new();
+    for (preset, tokens) in common::par::presets() {
+        let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        let bg = t.palette.background;
+        let light_page = snora::design::contrast::contrast_ratio(bg, DColor::rgb(0.0, 0.0, 0.0))
+            > snora::design::contrast::contrast_ratio(bg, DColor::rgb(1.0, 1.0, 1.0));
+        let token_pole = if light_page { 0.0 } else { 1.0 };
+
+        // In the preset's own theme.
+        let own = snora::design::theme(t);
+        let mut responsive = Rig::new(snora::design::responsive_render(move |_| layout(), t));
+        if responsive.container_bounds("snora-dialog-card").is_none() {
+            failures.push(format!(
+                "{preset}: design::responsive_render drew no snora-dialog-card"
+            ));
+        }
+        let mut direct = Rig::new(snora::design::render(layout(), t));
+        let (got, want_render) = (
+            pixel(&responsive.frame_scaled(&own, 1.0)),
+            pixel(&direct.frame_scaled(&own, 1.0)),
+        );
+        let want = dim_over(token_pole, iced::Color::from_rgb(bg.r, bg.g, bg.b));
+        if !near(want_render, want) {
+            failures.push(format!(
+                "{preset}: premise: design::render's dim is {want_render:?}, the modal dim over the background is {want:?}"
+            ));
+        }
+        if got != want_render {
+            failures.push(format!(
+                "{preset}: design::responsive_render's dim is {got:?}, design::render's is {want_render:?}"
+            ));
+        }
+
+        // Under the stock theme of the other darkness: the tokens' pole and the theme's differ.
+        let other = if light_page {
+            Theme::Dark
+        } else {
+            Theme::Light
+        };
+        let page_bg = other.palette().background;
+        let theme_pole = if light_page { 1.0 } else { 0.0 };
+        let mut design_rig = Rig::new(snora::design::responsive_render(move |_| layout(), t));
+        let mut engine_rig = Rig::new(snora::responsive_render(move |_| layout()));
+        let (design_dim, engine_dim) = (
+            pixel(&design_rig.frame_scaled(&other, 1.0)),
+            pixel(&engine_rig.frame_scaled(&other, 1.0)),
+        );
+        let (want_design, want_engine) =
+            (dim_over(token_pole, page_bg), dim_over(theme_pole, page_bg));
+        if !near(engine_dim, want_engine) {
+            failures.push(format!(
+                "{preset} under {other:?}: premise: the engine path's dim is {engine_dim:?}, the theme's pole over its page is {want_engine:?}"
+            ));
+        }
+        if !near(design_dim, want_design) {
+            failures.push(format!(
+                "{preset} under {other:?}: design::responsive_render's dim is {design_dim:?}; derived from the tokens it is {want_design:?} (the engine's, from the theme, is {want_engine:?})"
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failure(s):\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
 }

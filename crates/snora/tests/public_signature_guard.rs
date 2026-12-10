@@ -1176,3 +1176,144 @@ fn a_reexported_module_exposes_its_items_and_a_reexported_function_its_signature
         "a function re-exported by name has its signature read"
     );
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Coverage tranche 4, P45 (A3-086): every slot is a plain `Node`; no trait to implement.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// The text of `src` from the first `start` (in tokens joined by one space) to the next `{`, exclusive.
+fn header_from(joined: &str, start: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(i) = joined[from..].find(start) {
+        let i = from + i;
+        let end = joined[i..].find('{').map_or(joined.len(), |e| i + e);
+        out.push(joined[i..end].trim().to_owned());
+        from = end;
+    }
+    out
+}
+
+/// **P45 (A3-086): every slot of `AppLayout` is an `iced::Element`, with no trait to implement.** The book: "Every slot is a
+/// `Node` value of the same generic type — in practice, `iced::Element<'a, Message>` … without any wrapping trait or enum"
+/// (`snora-core/src/layout.rs`, "Why no `PageContract`?"; `docs/src/reference/architecture.md`). Read from `layout.rs`'s source,
+/// comments and strings out:
+///
+/// 1. **`Node` has no bound:** the struct's header is `pub struct AppLayout < Node , Message > where Message : Clone ,`, written
+///    out, and every inherent `impl … AppLayout < Node , Message >` header has no `Node :`;
+/// 2. **the slot-taking builders are exactly these, each taking the slot as written:** `header`, `side_bar`, `footer`,
+///    `header_menu` and `context_menu` take `Node`; `dialog` takes `Dialog < Node , Message >`; `sheet` takes
+///    `Sheet < Node , Message >` (a builder whose argument names `Node` in another shape, `impl Into<Node>` or a wrapper, fails);
+/// 3. **and a layout with every one of those slots set from a plain `iced::Element`** (a `text`, nothing of snora's) renders
+///    through `snora::render`: each slot's word is found.
+///
+/// A bound such as `Node: Clone` would stop compiling here (an `Element` is not `Clone`); a bound every `Element` meets would
+/// compile everywhere, and only (1) sees it.
+///
+/// **What it would not catch:** a bound put on a method that is not a slot builder, a bound introduced through a trait impl
+/// (`impl<Node: X> From<..> for AppLayout<Node, ..>`), and a new slot whose builder takes some other type: (2) fails only for a
+/// builder that names `Node`.
+#[test]
+fn every_slot_is_a_plain_node_with_no_trait_to_implement() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../snora-core/src/layout.rs");
+    let src = std::fs::read_to_string(&path).expect("snora-core/src/layout.rs");
+    let joined = tokens(&src).join(" ");
+
+    // 1. No bound on `Node`.
+    let structs = header_from(&joined, "pub struct AppLayout <");
+    assert_eq!(
+        structs,
+        vec!["pub struct AppLayout < Node , Message > where Message : Clone ,".to_owned()],
+        "AppLayout's header has changed: `Node` must take no bound (A3-086: no trait to implement)"
+    );
+    let impls: Vec<String> = header_from(&joined, "impl <")
+        .into_iter()
+        .filter(|h| h.contains("AppLayout < Node , Message >") && !h.contains(" for "))
+        .collect();
+    assert!(
+        !impls.is_empty(),
+        "premise: AppLayout's inherent impl is found"
+    );
+    for h in &impls {
+        assert!(
+            !h.contains("Node :") && !h.contains("Node +"),
+            "an inherent impl of AppLayout bounds `Node`: `{h}`"
+        );
+    }
+
+    // 2. The slot builders and what each takes.
+    let t: Vec<&str> = joined.split(' ').collect();
+    let mut builders: BTreeMap<String, String> = BTreeMap::new();
+    for i in 0..t.len().saturating_sub(8) {
+        if t[i] == "pub"
+            && t[i + 1] == "fn"
+            && t[i + 3] == "("
+            && t[i + 4] == "mut"
+            && t[i + 5] == "self"
+            && t[i + 6] == ","
+        {
+            // `name ( mut self , arg : TYPE )`: the type runs to the `)` that closes the list.
+            let mut j = i + 9;
+            let mut depth = 0i32;
+            let mut ty = Vec::new();
+            while j < t.len() {
+                match t[j] {
+                    "(" | "<" => depth += 1,
+                    ")" if depth == 0 => break,
+                    ")" | ">" => depth -= 1,
+                    _ => {}
+                }
+                ty.push(t[j]);
+                j += 1;
+            }
+            if ty.contains(&"Node") {
+                builders.insert(t[i + 2].to_owned(), ty.join(" "));
+            }
+        }
+    }
+    let want: BTreeMap<String, String> = [
+        ("header", "Node"),
+        ("side_bar", "Node"),
+        ("footer", "Node"),
+        ("header_menu", "Node"),
+        ("context_menu", "Node"),
+        ("dialog", "Dialog < Node , Message >"),
+        ("sheet", "Sheet < Node , Message >"),
+    ]
+    .into_iter()
+    .map(|(a, b)| (a.to_owned(), b.to_owned()))
+    .collect();
+    assert_eq!(
+        builders, want,
+        "the builders that take a slot, and the type each takes, are not the plain `Node` ones the book describes"
+    );
+
+    // 3. Every slot from a plain `iced::Element`, through `snora::render`.
+    #[derive(Debug, Clone)]
+    enum Msg {}
+    let plain = |w: &'static str| -> iced::Element<'static, Msg> { iced::widget::text(w).into() };
+    let layout = snora::AppLayout::new(plain("body-word"))
+        .header(plain("header-word"))
+        .side_bar(plain("side-word"))
+        .footer(plain("footer-word"))
+        .header_menu(plain("menu-word"))
+        .context_menu(plain("context-word"))
+        .dialog(snora::Dialog::new(plain("dialog-word")))
+        .sheet(snora::Sheet::new(plain("sheet-word")));
+    let mut sim = iced_test::simulator(snora::render(layout));
+    for w in [
+        "body-word",
+        "header-word",
+        "side-word",
+        "footer-word",
+        "menu-word",
+        "context-word",
+        "dialog-word",
+        "sheet-word",
+    ] {
+        assert!(
+            sim.find(w).is_ok(),
+            "a slot set from a plain iced text, `{w}`, is not in what snora::render drew"
+        );
+    }
+}

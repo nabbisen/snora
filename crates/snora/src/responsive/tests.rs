@@ -33,29 +33,45 @@ enum Msg {
     Pressed,
 }
 
+/// **P42 (A2-105, A2-107): the closure is given the window's whole width, in logical pixels, exactly.** The book: "`build` is
+/// called with the width available to the layout, in logical pixels" (`docs/src/guides/responsive.md`), and the layout is the
+/// window. At 800 x 600 the closure is given **800.0** and at 1024 x 768 **1024.0**, compared with `==` (the window sizes are the
+/// expected values, written out; before this the assertion was `0.0..=800.0`, which `width - 1.0`, `width / 2.0` and `0.0` all
+/// passed).
+///
+/// **What it would not catch:** a width that is right at these two sizes and wrong at another (a cap above 1024, say), and a
+/// width that is right at the first call and wrong when the window is resized: the simulator lays out once and has no resize
+/// event (the module documentation says why).
 #[test]
 fn width_reaches_the_closure() {
-    let captured: Arc<Mutex<Option<f32>>> = Arc::new(Mutex::new(None));
-    let captured_for_closure = Arc::clone(&captured);
+    for (window, want) in [
+        (Size::new(800.0, 600.0), 800.0_f32),
+        (Size::new(1024.0, 768.0), 1024.0),
+    ] {
+        let captured: Arc<Mutex<Vec<f32>>> = Arc::new(Mutex::new(Vec::new()));
+        let captured_for_closure = Arc::clone(&captured);
 
-    let element = responsive_render(move |width: f32| {
-        *captured_for_closure.lock().unwrap() = Some(width);
-        AppLayout::new(text("body").into())
-    });
+        let element = responsive_render(move |width: f32| {
+            captured_for_closure.lock().unwrap().push(width);
+            AppLayout::new(text("body").into())
+        });
 
-    // Fixed, known window size so the assertion is precise rather than
-    // "some positive number."
-    let _sim: Simulator<'_, Msg> =
-        Simulator::with_size(iced::Settings::default(), Size::new(800.0, 600.0), element);
+        let _sim: Simulator<'_, Msg> =
+            Simulator::with_size(iced::Settings::default(), window, element);
 
-    let width = captured
-        .lock()
-        .unwrap()
-        .expect("responsive_render's closure must be called during layout");
-    assert!(
-        (0.0..=800.0).contains(&width),
-        "width should be a plausible fraction of the 800px window, got {width}"
-    );
+        let widths = captured.lock().unwrap().clone();
+        assert!(
+            !widths.is_empty(),
+            "responsive_render's closure must be called during layout"
+        );
+        for width in widths {
+            assert_eq!(
+                width, want,
+                "in a {} x {} window the closure was given {width}, not the window's width {want}",
+                window.width, window.height
+            );
+        }
+    }
 }
 
 #[test]

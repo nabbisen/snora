@@ -348,3 +348,132 @@ mod rtl_icons {
         }
     }
 }
+
+/// **P46 (C3-T-13): snora validates neither an SVG icon's path nor its file.** The book: "snora validates neither the path nor
+/// the file … snora adds no sandbox, no path restriction, and no size or complexity limit beyond the SVG renderer's own"
+/// (`docs/src/reference/threat-model.md`). Four paths that are not an SVG icon, each given to both
+/// functions:
+///
+/// | path | what it is |
+/// |---|---|
+/// | `an-icon-that-is-not-there.svg` | missing |
+/// | this crate's `src` | a directory |
+/// | `<this crate>/../snora/Cargo.toml` | a path with `..` |
+/// | this crate's `Cargo.toml` | a file that is not SVG |
+///
+/// **Each lays out to the size asked, without a panic:** `icon_element` to a **16 x 16** box (1 em of the rig's 16 px text) and
+/// **32 x 32** with the host's text at 200 % (32 px), and `icon_element_sized(.., 20.0)` to **20 x 20** at both; and a frame of
+/// each is drawn. Then, from `snora-widgets/src/icon.rs`'s source
+/// (comments out): **both `Icon::Svg` arms hand the path to `svg::Handle::from_path(path.clone())` unchanged**, and the file
+/// calls none of `exists`, `canonicalize`, `metadata` or `starts_with`. A check that sent a bad path to the fallback arm would
+/// lay out to nothing (`every_variant_is_drawn_and_none_takes_the_fallback`), and a check of any of the four kinds is named.
+///
+/// **What it would not catch:** a check by another name (`try_exists`, `read_dir`, `is_file`), a path changed before it reaches
+/// `Icon::Svg` (in an application's own code, which is not snora's), and what the renderer does with a file it cannot read (it
+/// draws nothing in the box: iced's, not snora's).
+#[test]
+fn an_svg_path_is_passed_through_unvalidated() {
+    let here = env!("CARGO_MANIFEST_DIR");
+    let paths = [
+        ("missing", "an-icon-that-is-not-there.svg".to_owned()),
+        ("a directory", format!("{here}/src")),
+        ("a path with `..`", format!("{here}/../snora/Cargo.toml")),
+        ("not SVG", format!("{here}/Cargo.toml")),
+    ];
+    assert!(
+        std::path::Path::new(&paths[1].1).is_dir() && std::path::Path::new(&paths[3].1).is_file(),
+        "premise: the directory and the file exist"
+    );
+    let mut failures = Vec::new();
+    for (what, path) in &paths {
+        let icon = Icon::Svg(path.into());
+        for (how, el, want) in [
+            ("icon_element", icon_element::<Msg>(&icon), 16.0_f32),
+            (
+                "icon_element_sized(20)",
+                icon_element_sized::<Msg>(&icon, 20.0),
+                20.0,
+            ),
+        ] {
+            let (w, h) = size_of(el);
+            if (w - want).abs() > 0.01 || (h - want).abs() > 0.01 {
+                failures.push(format!(
+                    "{what} ({path}) through {how}: {w} x {h}, not {want} x {want}"
+                ));
+            }
+        }
+        // At 200 % text: 1 em is 32 px; the named size stays 20.
+        for (how, el, want) in [
+            (
+                "icon_element at 200 % text",
+                icon_element::<Msg>(&icon),
+                32.0_f32,
+            ),
+            (
+                "icon_element_sized(20) at 200 % text",
+                icon_element_sized::<Msg>(&icon, 20.0),
+                20.0,
+            ),
+        ] {
+            let (w, h) = size_at_double_text(el);
+            if (w - want).abs() > 0.01 || (h - want).abs() > 0.01 {
+                failures.push(format!(
+                    "{what} ({path}) through {how}: {w} x {h}, not {want} x {want}"
+                ));
+            }
+        }
+        // Drawn, too: a frame of each, which must not panic.
+        let _ = Rig::new(container(icon_element::<Msg>(&icon)).into()).frame();
+        let _ = Rig::new(container(icon_element_sized::<Msg>(&icon, 20.0)).into()).frame();
+    }
+
+    let src = strip_comments(&source("../snora-widgets/src/icon.rs"));
+    let handed = src.matches("Icon::Svg(path) =>").count();
+    let from_path = src
+        .matches("iced::widget::svg::Handle::from_path(path.clone())")
+        .count();
+    if handed != 2 || from_path != 2 {
+        failures.push(format!(
+            "icon.rs: {handed} `Icon::Svg(path) =>` arm(s) and {from_path} `Handle::from_path(path.clone())`; the two functions each have one arm that hands the path through unchanged (2 and 2)"
+        ));
+    }
+    for check in ["exists", "canonicalize", "metadata", "starts_with"] {
+        if src.contains(check) {
+            failures.push(format!(
+                "icon.rs calls `{check}`: snora validates neither path nor file"
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failure(s):\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+}
+
+/// [`size_of`], in a rig whose host text is 32 px (200 %).
+fn size_at_double_text(el: Element<'static, Msg>) -> (f32, f32) {
+    struct Collect(Arc<Mutex<Vec<Rectangle>>>);
+    impl Operation for Collect {
+        fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+            operate(self);
+        }
+        fn container(&mut self, _id: Option<&Id>, bounds: Rectangle) {
+            self.0.lock().unwrap().push(bounds);
+        }
+    }
+    let mut rig = Rig::sized_hosted(container(el).into(), common::removal::WINDOW, 32.0);
+    let out = Arc::new(Mutex::new(Vec::new()));
+    rig.run(Box::new(Collect(out.clone())));
+    let first = out.lock().unwrap()[0];
+    (first.width, first.height)
+}
+
+/// `src` with `//` comments removed (the doc comments of `icon.rs` say what the code does not do, in words this reads).
+fn strip_comments(src: &str) -> String {
+    src.lines()
+        .map(|l| l.find("//").map_or(l, |i| &l[..i]))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
