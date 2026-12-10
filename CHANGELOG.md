@@ -60,6 +60,15 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A bad number in `Tokens` no longer crashes or hangs a draw.** In 0.70.0 and earlier, on the software renderer
+  (tiny-skia, which iced uses with no usable GPU), a colour channel outside 0 to 1 or NaN panicked, and so did a
+  NaN spacing, a NaN, infinite or huge focus-ring offset or text size, a corner radius of −∞, and an infinite or huge
+  shadow alpha. **On both renderers** a text size or line height of 0 panicked, and a negative one hung the window.
+  Snora now draws every value: a colour channel is held to 0 to 1 (NaN as 0), a length that is NaN is drawn as 0 and
+  held to a million pixels, an alpha to 0 to 1, and a text size that is not finite and above 0 is drawn at 16 px **at
+  any text scale** (a line height at 1.3). **These keep the frame drawing; they are not a promise to look right.**
+  `Palette::check` reports a bad palette colour, and `Color::is_valid` any colour, including `focus.ring_color`,
+  which `check` does not cover. Frames for valid tokens are unchanged.
 - **A select's open list was cut by a scroll area around the select**, and **a slider stopped following a drag
   that left a scroll area.** Both are fixed, on both paths.
 - **A sheet's buttons could be cut off by the window at large text** (the "Apply" button in a form sheet). They
