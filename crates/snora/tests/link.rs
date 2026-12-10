@@ -616,6 +616,11 @@ fn an_underline_clears_the_next_lines_ink() {
 ///
 /// Until tranche 4 this printed figures and asserted nothing (`report_scale_one_and_a_half`). It still prints them.
 ///
+/// **The sentence this holds** is `snora-interaction/src/underlined.rs`'s module doc (since `9f462f2` and `35b5982`):
+/// "At 1.5 it is not, and the two renderers differ: wgpu snaps each edge to a whole physical row, so the underline is
+/// whole rows thick and may sit up to one row lower; tiny-skia anti-aliases an edge that falls mid-row. **On both, the
+/// ink is between `floor(u × 1.5)` and `ceil(u × 1.5)` rows, and the underline never moves up toward the text.**"
+///
 /// **What it would not catch:** the gap above the next line's ink at 1.5 (printed, not asserted); a top edge up to a third
 /// of a pixel lower than the logical rule (the window allows the renderer's snap); a thickness error inside the
 /// `[floor, ceil]` window (on tiny-skia, 1.5 rows of ink could be 1.9).

@@ -252,6 +252,23 @@ fn chrome_container_style_border_meets_non_text_floor() {
     assert_no_failures(failures);
 }
 
+/// **P37 (C1-W18), the wrapper's half. `chrome_container_style` is `chrome_container_style_with_radius` at radius
+/// 0** (its rustdoc: "a thin wrapper over this with `radius = 0.0`"), in every theme this suite reads. The public half,
+/// through `snora::style`, is in `crates/snora/tests/sidebar_labels.rs`.
+///
+/// **What it would not catch:** a change to both (the contrast test above reads the `_with_radius` form, and the public
+/// half writes out what the public function returns).
+#[test]
+fn chrome_container_style_is_the_radius_form_at_zero() {
+    for (context, theme) in theme_contexts() {
+        assert_eq!(
+            crate::style::chrome_container_style(&theme),
+            chrome_container_style_with_radius(&theme, 0.0),
+            "{context}: `chrome_container_style` is no longer `chrome_container_style_with_radius(theme, 0.0)`"
+        );
+    }
+}
+
 // ---------------------------------------------------------------------
 // sidebar_active_color — F-14, the *other* half. The RFC's stock-path
 // figure (1.89:1) is not text-on-highlight — it is the highlight itself

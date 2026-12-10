@@ -830,3 +830,162 @@ fn menu_and_modal_together_menu_is_dominated_but_dialog_still_works() {
          present; got {dialog_click_msgs:?}",
     );
 }
+
+// ---- P38 (C3-P-15): snora caps nothing; every list-taking prefab draws every item ------------------------------
+
+#[cfg(feature = "widgets")]
+mod common;
+
+#[cfg(feature = "widgets")]
+mod every_item {
+    use super::common::removal::Rig;
+    use iced::Element;
+    use snora::LayoutDirection::Ltr;
+    use snora::{
+        BreadcrumbAction, Crumb, Icon, Menu, MenuAction, MenuItem, SideBar, SideBarItem, Tab,
+        TabAction, TabBar,
+    };
+
+    /// How many items each prefab is given: far more than any of them shows in an 800 x 600 window.
+    const N: usize = 1_000;
+
+    #[derive(Debug, Clone, PartialEq)]
+    enum Msg {
+        Tab(TabAction<usize>),
+        Crumb(BreadcrumbAction<usize>),
+        Menu(MenuAction<usize, usize>),
+        Go(usize),
+        Pick(String),
+        Open(bool),
+    }
+    static ON_TAB: fn(TabAction<usize>) -> Msg = Msg::Tab;
+    static ON_CRUMB: fn(BreadcrumbAction<usize>) -> Msg = Msg::Crumb;
+    static ON_MENU: fn(MenuAction<usize, usize>) -> Msg = Msg::Menu;
+
+    fn label(i: usize) -> String {
+        format!("Item {i}")
+    }
+
+    /// How many of `Item 0` .. `Item 999` the tree reports a text for, each counted once, and how many focus targets
+    /// it has.
+    fn drawn(element: Element<'static, Msg>) -> (usize, usize) {
+        let mut rig = Rig::new(element);
+        let runs = rig.text_runs();
+        let found = (0..N)
+            .filter(|i| runs.iter().any(|(t, _)| *t == label(*i)))
+            .count();
+        (found, rig.targets().len())
+    }
+
+    /// **P38 (C3-P-15). snora caps nothing: each list-taking prefab draws every item it is passed**
+    /// (`performance-envelope.md`). 1,000 items to each; the tree reports a text for every one of `Item 0` .. `Item 999`, and the focus targets are written out
+    /// from each prefab's keyboard route (`docs/src/keyboard.md` and the rustdoc):
+    ///
+    /// | prefab | targets |
+    /// |---|---|
+    /// | tab bar | 1,000: each tab |
+    /// | breadcrumb | 999: each ancestor; the leaf is plain text |
+    /// | side bar | 1,000: each item |
+    /// | menu, open (`render_menu`) | 1,001: the trigger and each item |
+    /// | select, open | 1,001: the select and each option |
+    /// | radio group | 1: the group is one stop |
+    ///
+    /// **The sentence this holds** (`docs/src/reference/performance-envelope.md`, since `9aad88a`): "the list prefabs
+    /// (tab bar, breadcrumb, side bar, menu, select, radio group) render every item the caller passes". The six rows
+    /// above are exactly that list.
+    ///
+    /// **The toast stack is not here, on purpose:** the same page names it as the one exception. It shows the newest
+    /// toasts that fit whole and the others wait (`04-toasts.md`, `snora-interaction/src/toast_stack.rs`); 1,000 toasts
+    /// in an 800 x 600 window draw 7. That rule is held by `toast_overflow.rs`.
+    ///
+    /// **What it would not catch:** an item laid out but drawn outside what a reader can scroll to (this reads the
+    /// tree, not the pixels), and a cap above 1,000.
+    #[test]
+    fn each_list_taking_prefab_but_the_toast_stack_draws_all_1000_items() {
+        let tabs = snora::widget::app_tab_bar(
+            TabBar {
+                tabs: (0..N)
+                    .map(|i| Tab {
+                        id: i,
+                        label: label(i),
+                        icon: None,
+                    })
+                    .collect(),
+                active: 0,
+            },
+            &ON_TAB,
+            Ltr,
+        );
+        let crumbs = snora::widget::app_breadcrumb(
+            (0..N)
+                .map(|i| {
+                    if i + 1 < N {
+                        Crumb::ancestor(i, label(i))
+                    } else {
+                        Crumb::leaf(i, label(i))
+                    }
+                })
+                .collect(),
+            &ON_CRUMB,
+            Ltr,
+        );
+        let side_bar = snora::widget::app_side_bar(
+            SideBar {
+                items: (0..N)
+                    .map(|i| SideBarItem {
+                        view_id: i,
+                        icon: Icon::Text("•".into()),
+                        tooltip: label(i),
+                        on_press: Msg::Go(i),
+                    })
+                    .collect(),
+                active: 0,
+            },
+            Ltr,
+        );
+        let menu = snora::widget::render_menu(
+            Menu {
+                id: 0,
+                label: "File".into(),
+                icon: None,
+                items: (0..N)
+                    .map(|i| MenuItem {
+                        menu_id: 0,
+                        id: i,
+                        label: label(i),
+                        icon: None,
+                    })
+                    .collect(),
+            },
+            &ON_MENU,
+            true,
+            Ltr,
+        );
+        let options: Vec<String> = (0..N).map(label).collect();
+        let select: Element<'static, Msg> = snora::select(options.clone(), None, Msg::Pick, Ltr)
+            .opened(true)
+            .on_open_change(Msg::Open)
+            .into();
+        let radios: Element<'static, Msg> =
+            snora::radio_group(options, None, Msg::Pick, Ltr).into();
+
+        for (prefab, element, targets) in [
+            ("tab bar", tabs, N),
+            ("breadcrumb", crumbs, N - 1),
+            ("side bar", side_bar, N),
+            ("menu, open", menu, N + 1),
+            ("select, open", select, N + 1),
+            ("radio group", radios, 1),
+        ] {
+            let (found, got) = drawn(element);
+            assert_eq!(
+                found, N,
+                "{prefab}: {found} of the {N} items passed are drawn: snora caps nothing, and every item passed is drawn"
+            );
+            assert_eq!(
+                got, targets,
+                "{prefab}: {got} focus targets for {N} items, {targets} expected"
+            );
+        }
+    }
+}

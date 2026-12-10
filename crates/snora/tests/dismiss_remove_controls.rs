@@ -376,3 +376,56 @@ fn no_tooltip_is_attached_when_none_is_given() {
         }
     }
 }
+
+// ---- P34 (B3-037): a notice has a dismiss control only when it is given one -------------------------------------
+
+/// **P34 (B3-037). A notice has a dismiss control only when `.dismiss()` was called**, so an application can make an
+/// error be acknowledged through its action alone ("Omit `.dismiss()` if the error must be acknowledged via the
+/// action button", `docs/src/design/recipes/error-recovery.md`). Focus targets of `Notice::render()`, every preset: a bare notice **0**; with `.action(..)`
+/// alone **1** (the action, whose press publishes the action's message); with `.dismiss(..)` alone **1**; with both
+/// **2**.
+///
+/// **What it would not catch:** a dismiss control that is drawn but is no focus target and takes no pointer (it would
+/// draw an × that does nothing; the mark tests above draw it only where `.dismiss()` was called).
+#[test]
+fn a_notice_has_a_dismiss_control_only_when_given_one() {
+    for (preset, tokens) in presets() {
+        let t: &'static Tokens = Box::leak(Box::new(tokens));
+        let notice = || Notice::new(t, Tone::Danger, "Sync failed.", snora::LayoutDirection::Ltr);
+        for (form, element, want) in [
+            ("bare", notice().render(), 0),
+            (
+                "action only",
+                notice().action("Retry", Msg::Act).render(),
+                1,
+            ),
+            ("dismiss only", notice().dismiss(Msg::Dismiss).render(), 1),
+            (
+                "action and dismiss",
+                notice()
+                    .action("Retry", Msg::Act)
+                    .dismiss(Msg::Dismiss)
+                    .render(),
+                2,
+            ),
+        ] {
+            let mut rig = Rig::new(element);
+            let targets = rig.targets();
+            assert_eq!(
+                targets.len(),
+                want,
+                "{preset}, {form}: {} focus targets, {want} expected: a notice given no `.dismiss()` must offer no way \
+                 to dismiss it",
+                targets.len()
+            );
+            if form == "action only" {
+                rig.click_at(targets[0].bounds.center());
+                assert_eq!(
+                    rig.messages,
+                    vec![Msg::Act],
+                    "{preset}: the one control of an action-only notice is the action"
+                );
+            }
+        }
+    }
+}

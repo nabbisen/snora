@@ -193,18 +193,89 @@ fn the_beside_rail_names_its_items_at_rest_design() {
     );
 }
 
-/// The default is `Beneath`, not `Tooltip`: `app_side_bar` and
-/// `app_side_bar_with(.., Beneath)` draw the same rail.
+/// **P39 (C1-W06, audit B's T-5). The default is `Beneath`: `app_side_bar` draws the rail `app_side_bar_with(..,
+/// Beneath)` draws**, on both paths. Each name is drawn at rest; the first is beneath its icon (`Row 2`'s check, run on
+/// the entry point itself); and the frame is byte-identical to `app_side_bar_with(.., Beneath)`'s (the unstyled path in
+/// `Theme::Light`, the design path in every preset, each in its own theme). Premise: `Beside` draws another frame.
+///
+/// This replaces a test that asserted only that the names are drawn at rest, which `Beside` does too: with
+/// `app_side_bar` planted to draw `Beside`, it and everything else passed (audit 0.69 B, finding 1).
+///
+/// **What it would not catch:** a difference that draws nothing (the frames are what is compared), such as the Tab order.
 #[test]
 fn app_side_bar_defaults_to_the_labelled_rail() {
-    let mut plain = simulator(page(snora::widget::app_side_bar(
-        side_bar(&NAMES),
-        LayoutDirection::Ltr,
-    )));
-    for name in NAMES {
+    let entry = || {
+        page(snora::widget::app_side_bar(
+            side_bar(&NAMES),
+            LayoutDirection::Ltr,
+        ))
+    };
+    assert_names_at_rest("unstyled app_side_bar", entry);
+    assert_name_beneath_icon("unstyled app_side_bar", entry);
+    let frame = |el: Element<'static, Msg>, theme: &iced::Theme| {
+        let mut rig = common::removal::Rig::new(el);
+        rig.point_at(None);
+        rig.frame_scaled(theme, 1.0)
+    };
+    let theme = iced::Theme::Light;
+    let beneath = frame(
+        unstyled(&NAMES, LayoutDirection::Ltr, SideBarLabels::Beneath)(),
+        &theme,
+    );
+    assert_ne!(
+        beneath,
+        frame(
+            unstyled(&NAMES, LayoutDirection::Ltr, SideBarLabels::Beside)(),
+            &theme
+        ),
+        "the premise: `Beside` draws another frame than `Beneath`"
+    );
+    assert!(
+        frame(entry(), &theme) == beneath,
+        "unstyled: `app_side_bar` does not draw the frame `app_side_bar_with(.., Beneath)` draws: its default is not \
+         `Beneath`"
+    );
+}
+
+/// **P39, the design path**: as above, through `snora::design::widget::app_side_bar`, in every preset.
+#[cfg(feature = "design")]
+#[test]
+fn the_design_app_side_bar_defaults_to_the_labelled_rail() {
+    for (preset, tokens) in common::par::presets() {
+        let theme = snora::design::theme(&tokens);
+        let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        let entry = || {
+            page(snora::design::widget::app_side_bar(
+                t,
+                side_bar(&NAMES),
+                LayoutDirection::Ltr,
+            ))
+        };
+        let with = |labels| {
+            page(snora::design::widget::app_side_bar_with(
+                t,
+                side_bar(&NAMES),
+                LayoutDirection::Ltr,
+                labels,
+            ))
+        };
+        assert_names_at_rest(&format!("design {preset} app_side_bar"), entry);
+        assert_name_beneath_icon(&format!("design {preset} app_side_bar"), entry);
+        let frame = |el: Element<'static, Msg>| {
+            let mut rig = common::removal::Rig::new(el);
+            rig.point_at(None);
+            rig.frame_scaled(&theme, 1.0)
+        };
+        let beneath = frame(with(SideBarLabels::Beneath));
+        assert_ne!(
+            beneath,
+            frame(with(SideBarLabels::Beside)),
+            "{preset}: the premise: `Beside` draws another frame than `Beneath`"
+        );
         assert!(
-            plain.find(name).is_ok(),
-            "app_side_bar does not name {name:?} at rest, so its default is not Beneath",
+            frame(entry()) == beneath,
+            "design {preset}: `app_side_bar` does not draw the frame `app_side_bar_with(.., Beneath)` draws: its \
+             default is not `Beneath`"
         );
     }
 }
@@ -558,5 +629,92 @@ fn a_labelled_rail_draws_each_name_once() {
                  rail and nowhere else",
             );
         }
+    }
+}
+
+// ---------------------------------------------------------------------
+// P37 (C1-W18) — the three public style functions, through `snora::style`
+// ---------------------------------------------------------------------
+
+/// **P37 (C1-W18). `snora::style`'s three functions do what their rustdoc says**, read through the public path, in each
+/// of iced's stock themes (`Theme::ALL`):
+/// - `chrome_container_style`: "thin-bordered", "radius fixed at `0.0`": radius **0** at each corner, border width
+///   **1**, no background;
+/// - `menu_button_style`: no background (`None`) for **every** `button::Status` (active, hovered, pressed, disabled);
+/// - `sidebar_active_color`: "highlight for the currently-active sidebar item": the fill the unstyled rail draws behind
+///   its active item is that colour, within 1 of 255 per channel. The fill is the commonest colour in the active
+///   item's box; premise: an inactive item's box is another colour.
+///
+/// The wrapper's identity with the radius form is `snora-widgets`' `chrome_container_style_is_the_radius_form_at_zero`
+/// (that form is crate-private).
+///
+/// **What it would not catch:** the border's colour (the contrast tests hold that it reads against the page), and the
+/// active fill on the design path, which takes its colour from the tokens and not from this function.
+#[test]
+fn the_public_style_functions_do_what_they_say() {
+    use iced::widget::button;
+    use snora::style::{chrome_container_style, menu_button_style, sidebar_active_color};
+
+    for theme in iced::Theme::ALL {
+        let chrome = chrome_container_style(theme);
+        assert_eq!(
+            chrome.border.radius,
+            iced::border::Radius::from(0.0),
+            "{theme}: `chrome_container_style`'s radius is not 0"
+        );
+        assert_eq!(
+            chrome.border.width, 1.0,
+            "{theme}: `chrome_container_style`'s border is not 1 px"
+        );
+        assert!(
+            chrome.background.is_none(),
+            "{theme}: `chrome_container_style` paints a background"
+        );
+        for status in [
+            button::Status::Active,
+            button::Status::Hovered,
+            button::Status::Pressed,
+            button::Status::Disabled,
+        ] {
+            assert!(
+                menu_button_style(theme, status).background.is_none(),
+                "{theme}: `menu_button_style` paints a background when {status:?}: the menu's trigger is text-only"
+            );
+        }
+
+        let mut rig = common::removal::Rig::new(page(snora::widget::app_side_bar(
+            side_bar(&NAMES),
+            LayoutDirection::Ltr,
+        )));
+        rig.point_at(None);
+        let targets: Vec<Rectangle> = rig.targets().into_iter().map(|t| t.bounds).collect();
+        let frame = rig.frame_scaled(theme, 1.0);
+        let commonest = |r: Rectangle| -> [u8; 4] {
+            let mut counts = std::collections::HashMap::<[u8; 4], usize>::new();
+            for y in r.y.ceil() as u32..(r.y + r.height).floor() as u32 {
+                for x in r.x.ceil() as u32..(r.x + r.width).floor() as u32 {
+                    let i = ((y * common::removal::WINDOW.width as u32 + x) * 4) as usize;
+                    *counts
+                        .entry([frame[i], frame[i + 1], frame[i + 2], frame[i + 3]])
+                        .or_default() += 1;
+                }
+            }
+            counts
+                .into_iter()
+                .max_by_key(|(_, n)| *n)
+                .expect("a box of pixels")
+                .0
+        };
+        let active = commonest(targets[usize::from(ACTIVE)]);
+        assert_ne!(
+            active,
+            commonest(targets[1]),
+            "{theme}: the premise: the active item's box is another colour than an inactive one's"
+        );
+        let want = sidebar_active_color(theme).into_rgba8();
+        assert!(
+            active.iter().zip(want).all(|(a, w)| a.abs_diff(w) <= 1),
+            "{theme}: the rail draws its active item on {active:?}, `sidebar_active_color` is {want:?}"
+        );
     }
 }

@@ -340,6 +340,55 @@ fn the_side_bars_padding_and_gap_are_the_mapped_tokens_as_drawn() {
     }
 }
 
+/// **P35 (C1-W11). `design::widget::app_side_bar_with` is the token-styled equivalent in each of its three forms**: the
+/// same rail padding and gap as the test above, read through `app_side_bar_with` for `Beneath`, `Beside` and `Tooltip`,
+/// at both scales. Written out: the first item's top is **16** px below the rail's (`Spacing::lg`) and the gap between
+/// the two items **12** px (`Spacing::md`) at the default scale, **32** and **24** at the doubled one.
+///
+/// **What it would not catch:** the horizontal padding, and a form whose items' focus targets are not their drawn
+/// boxes (the targets are what is read).
+#[test]
+fn the_side_bar_with_forms_have_the_mapped_padding_and_gap() {
+    use snora::widget::SideBarLabels;
+    for ((scale, t), (padding, gap)) in scales().into_iter().zip([(16.0, 12.0), (32.0, 24.0)]) {
+        for labels in [
+            SideBarLabels::Beneath,
+            SideBarLabels::Beside,
+            SideBarLabels::Tooltip,
+        ] {
+            let rail = SideBar {
+                items: (0..2u8)
+                    .map(|i| SideBarItem {
+                        view_id: i,
+                        icon: Icon::Text(format!("{}", i + 1)),
+                        tooltip: format!("Item {i}"),
+                        on_press: Msg::Go,
+                    })
+                    .collect(),
+                active: 0,
+            };
+            let s = seen(dw::app_side_bar_with(t, rail, LayoutDirection::Ltr, labels));
+            assert_eq!(
+                s.targets.len(),
+                2,
+                "{scale} {labels:?}: the premise: two items, got {:?}",
+                s.targets
+            );
+            let (a, b) = (s.targets[0], s.targets[1]);
+            near(
+                &format!("{scale} {labels:?}: rail vertical padding (lg)"),
+                a.y - s.root.y,
+                padding,
+            );
+            near(
+                &format!("{scale} {labels:?}: gap between items (md)"),
+                b.y - (a.y + a.height),
+                gap,
+            );
+        }
+    }
+}
+
 /// A link's height less a ghost's with the same label, by `typography.label.size`, in px: the table the drawn test below
 /// asserts on every preset, and the figures the book prints (P30 reads the two together).
 const LINK_EXTRA_HEIGHT: [(f32, f32); 7] = [

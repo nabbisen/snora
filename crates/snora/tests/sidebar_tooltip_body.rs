@@ -289,3 +289,140 @@ mod styled {
         }
     }
 }
+
+// ---- P33 (A-029): the icon-only form names its items only under the pointer, and says so --------------------------
+
+mod icon_only {
+    use super::*;
+    use common::removal::Rig;
+
+    /// `sidebar.rs`, whose `SideBarLabels::Tooltip` rustdoc is read below.
+    const SIDEBAR_RS: &str = include_str!("../../snora-widgets/src/sidebar.rs");
+
+    /// The `///` lines directly above `Tooltip,` in `enum SideBarLabels`, joined with single spaces.
+    fn tooltip_doc() -> String {
+        let start = SIDEBAR_RS
+            .find("pub enum SideBarLabels {")
+            .expect("`sidebar.rs` declares `pub enum SideBarLabels`");
+        let body = &SIDEBAR_RS[start..];
+        let body = &body[..body.find("\n}").expect("the enum closes")];
+        let lines: Vec<&str> = body.lines().map(str::trim).collect();
+        let at = lines
+            .iter()
+            .position(|l| *l == "Tooltip,")
+            .expect("`SideBarLabels` has a `Tooltip` variant");
+        let mut doc: Vec<&str> = lines[..at]
+            .iter()
+            .rev()
+            .take_while(|l| l.starts_with("///"))
+            .map(|l| l.trim_start_matches("///").trim())
+            .collect();
+        doc.reverse();
+        doc.join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// **P33 (A-029), the words. `SideBarLabels::Tooltip`'s rustdoc says what the form costs**: that it names its
+    /// items **only under the pointer**, and that **a touch user gets no name at all**. The variant is the one form a
+    /// reader can choose that hides the names, so its page is where the cost has to be.
+    ///
+    /// **What it would not catch:** the same cost said in other words (the test names these two phrases; a rewording
+    /// changes the test with the doc, on purpose), or a cost sentence that is there but wrong.
+    #[test]
+    fn the_tooltip_forms_rustdoc_states_its_cost() {
+        let doc = tooltip_doc();
+        for phrase in ["only under the pointer", "a touch user gets no name at all"] {
+            assert!(
+                doc.contains(phrase),
+                "`SideBarLabels::Tooltip`'s rustdoc no longer says {phrase:?}: an application choosing the icon-only \
+                 rail is not told what it costs its readers. The doc reads: {doc:?}"
+            );
+        }
+    }
+
+    /// Two rails that differ only in their first item's name.
+    const NAME_PAIR: [&str; 2] = ["Settings", "Zebra crossings"];
+
+    fn frame_at_rest(rail: Element<'static, Msg>, theme: &Theme) -> Vec<u8> {
+        let mut rig = Rig::sized(rail, WINDOW);
+        rig.point_at(None);
+        rig.redraw();
+        rig.frame_scaled(theme, 1.0)
+    }
+
+    fn frame_hovered(rail: Element<'static, Msg>, theme: &Theme) -> Vec<u8> {
+        let mut rig = Rig::sized(rail, WINDOW);
+        let first = rig.targets()[0].bounds;
+        rig.point_at(Some(first.center()));
+        rig.redraw();
+        rig.frame_scaled(theme, 1.0)
+    }
+
+    /// A rail in a form, with its first item named, beside a page.
+    type Build = Box<dyn Fn(SideBarLabels, &'static str) -> Element<'static, Msg>>;
+
+    fn beside_a_page(bar: Element<'static, Msg>) -> Element<'static, Msg> {
+        row![bar, space().width(Length::Fill)].into()
+    }
+
+    /// The unstyled path in `Theme::Light`, and (with `design`) the design path in every preset, each in its own theme.
+    fn cases() -> Vec<(String, Build, Theme)> {
+        let unstyled: Build = Box::new(|labels, name| {
+            beside_a_page(snora::widget::app_side_bar_with(
+                side_bar_named(name),
+                LayoutDirection::Ltr,
+                labels,
+            ))
+        });
+        #[allow(unused_mut)]
+        let mut cases = vec![("unstyled".to_owned(), unstyled, Theme::Light)];
+        #[cfg(feature = "design")]
+        for (preset, tokens) in common::par::presets() {
+            let theme = snora::design::theme(&tokens);
+            let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+            let design: Build = Box::new(move |labels, name| {
+                beside_a_page(snora::design::widget::app_side_bar_with(
+                    t,
+                    side_bar_named(name),
+                    LayoutDirection::Ltr,
+                    labels,
+                ))
+            });
+            cases.push((format!("design {preset}"), design, theme));
+        }
+        cases
+    }
+
+    /// **P33 (A-029), the drawing. `Tooltip` draws no name at rest**: with no pointer on the window, two icon-only
+    /// rails whose first item is named `Settings` and `Zebra crossings` draw byte-identical frames, on the unstyled
+    /// path (`Theme::Light`) and, in a build with `design`, the design path in every preset (each in its own theme). Premises, in the same
+    /// cases: the same two rails as `Beneath` draw different frames at rest (a name drawn is seen), and as `Tooltip`
+    /// with the pointer on the first item they differ too (the name is there under the pointer).
+    ///
+    /// **What it would not catch:** a name drawn at rest in the page's own colour (invisible, so equal), and the second
+    /// item's name, which both rails share.
+    #[test]
+    fn the_tooltip_form_draws_no_name_at_rest() {
+        for (label, rail, theme) in cases() {
+            let [a, b] = NAME_PAIR;
+            assert_ne!(
+                frame_at_rest(rail(SideBarLabels::Beneath, a), &theme),
+                frame_at_rest(rail(SideBarLabels::Beneath, b), &theme),
+                "{label}: the premise: the two names, drawn beneath their icons, draw different frames"
+            );
+            assert_ne!(
+                frame_hovered(rail(SideBarLabels::Tooltip, a), &theme),
+                frame_hovered(rail(SideBarLabels::Tooltip, b), &theme),
+                "{label}: the premise: under the pointer, the icon-only rail shows the hovered item's name"
+            );
+            assert!(
+                frame_at_rest(rail(SideBarLabels::Tooltip, a), &theme)
+                    == frame_at_rest(rail(SideBarLabels::Tooltip, b), &theme),
+                "{label}: the icon-only rail draws a name at rest (its frames differ by the name alone): `Tooltip` is \
+                 the form whose names are only under the pointer"
+            );
+        }
+    }
+}

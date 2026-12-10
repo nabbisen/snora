@@ -563,3 +563,61 @@ fn the_fill_is_the_bar_iced_draws_under_ltr() {
         "22 cases a preset"
     );
 }
+
+/// **P36 (C1-W14). `render_menu` lays out its trigger as the header's menu does** ("used by `app_header`"): the same
+/// `Menu` (icon `#`, label `File`, closed) through `render_menu(.., dir)` and as the one menu of
+/// `app_header("", ..)`, with no title. In each, the trigger is the focus target around `File`; the icon's and the
+/// label's x, **relative to the trigger's own left edge**, and the trigger's width agree within 0.01 px between the two,
+/// under LTR and RTL. Premise: the header's icon is at the label's start edge (left of it under LTR, right under RTL).
+///
+/// **What it would not catch:** the open dropdown (the header's is an overlay, placed by the header), the vertical
+/// placement, which the header's own padding decides, and a style difference (this reads layout).
+#[test]
+fn render_menu_lays_out_its_trigger_as_the_headers_menu_does() {
+    fn trigger(rig: &mut Rig<Msg>, label: &str) -> (Rectangle, f32, f32) {
+        let runs = rig.text_runs();
+        let at = |s: &str| {
+            runs.iter()
+                .find(|(t, _)| t == s)
+                .unwrap_or_else(|| panic!("no text {s:?} in {runs:?}"))
+                .1
+        };
+        let (icon, text) = (at("#"), at("File"));
+        let target = rig
+            .targets()
+            .into_iter()
+            .map(|t| t.bounds)
+            .find(|b| b.contains(text.center()))
+            .unwrap_or_else(|| panic!("{label}: no focus target around the label {text:?}"));
+        (target, icon.x - target.x, text.x - target.x)
+    }
+    for dir in [Ltr, Rtl] {
+        let mut alone = Rig::new(render_menu(menu(1, "File", 3), &ON_MENU, false, dir));
+        let mut header = Rig::new(snora::widget::app_header(
+            "",
+            vec![menu(1, "File", 3)],
+            &ON_MENU,
+            None,
+            None,
+            dir,
+        ));
+        let (a, a_icon, a_text) = trigger(&mut alone, "render_menu");
+        let (h, h_icon, h_text) = trigger(&mut header, "app_header");
+        assert_eq!(
+            h_icon < h_text,
+            dir == Ltr,
+            "{dir:?}: the premise: the header's icon is at the label's start edge (icon {h_icon:.1}, label {h_text:.1})"
+        );
+        for (what, got, want) in [
+            ("the icon's x from the trigger's left edge", a_icon, h_icon),
+            ("the label's x from the trigger's left edge", a_text, h_text),
+            ("the trigger's width", a.width, h.width),
+        ] {
+            assert!(
+                (got - want).abs() <= 0.01,
+                "{dir:?}: {what} is {got:.2} through `render_menu` and {want:.2} in the header: `render_menu` no \
+                 longer lays out the menu the header uses (render_menu {a:?}, header {h:?})"
+            );
+        }
+    }
+}

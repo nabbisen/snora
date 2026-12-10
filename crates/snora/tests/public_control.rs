@@ -1233,3 +1233,113 @@ mod audit {
         );
     }
 }
+
+// ---- P32 (R-105): a control with no `.id()` has an id nothing outside can name ------------------------------------
+
+mod default_id {
+    use super::*;
+    use common::removal::Rig;
+    use iced::widget::column;
+    use iced_runtime::core::widget::{Id, operation};
+
+    /// Two `snora::control`s with no `.id()`, as an application writes them.
+    fn view() -> Element<'static, Msg> {
+        column![
+            snora::control(text("Save")).on_press(Msg("save")),
+            snora::control(text("Cancel")).on_press(Msg("cancel")),
+        ]
+        .into()
+    }
+
+    /// The id every focus target reports, in Tab order.
+    fn ids(element: Element<'static, Msg>) -> Vec<Option<Id>> {
+        let mut found = Vec::new();
+        let mut ui = iced_test::Simulator::new(element);
+        let _ = ui.find(|c: Candidate<'_>| {
+            if let Candidate::Focusable { id, .. } = c {
+                found.push(id.cloned());
+            }
+            None::<()>
+        });
+        found
+    }
+
+    /// Names an application might try: each label, as written and lower-cased, the widget's name, and the first
+    /// numbers.
+    const GUESSES: [&str; 10] = [
+        "Save",
+        "Cancel",
+        "save",
+        "cancel",
+        "control",
+        "snora-control",
+        "0",
+        "1",
+        "2",
+        "",
+    ];
+
+    /// **P32 (R-105). Without an id, the control makes its own, which nothing outside can name** (`Control::id`'s
+    /// rustdoc). Two views of the same two `snora::control(..)`s with no `.id()`: every focus target reports an id; the
+    /// ids differ between the two controls of one view and between the two views (every `view` builds again); and
+    /// `operation::focus(Id::new(guess))` focuses nothing for each of ten guesses (each label, lower-cased, the widget's
+    /// name, `0` to `2`, empty). Premise: the same operation focuses a control that **was** given `.id("save")`.
+    ///
+    /// **What it would not catch:** an id built from something the test does not guess (a hash of the label, say); it
+    /// holds that the id is not a name an application could write, by the ten names above and by its changing on
+    /// every view, and the second is what rules out any fixed name.
+    #[test]
+    fn a_control_without_an_id_has_one_nothing_outside_can_name() {
+        let first = ids(view());
+        let second = ids(view());
+        assert_eq!(
+            first.len(),
+            2,
+            "the premise: two focus targets, got {first:?}"
+        );
+        assert!(
+            first.iter().chain(&second).all(Option::is_some),
+            "a control with no `.id()` reports no id at all ({first:?}), so `focus` and `is_focused` could not reach \
+             it even from inside"
+        );
+        assert_ne!(
+            first[0], first[1],
+            "two controls in one view have the same id: an application could name both by one"
+        );
+        for (a, b) in first.iter().zip(&second) {
+            assert_ne!(
+                a, b,
+                "a control's id is the same in two views of it: it is stable, so something outside could learn it and \
+                 name it"
+            );
+        }
+
+        // Premise: the operation does reach a control that has a name.
+        let mut named = Rig::new(
+            column![
+                snora::control(text("Save"))
+                    .id("save")
+                    .on_press(Msg("save")),
+                snora::control(text("Cancel")).on_press(Msg("cancel")),
+            ]
+            .into(),
+        );
+        named.run(Box::new(operation::focusable::focus::<()>(Id::new("save"))));
+        assert_eq!(
+            named.focused(),
+            vec![0],
+            "the premise: `focus(Id::new(\"save\"))` focuses the control given that id"
+        );
+
+        for guess in GUESSES {
+            let mut rig = Rig::new(view());
+            rig.run(Box::new(operation::focusable::focus::<()>(Id::new(guess))));
+            assert!(
+                rig.focused().is_empty(),
+                "`focus(Id::new({guess:?}))` focused target {:?} of two controls given no id: an application can name \
+                 a control it never named",
+                rig.focused()
+            );
+        }
+    }
+}
