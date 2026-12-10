@@ -282,6 +282,11 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   on a split), and the deferred engine-path floor's trigger (below) is re-examined. With it,
   [RFC-146](rfcs/accepted/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), one `radio_group` option
   unavailable (accepted 2026-12-07), built after step 2's Unit 1 and measured on all eight presets at 200% text.
+  **Unit 0 measured; the owner ruled amendment A on 2026-12-11:** a disabled radio group draws every option as
+  unavailable, legibly, and is the same state as "every option unavailable". Unit 1's handoff is
+  `rfcs/handoffs/146-radio-option-unavailable/unit1-handoff.md`.
+- **0.73, legible disabled controls:** checkbox, toggle, select and slider, drawn legibly with a shape cue instead of
+  an alpha, by an RFC written during 0.71 and measured during 0.72. Until then the book states the difference.
 - **0.72, step 3, following the system:** the opt-in subscription, and the book recommending it from the
   getting-started pages. With it, RFC-149 part 2's build, the keyed list (its unit was measured during 0.69).
 - **Gating no release:** the rustdoc audit's corrections (each ships with the next release after it lands), coverage
