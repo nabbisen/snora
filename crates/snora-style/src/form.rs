@@ -116,6 +116,69 @@ mod tests {
         assert!(checked >= 54, "only {checked} readings");
     }
 
+    /// **A hovered or pressed row draws a tint, visibly different from rest** (audit D's T-4, N-2: the tint was held by
+    /// nothing in this crate; with it planted to alpha 0, every test here passed). In every preset, hovered and pressed:
+    /// the fill is **not transparent**, and composited over each of the three neutral surfaces it is **at least 3.0 in
+    /// CIE76** from the surface alone, which is what the row at rest (transparent) shows. The ΔE76 is written out here (CIE
+    /// Lab, D65), not called from `state`.
+    ///
+    /// **What it does not hold:** the tint's colour (the label's) and its exact alpha. The label's own shift, which RFC-129's
+    /// rule may make as well, does not count toward the 3.0: the fill alone must differ.
+    #[test]
+    fn a_hovered_or_pressed_row_draws_a_tint_visibly_different_from_rest() {
+        fn lab(c: DC) -> [f64; 3] {
+            let lin = |v: f32| {
+                let v = f64::from(v);
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            let (r, g, b) = (lin(c.r), lin(c.g), lin(c.b));
+            let (x, y, z) = (
+                (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+                0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
+                (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883,
+            );
+            let f = |t: f64| {
+                if t > 216.0 / 24389.0 {
+                    t.cbrt()
+                } else {
+                    (24389.0 / 27.0 * t + 16.0) / 116.0
+                }
+            };
+            let (fx, fy, fz) = (f(x), f(y), f(z));
+            [116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)]
+        }
+        let de76 = |a: DC, b: DC| {
+            let (p, q) = (lab(a), lab(b));
+            ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
+        };
+        let mut least = f64::MAX;
+        for (name, tokens) in Tokens::presets() {
+            for status in [button::Status::Hovered, button::Status::Pressed] {
+                let Some(iced::Background::Color(fill)) = row(&tokens, status).background else {
+                    panic!("{name} {status:?}: no fill");
+                };
+                assert!(fill.a > 0.0, "{name} {status:?}: the tint is transparent");
+                for surface in [
+                    tokens.palette.background,
+                    tokens.palette.surface,
+                    tokens.palette.surface_raised,
+                ] {
+                    let step = de76(surface, over(fill, surface));
+                    least = least.min(step);
+                    assert!(
+                        step >= 3.0,
+                        "{name} {status:?}: the tint is {step:.2} from rest on {surface:?}, under 3.0"
+                    );
+                }
+            }
+        }
+        println!("the least step: {least:.2}");
+    }
+
     /// Disabled is not a stop, and draws no fill.
     #[test]
     fn a_disabled_row_has_no_fill_and_a_dimmed_label() {

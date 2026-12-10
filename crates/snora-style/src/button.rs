@@ -308,6 +308,136 @@ mod tests {
         }
     }
 
+    /// **Each variant at rest is drawn in the roles its doc names**, in every preset (the register's V2-083, V2-086, V2-087,
+    /// V2-088; `danger` is held by `danger_paints_danger_text_on_danger_in_every_state_and_preset`). The expected colours are
+    /// **the palette roles, converted here**, not the style's own helpers:
+    ///
+    /// * `primary`: the fill is `accent` and the label `accent_text`, with no border;
+    /// * `secondary`: a transparent fill, and the label and a 1 px border both `accent`;
+    /// * `ghost`: a transparent fill, no border (width 0), and the label `accent`; **hovered and pressed, a tint of `accent` at
+    ///   alpha 0.08 and 0.14** behind the label ("a subtle tint": the alpha is the part that can be checked).
+    ///
+    /// **What it does not hold:** the hovered and pressed *labels* and fills of `primary` and `secondary`, which RFC-129's rule
+    /// moves by a search (`state/tests.rs` holds the rule), and `ghost`'s hovered and pressed label, which the same rule may shift.
+    #[test]
+    fn each_variant_at_rest_is_drawn_in_its_named_roles_in_every_preset() {
+        let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
+        let fill_of = |name: &str, what: &str, s: &button::Style| match s.background {
+            Some(iced::Background::Color(c)) => c,
+            other => panic!("{name}: {what}'s background is {other:?}, not a colour"),
+        };
+        let mut checked = 0;
+        for (name, t) in Tokens::presets() {
+            let (accent, accent_text) = (rgba(t.palette.accent), rgba(t.palette.accent_text));
+
+            let p = primary(&t, button::Status::Active);
+            assert_eq!(
+                fill_of(name, "primary", &p),
+                accent,
+                "{name}: primary's fill is not `accent`"
+            );
+            assert_eq!(
+                p.text_color, accent_text,
+                "{name}: primary's label is not `accent_text`"
+            );
+            assert_eq!(p.border.width, 0.0, "{name}: primary draws a border");
+
+            let s = secondary(&t, button::Status::Active);
+            assert_eq!(
+                fill_of(name, "secondary", &s).a,
+                0.0,
+                "{name}: secondary's fill is not transparent"
+            );
+            assert_eq!(
+                s.text_color, accent,
+                "{name}: secondary's label is not `accent`"
+            );
+            assert_eq!(
+                s.border.color, accent,
+                "{name}: secondary's border is not `accent`"
+            );
+            assert_eq!(
+                s.border.width, 1.0,
+                "{name}: secondary's border is not 1 px"
+            );
+
+            let g = ghost(&t, button::Status::Active);
+            assert_eq!(
+                fill_of(name, "ghost", &g).a,
+                0.0,
+                "{name}: ghost's fill is not transparent"
+            );
+            assert_eq!(
+                g.text_color, accent,
+                "{name}: ghost's label is not `accent`"
+            );
+            assert_eq!(g.border.width, 0.0, "{name}: ghost draws a border at rest");
+            for (status, alpha) in [
+                (button::Status::Hovered, 0.08),
+                (button::Status::Pressed, 0.14),
+            ] {
+                let tint = fill_of(name, "ghost", &ghost(&t, status));
+                assert_eq!(
+                    [tint.r, tint.g, tint.b],
+                    [accent.r, accent.g, accent.b],
+                    "{name} {status:?}: ghost's tint is not `accent`"
+                );
+                assert!(
+                    (tint.a - alpha).abs() < 1e-6,
+                    "{name} {status:?}: ghost's tint is at alpha {}, not {alpha}",
+                    tint.a
+                );
+            }
+            checked += 1;
+        }
+        assert!(checked >= 8, "only {checked} presets");
+    }
+
+    /// **A disabled button takes 0.45 of each colour's alpha**, and keeps the colour (the register's V2-090; the chips assert
+    /// theirs in `chip/tests.rs`). For each of the four variants and every preset, Disabled's fill, label and border alphas are
+    /// 0.45 of Active's, the figure written here; a transparent one stays transparent. `disabled_reduces_alpha` below asks only
+    /// that the label's alpha goes down, which a factor of 0.5, or 0.9, passes.
+    #[test]
+    fn a_disabled_button_takes_0_45_of_each_alpha_in_every_variant_and_preset() {
+        const FACTOR: f32 = 0.45;
+        let fill = |s: &button::Style| match s.background {
+            Some(iced::Background::Color(c)) => c,
+            other => panic!("a background that is not a colour: {other:?}"),
+        };
+        type Variant = fn(&Tokens, button::Status) -> button::Style;
+        let variants: [(&str, Variant); 4] = [
+            ("primary", primary),
+            ("secondary", secondary),
+            ("ghost", ghost),
+            ("danger", danger),
+        ];
+        for (name, t) in Tokens::presets() {
+            for (variant, style) in variants {
+                let on = style(&t, button::Status::Active);
+                let off = style(&t, button::Status::Disabled);
+                for (part, a, b) in [
+                    ("fill", fill(&on), fill(&off)),
+                    ("label", on.text_color, off.text_color),
+                    ("border", on.border.color, off.border.color),
+                ] {
+                    assert!(
+                        (b.a - FACTOR * a.a).abs() < 1e-6,
+                        "{name} {variant}: the disabled {part}'s alpha is {}, not {FACTOR} of {}",
+                        b.a,
+                        a.a
+                    );
+                    if a.a > 0.0 {
+                        assert_eq!(
+                            [b.r, b.g, b.b],
+                            [a.r, a.g, a.b],
+                            "{name} {variant}: the disabled {part} changed colour"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn disabled_reduces_alpha() {
         let t = Tokens::light();

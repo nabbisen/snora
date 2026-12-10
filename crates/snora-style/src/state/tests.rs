@@ -570,3 +570,43 @@ fn a_muted_label_search_is_total_and_deterministic() {
     assert_eq!(first, page);
     assert_eq!(first, muted(&t.palette, page, page, MUTED_TODAY));
 }
+
+/// **A hovered `primary` on `light_aaa` darkens** (the register's V2-085; the module doc and `button`'s name it as the example of
+/// a shift that is not kept). Through the real `button::primary`, not `shifted` alone: the hovered fill has **a lower relative
+/// luminance than the resting one** (WCAG's formula, written out here) and holds **7:1** with its label.
+/// `a_shift_that_would_fall_under_the_level_takes_another` asks only that the fill is not today's and holds 7:1, which a larger
+/// lightening that happened to clear 7:1 would pass.
+#[test]
+fn a_hovered_primary_on_light_aaa_darkens_and_holds_7_to_1() {
+    fn luminance(c: Color) -> f64 {
+        let lin = |v: f32| {
+            let v = f64::from(v);
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+    }
+    let fill = |s: iced::widget::button::Style| match s.background {
+        Some(iced::Background::Color(c)) => c,
+        other => panic!("primary's background is {other:?}, not a colour"),
+    };
+    let t = Tokens::light_aaa();
+    let rest = crate::button::primary(&t, iced::widget::button::Status::Active);
+    let hovered = crate::button::primary(&t, iced::widget::button::Status::Hovered);
+    let (rest_fill, hovered_fill) = (fill(rest), fill(hovered));
+    assert!(
+        luminance(hovered_fill) < luminance(rest_fill),
+        "a hovered primary on light_aaa does not darken: {:.4} at rest, {:.4} hovered",
+        luminance(rest_fill),
+        luminance(hovered_fill)
+    );
+    let (l, f) = (luminance(hovered.text_color), luminance(hovered_fill));
+    let ratio = (l.max(f) + 0.05) / (l.min(f) + 0.05);
+    assert!(
+        ratio >= 7.0,
+        "a hovered primary on light_aaa is {ratio:.2}:1, under 7:1"
+    );
+}

@@ -206,3 +206,57 @@ fn a_tag_is_not_drawn_disabled() {
         );
     }
 }
+
+/// **Both chips at rest are drawn in the roles their docs name**, in every preset (the register's V2-091, V2-092). The
+/// expected colours are **the palette roles, converted here**, not read through `to_iced_color`:
+///
+/// * `selected`: the fill is `accent` and the label `accent_text` (`selected_active_uses_accent_text_foreground` holds the
+///   label alone, and the facade test compares the drawn fill with the style's own, not with the palette);
+/// * `unselected`: the fill is `surface`, the label `text_secondary`, and a 1 px border in `border`.
+///
+/// **What it does not hold:** hovered and pressed, which RFC-129's rule moves by a search (`state/tests.rs`), and the radius.
+#[test]
+fn both_chips_at_rest_are_drawn_in_their_named_roles_in_every_preset() {
+    let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
+    let fill_of = |name: &str, s: &button::Style| match s.background {
+        Some(iced::Background::Color(c)) => c,
+        other => panic!("{name}: a chip's background is {other:?}, not a colour"),
+    };
+    let mut checked = 0;
+    for (name, t) in Tokens::presets() {
+        let on = selected(&t, Status::Active);
+        assert_eq!(
+            fill_of(name, &on),
+            rgba(t.palette.accent),
+            "{name}: a selected chip's fill is not `accent`"
+        );
+        assert_eq!(
+            on.text_color,
+            rgba(t.palette.accent_text),
+            "{name}: a selected chip's label is not `accent_text`"
+        );
+
+        let off = unselected(&t, Status::Active);
+        assert_eq!(
+            fill_of(name, &off),
+            rgba(t.palette.surface),
+            "{name}: an unselected chip's fill is not `surface`"
+        );
+        assert_eq!(
+            off.text_color,
+            rgba(t.palette.text_secondary),
+            "{name}: an unselected chip's label is not `text_secondary`"
+        );
+        assert_eq!(
+            off.border.color,
+            rgba(t.palette.border),
+            "{name}: an unselected chip's border is not `border`"
+        );
+        assert_eq!(
+            off.border.width, 1.0,
+            "{name}: an unselected chip's border is not 1 px"
+        );
+        checked += 1;
+    }
+    assert!(checked >= 8, "only {checked} presets");
+}

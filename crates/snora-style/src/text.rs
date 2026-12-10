@@ -280,6 +280,128 @@ mod tests {
         );
     }
 
+    /// **Each helper returns its own role's size and line height, whatever an application sets** (the register's W1-013 and
+    /// W1-037). `size_and_line_height_helpers_match_their_own_role_exhaustively` reads `Tokens::light()`, where roles share
+    /// values (two line heights of 1.3 and 1.2 among six), so a helper that read another role with the same value passed it.
+    /// Here each of the six roles is given **a size and a line height no other role has**, on a preset clone, and each helper
+    /// must return exactly its own; and **`body_small.size = 12.0`** (the book's example of an application redefining a role)
+    /// is what `body_small_size` returns. Read at 100 % and at 200 % (RFC-144 step 2): at 200 % the sizes are doubled, the
+    /// figures written here, and the line heights, which a scale does not touch, are the same. The drawn half of W1-037 is
+    /// `caller_text.rs` `typography::a_redefined_body_small_draws_at_its_own_size`.
+    #[test]
+    fn each_helper_returns_its_own_role_when_every_role_differs() {
+        use snora_design::TextScale;
+        let mut t = Tokens::light();
+        // Sizes and line heights no two roles share, and none equal to a preset's own.
+        let set: [(&str, f32, f32); 6] = [
+            ("body", 17.0, 1.41),
+            ("body_small", 12.0, 1.53),
+            ("label", 13.0, 1.17),
+            ("title", 19.0, 1.33),
+            ("heading", 23.0, 1.21),
+            ("display", 31.0, 1.09),
+        ];
+        for (role, size, lh) in set {
+            let r = match role {
+                "body" => &mut t.typography.body,
+                "body_small" => &mut t.typography.body_small,
+                "label" => &mut t.typography.label,
+                "title" => &mut t.typography.title,
+                "heading" => &mut t.typography.heading,
+                "display" => &mut t.typography.display,
+                _ => unreachable!(),
+            };
+            r.size = size;
+            r.line_height = lh;
+        }
+        for (scale, factor) in [(TextScale::Percent100, 1.0), (TextScale::Percent200, 2.0)] {
+            let t = t.clone().with_text_scale(scale);
+            let got: [(&str, Pixels, LineHeight); 6] = [
+                ("body", body_size(&t), body_line_height(&t)),
+                (
+                    "body_small",
+                    body_small_size(&t),
+                    body_small_line_height(&t),
+                ),
+                ("label", label_size(&t), label_line_height(&t)),
+                ("title", title_size(&t), title_line_height(&t)),
+                ("heading", heading_size(&t), heading_line_height(&t)),
+                ("display", display_size(&t), display_line_height(&t)),
+            ];
+            for ((role, size, lh), (name, got_size, got_lh)) in set.into_iter().zip(got) {
+                assert_eq!(role, name);
+                assert_eq!(
+                    got_size,
+                    Pixels(size * factor),
+                    "{role}_size at {scale:?} is not the role's own size"
+                );
+                assert_eq!(
+                    got_lh,
+                    LineHeight::Relative(lh),
+                    "{role}_line_height at {scale:?} is not the role's own line height"
+                );
+            }
+            assert_eq!(
+                body_small_size(&t),
+                Pixels(12.0 * factor),
+                "body_small redefined to 12, at {scale:?}"
+            );
+        }
+    }
+
+    /// **The line-height table's "against iced's 1.3", read from iced** (the register's W1-007, W1-010 and W1-031). The
+    /// table's deltas are against iced's own default, which no test read: if iced moved it, the table would be false and
+    /// nothing would fail. **`LineHeight::default()` is read here at run time**, and in every preset, at 100 % and 200 %:
+    /// `title`'s line height equals it, `body` and `body_small` are above it (they add air), and `label`, `heading` and
+    /// `display` are below it (they remove it). The drawn half of W1-010, that `title_line_height` changes nothing on screen,
+    /// is `caller_text.rs` `typography::the_title_line_height_draws_the_same_as_none`.
+    #[test]
+    fn the_roles_stand_against_iceds_default_line_height_as_the_table_says() {
+        use snora_design::TextScale;
+        let LineHeight::Relative(default) = LineHeight::default() else {
+            panic!(
+                "iced's default line height is not relative: {:?}",
+                LineHeight::default()
+            );
+        };
+        let rel = |lh: LineHeight| match lh {
+            LineHeight::Relative(v) => v,
+            other => panic!("a helper returned an absolute line height: {other:?}"),
+        };
+        let mut checked = 0;
+        for (name, preset) in Tokens::presets() {
+            for scale in [TextScale::Percent100, TextScale::Percent200] {
+                let t = preset.clone().with_text_scale(scale);
+                assert_eq!(
+                    rel(title_line_height(&t)),
+                    default,
+                    "{name} {scale:?}: title's line height is not iced's default"
+                );
+                for (role, lh) in [
+                    ("body", body_line_height(&t)),
+                    ("body_small", body_small_line_height(&t)),
+                ] {
+                    assert!(
+                        rel(lh) > default,
+                        "{name} {scale:?}: {role} does not add air over iced's {default}"
+                    );
+                }
+                for (role, lh) in [
+                    ("label", label_line_height(&t)),
+                    ("heading", heading_line_height(&t)),
+                    ("display", display_line_height(&t)),
+                ] {
+                    assert!(
+                        rel(lh) < default,
+                        "{name} {scale:?}: {role} does not remove air from iced's {default}"
+                    );
+                }
+                checked += 1;
+            }
+        }
+        assert!(checked >= 16, "only {checked} readings");
+    }
+
     /// **A bad size is drawn at 16 px at any text scale, and a bad line height at 1.3** (the module's doc, and `Tokens`' page): a
     /// scale applies to the sizes an application sets, not to the fallback. A size past 1000 px, and a line height past 100, are
     /// held there. The figures are written here, not read from the module's constants.

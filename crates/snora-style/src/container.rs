@@ -181,6 +181,51 @@ mod tests {
         );
     }
 
+    /// **`card_surface` and `card_selected` are drawn in the roles their docs name**, in every preset (the register's
+    /// V2-096, V2-098). The expected values are **the palette's roles and the radius token, converted here**:
+    ///
+    /// * `card_surface`: the fill `surface`, the text `text_primary`, a 1 px border in `border`, and the radius `radius.lg`
+    ///   on every corner;
+    /// * `card_selected`: the same fill and text, and a **2 px border in `accent`**, at the same radius.
+    ///
+    /// `card_selected_has_wider_border_than_surface` above asks only that the selected border is wider, on `light`: a
+    /// selected card drawn in `border`, or at the wrong radius, passed it.
+    #[test]
+    fn the_surface_and_selected_cards_are_drawn_in_their_named_roles_in_every_preset() {
+        let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
+        let mut checked = 0;
+        for (name, t) in Tokens::presets() {
+            let radius = iced::border::Radius::from(t.radius.lg);
+            for (card, style, border, width) in [
+                ("card_surface", card_surface(&t), t.palette.border, 1.0),
+                ("card_selected", card_selected(&t), t.palette.accent, 2.0),
+            ] {
+                assert_eq!(
+                    style.background,
+                    Some(iced::Background::Color(rgba(t.palette.surface))),
+                    "{name}: {card}'s fill is not `surface`"
+                );
+                assert_eq!(
+                    style.text_color,
+                    Some(rgba(t.palette.text_primary)),
+                    "{name}: {card}'s text is not `text_primary`"
+                );
+                assert_eq!(
+                    style.border.color,
+                    rgba(border),
+                    "{name}: {card}'s border colour"
+                );
+                assert_eq!(style.border.width, width, "{name}: {card}'s border width");
+                assert_eq!(
+                    style.border.radius, radius,
+                    "{name}: {card}'s radius is not `radius.lg`"
+                );
+            }
+            checked += 1;
+        }
+        assert!(checked >= 8, "only {checked} presets");
+    }
+
     #[test]
     fn card_raised_has_shadow_offset() {
         let t = Tokens::dark();

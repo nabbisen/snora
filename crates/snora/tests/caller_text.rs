@@ -799,3 +799,119 @@ mod rtl {
         assert_eq!(checked, expected_surfaces * fixtures().len());
     }
 }
+
+// ---------------------------------------------------------------------------
+// Coverage tranche 4: an application's own typography, as drawn
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "design")]
+mod typography {
+    use super::*;
+    use iced::widget::text::LineHeight;
+    use snora::design::style::text as tx;
+    use snora::design::{TextScale, Tokens};
+
+    const STRING: &str = "Settings Ag";
+
+    /// The string's bounds with nothing constraining it, at `size` and `line_height`.
+    fn natural(size: f32, line_height: LineHeight) -> Size {
+        let element: Element<'_, Msg> = text(STRING).size(size).line_height(line_height).into();
+        let mut ui = Simulator::with_size(iced::Settings::default(), MEASURING_WINDOW, element);
+        ui.find(STRING)
+            .expect("the string renders")
+            .visible_bounds()
+            .expect("the string is visible")
+            .size()
+    }
+
+    /// **A redefined `body_small` draws at its own size** (the register's W1-037, the drawn half; the helper's value is
+    /// `snora-style`'s `each_helper_returns_its_own_role_when_every_role_differs`). On a preset clone with
+    /// `body_small.size = 12.0` and `body_small.line_height = 1.5`, a `text` at `body_small_size` and
+    /// `body_small_line_height` is drawn exactly as tall and wide as the string at **12 px and 1.5, the figures written
+    /// here**, at 100 %; and at 24 px at 200 % (RFC-144 step 2). The premise: at `body`'s size the string is a different
+    /// height, so a `body_small_size` that returned `body`'s size would fail.
+    #[test]
+    fn a_redefined_body_small_draws_at_its_own_size() {
+        let mut t = Tokens::light();
+        t.typography.body_small.size = 12.0;
+        t.typography.body_small.line_height = 1.5;
+        for (scale, factor) in [(TextScale::Percent100, 1.0), (TextScale::Percent200, 2.0)] {
+            let t = t.clone().with_text_scale(scale);
+            let want = natural(12.0 * factor, LineHeight::Relative(1.5));
+            let at_body = natural(tx::body_size(&t).0, LineHeight::Relative(1.5));
+            assert!(
+                (at_body.height - want.height).abs() > 2.0,
+                "premise at {scale:?}: body's size draws a different height ({} and {})",
+                at_body.height,
+                want.height
+            );
+            let drawn = rendered_size(
+                text(STRING)
+                    .size(tx::body_small_size(&t))
+                    .line_height(tx::body_small_line_height(&t))
+                    .into(),
+                STRING,
+            );
+            assert!(
+                (drawn.height - want.height).abs() <= 0.5
+                    && (drawn.width - want.width).abs() <= 0.5,
+                "at {scale:?} body_small draws {:.1}x{:.1}; at {} px and 1.5 the string is {:.1}x{:.1}",
+                drawn.width,
+                drawn.height,
+                12.0 * factor,
+                want.width,
+                want.height
+            );
+        }
+    }
+
+    /// **`title_line_height` changes nothing on screen** (the register's W1-010, the drawn half; the value is
+    /// `snora-style`'s `the_roles_stand_against_iceds_default_line_height_as_the_table_says`). In every preset `par` gives,
+    /// at 100 % and 200 %: `text(..).size(18)` with and without `.line_height(title_line_height(&t))` gives **the same
+    /// frame** (hash) and **the same bounds**. The premise: `body_line_height`, which is not iced's default, gives a
+    /// different frame, so the frame can see a line height.
+    #[test]
+    fn the_title_line_height_draws_the_same_as_none() {
+        fn element(line_height: Option<LineHeight>) -> Element<'static, Msg> {
+            let mut w = text(STRING).size(18);
+            if let Some(lh) = line_height {
+                w = w.line_height(lh);
+            }
+            container(w).padding(8).into()
+        }
+        fn read(line_height: Option<LineHeight>, name: &str) -> (String, Size) {
+            let mut ui = common::simulator(element(line_height));
+            let size = ui
+                .find(STRING)
+                .expect("the string renders")
+                .visible_bounds()
+                .expect("visible")
+                .size();
+            (common::frame_hash(&mut ui, &iced::Theme::Light, name), size)
+        }
+        let mut checked = 0;
+        for (preset, base) in common::par::presets() {
+            for scale in [TextScale::Percent100, TextScale::Percent200] {
+                let t = base.clone().with_text_scale(scale);
+                let tag = format!("title-lh-{preset}-{}", scale.percent());
+                let none = read(None, &format!("{tag}-none"));
+                let title = read(Some(tx::title_line_height(&t)), &format!("{tag}-title"));
+                let body = read(Some(tx::body_line_height(&t)), &format!("{tag}-body"));
+                assert_ne!(
+                    body.0, none.0,
+                    "premise, {preset} at {scale:?}: body's line height draws the same frame as none"
+                );
+                assert_eq!(
+                    title.0, none.0,
+                    "{preset} at {scale:?}: title_line_height changes the frame"
+                );
+                assert_eq!(
+                    title.1, none.1,
+                    "{preset} at {scale:?}: title_line_height changes the bounds"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked >= 12, "only {checked} readings");
+    }
+}
