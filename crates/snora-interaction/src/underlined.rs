@@ -29,7 +29,7 @@
 //! The two numbers are always equal, which is what makes the rule one
 //! sentence. "Whole pixel" is a **logical** pixel: at scale 1 and 2 that is
 //! the physical grid. At 1.5 it is not, and the two renderers differ: wgpu
-//! snaps each edge to a whole physical row, so the underline is 1 or 2 rows
+//! snaps each edge to a whole physical row, so the underline is whole rows
 //! thick and may sit up to one row lower; tiny-skia anti-aliases an edge that
 //! falls mid-row. **On both, the ink is between `floor(u × 1.5)` and `ceil(u × 1.5)` rows, and the
 //! underline never moves up toward the text.**
