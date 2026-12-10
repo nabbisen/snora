@@ -27,6 +27,21 @@ pub mod contrast {
     pub use snora_design::contrast::{composite_over, contrast_ratio, relative_luminance};
 }
 
+/// The modal dim the design path draws behind a dialog or sheet.
+///
+/// Available through the `snora::design` facade, like [`contrast`], so that an
+/// application drawing its own scrim can match snora's without a direct
+/// `snora-design` dependency.
+///
+/// * [`DIM_ALPHA`] — the dim's alpha, `0.44`, the same on both paths.
+/// * [`modal_dim`] — the dim's colour for a token bundle.
+///
+/// [`DIM_ALPHA`]: snora_design::surfaces::DIM_ALPHA
+/// [`modal_dim`]: snora_design::surfaces::modal_dim
+pub mod surfaces {
+    pub use snora_design::surfaces::{DIM_ALPHA, modal_dim};
+}
+
 /// iced style functions derived from Snora Design tokens.
 ///
 /// Reaches [`snora_style`] directly (RFC-055) — available whenever

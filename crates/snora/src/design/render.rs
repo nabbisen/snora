@@ -36,7 +36,7 @@
 //!
 //! ## The modal dim
 //!
-//! The dim is **44% opaque on both paths**: [`snora_design::surfaces::DIM_ALPHA`]
+//! The dim is **44% opaque on both paths**: [`crate::design::surfaces::DIM_ALPHA`]
 //! here, and the same number on the unstyled path (`snora::render`), which
 //! cannot reach this crate's constant. `tests/overlay_laws.rs` pins it as a
 //! pixel on each. (Until RFC-110 the unstyled dim was a literal black at 40%.
@@ -58,10 +58,10 @@
 //! tone; it only ever chooses between two fixed, maximally-distinct
 //! poles.
 //!
-//! **The derivation itself lives in [`snora_design::surfaces::modal_dim`]
+//! **The derivation itself lives in [`crate::design::surfaces::modal_dim`]
 //! (RFC-065), not here.** `dim_color` is a thin adapter: it calls that
 //! function and converts the result to [`iced::Color`].
-//! [`snora_design::surfaces::DIM_ALPHA`] is `0.44`, raised from `0.40`:
+//! [`crate::design::surfaces::DIM_ALPHA`] is `0.44`, raised from `0.40`:
 //! at `0.40` the `light` preset's dialog card measured 2.85:1 against its
 //! own dimmed backdrop, below SC 1.4.11's 3:1 floor. The card is
 //! fill-defined against the dim and border-defined against its own
@@ -245,8 +245,8 @@ pub(crate) fn toast_intent_colors(tokens: &Tokens) -> ToastIntentColors {
 
 /// See the module documentation's "The modal dim" section for the full
 /// derivation rationale. A thin adapter over
-/// [`snora_design::surfaces::modal_dim`] (RFC-065) — the derivation
-/// itself, and [`snora_design::surfaces::DIM_ALPHA`], live there as the
+/// [`crate::design::surfaces::modal_dim`] (RFC-065) — the derivation
+/// itself, and [`crate::design::surfaces::DIM_ALPHA`], live there as the
 /// single source; this function only converts the result to
 /// [`iced::Color`].
 fn dim_color(tokens: &Tokens) -> iced::Color {

@@ -36,6 +36,8 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **The starter's Settings tab** offers text size (Ctrl+Plus, Ctrl+Minus, Ctrl+0) and target size (24 or 44 px),
   and the starter now uses `design::render`.
 - **A sheet scrolls what does not fit**, with Page Up, Page Down, Home and End when nothing in the sheet uses them.
+- **`snora::design::surfaces`** (`DIM_ALPHA`, `modal_dim`), the modal dim, re-exported like `snora::design::contrast`.
+  The facade's own pages pointed at `snora_design::surfaces`, a crate an application need not depend on.
 - **`snora::design::style::form`**, the form rows' style, re-exported like the other style modules. It needed a
   direct `snora-style` dependency before.
 - `snora-interaction` gains `sheet_layer`, `SheetSide`, `SheetLength`, `SheetMeasure`, `scrollbar_style` and
