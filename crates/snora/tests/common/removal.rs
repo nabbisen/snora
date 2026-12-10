@@ -351,12 +351,18 @@ impl<M: Clone + 'static> Rig<M> {
 
     /// The same, with the **physical** key a keyboard layout reports beside the
     /// logical one (on AZERTY the key marked `1` has the logical key `&`).
+    ///
+    /// **For when a keyboard chooses the text:** the press carries the `text` a window sends
+    /// beside the key ([`keyboard_text`]), **whatever the modifiers**, so a focused text field
+    /// sees what it would see in a real window (X11 sends `"1"` with `Ctrl+1`). Use
+    /// [`press_typing`](Self::press_typing) when the test chooses the text, or needs a clipboard.
     pub fn press_on(
         &mut self,
         key: iced::keyboard::Key,
         physical: iced::keyboard::key::Physical,
         modifiers: iced::keyboard::Modifiers,
     ) -> iced_runtime::core::event::Status {
+        let text = keyboard_text(&key);
         let event = Event::Keyboard(iced::keyboard::Event::KeyPressed {
             key: key.clone(),
             modified_key: key,
@@ -364,7 +370,7 @@ impl<M: Clone + 'static> Rig<M> {
             location: iced::keyboard::Location::Standard,
             modifiers,
             repeat: false,
-            text: None,
+            text,
         });
         let (_, statuses) = self.ui.update(
             &[event],
@@ -376,9 +382,9 @@ impl<M: Clone + 'static> Rig<M> {
         statuses[0]
     }
 
-    /// A key press **with the `text` a real keyboard sends beside it**, and a clipboard. [`press_on`](Self::press_on) sends no
-    /// `text`, so no test that uses it can see what a text field types. The modifiers are announced first, as a window does
-    /// (iced's fields take copy and paste from them).
+    /// A key press **with the `text` the test chooses**, and a clipboard: for when the text is not the one
+    /// [`press_on`](Self::press_on) would send (a character a layout or an input method gives, or none), or a field must copy
+    /// and paste. The modifiers are announced first, as a window does (iced's fields take copy and paste from them).
     pub fn press_typing(
         &mut self,
         key: iced::keyboard::Key,
@@ -721,5 +727,22 @@ impl<M: Clone + 'static> Rig<M> {
             }
         }
         out
+    }
+}
+
+/// The `text` a window sends beside a key press, **whatever the modifiers** (the worst case: X11 sends the character with
+/// `Ctrl+0`, `1`, `9`, `-` and `=`, which is how a focused field came to type a command chord). A character key sends its
+/// character; Space, Enter, Tab, Escape and Backspace send theirs; any other named key sends none. A text field types none of
+/// the control characters, so they change nothing it does; they are here because a window sends them.
+pub fn keyboard_text(key: &iced::keyboard::Key) -> Option<iced_runtime::core::SmolStr> {
+    use iced::keyboard::Key;
+    match key {
+        Key::Character(c) => Some(c.clone()),
+        Key::Named(Named::Space) => Some(" ".into()),
+        Key::Named(Named::Enter) => Some("\r".into()),
+        Key::Named(Named::Tab) => Some("\t".into()),
+        Key::Named(Named::Escape) => Some("\u{1b}".into()),
+        Key::Named(Named::Backspace) => Some("\u{8}".into()),
+        _ => None,
     }
 }

@@ -1488,3 +1488,164 @@ fn a_click_and_a_key_publish_the_same_message_for_every_control_that_a_click_pre
         let _ = AFTER;
     });
 }
+
+// ---- a control that cannot be used looks it (audit 0.69 B, T-6) ----------------------------------------------------------------
+
+/// The five, each alone, **as built with its handler (or not disabled), or without one (or disabled)**: a checkbox, a toggle and
+/// a select are disabled by having no handler; a radio group and a slider, which always have one, by `disabled(true)`.
+const FIVE: [&str; 5] = ["checkbox", "toggler", "radio group", "slider", "select"];
+
+fn one(which: &str, p: Path, t: &'static Tokens, usable: bool) -> Element<'static, Msg> {
+    let control: Element<'static, Msg> = match which {
+        "checkbox" => checkbox(p, t, false, Ltr)
+            .label("Remember me")
+            .on_toggle_maybe(usable.then_some(Msg::Checked))
+            .into(),
+        "toggler" => toggler(p, t, false, Ltr)
+            .label("Dark mode")
+            .on_toggle_maybe(usable.then_some(Msg::On))
+            .into(),
+        "radio group" => radio(p, t, Some(0), Ltr).disabled(!usable).into(),
+        "slider" => slider(p, t, 50.0, Ltr)
+            .width(Length::Fixed(300.0))
+            .disabled(!usable)
+            .into(),
+        "select" => {
+            let s = select(p, t, 1, Ltr);
+            if usable {
+                s.on_open_change(Msg::Open)
+            } else {
+                s
+            }
+            .into()
+        }
+        other => unreachable!("{other}"),
+    };
+    container(control).padding(24).into()
+}
+
+/// How far a pixel is from the page: the largest of its three channels' distances.
+fn reach(frame: &[u8], i: usize, page: [u8; 3]) -> u8 {
+    (0..3)
+        .map(|c| frame[i + c].abs_diff(page[c]))
+        .max()
+        .unwrap()
+}
+
+/// **A form control with no handler, or disabled, draws dimmed: every part of it**, on both paths, in every preset the design
+/// path draws (`par::presets()`) and in iced's light and dark themes on the engine path. Read from pixels, two ways:
+///
+/// * **every pixel** the usable control inks (at least 40 levels from the page) is nearer the page in the unusable one (at most
+///   `PIXEL` as far, with 3 levels for rounding). A part drawn as if usable comes in at the same distance and fails, whatever the
+///   rest of the control does. A frame that only *differs* would not do: the label dims with the control under it, so a box or an
+///   outline drawn undimmed beside a dimmed label still differs (audit B, finding 2: with the checkbox's or the select's dimming
+///   planted away, nothing failed);
+/// * **the control as a whole** is drawn at most `WHOLE` as far from the page, summed over those pixels. Dimming is an alpha of
+///   0.45, so a dimmed control comes in at about half.
+///
+/// `PIXEL` is not tighter because a GPU composes the edge of a translucent part over a translucent part beneath it unevenly: on
+/// wgpu, the slider's thumb rim came in at up to 0.92 of its distance when this test was written (0.71 at most on tiny-skia; run
+/// with `--nocapture` to see each case's worst pixel and whole).
+///
+/// **What it would not catch, so do not take it for a full guard:** a part dimmed only a little (to above 0.95 of its distance)
+/// passes `PIXEL`, and fails `WHOLE` only if that part is most of the control. The dim alpha itself is not held here: that is
+/// audit D's T-7 (`DIM_ALPHA == UNSTYLED_DIM_ALPHA`).
+///
+/// **Premises:** the usable control inks enough pixels to judge; hovering it changes the frame, so the frames see the control's
+/// state; and **dimmed is not gone:** at least half of the inked pixels are still drawn, at a fifth of their distance or more.
+#[test]
+fn a_form_control_that_cannot_be_used_draws_dimmed_on_both_paths() {
+    const PIXEL: f32 = 0.95;
+    const WHOLE: f32 = 0.75;
+    let mut cases: Vec<(String, Path, &'static Tokens, iced::Theme)> = vec![
+        (
+            "engine, light".into(),
+            Path::Engine,
+            leak(Tokens::light()),
+            iced::Theme::Light,
+        ),
+        (
+            "engine, dark".into(),
+            Path::Engine,
+            leak(Tokens::light()),
+            iced::Theme::Dark,
+        ),
+    ];
+    for (name, tokens) in common::par::presets() {
+        let t = leak(tokens);
+        cases.push((
+            format!("design, {name}"),
+            Path::Design,
+            t,
+            snora::design::theme(t),
+        ));
+    }
+    let mut failed = Vec::new();
+    for (case, p, t, theme) in &cases {
+        for which in FIVE {
+            let mut usable = Rig::new(one(which, *p, t, true));
+            let mut unusable = Rig::new(one(which, *p, t, false));
+            let a = usable.frame_scaled(theme, 1.0);
+            let b = unusable.frame_scaled(theme, 1.0);
+            let page = [a[0], a[1], a[2]];
+            let (mut inked, mut still_drawn, mut sum_a, mut sum_b, mut worst) =
+                (0, 0, 0.0, 0.0, 0.0_f32);
+            let mut undimmed = Vec::new();
+            for i in (0..a.len()).step_by(4) {
+                let near = f32::from(reach(&a, i, page));
+                if near < 40.0 {
+                    continue;
+                }
+                let now = f32::from(reach(&b, i, page));
+                inked += 1;
+                sum_a += near;
+                sum_b += now;
+                worst = worst.max(now / near);
+                if now >= 0.2 * near {
+                    still_drawn += 1;
+                }
+                if now > PIXEL * near + 3.0 {
+                    undimmed.push(((i / 4) % 800, (i / 4) / 800, near, now));
+                }
+            }
+            println!(
+                "{case}, {which}: {inked} inked, worst pixel {worst:.2}, whole {:.2}",
+                sum_b / sum_a
+            );
+            assert!(
+                inked >= 50,
+                "{case}, {which}: the premise, the usable control inks {inked} pixels"
+            );
+            assert!(
+                2 * still_drawn >= inked,
+                "{case}, {which}: dimmed, not gone: only {still_drawn} of {inked} inked pixels are still drawn"
+            );
+            let centre = usable.targets()[0].bounds.center();
+            usable.point_at(Some(centre));
+            usable.redraw();
+            assert_ne!(
+                usable.frame_scaled(theme, 1.0),
+                a,
+                "{case}, {which}: the premise, hovering the usable control changes the frame"
+            );
+            if !undimmed.is_empty() {
+                failed.push(format!(
+                    "{case}, {which}: {} of {inked} inked pixels are not dimmed, first (x, y, usable, unusable): {:?}",
+                    undimmed.len(),
+                    &undimmed[..undimmed.len().min(3)]
+                ));
+            }
+            if sum_b > WHOLE * sum_a {
+                failed.push(format!(
+                    "{case}, {which}: the whole is drawn at {:.2} of its distance",
+                    sum_b / sum_a
+                ));
+            }
+        }
+    }
+    assert!(
+        failed.is_empty(),
+        "drawn as if usable:\n{}",
+        failed.join("\n")
+    );
+}

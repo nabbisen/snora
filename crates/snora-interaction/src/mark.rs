@@ -294,3 +294,48 @@ impl<'a, Message: 'a> From<StatusMark<'a>> for iced::Element<'a, Message> {
         iced::Element::new(mark)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A part is a disc when it is square and its radius is half its side, and it is centred in the slot when its middle is the
+    /// slot's.
+    fn is_centred_disc(part: &Part) -> bool {
+        let (x, y, w, h, r, _) = *part;
+        w == h && r == w / 2.0 && x + w / 2.0 == SLOT / 2.0 && y + h / 2.0 == SLOT / 2.0
+    }
+
+    /// **Success is a ring with a filled centre disc** (the table on [`StatusMark`]), and not a ring with a square in it: a hollow
+    /// or filled square reads as a checkbox. Audit 0.69 C, T-3: before this, no test failed when the centre was drawn square.
+    #[test]
+    fn success_is_a_ring_with_a_filled_centre_disc() {
+        let parts = parts(StatusKind::Success);
+        assert_eq!(parts.len(), 3, "a disc, its hollow, and the centre");
+        let [outer, hollow, centre] = [&parts[0], &parts[1], &parts[2]];
+        for (name, part) in [
+            ("the ring's outside", outer),
+            ("the ring's hollow", hollow),
+            ("the centre", centre),
+        ] {
+            let (x, y, w, h, r, _) = *part;
+            assert!(
+                is_centred_disc(part),
+                "{name} is a disc in the middle of the slot: ({x}, {y}, {w}, {h}, radius {r})"
+            );
+        }
+        assert!(matches!(outer.5, Paint::Ink), "the ring is ink");
+        assert!(
+            matches!(hollow.5, Paint::Ground),
+            "its hollow is the surface"
+        );
+        assert!(
+            matches!(centre.5, Paint::Ink),
+            "the centre is filled with ink"
+        );
+        assert!(
+            outer.2 > hollow.2 && hollow.2 > centre.2,
+            "the ring is wider than its hollow, and the hollow than the centre, so the centre stands apart from the ring"
+        );
+    }
+}

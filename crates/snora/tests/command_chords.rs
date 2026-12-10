@@ -132,6 +132,36 @@ fn ctrl_1_and_ctrl_9_change_tab_from_a_focused_field() {
     }
 }
 
+/// **The rig's own `press_on` sees it too.** `press_on` sends the `text` a keyboard sends (`common::removal::keyboard_text`), so a
+/// test of a chord written with it sees what a focused field types. The premise is a plain key typed through the same `press_on`:
+/// with a rig that sent no text, it fails, and nothing below it could have failed.
+#[test]
+fn press_on_ctrl_1_in_a_focused_field_types_nothing() {
+    let mut rig = focused(render(page(field("hello"))));
+    rig.messages.clear();
+    rig.press_on(
+        Key::Character("b".into()),
+        Physical::Code(Code::KeyB),
+        Modifiers::empty(),
+    );
+    assert!(
+        matches!(rig.messages.as_slice(), [Msg::Typed(v)] if v.ends_with('b')),
+        "the premise, a plain key through press_on types into the field: {:?}",
+        rig.messages
+    );
+    rig.messages.clear();
+    rig.press_on(
+        Key::Character("1".into()),
+        Physical::Code(Code::Digit1),
+        CMD,
+    );
+    assert_eq!(
+        rig.messages,
+        [Msg::Tab(1)],
+        "press_on(Ctrl+1) in a focused field: the tab, and nothing typed"
+    );
+}
+
 /// With no route for it, the chord is left alone: nothing typed, and the key **Ignored**, which is what
 /// `iced::keyboard::listen` delivers to an application.
 #[test]
