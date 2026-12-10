@@ -35,8 +35,12 @@ Recorded measurement, not a threshold (release build, tiny-skia, Ryzen 9 9950X,
 
 The ratio assertion measured 11.63–11.96 on that machine, and **92.18 against a
 deliberate quadratic edit**, which is what the test exists to catch. snora caps
-nothing: prefabs render every item the caller passes, so capping a list is the
-application's job.
+nothing: the list prefabs (tab bar, breadcrumb, side bar, menu, select, radio
+group) render every item the caller passes, so capping a list is the
+application's job. **The toast stack is the one exception:** it draws the newest
+toasts that fit whole, and the others wait, drawn again as shown ones are
+dismissed ([Toasts](../getting-started/04-toasts.md)). Nothing is dropped from
+the application's queue.
 
 ## Build-time proxies
 
