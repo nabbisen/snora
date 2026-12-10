@@ -377,6 +377,99 @@ fn no_tooltip_is_attached_when_none_is_given() {
     }
 }
 
+// ---- P55 (audit 0.69 B, T-4): the tooltip shows above the control, under the pointer ----------------------------
+
+/// The control placed with room on every side: 120 px below the window's top and 200 px from its left, in a 400 px
+/// wide column, so a tooltip has room above it and on either side.
+fn placed(
+    control: Control,
+    tokens: &'static Tokens,
+    tooltip: Option<&'static str>,
+) -> Element<'static, Msg> {
+    iced::widget::container(
+        iced::widget::container(control.render_with_tooltip(tokens, tooltip))
+            .width(iced::Length::Fixed(400.0)),
+    )
+    .padding(iced::Padding::ZERO.top(120.0).left(200.0))
+    .into()
+}
+
+/// **P55 (audit 0.69 B, T-4). The dismiss and remove tooltips show above the control, under the pointer.** The
+/// sentences it holds: `Notice::dismiss_tooltip`'s rustdoc ("Shows `tooltip` above the dismiss button while the
+/// pointer hovers it") and `removable_with_tooltip`'s ("`tooltip` is shown above the remove button while the pointer
+/// hovers it").
+///
+/// Each control is hovered at its centre, with a tooltip and without one, in each preset this target runs, drawn in
+/// the preset's theme. **What the tooltip drew is what differs between the two hovered frames** (the hover fill is in
+/// both), and that region:
+/// - ends at or above the control's top edge (it is above the control, not over it or below it);
+/// - spans the pointer's `x` (it is where the pointer is, not at a far edge).
+///
+/// `tooltip_is_drawn_on_hover_and_only_on_hover` holds that something is drawn on hover; this reads where.
+///
+/// **What it would not catch:** the gap between the tooltip and the control (any gap passes); a tooltip that the
+/// window's edge pushes aside (iced keeps it inside the window, and the control is placed with room here); the
+/// tooltip's text (the other test's second premise).
+#[test]
+fn the_tooltip_shows_above_the_control_under_the_pointer() {
+    let mut off = Vec::new();
+    for control in Control::ALL {
+        for (preset, tokens) in presets() {
+            let label = format!("{control:?} / {preset}");
+            let tokens: &'static Tokens = Box::leak(Box::new(tokens));
+            let theme = snora::design::theme(tokens);
+            let inside = {
+                let mut ui = ui(placed(control, tokens, None));
+                glyph_bounds(&mut ui, &label).center()
+            };
+            let message = control.message();
+            let target = pointer_target(
+                &label,
+                || placed(control, tokens, None),
+                inside,
+                |m: &Msg| *m == message,
+            );
+            let pointer = target.center();
+            let hovered = |tooltip: Option<&'static str>| {
+                let mut rig = Rig::new(placed(control, tokens, tooltip));
+                rig.point_at(Some(pointer));
+                rig.redraw();
+                rig.frame_scaled(&theme, 1.0)
+            };
+            let (with, without) = (hovered(Some(TOOLTIP)), hovered(None));
+            let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0u32, 0u32);
+            for (i, (a, b)) in with.chunks(4).zip(without.chunks(4)).enumerate() {
+                if a != b {
+                    let (x, y) = (i as u32 % 800, i as u32 / 800);
+                    (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+                }
+            }
+            if x0 == u32::MAX {
+                off.push(format!("{label}: hovering drew no tooltip"));
+                continue;
+            }
+            let drawn = Rectangle::new(
+                iced::Point::new(x0 as f32, y0 as f32),
+                iced::Size::new((x1 - x0) as f32, (y1 - y0) as f32),
+            );
+            println!(
+                "p55 | {label} | tooltip {drawn:?} | control {target:?} | pointer x {:.1}",
+                pointer.x
+            );
+            if drawn.y + drawn.height > target.y + 0.5
+                || !(drawn.x <= pointer.x && pointer.x <= drawn.x + drawn.width)
+            {
+                off.push(format!(
+                    "{label}: the tooltip is drawn at {drawn:?}; the control is {target:?} and the pointer at x {:.1}: \
+                     the tooltip must end at or above the control's top and span the pointer",
+                    pointer.x
+                ));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}", off.join("\n"));
+}
+
 // ---- P34 (B3-037): a notice has a dismiss control only when it is given one -------------------------------------
 
 /// **P34 (B3-037). A notice has a dismiss control only when `.dismiss()` was called**, so an application can make an

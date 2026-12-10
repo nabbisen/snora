@@ -1500,6 +1500,121 @@ fn scrollbar_cells(out: &mut Vec<Cell>) {
     out.extend(parts.into_iter().flatten());
 }
 
+/// **P58 (audit 0.69 C, T-7). The select's list and the sheet hold their scrollbar to the menu's rule**, beside the
+/// menu's own cells above (row 32). The sentence it holds (`scrollbar_style`'s rustdoc,
+/// `snora-interaction/src/scrollbar.rs`): the thumb is held at 3:1 against its track and against the surface, "for a
+/// menu, a select's list and a sheet". Before this only the menu's was drawn and read (audit C's N-6).
+///
+/// Two scenes per preset, each taller than its room so that the bar is drawn:
+/// - an **open select of 60 options** on the page (its list is the dropdown card, as the menu's is);
+/// - a **sheet of 80 rows** (its own surface).
+///
+/// The scroll area is found from the tree (the select's is the one under 400 px wide; the sheet's the one over 400 px
+/// tall). The surface is the colour most of the area is drawn in (its items are short words on it); the thumb is read
+/// at the top of the rail (the area's top + 15, at rest the thumb is there), the track at its bottom (the area's
+/// bottom - 15, where the thumb is not), each as the pixel of the rail's 9 px strip furthest in contrast from the
+/// surface. A track drawn in the surface's own colour is read as the surface, as the menu's cells do.
+///
+/// **What it would not catch:** the hovered and dragged thumb (at rest only; `contrast_tests.rs` reads all three
+/// states from the style, for the function the three share); a horizontal bar (none of the three scrolls sideways);
+/// the right-to-left placement of the bar.
+fn list_and_sheet_scrollbar_cells(out: &mut Vec<Cell>) {
+    use snora::Sheet;
+    let parts = par::by_preset(|preset, tokens| {
+        let mut part = Vec::new();
+        let t = leak(tokens);
+        let theme = design_theme(t);
+        let select: Element<'static, Msg> = iced::widget::column![
+            snora::design::select(
+                t,
+                (0..60).map(|i| format!("Option {i}")).collect::<Vec<_>>(),
+                None,
+                |_| Msg::Go,
+                LayoutDirection::Ltr,
+            )
+            .opened(true)
+            .on_open_change(|_| Msg::Go)
+        ]
+        .into();
+        let rows: Vec<Element<'static, Msg>> =
+            (0..80).map(|i| text(format!("Row {i}")).into()).collect();
+        let sheet = snora::design::render(
+            AppLayout::new(page())
+                .sheet(Sheet::new(iced::widget::Column::with_children(rows).into()))
+                .on_close_modals(Msg::Go),
+            t,
+        );
+        for (what, scene, pick) in [
+            (
+                "select list",
+                snora::design::render(AppLayout::new(select), t),
+                (|r: &Rectangle| r.width < 400.0 && r.height > 150.0) as fn(&Rectangle) -> bool,
+            ),
+            ("sheet", sheet, |r: &Rectangle| r.height > 400.0),
+        ] {
+            let mut rig = Rig::new(scene);
+            rig.redraw();
+            let frame = rig.frame_scaled(&theme, EDGE as f32);
+            let views = rig.scrollable_viewports();
+            let area = views.iter().copied().find(pick).unwrap_or_else(|| {
+                panic!("{preset} {what}: no scroll area taller than its room in {views:?}")
+            });
+            let s = EDGE as f32;
+            let mut counts: BTreeMap<[u8; 3], usize> = BTreeMap::new();
+            for y in ((area.y * s) as usize..((area.y + area.height) * s) as usize).step_by(3) {
+                for x in
+                    ((area.x * s) as usize..((area.x + area.width - 10.0) * s) as usize).step_by(3)
+                {
+                    *counts.entry(px(&frame, x, y)).or_default() += 1;
+                }
+            }
+            let surface = counts
+                .into_iter()
+                .max_by_key(|(_, n)| *n)
+                .expect("pixels")
+                .0;
+            let strip = |y: f32| -> [u8; 3] {
+                let mut best = (1.0f32, surface);
+                for x in (((area.x + area.width - 9.5) * s) as usize)
+                    ..(((area.x + area.width - 0.5) * s) as usize)
+                {
+                    let c = px(&frame, x, (y * s) as usize);
+                    let r = ratio(c, surface);
+                    if r > best.0 {
+                        best = (r, c);
+                    }
+                }
+                best.1
+            };
+            let thumb = strip(area.y + 15.0);
+            let track = strip(area.y + area.height - 15.0);
+            let against_track = if track == surface { surface } else { track };
+            part.push(cell(
+                preset,
+                &format!("scrollbar thumb ({what}) vs the page it sits on"),
+                "32",
+                "(own page)",
+                "rest",
+                ratio(thumb, surface),
+                thumb,
+                surface,
+            ));
+            part.push(cell(
+                preset,
+                &format!("scrollbar thumb ({what}) vs its track"),
+                "32",
+                "(own page)",
+                "rest",
+                ratio(thumb, against_track),
+                thumb,
+                against_track,
+            ));
+        }
+        part
+    });
+    out.extend(parts.into_iter().flatten());
+}
+
 /// A scene with a modal over a page: the page's content, and the modal when `modal`.
 fn modal_scene(kind: &'static str, modal: bool, t: &'static Tokens) -> Element<'static, Msg> {
     let body: Element<'static, Msg> =
@@ -1687,6 +1802,7 @@ fn all_cells() -> &'static Vec<Cell> {
         ring_cells(&mut v);
         tooltip_cells(&mut v);
         scrollbar_cells(&mut v);
+        list_and_sheet_scrollbar_cells(&mut v);
         modal_cells(&mut v);
         shadow_cells(&mut v);
         glyph_cells(&mut v);

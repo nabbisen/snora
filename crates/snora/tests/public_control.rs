@@ -197,6 +197,61 @@ fn the_design_floor_follows_the_label_size_not_the_hosts_text() {
     );
 }
 
+/// **P57 (audit 0.69 C, T-2). The control's own floor is 24 px, where neither other input reaches it:** 12 px text
+/// (1.5 x 12 = 18) and no minimum-target token (`0`), so 24 is the only term of `max(24, 1.5 x text, token)` that can
+/// make the box 24 x 24. The sentence it holds (`target_floor`'s rustdoc, `snora-interaction/src/control.rs`): "the
+/// largest of 24 px, 1.5 times the text it carries, and the minimum-target token (`0` where there is none)".
+///
+/// Two controls, each with a 1 x 1 content and no padding, so the content adds nothing:
+/// - `snora::control` (the engine path passes no token), in a host whose default text is 12 px;
+/// - the internal `Control`, told its text is 12 px and given `min_target(0.0)` by hand.
+///
+/// Each box is 24 x 24, written out. (The test this replaces in kind, `sizing_tests.rs::the_floor_is_24_at_the_default_text_size`,
+/// reads 16 px text, where `1.5 x 16` is 24 too, so a 20 px floor passed it: audit C's N-3.)
+///
+/// **What it would not catch:** a floor above 24 (it would read 24 only if the content were larger; the box here
+/// would grow, and this fails, but it does not say which term grew); the design path, whose token is 24 or more in
+/// every preset (`the_floor_is_24_by_default_and_44_with_the_token`).
+#[test]
+fn the_floor_is_24_where_neither_the_text_nor_a_token_reaches_it() {
+    use iced::Length;
+    use iced::widget::{button, space};
+    let dot = || space().width(Length::Fixed(1.0)).height(Length::Fixed(1.0));
+    let engine: Element<'static, Msg> = snora::control(dot())
+        .padding(0)
+        .on_press(Msg("engine"))
+        .into();
+    let internal: Element<'static, Msg> = snora_interaction::Control::new(
+        dot(),
+        Box::new(|_theme, _status| button::Style::default()),
+        snora_interaction::Ring {
+            color: Box::new(|_| iced::Color::BLACK),
+            width: 0.0,
+            offset: 0.0,
+        },
+    )
+    .text_size(12.0)
+    .min_target(0.0)
+    .padding(0)
+    .on_press(Msg("internal"))
+    .into();
+    for (name, element) in [
+        ("snora::control", engine),
+        ("the internal Control", internal),
+    ] {
+        let found = boxes(element, 12.0);
+        assert_eq!(found.len(), 1, "{name}: one focus target, found {found:?}");
+        let b = found[0];
+        assert!(
+            (b.width - 24.0).abs() < 0.01 && (b.height - 24.0).abs() < 0.01,
+            "{name}: at 12 px text with no token the box is {:.2} x {:.2}; the floor is max(24, 1.5 x 12 = 18, 0) = 24 \
+             in both dimensions",
+            b.width,
+            b.height
+        );
+    }
+}
+
 // ---- the builder: every method reaches the control ------------------------------------
 
 /// **Each builder method does what `button`'s does, through the wrapper.** The wrapper

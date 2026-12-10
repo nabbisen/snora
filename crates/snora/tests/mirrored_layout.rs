@@ -421,6 +421,58 @@ fn assert_order_mirrors(what: &str, ltr: &[(String, Rectangle)], rtl: &[(String,
     );
 }
 
+/// **P52 (audit 0.69 B, T-1): `LogicalRow`'s padding is logical.** The sentence it holds (`LogicalRow::padding`,
+/// `snora-widgets/src/direction.rs`): "It is logical too: a left padding under LTR is the same padding on the right
+/// under RTL, since the whole row is reflected."
+///
+/// A `Fill` row with **10 px of padding on its left side only** and one 60 px cell, in an 800 px window: under LTR the
+/// cell's left edge is at 10 (the start edge is the left), and under RTL its right edge is at 790 (the start edge is
+/// the right), so the cell is 10 px from the start edge under both. The premise is the row that was not given the
+/// padding: its cell is at 0 and at 800, so the 10 px is the padding's.
+///
+/// **What it would not catch:** padding on the top or the bottom (not mirrored, and not read here); a row that is not
+/// `Fill` wide, which is reflected about its own width and stays at the left (the law `assert_order_mirrors` holds).
+#[test]
+fn a_logical_rows_padding_is_on_the_start_side_under_both_directions() {
+    use iced::Padding;
+    use snora::direction::LogicalRow;
+    let build = |dir: LayoutDirection, padded: bool| -> Element<'static, Msg> {
+        let mut r = LogicalRow::new(dir).width(Length::Fill).push(
+            container(text("cell"))
+                .width(Length::Fixed(60.0))
+                .id("cell"),
+        );
+        if padded {
+            r = r.padding(Padding::ZERO.left(10.0));
+        }
+        container(r).width(Length::Fill).into()
+    };
+    // (direction, padded) -> the cell's start-side edge: its left under LTR, its right under RTL.
+    let expected: [(LayoutDirection, bool, f32); 4] = [
+        (LayoutDirection::Ltr, false, 0.0),
+        (LayoutDirection::Rtl, false, 800.0),
+        (LayoutDirection::Ltr, true, 10.0),
+        (LayoutDirection::Rtl, true, 790.0),
+    ];
+    for (dir, padded, want) in expected {
+        let cell = container_bounds(&mut Rig::new(build(dir, padded)), "cell");
+        let edge = match dir {
+            LayoutDirection::Ltr => cell.x,
+            LayoutDirection::Rtl => cell.x + cell.width,
+        };
+        assert!(
+            (edge - want).abs() <= 0.5,
+            "{dir:?}, {}: the cell's start-side edge is at {edge:.1}, expected {want:.1} (the padding is \
+             given on the left, which is the start side under LTR and must be the right under RTL); cell {cell:?}",
+            if padded {
+                "10 px of left padding"
+            } else {
+                "no padding"
+            },
+        );
+    }
+}
+
 // ---- R-1, R-3: each place snora mirrors ---------------------------------------------------------------------------------
 
 /// **The skeleton**: the sidebar and the body swap sides, and the rail's own contents mirror with it.

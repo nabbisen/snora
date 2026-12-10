@@ -989,3 +989,71 @@ mod every_item {
         }
     }
 }
+
+// ---- P56 (audit 0.69 C, T-1): `header_menu` set with no menu open covers the page, as documented -------------------
+
+#[cfg(feature = "widgets")]
+mod header_menu_set_while_closed {
+    use super::Msg;
+    use super::common::removal::Rig;
+    use iced::Element;
+    use iced::widget::{column, space, text};
+    use snora::{AppLayout, render};
+
+    /// The page: two `snora::control`s, each a focus target; the first publishes `BodyPressed`.
+    fn page() -> Element<'static, Msg> {
+        column![
+            snora::control(text("Page")).on_press(Msg::BodyPressed),
+            snora::control(text("Other")).on_press(Msg::DialogOk),
+        ]
+        .spacing(8)
+        .into()
+    }
+
+    /// A click on the page's `Page` control, and the focus targets the window offers.
+    fn click_page(layout: AppLayout<Element<'static, Msg>, Msg>) -> (Vec<Msg>, usize) {
+        let mut rig = Rig::new(render(layout));
+        let at = rig
+            .text_runs()
+            .into_iter()
+            .find(|(t, _)| t == "Page")
+            .expect("the page's control is drawn")
+            .1
+            .center();
+        let targets = rig.targets().len();
+        rig.click_at(at);
+        (rig.messages.clone(), targets)
+    }
+
+    /// **P56 (audit 0.69 C, T-1; the C review's ruling 1). The documented rule, not a guess at "empty":** with
+    /// `header_menu` set and no menu open, a click on a page control publishes `on_close_menus`' message and the page
+    /// offers no focus target. The sentence it holds (`AppLayout::header_menu`'s field, `snora-core/src/layout.rs`):
+    /// "**Set while no menu is open, any element here covers the page:** a click on the page closes a menu that is not
+    /// there, and the page takes no focus." The setter says to leave it unset while the menu is closed; the engine is
+    /// not taught to tell an "empty" element from a real one (it cannot), so `space()` here is an element like any.
+    ///
+    /// The premise is the same layout without `header_menu`: the click publishes `BodyPressed`, and the page's two
+    /// controls are the window's two focus targets.
+    ///
+    /// **What it would not catch:** what a key does under the backdrop (Tab and Escape are `overlay_laws.rs`' and
+    /// `shortcuts.rs`'); a `context_menu` set while closed (the same rule, by the same line of the engine, not read here).
+    #[test]
+    fn header_menu_set_with_no_menu_open_covers_the_page_as_documented() {
+        let without = AppLayout::new(page()).on_close_menus(Msg::CloseMenus);
+        assert_eq!(
+            click_page(without),
+            (vec![Msg::BodyPressed], 2),
+            "premise: without `header_menu`, the click reaches the page and both its controls are focus targets"
+        );
+        let with = AppLayout::new(page())
+            .on_close_menus(Msg::CloseMenus)
+            .header_menu(space().into());
+        assert_eq!(
+            click_page(with),
+            (vec![Msg::CloseMenus], 0),
+            "with `header_menu` set and no menu open, the documented rule is that a click on the page publishes the \
+             close message and the page takes no focus (the C review's ruling 1); an engine that treats this element \
+             as no menu breaks that sentence"
+        );
+    }
+}

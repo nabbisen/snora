@@ -340,3 +340,72 @@ fn the_rule_clears_the_non_text_floor_as_drawn_design() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+// ---- P53 (audit 0.69 B, T-2): an empty trail draws nothing and takes no stop ------------------------------------
+
+/// What an empty trail leaves in the tree and on the screen: every text it reports, how many focus targets it has,
+/// and whether its frame is the bare page's (an empty `space()` in the same window, drawn in the same theme).
+fn empty_trail_seen(trail: Element<'static, Msg>, theme: &Theme) -> (Vec<String>, usize, bool) {
+    let mut rig = common::removal::Rig::new(trail);
+    let texts = rig.text_runs().into_iter().map(|(t, _)| t).collect();
+    let targets = rig.targets().len();
+    let drawn = rig.frame_scaled(theme, 1.0);
+    let bare = common::removal::Rig::<Msg>::new(space().into()).frame_scaled(theme, 1.0);
+    (texts, targets, drawn == bare)
+}
+
+/// How P53 builds a trail on one path: from the crumbs and a direction.
+type TrailBuilder = Box<dyn Fn(Vec<Crumb<u8>>, LayoutDirection) -> Element<'static, Msg>>;
+
+/// **P53 (audit 0.69 B, T-2). An empty trail draws nothing and takes no focus stop.** The sentence it holds
+/// (`app_breadcrumb`'s rustdoc, `snora-widgets/src/crumb.rs`): "Empty crumb lists are valid and render as an empty
+/// row — no special case for \"no breadcrumb\"."
+///
+/// `vec![]` to the engine path (iced's light and dark) and to the design path (every preset this target runs), under
+/// both directions (the separator is `›` under one and `‹` under the other): no text in the tree, no focus target, and
+/// the frame is the bare page's, byte for byte. The premise is the same trail with one leaf: it reports the leaf's
+/// text, so the reader is looking at the trail.
+///
+/// **What it would not catch:** the empty trail's height (its padding is still laid out, 8 px, and nothing reads it
+/// here); a trail of one crumb drawing a stray separator (the rule tests above read longer trails).
+#[test]
+fn an_empty_trail_draws_nothing_and_takes_no_stop() {
+    let mut paths: Vec<(String, Theme, TrailBuilder)> = Vec::new();
+    for (name, theme) in stock_themes() {
+        paths.push((
+            name.to_owned(),
+            theme,
+            Box::new(|c, d| snora::widget::app_breadcrumb(c, &ON_ACTION, d)),
+        ));
+    }
+    #[cfg(feature = "design")]
+    for (name, tokens) in design_presets() {
+        let theme = snora::design::theme(&tokens);
+        let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        paths.push((
+            name,
+            theme,
+            Box::new(move |c, d| snora::design::widget::app_breadcrumb(tokens, c, &ON_ACTION, d)),
+        ));
+    }
+    let mut off = Vec::new();
+    for (name, theme, build) in &paths {
+        for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+            let (premise, _, _) = empty_trail_seen(build(vec![Crumb::leaf(0, "Here")], dir), theme);
+            assert_eq!(
+                premise,
+                vec!["Here".to_owned()],
+                "{name} {dir:?}: premise, a one-leaf trail"
+            );
+            let (texts, targets, bare) = empty_trail_seen(build(vec![], dir), theme);
+            if !texts.is_empty() || targets != 0 || !bare {
+                off.push(format!(
+                    "{name} {dir:?}: an empty trail reported texts {texts:?} and {targets} focus targets, and its \
+                     frame {} the bare page's (expected no text, no target, the bare page)",
+                    if bare { "is" } else { "is not" },
+                ));
+            }
+        }
+    }
+    assert!(off.is_empty(), "{}", off.join("\n"));
+}

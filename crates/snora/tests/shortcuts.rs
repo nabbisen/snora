@@ -1129,6 +1129,16 @@ fn with_fewer_than_two_tabs_next_and_previous_do_nothing() {
 /// **R-048: a disabled target does nothing.** A route names a tab; the control that is that tab is
 /// there but has no handler (disabled), so it reports no tag and cannot be found. Ctrl+2 publishes
 /// nothing and is `Ignored`. With the handler, the same scene publishes (the premise).
+///
+/// **This is also audit 0.69 C's T-8** (tranche 4's P59): the audit's N-5 read R-048's disabled half as untested, and
+/// this test has held it since 0.62. The sentences it holds: `Control::tag`'s rustdoc ("A disabled control reports no
+/// tag, so it cannot be found, and a shortcut to it does nothing") and the router's ("a disabled or absent target
+/// does nothing at all"). Shown failing in tranche 4's commit 7 on the list's plant (a disabled control reports its
+/// tag too, so the router finds it): "a disabled target: [Tab(1)] Captured".
+///
+/// **What it would not catch:** a disabled control that a prefab draws (no prefab draws a disabled tagged control
+/// today, so the tags are put on by hand, as the prefabs do); focus after the key (`an_absent_target_does_nothing`
+/// reads it for the absent half).
 #[test]
 fn a_disabled_target_does_nothing() {
     use snora_interaction::{Control, Ring, Role};

@@ -472,3 +472,122 @@ fn the_books_link_height_figures_are_the_drawn_ones() {
         "the table has no row at the book's {from} px, where the step is"
     );
 }
+
+// ---- P54 (audit 0.69 B, T-3): the header's title is drawn bold ---------------------------------------------------
+
+/// The title P54 draws: long enough that a bold run is several pixels wider than a regular one.
+const BOLD_TITLE: &str = "Snora Studio Library";
+
+/// Where a run of `text` is in `el`'s tree, and how wide its **ink** is, in logical pixels: the span of the columns,
+/// read at twice the pixel density in `theme`, where any pixel of the run's box differs from the box's top row (which
+/// is above every glyph, so it is what the text is drawn on) by more than 60 in the sum of its channels.
+fn ink_width(el: Element<'static, Msg>, text: &str, theme: &iced::Theme) -> (iced::Rectangle, f32) {
+    let mut rig = common::removal::Rig::new(el);
+    let at = rig
+        .text_runs()
+        .into_iter()
+        .find(|(t, _)| t == text)
+        .unwrap_or_else(|| panic!("no text {text:?} in the tree"))
+        .1;
+    let frame = rig.frame_scaled(theme, 2.0);
+    let px = |x: u32, y: u32| {
+        let i = ((y * 1600 + x) * 4) as usize;
+        [frame[i] as i32, frame[i + 1] as i32, frame[i + 2] as i32]
+    };
+    let (x0, x1) = (
+        (at.x * 2.0).floor() as u32,
+        ((at.x + at.width) * 2.0).ceil() as u32,
+    );
+    let (y0, y1) = (
+        (at.y * 2.0).floor() as u32,
+        ((at.y + at.height) * 2.0).ceil() as u32,
+    );
+    let ground = px(x0, y0);
+    let inked: Vec<u32> = (x0..x1)
+        .filter(|&x| {
+            (y0..y1).any(|y| {
+                let c = px(x, y);
+                (0..3).map(|i| (c[i] - ground[i]).abs()).sum::<i32>() > 60
+            })
+        })
+        .collect();
+    let width = match (inked.first(), inked.last()) {
+        (Some(a), Some(b)) => (b - a + 1) as f32 / 2.0,
+        _ => 0.0,
+    };
+    (at, width)
+}
+
+/// **P54 (audit 0.69 B, T-3). The header's title is drawn bold.** The sentence it holds (`app_header`'s rustdoc,
+/// `snora-widgets/src/header.rs`): "`title` — the app name, rendered bold at the start edge." (The start edge is
+/// `mirrored_layout.rs`' `the_header_is_a_mirror_image_in_every_variant`.)
+///
+/// The header's title against the same string at **regular** weight, in the same (default) font and at the same size,
+/// drawn alone in the same theme: the title's ink is at least 5 % wider. The sizes are written out: 16 px on the
+/// engine path (the host's default text, which its title inherits) and 18 px on the design path
+/// (`Typography::title`); the premise is that the title's box is that size's line (`x 1.3`, iced's default line
+/// height: 20.8 and 23.4), so the two runs are the same size. The engine path is drawn in iced's light theme, the
+/// design path in every preset this target runs, in the preset's own theme.
+///
+/// Measured: a bold run is 7.3 % wider than the regular one in this machine's Noto Sans, and 14.2 to 14.5 % in CI's DejaVu
+/// Sans (`scripts/ci-fonts.sh`); the request's `evidence/` has both.
+///
+/// **What it would not catch:** a weight between regular and bold (semibold may be under 5 %, or over); a font
+/// whose bold face is missing, where the system synthesises one (that would pass); the title's colour.
+#[test]
+fn the_headers_title_is_drawn_bold() {
+    use iced::widget::text;
+    let mut paths: Vec<(String, iced::Theme, Element<'static, Msg>, f32)> = vec![(
+        "engine, light".to_owned(),
+        iced::Theme::Light,
+        snora::widget::app_header(
+            BOLD_TITLE,
+            vec![],
+            &ON_MENU,
+            None,
+            None,
+            snora::LayoutDirection::Ltr,
+        ),
+        16.0,
+    )];
+    for (name, tokens) in common::par::presets() {
+        let t: &'static Tokens = Box::leak(Box::new(tokens));
+        paths.push((
+            format!("design {name}"),
+            snora::design::theme(t),
+            dw::app_header(
+                t,
+                BOLD_TITLE,
+                vec![],
+                &ON_MENU,
+                None,
+                None,
+                snora::LayoutDirection::Ltr,
+            ),
+            18.0,
+        ));
+    }
+    let mut off = Vec::new();
+    for (name, theme, header, size) in paths {
+        let (title, bold) = ink_width(header, BOLD_TITLE, &theme);
+        near(
+            &format!("{name}: the title's line"),
+            title.height,
+            size * 1.3,
+        );
+        let regular: Element<'static, Msg> =
+            text(BOLD_TITLE).size(size).font(iced::Font::DEFAULT).into();
+        let (_, plain) = ink_width(regular, BOLD_TITLE, &theme);
+        println!(
+            "p54 | {name} | {size} px | bold ink {bold:.1} | regular ink {plain:.1} | {:.3}",
+            bold / plain
+        );
+        if plain <= 0.0 || bold < plain * 1.05 {
+            off.push(format!(
+                "{name}: the title's ink is {bold:.1} px wide and the same {size} px text at regular weight {plain:.1} \
+                 px; a bold title is at least 5 % wider (the title is not drawn bold)"
+            ));
+        }
+    }
+    assert!(off.is_empty(), "{}", off.join("\n"));
+}

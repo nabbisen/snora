@@ -651,3 +651,66 @@ fn a_focus_ring_is_drawn_above_a_neighbour_closer_than_its_offset() {
     );
     assert_no_failures(failures);
 }
+
+// ---- P60 (audit 0.69 C, T-9): a ring of width 0 draws no ring ---------------------------------------------------
+
+/// A control with a ring `width` px wide and 2 px out, padded away from the window's edge: the frame with nothing
+/// focused, and the frame after one Tab (which focuses it), in iced's light theme.
+fn ring_frames(width: f32) -> (Vec<u8>, Vec<u8>) {
+    use iced::widget::{container, text};
+    use snora_interaction::{Control, Ring};
+    let build = || -> Element<'static, Msg> {
+        container(
+            Control::new(
+                text("Go"),
+                Box::new(|_theme, _status| iced::widget::button::Style::default()),
+                Ring {
+                    color: Box::new(|_| iced::Color::BLACK),
+                    width,
+                    offset: 2.0,
+                },
+            )
+            .on_press(Msg::Go(0)),
+        )
+        .padding(40)
+        .into()
+    };
+    let rest = common::removal::Rig::new(build()).frame();
+    let mut rig = common::removal::Rig::new(build());
+    rig.tab(false);
+    assert_eq!(
+        rig.focused(),
+        vec![0],
+        "premise: one Tab focuses the control (width {width})"
+    );
+    rig.redraw();
+    (rest, rig.frame())
+}
+
+/// **P60 (audit 0.69 C, T-9). A ring of width 0 draws no ring.** The sentence it holds (`Ring::width`'s rustdoc,
+/// `snora-interaction/src/control.rs`): "The ring's stroke width, in logical pixels. `0` draws no ring."
+///
+/// A control with a black ring 0 px wide, focused by Tab: its frame is the frame with nothing focused, byte for byte.
+/// The premise is the same control with a 2 px ring: focusing it changes the frame, so the focused frame is drawn
+/// after the focus and a ring would show.
+///
+/// **What it would not catch:** a negative width (not documented, not read); the focus report's `reach` for a 0 px
+/// ring (`into_view`'s, not drawn); a ring drawn in the page's own colour (invisible either way, so the frames agree).
+#[test]
+fn a_ring_of_width_0_draws_no_ring() {
+    let (rest, focused) = ring_frames(2.0);
+    assert_ne!(
+        rest, focused,
+        "premise: a 2 px ring changes the focused frame"
+    );
+    let (rest, focused) = ring_frames(0.0);
+    let changed = rest
+        .chunks(4)
+        .zip(focused.chunks(4))
+        .filter(|(a, b)| a != b)
+        .count();
+    assert_eq!(
+        changed, 0,
+        "a focused control whose ring is 0 px wide changed {changed} pixels of the frame; `0` draws no ring"
+    );
+}
