@@ -1,4 +1,4 @@
-//! **Source guards: five rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: six rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -10,6 +10,7 @@
 //! | D3 | no contrast assertion is a ceiling | `assert!(ratio < 15.0)` passes when a colour gets worse and fails when it gets better |
 //! | D4 | every public function and constant of `surfaces.rs` is asserted by a test | an untested public function is a promise nobody holds |
 //! | D5 | the measuring build has `web-colors` and `crisp` | every published figure was measured with them on, and a workspace line that loses one changes the figures silently |
+//! | D6 | no crate reads an operating system's contrast preference (coverage tranche 4, P70) | a read is one call or one dependency line anywhere, and no drawn test sees it on a machine whose preference is off |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -807,5 +808,129 @@ fn no_contrast_assertion_is_a_ceiling() {
         unlisted.is_empty(),
         "assertions that put a contrast ratio under a ceiling, and are not listed in CEILINGS with a reason:\n  {}",
         unlisted.join("\n  ")
+    );
+}
+
+// ---- D6: no crate reads an operating system's contrast preference (P70, V3-003) ------------------------------------------
+
+/// What reading an OS contrast preference looks like in Rust source, each with where it comes from. Matched in any case,
+/// in the code of every `crates/*/src` file with comments out (strings kept: a CSS media query or a settings key is a
+/// string).
+const CONTRAST_READS: &[(&str, &str)] = &[
+    ("prefers-contrast", "the CSS media feature, on the web"),
+    (
+        "forced-colors",
+        "the CSS media feature for Windows' high-contrast mode, on the web",
+    ),
+    (
+        "SystemParametersInfo",
+        "the Windows call that reads the high-contrast setting",
+    ),
+    ("SPI_GETHIGHCONTRAST", "the setting that call reads"),
+    ("AppleHighContrast", "a macOS defaults key"),
+    (
+        "increaseContrast",
+        "macOS' `accessibilityDisplayShouldIncreaseContrast`",
+    ),
+    (
+        "mundy",
+        "the crate iced's `linux-theme-detection` uses to read the desktop's settings, contrast among them",
+    ),
+    (
+        "ashpd",
+        "the XDG desktop portal client, whose settings include contrast",
+    ),
+];
+
+/// What depending on one looks like in a manifest: the crates above, and iced's feature that brings `mundy` in.
+const CONTRAST_DEPENDENCIES: &[&str] = &["mundy", "ashpd", "linux-theme-detection"];
+
+/// A manifest line without its comment (a `#` outside a string).
+fn toml_code(line: &str) -> &str {
+    let mut in_string = false;
+    for (i, c) in line.char_indices() {
+        match c {
+            '"' => in_string = !in_string,
+            '#' if !in_string => return &line[..i],
+            _ => {}
+        }
+    }
+    line
+}
+
+/// **P70 (V3-003). snora does not detect OS contrast preferences.** The book (`docs/src/design/high-contrast.md`): "Snora
+/// Design does not detect OS contrast preferences automatically yet. Preference detection is application responsibility."
+/// Read from every crate:
+///
+/// 1. **the code of every `.rs` file under `crates/*/src`** (comments out, strings kept) contains none of the reads in
+///    `CONTRAST_READS`, in any case;
+/// 2. **the manifests** (`crates/*/Cargo.toml` and the workspace's), comments out, name none of `mundy`, `ashpd` or iced's
+///    `linux-theme-detection`, as a dependency key, a feature or anything else.
+///
+/// The premise, for (2): with comments kept, the manifests do name `mundy` (the four RFC-112 notes that say why
+/// `linux-theme-detection` is left out), so the search sees the word where it is.
+///
+/// **What it would not catch:** a read through a crate not named here (a new settings crate), or through a dependency of a
+/// dependency that turns it on by default; a read in `examples/` (applications may read what they like).
+#[test]
+fn no_crate_reads_an_os_contrast_preference() {
+    let mut reads = Vec::new();
+    let mut crates: Vec<String> = fs::read_dir(root().join("crates"))
+        .expect("crates/")
+        .flatten()
+        .filter(|e| e.path().join("Cargo.toml").is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    crates.sort();
+    assert!(
+        crates.len() >= 6,
+        "premise: the crates were found ({crates:?})"
+    );
+    let mut files = 0;
+    for c in &crates {
+        for rel in rust_files(&format!("crates/{c}/src")) {
+            files += 1;
+            let code = strip_comments(&read(&rel)).to_lowercase();
+            for (needle, what) in CONTRAST_READS {
+                if code.contains(&needle.to_lowercase()) {
+                    reads.push(format!("{rel}: `{needle}` ({what})"));
+                }
+            }
+        }
+    }
+    assert!(
+        files >= 100,
+        "premise: the crates' sources were read ({files} files)"
+    );
+    assert!(
+        reads.is_empty(),
+        "snora reads an operating system's contrast preference (V3-003: the application picks the tokens): {reads:#?}"
+    );
+
+    let mut manifests: Vec<String> = crates
+        .iter()
+        .map(|c| format!("crates/{c}/Cargo.toml"))
+        .collect();
+    manifests.push("Cargo.toml".to_owned());
+    let (mut in_comments, mut deps) = (0, Vec::new());
+    for m in &manifests {
+        for (n, line) in read(m).lines().enumerate() {
+            for dep in CONTRAST_DEPENDENCIES {
+                if line.contains(dep) {
+                    in_comments += 1;
+                }
+                if toml_code(line).contains(dep) {
+                    deps.push(format!("{m}:{}: {}", n + 1, line.trim()));
+                }
+            }
+        }
+    }
+    assert!(
+        in_comments >= 4,
+        "premise: with comments kept, the manifests name `mundy` where RFC-112's notes do ({in_comments} found)"
+    );
+    assert!(
+        deps.is_empty(),
+        "a manifest brings in what reads the desktop's contrast setting (V3-003): {deps:#?}"
     );
 }

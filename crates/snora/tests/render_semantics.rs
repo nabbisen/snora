@@ -1027,16 +1027,26 @@ mod header_menu_set_while_closed {
 
     /// **P56 (audit 0.69 C, T-1; the C review's ruling 1). The documented rule, not a guess at "empty":** with
     /// `header_menu` set and no menu open, a click on a page control publishes `on_close_menus`' message and the page
-    /// offers no focus target. The sentence it holds (`AppLayout::header_menu`'s field, `snora-core/src/layout.rs`):
-    /// "**Set while no menu is open, any element here covers the page:** a click on the page closes a menu that is not
-    /// there, and the page takes no focus." The setter says to leave it unset while the menu is closed; the engine is
+    /// offers no focus target. The sentence it holds (`AppLayout::header_menu`'s field, `snora-core/src/layout.rs`, since
+    /// `a544eab`): "**Set while no menu is open, with [`Self::on_close_menus`] set, any element here covers the page:** a
+    /// click on the page closes a menu that is not there, and the page takes no focus. Without `on_close_menus` nothing
+    /// is covered." The setter says to leave it unset while the menu is closed; the engine is
     /// not taught to tell an "empty" element from a real one (it cannot), so `space()` here is an element like any.
     ///
     /// The premise is the same layout without `header_menu`: the click publishes `BodyPressed`, and the page's two
     /// controls are the window's two focus targets.
     ///
+    /// **Which layer answers, found by behaviour (the c7 review's question):** the two halves are two layers. The click
+    /// is taken by the menus' transparent backdrop, which `render` pushes above the page when a menu slot is set and
+    /// `on_close_menus` is; the page takes no focus because its own `Inert` is on, which a separate line of `render`
+    /// decides on the same condition. With the page's `Inert` decided by `context_menu` alone (commit 7's plant), the
+    /// backdrop still answers (`[CloseMenus]`) and the page offers its two targets, which is why only the targets half
+    /// failed there; with the backdrop not pushed as well, the click reaches the page (`[BodyPressed]`). With the
+    /// backdrop not pushed and the page's `Inert` on, the click presses nothing (`[]`, no target). With no
+    /// `on_close_menus`, neither is on: the click publishes `[BodyPressed]` and the page offers two targets.
+    ///
     /// **What it would not catch:** what a key does under the backdrop (Tab and Escape are `overlay_laws.rs`' and
-    /// `shortcuts.rs`'); a `context_menu` set while closed (the same rule, by the same line of the engine, not read here).
+    /// `shortcuts.rs`'); a `context_menu` set while closed (the same rule, by the same two lines of the engine, not read here).
     #[test]
     fn header_menu_set_with_no_menu_open_covers_the_page_as_documented() {
         let without = AppLayout::new(page()).on_close_menus(Msg::CloseMenus);
