@@ -524,6 +524,9 @@ impl<'a, Message> Control<'a, Message> {
     /// ([`Control::on_key`]): a radio group, whose options publish their own click and whose
     /// arrows publish the move, and whose Space on the option already selected is not a message
     /// (RFC-134 ruling 3). Without a handler, `on_press_maybe(None)` is still the disabled one.
+    ///
+    /// **Its pointer is the one its content asks for** (RFC-146): a hand over all of it would say "click" where a click does
+    /// nothing. A radio group shows the hand only over an option a click would choose; a slider shows its grab hands.
     #[must_use]
     pub fn focus_only(mut self) -> Self {
         self.on_press = Some(OnPress::Nothing);
@@ -1040,16 +1043,26 @@ where
 
     fn mouse_interaction(
         &self,
-        _tree: &Tree,
+        tree: &Tree,
         layout: Layout<'_>,
         cursor: mouse::Cursor,
-        _viewport: &Rectangle,
-        _renderer: &iced::Renderer,
+        viewport: &Rectangle,
+        renderer: &iced::Renderer,
     ) -> mouse::Interaction {
-        if cursor.is_over(layout.bounds()) && self.on_press.is_some() {
-            mouse::Interaction::Pointer
-        } else {
-            mouse::Interaction::None
+        match self.on_press {
+            // **A `focus_only` control shows what its content asks for** (RFC-146, Unit 0's review, ruling 5): a press on
+            // its own surface publishes nothing, so a hand over all of it would say "click" where a click does nothing. A
+            // radio group's options ask for the hand only where a click chooses; a slider's bar asks for its grab hands,
+            // and keeps the grabbing one through a drag that leaves it.
+            Some(OnPress::Nothing) => self.content.as_widget().mouse_interaction(
+                &tree.children[0],
+                layout.children().next().expect("the control has content"),
+                cursor,
+                viewport,
+                renderer,
+            ),
+            Some(_) if cursor.is_over(layout.bounds()) => mouse::Interaction::Pointer,
+            _ => mouse::Interaction::None,
         }
     }
 

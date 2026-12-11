@@ -5,8 +5,10 @@
 //! wrapped), a chip row, the side bar in all three label modes, the five form controls, and a control at a scrollable's edge (where
 //! RFC-147 grows the scroll by the ring's reach)? And does it stay clear of a filled button?
 //!
-//! **Each control is identified by what the pointer meets at its box's centre**, not by its place in the tree (an iced button takes no
-//! focus from a click, so the focus is Tab's, and the pointer says what the box is). The ring is
+//! **Each control is identified by what the pointer meets inside its box**, not by its place in the tree (an iced button takes no
+//! focus from a click, so the focus is Tab's, and the pointer says what the box is): its centre, or for a `focus_only` control,
+//! which shows its content's pointer (RFC-146 Unit 1) and so none over a radio group's gaps and selected option, the first
+//! point of a 4 px grid over the box that answers. The ring is
 //! read from pixels: the frame with the control focused against the same scene never focused, on each of the control's four
 //! sides, on five lines across the centre of the edge (the worst of them), outward from the control's box. For each side: the **band** (unchanged pixels between
 //! the box and the ring) and the **thickness** (the run of changed pixels that follows), in physical pixels.
@@ -345,16 +347,30 @@ fn read_scenes(
                 );
                 // The box is read after the focus: a scrollable has moved the control into view (RFC-147).
                 let bounds = drawn(&mut rig).expect("the focused target is found");
-                // Identified by what the pointer meets there, not by its place in the tree.
+                // Identified by what the pointer meets there, not by its place in the tree: the centre first, then a 4 px grid
+                // over the box (a `focus_only` control shows its content's pointer, which is none over a radio group's gaps).
+                let answers = |m: iced::mouse::Interaction| {
+                    m != iced::mouse::Interaction::None && m != iced::mouse::Interaction::Idle
+                };
                 let centre = Point::new(
                     bounds.x + bounds.width / 2.0,
                     bounds.y + bounds.height / 2.0,
                 );
-                let meets = rig.interaction_at(centre);
+                let grid = (0..)
+                    .map(|k| bounds.y + 2.0 + 4.0 * k as f32)
+                    .take_while(|y| *y < bounds.y + bounds.height)
+                    .flat_map(|y| {
+                        (0..)
+                            .map(move |k| Point::new(bounds.x + 2.0 + 4.0 * k as f32, y))
+                            .take_while(|p| p.x < bounds.x + bounds.width)
+                    });
+                let meets = std::iter::once(centre)
+                    .chain(grid)
+                    .map(|at| rig.interaction_at(at))
+                    .find(|m| answers(*m));
                 assert!(
-                    meets != iced::mouse::Interaction::None
-                        && meets != iced::mouse::Interaction::Idle,
-                    "{name} {dir:?}: target {i}'s box {bounds:?} is not interactive under the pointer ({meets:?})"
+                    meets.is_some(),
+                    "{name} {dir:?}: no point of target {i}'s box {bounds:?} is interactive under the pointer"
                 );
                 // **The pointer leaves again, and the interface is redrawn, before either frame.** A widget takes up hover at a
                 // redraw, so a pointer left on the control would put hover in one frame and not the other, and the control's

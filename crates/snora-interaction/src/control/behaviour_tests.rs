@@ -890,3 +890,89 @@ fn a_focus_only_control_is_a_stop_and_publishes_nothing() {
         rig.messages,
     );
 }
+
+/// **A `focus_only` control shows what its content asks for** (RFC-146, Unit 0's review, ruling 5), for an application's own
+/// control as much as for snora's radio group and slider; **a control that presses keeps the hand over all of itself.**
+///
+/// The content is 40 x 30: on its left half a `mouse_area` asking for `Text`, on its right half nothing. Written out:
+///
+/// | control | left half | right half |
+/// |---|---|---|
+/// | `focus_only` | `Text` | `None` |
+/// | `on_press` | `Pointer` | `Pointer` |
+/// | disabled | `None` | `None` |
+///
+/// **What it would not catch:** content that asks for a pointer outside the control's bounds while nothing is dragged (no
+/// content here does).
+#[test]
+fn a_focus_only_control_shows_its_contents_pointer() {
+    use iced::widget::mouse_area;
+    let content = || {
+        row![
+            mouse_area(
+                space()
+                    .width(Length::Fixed(20.0))
+                    .height(Length::Fixed(30.0))
+            )
+            .interaction(mouse::Interaction::Text),
+            space()
+                .width(Length::Fixed(20.0))
+                .height(Length::Fixed(30.0)),
+        ]
+    };
+    let made = |kind: &str| {
+        let c = Control::new(content(), plain_style(), plain_ring()).padding(0);
+        match kind {
+            "focus_only" => c.focus_only(),
+            "on_press" => c.on_press(Msg::A),
+            _ => c,
+        }
+    };
+    let interaction_at = |rig: &mut Rig, x: f32, y: f32| {
+        let position = Point::new(x, y);
+        rig.cursor = mouse::Cursor::Available(position);
+        let (state, _) = rig.ui.update(
+            &[Event::Mouse(mouse::Event::CursorMoved { position })],
+            rig.cursor,
+            &mut rig.renderer,
+            &mut clipboard::Null,
+            &mut rig.messages,
+        );
+        match state {
+            State::Updated {
+                mouse_interaction, ..
+            } => mouse_interaction,
+            State::Outdated => panic!("the interface is outdated"),
+        }
+    };
+    let mut failures = Vec::new();
+    for (kind, left, right) in [
+        (
+            "focus_only",
+            mouse::Interaction::Text,
+            mouse::Interaction::None,
+        ),
+        (
+            "on_press",
+            mouse::Interaction::Pointer,
+            mouse::Interaction::Pointer,
+        ),
+        (
+            "disabled",
+            mouse::Interaction::None,
+            mouse::Interaction::None,
+        ),
+    ] {
+        let mut rig = Rig::new(made(kind));
+        // No padding, and the content is over the 24 px floor both ways: it sits at the window's top-left corner.
+        for (half, x, want) in [("left", 10.0, left), ("right", 30.0, right)] {
+            let got = interaction_at(&mut rig, x, 15.0);
+            if got != want {
+                failures.push(format!(
+                    "a {kind} control, over its content's {half} half: {got:?}, not {want:?}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
