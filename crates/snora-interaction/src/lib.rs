@@ -97,7 +97,7 @@ mod yielding_row;
 mod zones;
 
 pub use chord_text::ChordText;
-pub use control::{Control, Ring, StyleFn, keeps_place, keeps_scroll_keys, target_floor, unwarned};
+pub use control::{Control, KeyAnswer, Ring, StyleFn, keeps_place, target_floor, unwarned};
 pub use em::{EmBox, Glyph, MarkGlyph};
 pub use escape::OnEscape;
 pub use group::Group;

@@ -26,11 +26,10 @@ use iced::widget::scrollable::{self, Scrollbar};
 use iced::{Element, Length, Pixels, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
 use iced_core::text::Renderer as _;
-use iced_core::widget::operation::{Focusable, Scrollable, scrollable::AbsoluteOffset};
+use iced_core::widget::operation::{Scrollable, scrollable::AbsoluteOffset};
 use iced_core::widget::{Id, Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 
-use crate::into_view::FocusReport;
 use crate::{scrollbar_style, target_floor};
 
 /// The body text a declared sheet size is stated at, in logical pixels: iced's default, and every preset's `body`.
@@ -496,33 +495,6 @@ fn motion(event: &Event) -> Option<Motion> {
     }
 }
 
-/// Whether the focused widget says the scrolling keys are its own ([`keeps_scroll_keys`](crate::keeps_scroll_keys)).
-#[derive(Default)]
-struct Kept {
-    /// The last focus target met is the focused one: what it reports next is its.
-    awaiting: bool,
-    kept: bool,
-}
-
-impl Operation for Kept {
-    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
-        operate(self);
-    }
-
-    fn focusable(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Focusable) {
-        self.awaiting = state.is_focused();
-    }
-
-    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
-        if self.awaiting
-            && let Some(report) = state.downcast_mut::<FocusReport>()
-        {
-            self.kept |= report.scroll_keys;
-            self.awaiting = false;
-        }
-    }
-}
-
 /// Moves the first scroll area it meets, which is the sheet's own, and no area inside it.
 struct Move {
     motion: Motion,
@@ -641,16 +613,6 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
             return;
         }
         if let Some(motion) = motion(event) {
-            let mut focused = Kept::default();
-            self.area.as_widget_mut().operate(
-                &mut tree.children[0],
-                only(layout),
-                renderer,
-                &mut focused,
-            );
-            if focused.kept {
-                return;
-            }
             let mut act = Move {
                 motion,
                 overlap: self.measure.target(renderer),

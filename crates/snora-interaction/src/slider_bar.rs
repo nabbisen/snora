@@ -37,7 +37,7 @@ pub struct BarColors {
 /// iced 0.14's `slider` registers no focus target and takes ← → only while the pointer is over
 /// it, so snora draws its own: this is **what is drawn and what the pointer does**, and nothing
 /// else. The keys, Tab and the ring are [`Control`](crate::Control)'s, which the slider is built
-/// around (a `focus_only` control with [`Control::on_key`](crate::Control::on_key)).
+/// around (a `focus_only` control with [`Control::answer_keys`](crate::Control::answer_keys)).
 ///
 /// # What a click means
 ///

@@ -1118,6 +1118,181 @@ fn a_key_a_control_answers_is_captured_and_another_is_left_to_the_application() 
     });
 }
 
+// ---- a key the control keeps with nothing to send (RFC-146 Unit 1, §3) ----------------------------------------------------------
+
+/// Whether an application's shortcut on `event` runs: **`iced::keyboard::listen()` itself**, the subscription an application
+/// binds its own keys with, run on the one event with the `status` the interface gave it. (It passes only what no widget
+/// captured; this asks the subscription rather than saying so.)
+fn the_application_hears(event: &iced::Event, status: iced_runtime::core::event::Status) -> bool {
+    use iced::futures::StreamExt;
+    use iced_runtime::futures::subscription::{Event, into_recipes};
+    let input = iced::futures::stream::iter([Event::Interaction {
+        window: iced::window::Id::unique(),
+        event: event.clone(),
+        status,
+    }])
+    .boxed();
+    let mut recipes = into_recipes(iced::keyboard::listen());
+    assert_eq!(recipes.len(), 1, "premise: `listen()` is one recipe");
+    let heard: Vec<iced::keyboard::Event> =
+        iced::futures::executor::block_on(recipes.remove(0).stream(input).collect());
+    heard.len() == 1
+}
+
+/// What one key does on whatever has focus: the event's status, what the interface published (applied, as `World::key`
+/// does), and whether the application's own `keyboard::listen()` hears it.
+fn answer(
+    rig: &mut Rig<Msg>,
+    key: Named,
+    mods: Modifiers,
+) -> (iced_runtime::core::event::Status, Vec<Msg>, bool) {
+    let event = key_event(key, false, mods);
+    let status = rig.batch(std::slice::from_ref(&event))[0];
+    let heard = the_application_hears(&event, status);
+    (status, std::mem::take(&mut rig.messages), heard)
+}
+
+/// The two arrows that follow the screen, as (raising, lowering) on a slider: under RTL ← raises.
+fn screen_arrows(dir: LayoutDirection) -> (Named, Named) {
+    if dir == Ltr {
+        (Named::ArrowRight, Named::ArrowLeft)
+    } else {
+        (Named::ArrowLeft, Named::ArrowRight)
+    }
+}
+
+/// **A focused slider's keys are always the slider's** (RFC-146 Unit 1, the review's Q-2). At its maximum, every key that
+/// would raise it (↑, the raising screen arrow, Page Up, End) is captured, publishes nothing, and **no application shortcut
+/// bound to it runs** (`keyboard::listen()` is asked); at its minimum, every key that would lower it. Before, the key went on
+/// to the application, so → moved the slider in the middle and ran "next page" at the end.
+///
+/// **Premise:** at 50, each of the eight publishes one move and is captured too, and at either end the keys that move away
+/// from it still publish. The values are written out in `the_sliders_keys_move_by_the_step_and_follow_the_screen`.
+///
+/// **What it would not catch:** a key the slider does not use (F5, Tab) wrongly captured: that is
+/// `a_key_a_control_answers_is_captured_and_another_is_left_to_the_application`; a chord, which
+/// `a_move_that_changes_nothing_publishes_nothing_and_enter_is_not_a_move` reads for messages only.
+#[test]
+fn a_slider_at_its_end_keeps_its_keys_and_publishes_nothing() {
+    use iced_runtime::core::event::Status;
+    both(|p, dir| {
+        let (raise, lower) = screen_arrows(dir);
+        let raising = [Named::ArrowUp, raise, Named::PageUp, Named::End];
+        let lowering = [Named::ArrowDown, lower, Named::PageDown, Named::Home];
+        for key in raising.into_iter().chain(lowering) {
+            let mut w = World::new(p, dir);
+            w.focus(SLIDER);
+            let (status, msgs, heard) = answer(&mut w.rig, key, Modifiers::empty());
+            assert_eq!(
+                (status, msgs.len(), heard),
+                (Status::Captured, 1, false),
+                "premise, {p:?} {dir:?}: {key:?} at 50 moves the slider"
+            );
+        }
+        for (value, kept, moving) in [(100.0, raising, lowering), (0.0, lowering, raising)] {
+            for key in kept {
+                let mut w = World::with(p, dir, |m| m.value = value);
+                w.focus(SLIDER);
+                assert_eq!(
+                    answer(&mut w.rig, key, Modifiers::empty()),
+                    (Status::Captured, vec![], false),
+                    "{p:?} {dir:?}: {key:?} on a slider at {value} is the slider's, and has nothing to say"
+                );
+            }
+            for key in moving {
+                let mut w = World::with(p, dir, |m| m.value = value);
+                w.focus(SLIDER);
+                let (status, msgs, _) = answer(&mut w.rig, key, Modifiers::empty());
+                assert_eq!(
+                    (status, msgs.len()),
+                    (Status::Captured, 1),
+                    "premise, {p:?} {dir:?}: {key:?} moves a slider at {value} away from its end"
+                );
+            }
+        }
+    });
+}
+
+/// A group of **one** option, alone on an engine page: `selected` is it, or nothing.
+fn one_option(p: Path, selected: bool, dir: LayoutDirection) -> Rig<Msg> {
+    let t = leak(Tokens::light());
+    let pick = |_: &'static str| Msg::Size(0);
+    let sel = selected.then_some("Only");
+    let group = match p {
+        Path::Engine => snora::radio_group(["Only"], sel.as_ref(), pick, dir),
+        Path::Design => snora::design::radio_group(t, ["Only"], sel.as_ref(), pick, dir),
+    };
+    let page: Element<'static, Msg> =
+        column![group, snora::control(text("after")).on_press(Msg::Other)].into();
+    let mut rig = Rig::new(snora::render(snora::AppLayout::new(page).direction(dir)));
+    rig.focus_at(0);
+    rig.redraw();
+    rig
+}
+
+/// **An arrow with nowhere to go is the group's, and sends nothing** (RFC-146 Unit 1, ruling 4 of Unit 0): in a group of one
+/// option, that option selected, each of ↓ ↑ ← → is captured, publishes nothing, and no application shortcut bound to it
+/// runs (`keyboard::listen()` is asked). As a click on the selected option sends nothing (RFC-134 ruling 3). Before, the arrow
+/// published the selected option again.
+///
+/// **Premise:** with nothing selected, ↓ selects the one option.
+///
+/// **What it would not catch:** a group whose other options are all unavailable, which is the same case by another road; it
+/// waits for commit 2, which brings unavailable options.
+#[test]
+fn a_radio_groups_arrow_with_nowhere_to_go_is_kept_and_sends_nothing() {
+    use iced_runtime::core::event::Status;
+    both(|p, dir| {
+        let mut rig = one_option(p, false, dir);
+        let (status, msgs, heard) = answer(&mut rig, Named::ArrowDown, Modifiers::empty());
+        assert_eq!(
+            (status, msgs, heard),
+            (Status::Captured, vec![Msg::Size(0)], false),
+            "premise, {p:?} {dir:?}: ↓ selects the only option when none is"
+        );
+        for key in [
+            Named::ArrowDown,
+            Named::ArrowUp,
+            Named::ArrowRight,
+            Named::ArrowLeft,
+        ] {
+            let mut rig = one_option(p, true, dir);
+            assert_eq!(
+                answer(&mut rig, key, Modifiers::empty()),
+                (Status::Captured, vec![], false),
+                "{p:?} {dir:?}: {key:?} with nowhere to go is the group's, and has nothing to say"
+            );
+        }
+    });
+}
+
+/// **A modified arrow on a radio group is not the group's** (RFC-146 Unit 1): Shift+↓ (and Ctrl+↓) is ignored, publishes
+/// nothing, and reaches the application's own `keyboard::listen()`, on a group of three and on a group of one, selected.
+///
+/// **What it would not catch:** a modified key other than the arrows; the slider's chords, which publish nothing
+/// (`a_move_that_changes_nothing_publishes_nothing_and_enter_is_not_a_move`) but whose status is not read here.
+#[test]
+fn a_modified_arrow_on_a_radio_group_reaches_the_application() {
+    use iced_runtime::core::event::Status;
+    both(|p, dir| {
+        for mods in [Modifiers::SHIFT, Modifiers::CTRL] {
+            let mut w = World::new(p, dir);
+            w.focus(RADIO);
+            assert_eq!(
+                answer(&mut w.rig, Named::ArrowDown, mods),
+                (Status::Ignored, vec![], true),
+                "{p:?} {dir:?} {mods:?}: a modified arrow on a group of three"
+            );
+            let mut rig = one_option(p, true, dir);
+            assert_eq!(
+                answer(&mut rig, Named::ArrowDown, mods),
+                (Status::Ignored, vec![], true),
+                "{p:?} {dir:?} {mods:?}: a modified arrow on a group of one"
+            );
+        }
+    });
+}
+
 // ---- a column of the five: the marks start at one edge --------------------------------------------------------------------------
 
 /// The page the alignment is read on: the five in a column that hugs the start edge, the slider at 0 (its

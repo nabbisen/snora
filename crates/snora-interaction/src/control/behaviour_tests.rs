@@ -735,29 +735,135 @@ fn key_event(key: iced::keyboard::key::Named, repeat: bool, mods: keyboard::Modi
     })
 }
 
-/// A control that turns the arrows into `A` (right) and `B` (left), and answers nothing else.
+/// A control that turns the arrows into `A` (right) and `B` (left), **keeps ↑ with nothing to send**, and answers
+/// nothing else.
 fn arrows() -> Control<'static, Msg> {
     use iced::keyboard::{Key, key::Named};
-    control(Msg::A).on_key(|key, mods| {
+    control(Msg::A).answer_keys(|key, mods| {
         if !mods.is_empty() {
-            return None;
+            return KeyAnswer::Ignore;
         }
         match key {
-            Key::Named(Named::ArrowRight) => Some(Msg::A),
-            Key::Named(Named::ArrowLeft) => Some(Msg::B),
-            _ => None,
+            Key::Named(Named::ArrowRight) => KeyAnswer::Publish(Msg::A),
+            Key::Named(Named::ArrowLeft) => KeyAnswer::Publish(Msg::B),
+            Key::Named(Named::ArrowUp) => KeyAnswer::Capture,
+            _ => KeyAnswer::Ignore,
         }
     })
 }
 
 fn send(rig: &mut Rig, event: Event) {
-    let _ = rig.ui.update(
+    let _ = status_of(rig, event);
+}
+
+/// What the runtime says of `event`: captured by a widget, or left for the application.
+fn status_of(rig: &mut Rig, event: Event) -> iced_core::event::Status {
+    let (_, statuses) = rig.ui.update(
         &[event],
         rig.cursor,
         &mut rig.renderer,
         &mut clipboard::Null,
         &mut rig.messages,
     );
+    statuses[0]
+}
+
+/// **The three answers** (RFC-146 Unit 1): `Publish` publishes and captures, `Capture` captures and publishes
+/// nothing, `Ignore` does neither. Each written out, key by key.
+///
+/// **What it would not catch:** what the controls answer; that is each control's own tests (`form_controls.rs`).
+#[test]
+fn each_answer_is_what_its_name_says() {
+    use iced::keyboard::key::Named;
+    use iced_core::event::Status;
+    for (key, mods, want) in [
+        (
+            Named::ArrowRight,
+            keyboard::Modifiers::empty(),
+            (Status::Captured, vec![Msg::A]),
+        ),
+        (
+            Named::ArrowUp,
+            keyboard::Modifiers::empty(),
+            (Status::Captured, vec![]),
+        ),
+        (
+            Named::ArrowDown,
+            keyboard::Modifiers::empty(),
+            (Status::Ignored, vec![]),
+        ),
+        (
+            Named::ArrowUp,
+            keyboard::Modifiers::SHIFT,
+            (Status::Ignored, vec![]),
+        ),
+    ] {
+        let mut rig = Rig::new(arrows());
+        focus_it(&mut rig);
+        let status = status_of(&mut rig, key_event(key, false, mods));
+        assert_eq!((status, rig.messages.clone()), want, "{key:?} {mods:?}");
+    }
+}
+
+/// **A key kept with nothing to send is still answered only by a focused, enabled control**: unfocused, or
+/// disabled, the control's `Capture` leaves ↑ ignored.
+#[test]
+fn a_kept_key_is_kept_only_while_the_control_has_focus_and_is_enabled() {
+    use iced::keyboard::key::Named;
+    use iced_core::event::Status;
+    let mut rig = Rig::new(arrows());
+    assert_eq!(
+        status_of(
+            &mut rig,
+            key_event(Named::ArrowUp, false, keyboard::Modifiers::empty())
+        ),
+        Status::Ignored,
+        "without focus"
+    );
+    let mut rig = Rig::new(arrows().on_press_maybe(None));
+    focus_it(&mut rig);
+    assert_eq!(
+        status_of(
+            &mut rig,
+            key_event(Named::ArrowUp, false, keyboard::Modifiers::empty())
+        ),
+        Status::Ignored,
+        "disabled"
+    );
+}
+
+/// **The deprecated `on_key` still does what it did until it is removed in 0.74.0**: `Some(message)` publishes and
+/// captures, `None` leaves the key ignored. It is `answer_keys` underneath.
+#[test]
+#[allow(deprecated)]
+fn the_deprecated_on_key_still_publishes_some_and_ignores_none() {
+    use iced::keyboard::key::Named;
+    use iced_core::event::Status;
+    let old = || {
+        control(Msg::A).on_key(|key, _| {
+            matches!(key, iced::keyboard::Key::Named(Named::ArrowRight)).then_some(Msg::B)
+        })
+    };
+    let mut rig = Rig::new(old());
+    focus_it(&mut rig);
+    assert_eq!(
+        status_of(
+            &mut rig,
+            key_event(Named::ArrowRight, false, keyboard::Modifiers::empty())
+        ),
+        Status::Captured
+    );
+    assert_eq!(rig.messages, vec![Msg::B]);
+    let mut rig = Rig::new(old());
+    focus_it(&mut rig);
+    assert_eq!(
+        status_of(
+            &mut rig,
+            key_event(Named::ArrowLeft, false, keyboard::Modifiers::empty())
+        ),
+        Status::Ignored
+    );
+    assert!(rig.messages.is_empty());
 }
 
 fn focus_it(rig: &mut Rig) {
@@ -785,10 +891,11 @@ fn a_key_it_does_not_answer_is_left_alone() {
     use iced::keyboard::key::Named;
     let mut rig = Rig::new(arrows());
     focus_it(&mut rig);
-    send(
+    let status = status_of(
         &mut rig,
-        key_event(Named::ArrowUp, false, keyboard::Modifiers::empty()),
+        key_event(Named::ArrowDown, false, keyboard::Modifiers::empty()),
     );
+    assert_eq!(status, iced_core::event::Status::Ignored);
     assert!(rig.messages.is_empty(), "{:?}", rig.messages);
 }
 
@@ -847,7 +954,7 @@ fn a_held_key_keeps_answering_and_a_held_press_does_not() {
 #[test]
 fn a_press_key_is_not_given_to_the_key_handler() {
     use iced::keyboard::key::Named;
-    let mut rig = Rig::new(control(Msg::A).on_key(|_, _| Some(Msg::B)));
+    let mut rig = Rig::new(control(Msg::A).answer_keys(|_, _| KeyAnswer::Publish(Msg::B)));
     focus_it(&mut rig);
     send(
         &mut rig,

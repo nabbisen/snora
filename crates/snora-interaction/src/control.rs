@@ -108,9 +108,30 @@ impl<Message: Clone> OnPress<'_, Message> {
     }
 }
 
-/// What a key means to a control that has focus (RFC-134): the key and the modifiers held, and
-/// the message that key makes, if any.
-type KeyFn<'a, Message> = Box<dyn Fn(&keyboard::Key, keyboard::Modifiers) -> Option<Message> + 'a>;
+/// What a key means to a control that has focus (RFC-134, RFC-146): the key and the modifiers held, and
+/// the control's answer.
+type KeyFn<'a, Message> =
+    Box<dyn Fn(&keyboard::Key, keyboard::Modifiers) -> KeyAnswer<Message> + 'a>;
+
+/// A focused control's answer to a key other than Enter and Space ([`Control::answer_keys`]). Every key's fate is
+/// one of the three, written in one place (RFC-146 Unit 1).
+///
+/// The names follow iced's `event::Status`: a key a control answers with `Publish` or `Capture` is **captured**, so
+/// no scrolling sheet scrolls on it and an application's `keyboard::listen()` never hears it; a key it answers
+/// with `Ignore` is left **ignored**, for whoever else wants it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KeyAnswer<Message> {
+    /// The key is the control's and makes this message: it is published, and the key captured. An arrow that moves
+    /// a radio group or a slider.
+    Publish(Message),
+    /// The key is the control's, and **it has nothing to send**: the key is captured, and nothing is published. An
+    /// arrow with nowhere to go: a slider at its end, a radio group whose only option is already selected. Without
+    /// it the key would mean "move" in one state and run the application's shortcut in another.
+    Capture,
+    /// The key is not the control's: it is left to the page and the application, as if the control had no
+    /// handler. A chord, or a key the control does not use.
+    Ignore,
+}
 
 /// What a press leaves for the tracker (RFC-120): shared with [`crate::Inert`],
 /// which reads and clears it through `operation::custom`.
@@ -243,17 +264,6 @@ pub fn unwarned<'a, Message>(mut control: Control<'a, Message>) -> Control<'a, M
     control
 }
 
-/// Declares that **Page Up, Page Down, Home and End are `control`'s while it has focus**, also where
-/// its handler makes no message of one (a slider already at its limit): a scrolling sheet does not
-/// scroll on them (RFC-144 step 2). The keys are not captured for that, and reach the application as
-/// they did.
-///
-/// A function and not a method, and in no re-export of `snora`: it is for snora's own slider.
-pub fn keeps_scroll_keys<'a, Message>(mut control: Control<'a, Message>) -> Control<'a, Message> {
-    control.scroll_keys = true;
-    control
-}
-
 #[derive(Debug, Default)]
 pub(crate) struct State {
     is_pressed: bool,
@@ -340,8 +350,6 @@ pub struct Control<'a, Message> {
     /// snora's own, and nothing an application can name: the debug warning never asks for an id
     /// ([`unwarned`]).
     unwarned: bool,
-    /// Declared with [`keeps_scroll_keys`].
-    scroll_keys: bool,
     width: Length,
     height: Length,
     padding: Padding,
@@ -367,7 +375,7 @@ pub struct Control<'a, Message> {
     tag: Option<Tag>,
     /// What a key other than a press means while the control has focus (RFC-134): an arrow on a
     /// radio group or a slider. `None` for every control that only presses.
-    on_key: Option<KeyFn<'a, Message>>,
+    keys: Option<KeyFn<'a, Message>>,
 }
 
 impl<Message> Control<'_, Message> {
@@ -410,7 +418,6 @@ impl<'a, Message> Control<'a, Message> {
             id: Id::unique(),
             named: false,
             unwarned: false,
-            scroll_keys: false,
             width: Length::Shrink,
             height: Length::Shrink,
             padding: Padding::ZERO,
@@ -421,7 +428,7 @@ impl<'a, Message> Control<'a, Message> {
             focus_change: None,
             effect: PressEffect::default(),
             tag: None,
-            on_key: None,
+            keys: None,
         }
     }
 
@@ -521,7 +528,7 @@ impl<'a, Message> Control<'a, Message> {
     /// **A focus stop that publishes nothing when pressed**: Tab reaches it, a ring shows, Enter
     /// and Space are the control's own and capture nothing else, and a press on its own surface
     /// publishes nothing. For a control whose messages are made by what it holds or by its keys
-    /// ([`Control::on_key`]): a radio group, whose options publish their own click and whose
+    /// ([`Control::answer_keys`]): a radio group, whose options publish their own click and whose
     /// arrows publish the move, and whose Space on the option already selected is not a message
     /// (RFC-134 ruling 3). Without a handler, `on_press_maybe(None)` is still the disabled one.
     ///
@@ -533,22 +540,51 @@ impl<'a, Message> Control<'a, Message> {
         self
     }
 
+    /// What a key other than Enter and Space means while this control has focus: the handler is
+    /// given the key and the modifiers held, and answers [`KeyAnswer::Publish`] with a message,
+    /// [`KeyAnswer::Capture`] for a key that is the control's but has nothing to send, or
+    /// [`KeyAnswer::Ignore`] to leave the key to whoever else wants it. A key it publishes or
+    /// captures is **captured**, and answered again while it is held (a held arrow keeps moving),
+    /// and **it never presses**: no answer here counts as the control being pressed, which is what
+    /// the focus rule for a removal reads (RFC-120).
+    ///
+    /// Used by the radio group, the slider and the select (RFC-134, RFC-146). A disabled control
+    /// answers no key. This is the one key handler a control has: it is not offered through
+    /// `snora`'s own `Control`, which keeps Enter and Space only (RFC-134 ruling 1).
+    #[must_use]
+    pub fn answer_keys(
+        mut self,
+        handler: impl Fn(&keyboard::Key, keyboard::Modifiers) -> KeyAnswer<Message> + 'a,
+    ) -> Self {
+        self.keys = Some(Box::new(handler));
+        self
+    }
+
     /// What a key other than Enter and Space means while this control has focus, and the message
     /// it makes: `None` leaves the key to whoever else wants it. A key it answers is **captured**,
     /// and answered again while it is held (a held arrow keeps moving), and **it never presses**:
     /// no handler here counts as the control being pressed, which is what the focus rule for a
     /// removal reads (RFC-120).
     ///
-    /// Used by the radio group, the slider and the select (RFC-134). A disabled control answers
-    /// no key. This is the one key handler a control has: it is not offered through `snora`'s
-    /// own `Control`, which keeps Enter and Space only (RFC-134 ruling 1).
+    /// A disabled control answers no key. It is not offered through `snora`'s own `Control`,
+    /// which keeps Enter and Space only (RFC-134 ruling 1).
+    ///
+    /// **Deprecated in 0.71, removed in 0.74:** use [`answer_keys`](Self::answer_keys), which can
+    /// also keep a key and send nothing (RFC-146 Unit 1). `Some(message)` here is
+    /// `KeyAnswer::Publish(message)` there, and `None` is `KeyAnswer::Ignore`.
+    #[deprecated(
+        since = "0.71.0",
+        note = "use `answer_keys`, which can also keep a key and send nothing (RFC-146): `Some(message)` is `KeyAnswer::Publish(message)`, and `None` is `KeyAnswer::Ignore`. Removed in 0.74.0."
+    )]
     #[must_use]
     pub fn on_key(
-        mut self,
+        self,
         handler: impl Fn(&keyboard::Key, keyboard::Modifiers) -> Option<Message> + 'a,
     ) -> Self {
-        self.on_key = Some(Box::new(handler));
-        self
+        self.answer_keys(move |key, modifiers| match handler(key, modifiers) {
+            Some(message) => KeyAnswer::Publish(message),
+            None => KeyAnswer::Ignore,
+        })
     }
 
     /// The control's `widget::Id`, chosen by the caller instead of made when it is built
@@ -741,7 +777,6 @@ where
                 serial: state.serial,
                 named: self.named,
                 chrome: self.unwarned || matches!(self.effect, PressEffect::KeepsPlace(_)),
-                scroll_keys: self.scroll_keys,
             };
             operation.custom(Some(&self.id), bounds, &mut report);
             // Tab's starting point, for `sequential_focus`, keyed by the
@@ -929,13 +964,19 @@ where
                     shell.capture_event();
                 } else if enabled
                     && state.is_focused
-                    && let Some(handler) = &self.on_key
-                    && let Some(message) = handler(key, *modifiers)
+                    && let Some(handler) = &self.keys
                 {
                     // **A key of its own** (RFC-134): answered every time it is reported, a held
-                    // arrow included, and never a press (the removal mark stays as it was).
-                    shell.publish(message);
-                    shell.capture_event();
+                    // arrow included, and never a press (the removal mark stays as it was). A key
+                    // the control keeps with nothing to send is captured all the same (RFC-146).
+                    match handler(key, *modifiers) {
+                        KeyAnswer::Publish(message) => {
+                            shell.publish(message);
+                            shell.capture_event();
+                        }
+                        KeyAnswer::Capture => shell.capture_event(),
+                        KeyAnswer::Ignore => {}
+                    }
                 }
             }
             _ => {}

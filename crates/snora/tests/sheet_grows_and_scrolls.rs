@@ -633,6 +633,9 @@ fn keys_taken_by_the_sheet(content: Element<'static, Msg>) -> Vec<Named> {
     taken
 }
 
+/// Which of Page Up, Page Down, Home and End a scrolling sheet takes while a widget has focus (RFC-144 step 2). **Since
+/// RFC-146 Unit 1 the slider keeps them by capturing them**, at its limits too: a captured key does not scroll the sheet
+/// (`sheet.rs`: "What the sheet's content took is its own"), and the sheet asks nothing else of the focused widget.
 #[test]
 fn a_focused_widget_keeps_the_keys_it_uses() {
     use Named::{End, Home, PageDown, PageUp};

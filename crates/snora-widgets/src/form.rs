@@ -45,7 +45,7 @@ use iced::widget::{Id, button, column, container, mouse_area, scrollable, space,
 use iced::{Alignment, Background, Border, Color, Element, Length, Padding, Theme};
 use snora_core::LayoutDirection;
 use snora_interaction::{
-    BarColors, EmBox, MarkGlyph, MenuAnchor, MinTarget, MirroredRow, OnEscape, SliderBar,
+    BarColors, EmBox, KeyAnswer, MarkGlyph, MenuAnchor, MinTarget, MirroredRow, OnEscape, SliderBar,
 };
 
 use crate::direction::LogicalRow;
@@ -643,6 +643,11 @@ impl<'a, Message: Clone + 'a> From<Toggler<'a, Message>> for Element<'a, Message
 /// With nothing selected, Tab still lands on the group, and → or ↓ selects the first option and ←
 /// or ↑ the last.
 ///
+/// **An arrow is always the group's while it has focus** (RFC-146): where it has nowhere to go (a
+/// group of one option, that option selected) it publishes nothing, as a click on the selected
+/// option does, and it does not run an application's shortcut on that key either. An arrow with
+/// Shift, Ctrl, Alt or the logo key is not the group's, and reaches the application.
+///
 /// **Disabled by [`disabled(true)`](Self::disabled)**, because its handler is a required argument
 /// (as iced's own shape has it): it is no Tab stop, takes no key, ignores a click and draws dimmed.
 ///
@@ -851,25 +856,34 @@ where
             let options = Rc::clone(&g.options);
             let on_select = Rc::clone(&g.on_select);
             let selected = g.selected;
-            control = control.focus_only().on_key(move |key, mods| {
-                if !mods.is_empty() || options.is_empty() {
-                    return None;
+            control = control.focus_only().answer_keys(move |key, mods| {
+                // A chord is the application's, an arrow included.
+                if !mods.is_empty() {
+                    return KeyAnswer::Ignore;
                 }
-                let n = options.len();
                 let forward = match key {
                     Key::Named(Named::ArrowDown) => true,
                     Key::Named(Named::ArrowUp) => false,
                     Key::Named(Named::ArrowRight) => direction == LayoutDirection::Ltr,
                     Key::Named(Named::ArrowLeft) => direction == LayoutDirection::Rtl,
-                    _ => return None,
+                    _ => return KeyAnswer::Ignore,
                 };
+                let n = options.len();
                 let to = match (selected, forward) {
-                    (Some(i), true) => (i + 1) % n,
-                    (Some(i), false) => (i + n - 1) % n,
-                    (None, true) => 0,
-                    (None, false) => n - 1,
+                    _ if n == 0 => None,
+                    (Some(i), true) => Some((i + 1) % n),
+                    (Some(i), false) => Some((i + n - 1) % n),
+                    (None, true) => Some(0),
+                    (None, false) => Some(n - 1),
                 };
-                Some(on_select(options[to].clone()))
+                // **An arrow with nowhere to go is the group's, and sends nothing** (RFC-146, Unit 0
+                // ruling 4): the only option is the selected one, as a click on it sends nothing.
+                match to {
+                    Some(to) if selected != Some(to) => {
+                        KeyAnswer::Publish(on_select(options[to].clone()))
+                    }
+                    _ => KeyAnswer::Capture,
+                }
             });
         } else {
             control = control.on_press_maybe(None);
@@ -906,7 +920,9 @@ where
 ///
 /// **The step** is the amount a key moves and the grid a pointer snaps to. Unless said it is **one
 /// hundredth of the range**, so a 0 to 1 slider moves by 0.01 and a 0 to 100 slider by 1. A move
-/// that would not change the value (an arrow at the end) publishes nothing.
+/// that would not change the value (an arrow at the end) publishes nothing, and **the key is still
+/// the slider's** (RFC-146): it does not run an application's shortcut on that key, and it does not
+/// scroll a sheet the slider is in. A key with Shift, Ctrl, Alt or the logo key is not the slider's.
 ///
 /// Values are `f32`. (iced's slider is generic over the number type; this one is not, and an
 /// integer value is `value as f32`.)
@@ -1081,10 +1097,9 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
         if enabled {
             let on_change = Rc::clone(&s.on_change);
             let page = step * 10.0;
-            control = snora_interaction::keeps_scroll_keys(control);
-            control = control.focus_only().on_key(move |key, mods| {
+            control = control.focus_only().answer_keys(move |key, mods| {
                 if !mods.is_empty() {
-                    return None;
+                    return KeyAnswer::Ignore;
                 }
                 // ← → by the screen: under RTL the right arrow lowers.
                 let right = if rtl { -1.0 } else { 1.0 };
@@ -1097,10 +1112,17 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
                     Key::Named(Named::PageDown) => value - page,
                     Key::Named(Named::Home) => start,
                     Key::Named(Named::End) => end,
-                    _ => return None,
+                    _ => return KeyAnswer::Ignore,
                 };
                 let to = to.clamp(start, end);
-                ((to - value).abs() > f32::EPSILON * span.abs().max(1.0)).then(|| on_change(to))
+                // **At its end the key is still the slider's** (RFC-146): captured with nothing to
+                // send, so it means the same in every state, and a scrolling sheet does not scroll
+                // on Page Up, Page Down, Home or End (RFC-144 step 2).
+                if (to - value).abs() > f32::EPSILON * span.abs().max(1.0) {
+                    KeyAnswer::Publish(on_change(to))
+                } else {
+                    KeyAnswer::Capture
+                }
             });
         } else {
             control = control.on_press_maybe(None);
@@ -1272,9 +1294,12 @@ where
             trigger = trigger.on_press_with(move || publish(!open));
             if !open {
                 let publish = Rc::clone(on_open_change);
-                trigger = trigger.on_key(move |key, mods| {
-                    (mods.is_empty() && matches!(key, Key::Named(Named::ArrowDown)))
-                        .then(|| publish(true))
+                trigger = trigger.answer_keys(move |key, mods| {
+                    if mods.is_empty() && matches!(key, Key::Named(Named::ArrowDown)) {
+                        KeyAnswer::Publish(publish(true))
+                    } else {
+                        KeyAnswer::Ignore
+                    }
                 });
             }
         }
