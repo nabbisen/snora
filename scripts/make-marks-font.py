@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""snora's own tick, chevron and close mark, as a TrueType font (RFC-145). Standard library only.
+"""snora's own tick, chevron and close mark, and the unavailable slash with its gap (RFC-146), as a TrueType font
+(RFC-145). Standard library only.
 
     make-marks-font.py            writes the font
     make-marks-font.py --check    fails if the committed file differs from what this source makes
@@ -13,12 +14,12 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "crates/snora-interaction/fonts/snora-marks.ttf"
 FAMILY = "snora-marks"
 # Plane 16 private use: no text, and no icon font we know of, uses it. A load that failed would draw nothing here.
-CODES = {"tick": 0x10FD00, "chevron": 0x10FD01, "close": 0x10FD02}
+CODES = {"tick": 0x10FD00, "chevron": 0x10FD01, "close": 0x10FD02, "slash": 0x10FD03, "slash_gap": 0x10FD04}
 
 UPEM, ASCENT, DESCENT = 2048, 1638, -410
 SLOT = 16.0
 # Each mark's width in slot units (16 = one em); its ink is centred in it.
-ADVANCE = {"tick": 13.0, "chevron": 11.0, "close": 11.0}
+ADVANCE = {"tick": 13.0, "chevron": 11.0, "close": 11.0, "slash": 16.0, "slash_gap": 16.0}
 STAMP = 3_850_000_000  # a fixed date (seconds since 1904), so the file is the same every time
 CENTRE = (ASCENT + DESCENT) / 2  # the middle of the slot sits in the middle of the line
 
@@ -54,6 +55,16 @@ def close():
             (half, arm), (-half, arm), (-half, half), (-arm, half), (-arm, -half), (-half, -half)]
     s = 0.5 ** 0.5
     return [(8 + (x - y) * s, 8 + (x + y) * s) for x, y in plus]
+
+
+def bar45(length, width):
+    """A bar from top left to bottom right (as on a "no entry" sign), `length` by `width`, centred in the slot (RFC-146: an option that cannot be
+    chosen). **Drawn at 1/1.3 of the square it marks:** a glyph's line is 1.3 times its size, so a glyph the size of the
+    square would sit low; the bar is drawn 1.3 times larger here, and the form control sets the glyph's size to 1/1.3 of
+    the square (Unit 0)."""
+    s = 0.5 ** 0.5
+    a, w = 1.3 * length / 2, 1.3 * width / 2
+    return [(8 + (x - y) * s, 8 + (x + y) * s) for x, y in [(-a, -w), (a, -w), (a, w), (-a, w)]]
 
 
 def outline(polygon):
@@ -104,7 +115,9 @@ def checksum(data):
 
 
 def build():
-    drawn = {"tick": tick(), "chevron": chevron(), "close": close()}
+    drawn = {"tick": tick(), "chevron": chevron(), "close": close(),
+             # The slash, and the wider gap drawn under it in the page's colour where it crosses a selected dot.
+             "slash": bar45(15.2, 2.6), "slash_gap": bar45(12.8, 5.6)}
     shapes = [outline(centred(drawn[name], ADVANCE[name])) for name in CODES]
     widths = [round(ADVANCE[name] * UPEM / SLOT) for name in CODES]
     glyphs = [b""] + [glyf(p) for p in shapes]

@@ -1237,8 +1237,8 @@ fn one_option(p: Path, selected: bool, dir: LayoutDirection) -> Rig<Msg> {
 ///
 /// **Premise:** with nothing selected, ↓ selects the one option.
 ///
-/// **What it would not catch:** a group whose other options are all unavailable, which is the same case by another road; it
-/// waits for commit 2, which brings unavailable options.
+/// **What it would not catch:** a group whose other options are all unavailable, which is the same case by another road: that
+/// is `the_arrows_skip_an_option_that_cannot_be_chosen` (its last rows).
 #[test]
 fn a_radio_groups_arrow_with_nowhere_to_go_is_kept_and_sends_nothing() {
     use iced_runtime::core::event::Status;
@@ -1666,9 +1666,13 @@ fn a_click_and_a_key_publish_the_same_message_for_every_control_that_a_click_pre
 
 // ---- a control that cannot be used looks it (audit 0.69 B, T-6) ----------------------------------------------------------------
 
-/// The five, each alone, **as built with its handler (or not disabled), or without one (or disabled)**: a checkbox, a toggle and
-/// a select are disabled by having no handler; a radio group and a slider, which always have one, by `disabled(true)`.
-const FIVE: [&str; 5] = ["checkbox", "toggler", "radio group", "slider", "select"];
+/// Four of the five, each alone, **as built with its handler (or not disabled), or without one (or disabled)**: a checkbox, a
+/// toggle and a select are disabled by having no handler; a slider, which always has one, by `disabled(true)`.
+///
+/// **They are the four that a disabled state dims.** The radio group is not dimmed since 0.71 (RFC-146, amendment A, the owner's
+/// ruling of 2026-12-11): a disabled group is drawn legibly, as every option unavailable, and that look is held by
+/// `radio_unavailable.rs`. The other four are dimmed until 0.73.
+const DIMMED: [&str; 4] = ["checkbox", "toggler", "slider", "select"];
 
 fn one(which: &str, p: Path, t: &'static Tokens, usable: bool) -> Element<'static, Msg> {
     let control: Element<'static, Msg> = match which {
@@ -1680,7 +1684,6 @@ fn one(which: &str, p: Path, t: &'static Tokens, usable: bool) -> Element<'stati
             .label("Dark mode")
             .on_toggle_maybe(usable.then_some(Msg::On))
             .into(),
-        "radio group" => radio(p, t, Some(0), Ltr).disabled(!usable).into(),
         "slider" => slider(p, t, 50.0, Ltr)
             .width(Length::Fixed(300.0))
             .disabled(!usable)
@@ -1707,7 +1710,8 @@ fn reach(frame: &[u8], i: usize, page: [u8; 3]) -> u8 {
         .unwrap()
 }
 
-/// **A form control with no handler, or disabled, draws dimmed: every part of it**, on both paths, in every preset the design
+/// **A form control with no handler, or disabled, draws dimmed: every part of it** (all but the radio group: [`DIMMED`]), on
+/// both paths, in every preset the design
 /// path draws (`par::presets()`) and in iced's light and dark themes on the engine path. Read from pixels, two ways:
 ///
 /// * **every pixel** the usable control inks (at least 40 levels from the page) is nearer the page in the unusable one (at most
@@ -1757,7 +1761,7 @@ fn a_form_control_that_cannot_be_used_draws_dimmed_on_both_paths() {
     }
     let mut failed = Vec::new();
     for (case, p, t, theme) in &cases {
-        for which in FIVE {
+        for which in DIMMED {
             let mut usable = Rig::new(one(which, *p, t, true));
             let mut unusable = Rig::new(one(which, *p, t, false));
             let a = usable.frame_scaled(theme, 1.0);
@@ -1823,4 +1827,217 @@ fn a_form_control_that_cannot_be_used_draws_dimmed_on_both_paths() {
         "drawn as if usable:\n{}",
         failed.join("\n")
     );
+}
+
+// ---- an option that cannot be chosen (RFC-146, Unit 1) --------------------------------------------------------------------------
+
+/// Five options, so that a skip can pass several.
+const TREES: [&str; 5] = ["Ash", "Birch", "Cedar", "Dogwood", "Elm"];
+
+/// A group of [`TREES`], alone on an engine page with a control after it: `unavailable` listed through `disabled_options`,
+/// `selected` selected, `disabled` as given. Focus is put on the first stop, if there is one.
+fn trees(
+    p: Path,
+    dir: LayoutDirection,
+    unavailable: &[&'static str],
+    selected: Option<&'static str>,
+    disabled: bool,
+    options: &[&'static str],
+) -> Rig<Msg> {
+    let t = leak(Tokens::light());
+    let pick = |s: &'static str| Msg::Size(TREES.iter().position(|x| *x == s).unwrap());
+    let group = match p {
+        Path::Engine => snora::radio_group(options.to_vec(), selected.as_ref(), pick, dir),
+        Path::Design => {
+            snora::design::radio_group(t, options.to_vec(), selected.as_ref(), pick, dir)
+        }
+    }
+    .disabled_options(unavailable.iter().copied())
+    .disabled(disabled);
+    let page: Element<'static, Msg> =
+        column![group, snora::control(text("after")).on_press(Msg::Other)].into();
+    let mut rig = Rig::new(snora::render(snora::AppLayout::new(page).direction(dir)));
+    rig.focus_at(0);
+    rig.redraw();
+    rig
+}
+
+/// One row of `the_arrows_skip_an_option_that_cannot_be_chosen`: what is unavailable, what is selected, whether the key is
+/// "next", and the option it publishes (an index of [`TREES`]), or nothing.
+type SkipRow = (
+    &'static [&'static str],
+    Option<&'static str>,
+    bool,
+    Option<usize>,
+);
+
+/// **The arrows skip an option that cannot be chosen** (RFC-146 R-2, R-4): in both directions and when wrapping, past several
+/// in a row; with nothing selected an arrow takes the first or last option that can be chosen; from a selected option that has
+/// become unavailable, the next one that can be; and **where the only option that can be chosen is the selected one, the arrow
+/// is the group's and sends nothing** (Unit 0's ruling 4), and no application shortcut on it runs. Each row is written out
+/// here, on [`TREES`]: what is unavailable, what is selected, the key (↓ is "next"; under RTL so is ←), and the option it
+/// publishes, or nothing.
+///
+/// **Premise:** a value listed that is not an option (`"Oak"`) is ignored: the arrows move as in a group with nothing listed.
+///
+/// **What it would not catch:** a group of more than five; a key with a modifier, which is
+/// `a_modified_arrow_on_a_radio_group_reaches_the_application`.
+#[test]
+fn the_arrows_skip_an_option_that_cannot_be_chosen() {
+    use iced_runtime::core::event::Status;
+    let rows: [SkipRow; 14] = [
+        (&["Oak"], Some("Ash"), true, Some(1)),
+        (&["Oak"], Some("Ash"), false, Some(4)),
+        (&["Birch"], Some("Ash"), true, Some(2)),
+        (&["Birch"], Some("Cedar"), false, Some(0)),
+        (&["Birch", "Cedar", "Dogwood"], Some("Ash"), true, Some(4)),
+        (&["Birch", "Cedar", "Dogwood"], Some("Elm"), false, Some(0)),
+        (&["Dogwood", "Elm"], Some("Cedar"), true, Some(0)),
+        (&["Ash", "Birch"], Some("Cedar"), false, Some(4)),
+        (&["Ash"], None, true, Some(1)),
+        (&["Elm"], None, false, Some(3)),
+        (&["Cedar"], Some("Cedar"), true, Some(3)),
+        (&["Cedar"], Some("Cedar"), false, Some(1)),
+        (
+            &["Ash", "Birch", "Dogwood", "Elm"],
+            Some("Cedar"),
+            true,
+            None,
+        ),
+        (
+            &["Ash", "Birch", "Dogwood", "Elm"],
+            Some("Cedar"),
+            false,
+            None,
+        ),
+    ];
+    both(|p, dir| {
+        for (unavailable, selected, forward, want) in rows {
+            let next = if dir == Ltr {
+                Named::ArrowRight
+            } else {
+                Named::ArrowLeft
+            };
+            let previous = if dir == Ltr {
+                Named::ArrowLeft
+            } else {
+                Named::ArrowRight
+            };
+            let keys = if forward {
+                [Named::ArrowDown, next]
+            } else {
+                [Named::ArrowUp, previous]
+            };
+            for key in keys {
+                let mut rig = trees(p, dir, unavailable, selected, false, &TREES);
+                let got = answer(&mut rig, key, Modifiers::empty());
+                let want = (
+                    Status::Captured,
+                    want.map(Msg::Size).into_iter().collect::<Vec<_>>(),
+                    false,
+                );
+                assert_eq!(
+                    got, want,
+                    "{p:?} {dir:?}: {unavailable:?} unavailable, {selected:?} selected, {key:?}"
+                );
+            }
+        }
+    });
+}
+
+/// **A radio group with no option that can be chosen is the disabled state** (RFC-146, amendment A and the owner's Q-6; the
+/// Unit 1 review's Q-2): disabled, every option listed, and no options at all are one state. **None is a Tab stop**, an arrow
+/// sent to the page publishes nothing, and a click on any label publishes nothing.
+///
+/// **Premise:** the same group with one option that can be chosen is a stop (two stops on the page, the group and "after"), and
+/// a click on that option publishes it.
+///
+/// **What it would not catch:** how the state looks, which is `radio_unavailable.rs`.
+#[test]
+fn a_radio_group_with_no_option_to_choose_is_the_disabled_state() {
+    both(|p, dir| {
+        let mut one_left = trees(
+            p,
+            dir,
+            &["Ash", "Birch", "Cedar", "Dogwood"],
+            None,
+            false,
+            &TREES,
+        );
+        assert_eq!(
+            one_left.targets().len(),
+            2,
+            "premise, {p:?} {dir:?}: one option left, the group is a stop"
+        );
+        let elm = texts(&mut one_left)
+            .into_iter()
+            .find(|(s, _)| s == "Elm")
+            .unwrap()
+            .1;
+        one_left.click_at(elm.center());
+        assert_eq!(
+            std::mem::take(&mut one_left.messages),
+            vec![Msg::Size(4)],
+            "premise, {p:?} {dir:?}: a click on the option that can be chosen"
+        );
+        let cases: [(&str, &[&str], bool, &[&str]); 3] = [
+            ("disabled", &[], true, &TREES),
+            ("every option listed", &TREES, false, &TREES),
+            ("no options", &[], false, &[]),
+        ];
+        for (case, unavailable, disabled, options) in cases {
+            let mut rig = trees(p, dir, unavailable, Some("Cedar"), disabled, options);
+            assert_eq!(
+                rig.targets().len(),
+                1,
+                "{p:?} {dir:?}, {case}: the group is a Tab stop (only \"after\" should be)"
+            );
+            rig.batch(&[key_event(Named::ArrowDown, false, Modifiers::empty())]);
+            for (label, at) in texts(&mut rig) {
+                if TREES.contains(&label.as_str()) {
+                    rig.click_at(at.center());
+                }
+            }
+            assert!(
+                rig.messages.is_empty(),
+                "{p:?} {dir:?}, {case}: published {:?}",
+                rig.messages
+            );
+        }
+    });
+}
+
+/// **A click on an option that cannot be chosen does nothing** (RFC-146 R-2), and the click on the one beside it still
+/// chooses it. Both paths, both directions, with one, two and three options unavailable.
+///
+/// **What it would not catch:** the pointer's shape over it, which is `focus_only_pointer.rs`.
+#[test]
+fn a_click_on_an_option_that_cannot_be_chosen_does_nothing() {
+    both(|p, dir| {
+        for unavailable in [
+            &["Birch"][..],
+            &["Ash", "Birch"],
+            &["Birch", "Dogwood", "Elm"],
+        ] {
+            for (i, label) in TREES.iter().enumerate() {
+                let mut rig = trees(p, dir, unavailable, Some("Cedar"), false, &TREES);
+                let at = texts(&mut rig)
+                    .into_iter()
+                    .find(|(s, _)| s == label)
+                    .unwrap()
+                    .1;
+                rig.click_at(at.center());
+                let want = if unavailable.contains(label) || *label == "Cedar" {
+                    vec![]
+                } else {
+                    vec![Msg::Size(i)]
+                };
+                assert_eq!(
+                    std::mem::take(&mut rig.messages),
+                    want,
+                    "{p:?} {dir:?}: a click on {label} with {unavailable:?} unavailable"
+                );
+            }
+        }
+    });
 }

@@ -15,7 +15,8 @@
 //! (`Operation::text`), and a gap is a point inside the group's focus target where a click, with no option selected, publishes
 //! nothing. The expected pointer for each part is written out here.
 //!
-//! **An option that cannot be chosen** (RFC-146 R-1) does not exist until Unit 1's second commit; its row is added there.
+//! **An option that cannot be chosen** (RFC-146 R-1, R-2): a click publishes nothing there, so no hand shows over it, nor over any
+//! option of a group with none left to choose.
 //!
 //! The pointer an interface reports is layout and interaction, and reads no pixel, so it is the same on both renderers; the file
 //! runs on both because it costs little. A stock theme changes no layout, so the engine path is read once, not per theme.
@@ -67,13 +68,29 @@ fn group(
     dir: LayoutDirection,
     horizontal: bool,
 ) -> Element<'static, Msg> {
+    group_with(path, selected, &[], dir, horizontal)
+}
+
+/// As [`group`], with the options in `unavailable` listed through `disabled_options`.
+fn group_with(
+    path: Path,
+    selected: Option<&'static str>,
+    unavailable: &[&'static str],
+    dir: LayoutDirection,
+    horizontal: bool,
+) -> Element<'static, Msg> {
     let pick = |s: &'static str| Msg::Pick(s.to_owned());
     let selected = selected.as_ref();
     let g = match path {
         Path::Engine => snora::radio_group(OPTIONS.to_vec(), selected, pick, dir),
         Path::Design(_, t) => snora::design::radio_group(t, OPTIONS.to_vec(), selected, pick, dir),
     };
-    container(g.horizontal(horizontal)).padding(40).into()
+    container(
+        g.horizontal(horizontal)
+            .disabled_options(unavailable.iter().copied()),
+    )
+    .padding(40)
+    .into()
 }
 
 fn slider(path: Path, dir: LayoutDirection) -> Element<'static, Msg> {
@@ -121,6 +138,8 @@ fn click(rig: &mut Rig<Msg>, at: Point) -> Vec<Msg> {
 /// | an option that is not selected (a click chooses it) | `Pointer` |
 /// | the option already selected (a click publishes nothing) | `None` |
 /// | a gap inside the group (a click publishes nothing) | `None` |
+/// | an option that cannot be chosen (`disabled_options`; a click publishes nothing) | `None` |
+/// | any option of a group with every option unavailable (the disabled state) | `None` |
 ///
 /// **What it would not catch:** a gap narrower than the 1 px scan step, and a pointer over the group's own padding outside every
 /// row (the scan reads the rows' own line, through each label's centre).
@@ -202,6 +221,44 @@ fn a_radio_group_shows_the_hand_only_where_a_click_would_choose() {
                 let got = rig.interaction_at(at);
                 if got != mouse::Interaction::Pointer {
                     failures.push(format!("{case}: beside a selected option, over \"Short\", the pointer is {got:?}, not Pointer"));
+                }
+
+                // "A much longer option" cannot be chosen: a click on it publishes nothing, and no hand shows there; the
+                // option beside it still chooses, with the hand.
+                let mut rig = Rig::new(group_with(
+                    path,
+                    None,
+                    &["A much longer option"],
+                    dir,
+                    horizontal,
+                ));
+                let at = centre(label(&mut rig, "A much longer option"));
+                assert!(
+                    click(&mut rig, at).is_empty(),
+                    "{case}: a click on an option that cannot be chosen publishes nothing (premise)"
+                );
+                let got = rig.interaction_at(at);
+                if got != mouse::Interaction::None {
+                    failures.push(format!(
+                        "{case}: over an option that cannot be chosen the pointer is {got:?}, not None"
+                    ));
+                }
+                let at = centre(label(&mut rig, "Mid option"));
+                let got = rig.interaction_at(at);
+                if got != mouse::Interaction::Pointer {
+                    failures.push(format!("{case}: beside an unavailable option, over \"Mid option\", the pointer is {got:?}, not Pointer"));
+                }
+
+                // Every option unavailable: the disabled state, no hand anywhere.
+                let mut rig = Rig::new(group_with(path, None, &OPTIONS, dir, horizontal));
+                for name in OPTIONS {
+                    let at = centre(label(&mut rig, name));
+                    let got = rig.interaction_at(at);
+                    if got != mouse::Interaction::None {
+                        failures.push(format!(
+                            "{case}: over {name:?} in a group with none to choose the pointer is {got:?}, not None"
+                        ));
+                    }
                 }
             }
         }

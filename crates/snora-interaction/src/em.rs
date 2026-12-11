@@ -24,8 +24,9 @@
 //! [`Glyph`] in that font: the same sizes and colour rules, and it announces the
 //! character that used to be drawn.
 //!
-//! The font is `fonts/snora-marks.ttf`, three outlines made by
-//! `scripts/make-marks-font.py`, at code points in plane 16's private use area.
+//! The font is `fonts/snora-marks.ttf`, five outlines made by
+//! `scripts/make-marks-font.py` (the three marks, and the slash a radio option
+//! that cannot be chosen is drawn with, and its gap: RFC-146), at code points in plane 16's private use area.
 //! It is put in iced's font system where a mark is first built, once per
 //! process, so an application calls nothing. If it could not be loaded, a
 //! missing-glyph box or nothing is drawn, never another font's mark.
@@ -172,7 +173,10 @@ const MARKS_FONT: Font = Font::with_name("snora-marks");
 /// A mark snora draws for itself, from its own font (RFC-145). **Not for
 /// applications:** public because `snora` (the toast) and `snora-widgets` (the
 /// form controls, the chip and the notice) draw them.
+///
+/// **`#[non_exhaustive]`: match it with a `_` arm.** Marks are added as controls need them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MarkGlyph {
     /// A checked checkbox, and the option a select has chosen.
     Tick,
@@ -180,6 +184,16 @@ pub enum MarkGlyph {
     Chevron,
     /// Close and remove.
     Cross,
+    /// A radio option that cannot be chosen (RFC-146): a heavy bar across the
+    /// ring, top left to bottom right, as on a "no entry" sign. **Drawn at 1/1.3 of the square it
+    /// marks**, since a glyph's line is 1.3 times its size.
+    Slash,
+    /// The gap under [`Slash`](Self::Slash) where it crosses a selected dot:
+    /// the same bar, wider and shorter, drawn in the page's colour first, so a
+    /// dot that is both selected and unavailable shows both. **On a hovered or pressed group the gap stays the
+    /// page's colour, not the tint's**, so two thin page-coloured lines show beside the slash; the gap still
+    /// separates the slash from the dot, and nothing becomes harder to read.
+    SlashGap,
 }
 
 impl MarkGlyph {
@@ -190,6 +204,10 @@ impl MarkGlyph {
             MarkGlyph::Tick => ("\u{10fd00}", "\u{2713}"),
             MarkGlyph::Chevron => ("\u{10fd01}", "\u{25be}"),
             MarkGlyph::Cross => ("\u{10fd02}", "\u{d7}"),
+            // Nothing was drawn before these two: the slash announces the character it looks like, and its gap,
+            // which is no mark of its own, announces nothing.
+            MarkGlyph::Slash => ("\u{10fd03}", "/"),
+            MarkGlyph::SlashGap => ("\u{10fd04}", ""),
         }
     }
 

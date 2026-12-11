@@ -42,6 +42,7 @@ mod recipes_background_task;
 mod recipes_empty_state;
 mod recipes_error_recovery;
 mod recipes_result_card;
+mod recipes_unavailable_option;
 mod reference_overlays;
 mod reference_widgets;
 mod scaffold;

@@ -11,7 +11,7 @@
 //! | Control | Tab | Keys |
 //! |---|---|---|
 //! | [`checkbox`], [`toggler`] | one stop | Enter or Space toggles (a chord is not a press) |
-//! | [`radio_group`] | **one stop for the group** | ↑ ↓ ← → move **and select**, wrapping; ← → follow the screen |
+//! | [`radio_group`] | **one stop for the group** | ↑ ↓ ← → move **and select**, wrapping, past an option that cannot be chosen; ← → follow the screen |
 //! | [`select`] | one stop | Enter, Space or ↓ opens; inside, the menu's keys (↓ ↑ Home End, Enter chooses, Escape closes) |
 //! | [`slider`] | one stop | ← → ↑ ↓ one step, Page Up and Page Down ten, Home and End the ends; ← → follow the screen |
 //!
@@ -264,6 +264,129 @@ impl Skin {
     /// The em the bar is drawn in on the design path.
     fn unit(&self) -> Option<f32> {
         self.label_size
+    }
+
+    /// **The label of a radio option that cannot be chosen** (RFC-146 R-3, Unit 0's review, ruling 2): at least 4.5:1
+    /// on everything it is drawn on, which is the page and the tints a hovered and a pressed group put behind it.
+    ///
+    /// - **Design path:** the preset's `text_muted`, moved toward `text_primary` only as far as that needs.
+    /// - **Engine path:** the theme has no muted role, so the theme's text, faded toward the page only while it holds.
+    /// - **Either way, a palette or theme snora has never seen cannot fail:** if even the strongest of those does not hold,
+    ///   the stronger of black and white against the hardest of the three.
+    fn unavailable_label(&self, theme: &Theme) -> Color {
+        use snora_interaction::contrast::{contrast_ratio, stronger_pole};
+        // A little above 4.5:1, so that 8-bit rounding and a tint's blending cannot take it under: at 4.55 the frame read
+        // 4.53:1 on `soft_dark`, pressed.
+        const FLOOR: f32 = 4.6;
+        let mix = |from: Color, to: Color, k: f32| Color {
+            r: from.r + (to.r - from.r) * k,
+            g: from.g + (to.g - from.g) * k,
+            b: from.b + (to.b - from.b) * k,
+            a: 1.0,
+        };
+        // A colour as it is drawn on the page: one with an alpha is measured, and mixed, as the opaque colour it shows.
+        let on = |page: Color, c: Color| Color {
+            r: c.r * c.a + page.r * (1.0 - c.a),
+            g: c.g * c.a + page.g * (1.0 - c.a),
+            b: c.b * c.a + page.b * (1.0 - c.a),
+            a: 1.0,
+        };
+        let holds =
+            |behind: &[Color; 3], c: Color| behind.iter().all(|b| contrast_ratio(c, *b) >= FLOOR);
+        let hardest = |behind: &[Color; 3], c: Color| {
+            behind
+                .iter()
+                .copied()
+                .min_by(|a, b| contrast_ratio(c, *a).total_cmp(&contrast_ratio(c, *b)))
+                .unwrap_or(c)
+        };
+        match &self.look {
+            Look::Unstyled => {
+                let page = page_background(theme);
+                let ep = theme.extended_palette();
+                let behind = [page, ep.background.weak.color, ep.background.strong.color];
+                let ink = on(page, ep.background.base.text);
+                if !holds(&behind, ink) {
+                    return stronger_pole(hardest(&behind, ink));
+                }
+                // The faintest step toward the page that still holds: a hundredth of the way at a time.
+                (1..=100)
+                    .map(|step| mix(ink, page, step as f32 / 100.0))
+                    .take_while(|c| holds(&behind, *c))
+                    .last()
+                    .unwrap_or(ink)
+            }
+            #[cfg(feature = "design")]
+            Look::Designed(t) => {
+                let c = snora_style::color::to_iced_color;
+                let page = c(t.palette.background);
+                let over = |status| {
+                    let fill = match snora_style::form::row(t, status).background {
+                        Some(Background::Color(fill)) => fill,
+                        _ => Color::TRANSPARENT,
+                    };
+                    Color {
+                        r: fill.r * fill.a + page.r * (1.0 - fill.a),
+                        g: fill.g * fill.a + page.g * (1.0 - fill.a),
+                        b: fill.b * fill.a + page.b * (1.0 - fill.a),
+                        a: 1.0,
+                    }
+                };
+                let behind = [
+                    page,
+                    over(button::Status::Hovered),
+                    over(button::Status::Pressed),
+                ];
+                let (muted, primary) = (
+                    on(page, c(t.palette.text_muted)),
+                    on(page, c(t.palette.text_primary)),
+                );
+                // The nearest step from muted toward primary that holds: a hundredth of the way at a time.
+                (0..=100)
+                    .map(|step| mix(muted, primary, step as f32 / 100.0))
+                    .find(|c| holds(&behind, *c))
+                    .unwrap_or_else(|| stronger_pole(hardest(&behind, primary)))
+            }
+        }
+    }
+
+    /// A label in the colour [`unavailable_label`](Self::unavailable_label) gives.
+    fn unavailable_label_text<'a, Message: 'a>(&self, label: String) -> Element<'a, Message> {
+        let skin = self.clone();
+        let t = text(label)
+            .wrapping(Wrapping::WordOrGlyph)
+            .style(move |theme: &Theme| text::Style {
+                color: Some(skin.unavailable_label(theme)),
+            });
+        match self.label_size {
+            Some(px) => t.size(px).into(),
+            None => t.into(),
+        }
+    }
+
+    /// One of the slash's two glyphs over a radio mark's square, **at 1/1.3 of it** (a glyph's line is 1.3 times its
+    /// size), in `ink`.
+    fn slash_layer<'a, Message: 'a>(
+        &self,
+        glyph: MarkGlyph,
+        ink: fn(Colors) -> Color,
+    ) -> Element<'a, Message> {
+        const SQUARE: f32 = 1.25;
+        let skin = self.clone();
+        container(glyph.element(
+            SQUARE / 1.3,
+            self.label_size.map(|px| px * SQUARE / 1.3),
+            None,
+        ))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .style(move |theme: &Theme| container::Style {
+            text_color: Some(ink(skin.colors(theme, true))),
+            ..container::Style::default()
+        })
+        .into()
     }
 }
 
@@ -643,13 +766,19 @@ impl<'a, Message: Clone + 'a> From<Toggler<'a, Message>> for Element<'a, Message
 /// With nothing selected, Tab still lands on the group, and → or ↓ selects the first option and ←
 /// or ↑ the last.
 ///
-/// **An arrow is always the group's while it has focus** (RFC-146): where it has nowhere to go (a
-/// group of one option, that option selected) it publishes nothing, as a click on the selected
-/// option does, and it does not run an application's shortcut on that key either. An arrow with
-/// Shift, Ctrl, Alt or the logo key is not the group's, and reaches the application.
+/// **An arrow is always the group's while it has focus** (RFC-146): where it has nowhere to go (the
+/// only option that can be chosen is the selected one) it publishes nothing, as a click on the
+/// selected option does, and it does not run an application's shortcut on that key either. An arrow
+/// with Shift, Ctrl, Alt or the logo key is not the group's, and reaches the application.
+///
+/// **Some options can be unavailable: [`disabled_options`](Self::disabled_options).** They are shown
+/// in their place with a slash across the ring, a click does nothing and the arrows skip them.
 ///
 /// **Disabled by [`disabled(true)`](Self::disabled)**, because its handler is a required argument
-/// (as iced's own shape has it): it is no Tab stop, takes no key, ignores a click and draws dimmed.
+/// (as iced's own shape has it). **A disabled group, and one with no option that can be chosen, are
+/// one state:** no Tab stop, no key, no click, and every option is drawn as unavailable, legibly, the
+/// selected one as both selected and unavailable so that it can still be read. A group with no
+/// options is that state too.
 ///
 /// **In a column, or in a row: [`horizontal(true)`](Self::horizontal).** The column is the default.
 #[must_use = "a radio group does nothing until it is added to a view"]
@@ -660,6 +789,8 @@ pub struct RadioGroup<'a, T, Message> {
     on_select: Rc<dyn Fn(T) -> Message + 'a>,
     direction: LayoutDirection,
     disabled: bool,
+    /// One per option: listed by [`disabled_options`](RadioGroup::disabled_options).
+    unavailable: Vec<bool>,
     horizontal: bool,
     id: Option<Id>,
 }
@@ -695,6 +826,7 @@ where
         let selected = selected.and_then(|s| options.iter().position(|o| o == s));
         Self {
             skin,
+            unavailable: vec![false; options.len()],
             options,
             selected,
             on_select: Rc::new(on_select),
@@ -740,9 +872,52 @@ where
         self
     }
 
-    /// A disabled group is no Tab stop, takes no key and ignores a click, and draws dimmed.
+    /// A disabled group is no Tab stop, takes no key and ignores a click. **It is the same state as a
+    /// group whose every option is listed in [`disabled_options`](Self::disabled_options), and it is
+    /// drawn as that one is:** every option unavailable, legibly, the selected one as both selected and
+    /// unavailable. It is not dimmed, as the other form controls are while disabled (RFC-146).
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// **The options that cannot be chosen now**, by value (RFC-146): an option whose value equals one
+    /// listed. A value that is not an option is ignored. Called again, the new list replaces the old.
+    ///
+    /// ```
+    /// # use snora_widgets::radio_group;
+    /// # use snora_core::LayoutDirection;
+    /// # #[derive(Clone)] enum Message { Mode(&'static str) }
+    /// # fn view<'a>(mode: &'a &'static str) -> iced::Element<'a, Message> {
+    /// radio_group(["Auto", "Keyword", "By meaning"], Some(mode), Message::Mode, LayoutDirection::Ltr)
+    ///     .disabled_options(["By meaning"])
+    ///     .into()
+    /// # }
+    /// ```
+    ///
+    /// An unavailable option:
+    ///
+    /// - **is shown in its place,** with a slash across its ring and its label at least 4.5:1 on
+    ///   everything it is drawn on, and **takes the same room**, so nothing moves when it becomes
+    ///   available;
+    /// - **is not chosen by a click,** and the pointer over it is not the hand;
+    /// - **is skipped by the arrows,** in both directions and when wrapping, past several in a row; with
+    ///   nothing selected, an arrow takes the first or last option that can be chosen.
+    ///
+    /// **A selected option that becomes unavailable stays selected,** drawn as both: snora never changes
+    /// the application's state. The arrows move off it to the next option that can be chosen.
+    ///
+    /// **With no option left that can be chosen, the group is disabled:** the same state, look and
+    /// behaviour as [`disabled(true)`](Self::disabled).
+    ///
+    /// **Say why, in text after the group** (the book's recipe, *An option that cannot be chosen yet*,
+    /// [online](https://nabbisen.github.io/snora/design/recipes/unavailable-option.html)). snora cannot know the
+    /// reason, and a reader shown an option they cannot choose should not have to guess. **After, not before:**
+    /// iced keeps a widget's state by its place, so a reason removed from before the group, when the option
+    /// becomes available, would take the group's focus with it.
+    pub fn disabled_options(mut self, values: impl IntoIterator<Item = T>) -> Self {
+        let values: Vec<T> = values.into_iter().collect();
+        self.unavailable = self.options.iter().map(|o| values.contains(o)).collect();
         self
     }
 
@@ -760,18 +935,25 @@ where
 {
     fn from(g: RadioGroup<'a, T, Message>) -> Self {
         let skin = g.skin;
-        let enabled = !g.disabled;
+        // Which options a click or an arrow can choose. **None, for whatever reason (disabled, every option listed, no
+        // option at all), is one state** (RFC-146, amendment A): the disabled one.
+        let available: Rc<[bool]> = (0..g.options.len())
+            .map(|i| !g.disabled && !g.unavailable.get(i).copied().unwrap_or(false))
+            .collect();
+        let enabled = available.iter().any(|a| *a);
         let direction = g.direction;
 
         let rows = g.options.iter().enumerate().map(|(i, option)| {
             let is_selected = g.selected == Some(i);
+            let is_available = available[i];
             let for_dot = skin.clone();
             let ring = container(
                 container(space())
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .style(move |theme: &Theme| {
-                        let colors = for_dot.colors(theme, enabled);
+                        // Never dimmed: a group that cannot be used is drawn legibly, as unavailable (RFC-146).
+                        let colors = for_dot.colors(theme, true);
                         container::Style {
                             background: is_selected.then_some(Background::Color(colors.accent)),
                             border: Border {
@@ -783,9 +965,26 @@ where
                     }),
             )
             .padding(4);
+            // **An option that cannot be chosen: a slash across the ring** (RFC-146, Unit 0's review, ruling 1), in the
+            // available ring's own colour. Across a selected dot it has a gap in the page's colour under it, so the
+            // option reads as both. It is drawn over the ring in the same square: nothing moves.
+            let ring: Element<'a, Message> = if is_available {
+                ring.into()
+            } else {
+                let mut layers = iced::widget::Stack::new()
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .push(ring);
+                if is_selected {
+                    layers = layers.push(skin.slash_layer(MarkGlyph::SlashGap, |c| c.page));
+                }
+                layers
+                    .push(skin.slash_layer(MarkGlyph::Slash, |c| c.border))
+                    .into()
+            };
             let for_ring = skin.clone();
             let dot = container(skin.square(1.25, ring)).style(move |theme: &Theme| {
-                let colors = for_ring.colors(theme, enabled);
+                let colors = for_ring.colors(theme, true);
                 container::Style {
                     border: outline(
                         Colors {
@@ -806,7 +1005,11 @@ where
                 .align_y(Alignment::Center)
                 .padding(Padding::from([6.0, 0.0]))
                 .push(dot)
-                .push(skin.label(option.to_string()));
+                .push(if is_available {
+                    skin.label(option.to_string())
+                } else {
+                    skin.unavailable_label_text(option.to_string())
+                });
             // The option is a pointer target and not a focus target (the group is the one stop), so it does not get
             // `Control`'s floor with its box: it is put under the same floor here, at layout, where the host's text size
             // can be read. At the default text size nothing moves (the option is 30.2 px tall, over the 24).
@@ -823,7 +1026,7 @@ where
             // A click on the option already selected publishes nothing, as Space and Enter do: a
             // message that changes nothing is noise to every handler that logs or saves (RFC-134
             // ruling 3, and R-3: a click and a key are one action with one result).
-            if enabled && !is_selected {
+            if is_available && !is_selected {
                 area = area
                     .on_press((g.on_select)(option.clone()))
                     .interaction(iced::mouse::Interaction::Pointer);
@@ -856,6 +1059,7 @@ where
             let options = Rc::clone(&g.options);
             let on_select = Rc::clone(&g.on_select);
             let selected = g.selected;
+            let available = Rc::clone(&available);
             control = control.focus_only().answer_keys(move |key, mods| {
                 // A chord is the application's, an arrow included.
                 if !mods.is_empty() {
@@ -869,15 +1073,24 @@ where
                     _ => return KeyAnswer::Ignore,
                 };
                 let n = options.len();
-                let to = match (selected, forward) {
-                    _ if n == 0 => None,
-                    (Some(i), true) => Some((i + 1) % n),
-                    (Some(i), false) => Some((i + n - 1) % n),
-                    (None, true) => Some(0),
-                    (None, false) => Some(n - 1),
+                // **The arrows skip an option that cannot be chosen** (RFC-146 R-2), in both directions and when
+                // wrapping, past several in a row: the next one that can be, at most `n` steps on. From the selected
+                // option, whether it can be chosen or not; with nothing selected, the first or the last that can be.
+                let step = |k: usize, from: usize| {
+                    if forward {
+                        (from + k) % n
+                    } else {
+                        (from + n - k % n) % n
+                    }
+                };
+                let to = match selected {
+                    Some(i) => (1..=n).map(|k| step(k, i)).find(|j| available[*j]),
+                    None if forward => (0..n).find(|j| available[*j]),
+                    None => (0..n).rev().find(|j| available[*j]),
                 };
                 // **An arrow with nowhere to go is the group's, and sends nothing** (RFC-146, Unit 0
-                // ruling 4): the only option is the selected one, as a click on it sends nothing.
+                // ruling 4): the only option that can be chosen is the selected one, as a click on it sends
+                // nothing.
                 match to {
                     Some(to) if selected != Some(to) => {
                         KeyAnswer::Publish(on_select(options[to].clone()))

@@ -8,8 +8,9 @@
 //! * a length or an alpha, at each read, through the reading crate's private `sound` module: NaN is 0, a length is held to a million
 //!   pixels, an alpha to `0.0..=1.0`.
 //!
-//! **What draws.** Fourteen drawn steps (the inventory's cover, which caught every one of the 315 (field, value) pairs that failed
-//! on tiny-skia before the change, a chip for `radius.pill`, and `snora::design::control`), on the light preset, one bad field at a time, the rest of the tokens good. A step runs on a thread of
+//! **What draws.** Fifteen drawn steps (the inventory's cover, which caught every one of the 315 (field, value) pairs that failed
+//! on tiny-skia before the change, a chip for `radius.pill`, `snora::design::control`, and a radio group with an option that
+//! cannot be chosen, the one reader of `palette.text_muted` since RFC-146), on the light preset, one bad field at a time, the rest of the tokens good. A step runs on a thread of
 //! its own with a deadline, so that a hang is a failure and not a stalled suite (cosmic-text spins on a negative text size). The last
 //! test holds the others to account: every field the tests set changes some frame of those steps, so that "it draws" never means "it
 //! was never read".
@@ -157,12 +158,8 @@ const TEXT_BAD: [(&str, f32); 6] = [
 ];
 
 /// The fields no snora crate reads, so that no frame can show them: `spacing_reads` holds that to the source.
-const NEVER_READ: [&str; 4] = [
-    "spacing.xl",
-    "spacing.xxl",
-    "palette.text_muted",
-    "palette.focus",
-];
+/// (`palette.text_muted` left this list in 0.71: an unavailable radio option's label is drawn from it, RFC-146.)
+const NEVER_READ: [&str; 3] = ["spacing.xl", "spacing.xxl", "palette.focus"];
 
 // ---- the drawn steps ---------------------------------------------------------------------------------------------------------------
 
@@ -176,12 +173,16 @@ enum Step {
     TextRoles,
     /// `snora::design::control`, focused: the one design control no sweep scene or subject builds.
     DesignControl,
+    /// `snora::design::radio_group` with one option that cannot be chosen, hovered: the one reader of `palette.text_muted`
+    /// (the unavailable label, RFC-146), and the slash's marks.
+    RadioUnavailable,
 }
 
 /// The inventory's cover, twelve steps that together failed on every one of the 315 failing pairs; a filter chip, the one reader
 /// of `radius.pill`, which none of the twelve draws (`every_field_the_tests_set_changes_a_frame` found it); and
-/// `snora::design::control`, whose reads of the ring and the target no other step makes.
-const STEPS: [Step; 14] = [
+/// `snora::design::control`, whose reads of the ring and the target no other step makes; and a radio group with an option that
+/// cannot be chosen, the one reader of `palette.text_muted`.
+const STEPS: [Step; 15] = [
     Step::Scene("select, open", None),
     Step::TextRoles,
     Step::Scene("progress row", Some(State::Rest)),
@@ -196,6 +197,7 @@ const STEPS: [Step; 14] = [
     Step::Scene("breadcrumb", Some(State::Rest)),
     Step::Scene("filter chip, selected", Some(State::Rest)),
     Step::DesignControl,
+    Step::RadioUnavailable,
 ];
 
 fn label(step: Step) -> String {
@@ -207,6 +209,7 @@ fn label(step: Step) -> String {
         Step::Subject(name) => format!("{name} focused"),
         Step::TextRoles => "every text role".to_owned(),
         Step::DesignControl => "design::control focused".to_owned(),
+        Step::RadioUnavailable => "radio group, an option unavailable, hovered".to_owned(),
     }
 }
 
@@ -306,6 +309,28 @@ fn draw(step: Step, t: &'static Tokens) -> Vec<u8> {
                     .into();
             let mut rig = Rig::sized(el, size);
             focus_first(&mut rig);
+            rig.frame_scaled(&theme, 1.0)
+        }
+        Step::RadioUnavailable => {
+            use iced::widget::container;
+            let el: iced::Element<'static, ()> = container(
+                snora::design::radio_group(
+                    t,
+                    ["Auto", "By meaning"],
+                    Some(&"Auto"),
+                    |_| (),
+                    LayoutDirection::Ltr,
+                )
+                .disabled_options(["By meaning"]),
+            )
+            .padding(20)
+            .into();
+            let mut rig = Rig::sized(el, size);
+            // Hovered, so that the label is read against the tint too.
+            if let Some(first) = rig.targets().first().map(|x| x.bounds) {
+                rig.point_at(Some(first.center()));
+                rig.redraw();
+            }
             rig.frame_scaled(&theme, 1.0)
         }
     }
@@ -460,7 +485,7 @@ fn every_text_size_and_line_height_that_is_not_one_draws() {
     );
 }
 
-/// **The other tests are not vacuous:** a finite change to each field they set changes some frame of the steps they draw. The four
+/// **The other tests are not vacuous:** a finite change to each field they set changes some frame of the steps they draw. The three
 /// fields no snora crate reads are the exception, and `no_snora_crate_reads_the_fields_no_frame_shows` holds that.
 #[test]
 fn every_field_the_tests_set_changes_a_frame() {
@@ -512,7 +537,7 @@ fn starts_test_code(line: &str) -> bool {
     line.starts_with("#[cfg(test)]") || line.starts_with("#[cfg(all(test")
 }
 
-/// The four fields no frame shows are read by no snora crate, so that "no frame shows them" is not a gap in the steps. Code only:
+/// The three fields no frame shows are read by no snora crate, so that "no frame shows them" is not a gap in the steps. Code only:
 /// a test module that names one of them to set it is not a read (see [`is_test_file`]).
 #[test]
 fn no_snora_crate_reads_the_fields_no_frame_shows() {
@@ -545,7 +570,6 @@ fn no_snora_crate_reads_the_fields_no_frame_shows() {
                         for needle in [
                             ".spacing.xl",
                             ".spacing.xxl",
-                            "text_muted",
                             "palette.focus",
                             "p.focus",
                             "palette().focus",
