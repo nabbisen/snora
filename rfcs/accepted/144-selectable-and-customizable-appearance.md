@@ -145,6 +145,15 @@ fn subscription(&self) -> Subscription<Message> {
 
 - It reports the system's scheme, its contrast setting ("more" or "less", where the platform has one) and its accent,
   as a value the application stores and resolves with R-1.
+- **Narrowed at Unit 0's review (architect, 2026-12-12;
+  `.git-exclude/reviewed/rfc144-step3-unit0/review-result.md`):**
+  - **No accent:** nothing in snora uses it. Triggers: a `Tokens` constructor that takes one, or an adopter asks.
+  - **No "less":** no desktop reports it (mundy builds it only for the web). The type is `#[non_exhaustive]`.
+  - **"More" resolves to `High`,** and never lowers contrast.
+  - **No text size:** mundy has none. Triggers: mundy reports it, or an adopter asks.
+  - **On Linux it brings the D-Bus crates** that iced's `linux-theme-detection` brings, with the three accepted
+    advisories. Its doc says so first.
+  - **Promised per platform only where it ran on a CI runner** (Unit 1).
 - **On any failure it reports "no preference"**, so the application's own default applies. It never guesses.
 - It reads `mundy`, already in the dependency graph under iced's `linux-theme-detection`. **Coverage is measured per
   OS before it is promised** (Linux portal, macOS, Windows).

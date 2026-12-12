@@ -27,7 +27,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- **A bad number handed to `snora` no longer panics or stalls a window.** `Control::padding` takes a NaN as 0 and
+  holds a huge value. `icon_element_sized` draws a size that is not finite, 0 or below as `icon_element` does, and
+  holds it to 1000 px. `snora-interaction`'s widgets do the same for their sizes.
 
 ## [0.71.0] — 2026-12-12
 
