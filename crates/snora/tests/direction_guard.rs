@@ -525,6 +525,145 @@ fn the_return_type_is_not_a_where_clauses_closure() {
     assert_eq!(return_type(sig), "Element<'a, Message>");
 }
 
+// ---- A2-004 (coverage tranche 4, P76): every design widget takes the tokens, or says why it does not -------------------------------
+
+/// The design widgets (those under `snora-widgets/src/design/`) that return an element and take no `&Tokens`, each with why. A
+/// reader checks each reason once. **A design widget is the one that reads its colours, spacing and radii from the tokens**
+/// (`design.rs`: "each function takes `&Tokens` first"), so a function here that takes none must have its tokens by another route.
+const TOKENLESS: [(&str, &str); 1] = [(
+    "design/notice.rs::Notice::render",
+    "the builder: `Notice::new` takes the tokens, and `render` draws what they made (as `DIRECTION_FREE` says of the direction)",
+)];
+
+/// The widget functions of `snora-widgets`' design layer: those whose file is under `design/`.
+fn design_widgets(widgets: &[Func]) -> Vec<Func> {
+    widgets
+        .iter()
+        .filter(|f| f.file.starts_with("design/"))
+        .cloned()
+        .collect()
+}
+
+/// Whether the signature has a `&Tokens` parameter (a `Tokens` anywhere in it: the parameter is `tokens: &Tokens`, or `&Tokens` in a
+/// pair).
+fn takes_tokens(f: &Func) -> bool {
+    f.sig.contains("Tokens")
+}
+
+/// Every design widget function that takes no tokens and is not on [`TOKENLESS`].
+fn tokenless_unlisted(widgets: &[Func]) -> Vec<String> {
+    design_widgets(widgets)
+        .iter()
+        .filter(|f| !takes_tokens(f))
+        .filter(|f| !TOKENLESS.iter().any(|(id, _)| *id == f.id()))
+        .map(Func::id)
+        .collect()
+}
+
+/// **A2-004: "colours are baked into the type signatures"** (the audit's wording of the design path's promise; the book says it
+/// as: *"Each function takes `&Tokens` first, then the same parameters as its unstyled `snora::widget::*` counterpart"*, `design.rs`'s
+/// doc of `snora::design::widget`, and the design pages: a design widget reads its colours, spacing and radii from the tokens it is
+/// given). The direction half of the same sentence is `every_widget_function_takes_a_direction_or_says_why_it_has_none`, above.
+/// This is the same scan, on the design layer: **every `pub fn` of `snora-widgets/src/design/` that returns an element (or a type that
+/// becomes one, or is the constructor of a builder whose `render` does) has `&Tokens` in its signature, or is on [`TOKENLESS`] with
+/// its reason.** A design widget added with no tokens would draw from nothing the application chose, and nothing says so today.
+///
+/// **What it would not catch:** a function that takes the tokens and ignores them (each widget's own tests read the pixels), and a
+/// design widget whose file is not under `design/`.
+#[test]
+fn every_design_widget_takes_the_tokens_or_says_why_it_has_none() {
+    let widgets = widget_functions(&widget_crate_functions());
+    let design = design_widgets(&widgets);
+    assert!(
+        design.len() >= 25,
+        "the parser found {} design widget functions; it found 31 when this guard was written: it has stopped reading the design layer",
+        design.len()
+    );
+    let missing = tokenless_unlisted(&widgets);
+    println!(
+        "{} design widget functions: {} take the tokens, {} are on TOKENLESS",
+        design.len(),
+        design.iter().filter(|f| takes_tokens(f)).count(),
+        TOKENLESS.len()
+    );
+    assert!(
+        missing.is_empty(),
+        "these design widget functions return an element and take no `&Tokens`, and are not on `TOKENLESS`:\n  {}\n\
+         A design widget reads its colours, spacing and radii from the tokens it is given (RFC-028, `design.rs`). A function that \
+         has them by another route goes on `TOKENLESS` with its reason.",
+        missing.join("\n  ")
+    );
+}
+
+/// An entry that names no function, or a function that now takes the tokens, is stale; and every entry carries a reason.
+#[test]
+fn the_tokenless_list_is_live_and_every_entry_has_a_reason() {
+    let widgets = design_widgets(&widget_functions(&widget_crate_functions()));
+    for (id, reason) in TOKENLESS {
+        assert!(
+            !reason.trim().is_empty(),
+            "{id}: a tokenless entry needs a reason"
+        );
+        let found = widgets.iter().find(|f| f.id() == id).unwrap_or_else(|| {
+            panic!(
+                "`TOKENLESS` names `{id}`, which is not a design widget function: remove the entry"
+            )
+        });
+        assert!(
+            !takes_tokens(found),
+            "`{id}` takes the tokens now: remove it from `TOKENLESS`"
+        );
+    }
+}
+
+/// The scan is shown able to fail: a `pub fn` added to the design layer that returns an element and takes no tokens is reported, with
+/// the id a reader looks for; the same function taking `&Tokens` is not; and a function outside `design/` is not in this scan at all.
+/// (The same check on the real tree is planted in the breakage script, which edits `design/notice.rs`.)
+#[test]
+fn a_planted_design_widget_with_no_tokens_is_found() {
+    let mut all = widget_crate_functions();
+    let before = tokenless_unlisted(&widget_functions(&all));
+    all.push(Func {
+        file: "design/notice.rs".into(),
+        owner: None,
+        name: "banner".into(),
+        sig: "banner<'a, Message>(text: &str, direction: LayoutDirection) -> Element<'a, Message> "
+            .into(),
+    });
+    let after = tokenless_unlisted(&widget_functions(&all));
+    assert_eq!(after.len(), before.len() + 1, "{after:?}");
+    assert_eq!(
+        after.last().map(String::as_str),
+        Some("design/notice.rs::banner")
+    );
+
+    let mut with_tokens = widget_crate_functions();
+    with_tokens.push(Func {
+        file: "design/notice.rs".into(),
+        owner: None,
+        name: "banner".into(),
+        sig: "banner<'a, Message>(tokens: &Tokens, text: &str) -> Element<'a, Message> ".into(),
+    });
+    assert_eq!(
+        tokenless_unlisted(&widget_functions(&with_tokens)),
+        before,
+        "a design widget that takes the tokens is reported"
+    );
+
+    let mut outside = widget_crate_functions();
+    outside.push(Func {
+        file: "toolbar.rs".into(),
+        owner: None,
+        name: "toolbar".into(),
+        sig: "toolbar<'a, Message>(direction: LayoutDirection) -> Element<'a, Message> ".into(),
+    });
+    assert_eq!(
+        tokenless_unlisted(&widget_functions(&outside)),
+        before,
+        "a widget outside `design/` is not this scan's"
+    );
+}
+
 // ---- a widget with a signature and no test (0.69 coverage, tranche 3, K3) -----------------------------------------------------------
 
 /// **Every widget function that takes a direction, and the test that reads its mirror image.**

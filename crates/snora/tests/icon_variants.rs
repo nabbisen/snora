@@ -10,6 +10,15 @@
 //!    compiling when the book's listing of the enum fell behind the real one; `#[non_exhaustive]` turned that off, so the
 //!    comparison is made here, on the names.
 //!
+//! 4. **nothing about icons is global, and each kind draws from its own source** (coverage tranche 4, P72, A2-075: "choose your
+//!    icon source per call; nothing is global"): the two `icon.rs` files hold no `static`, `thread_local!`, `OnceLock`, `LazyLock`,
+//!    `lazy_static` or `unsafe`, and one row of a Text, a Lucide and an Svg icon draws each from its own source, whatever order the
+//!    three were built in;
+//! 5. **a path is read in two files only** (P72, C3-T-12: "one exception: `Icon::Svg` takes a `PathBuf`; iced reads it at render
+//!    time"): `PathBuf`, `Path` and `Handle::from_path` occur in no other non-test source of the six crates;
+//! 6. **the trust warning is said where it is read** (P74, C3-T-14): the rustdoc above `Icon::Svg`, the icons guide and the threat
+//!    model each say that snora does not validate the path or the file.
+//!
 //! That the attribute itself stays is `snora-core`'s `compile_fail` doctest on `Icon`.
 #![cfg(all(
     feature = "widgets",
@@ -20,6 +29,7 @@
 mod common;
 
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use common::removal::Rig;
@@ -476,4 +486,675 @@ fn strip_comments(src: &str) -> String {
         .map(|l| l.find("//").map_or(l, |i| &l[..i]))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+// ---- A2-075, C3-T-12 (coverage tranche 4, P72): nothing about icons is global; a path is read in two files only -------------------
+
+/// `src` as **code**: comments and the inside of string and character literals blanked (newlines kept), and every item under
+/// `#[cfg(test)]` removed. A word the code does not run (in a comment, in a message, in a test) is not read.
+///
+/// **A text reading, not a parse.** It knows `//`, `/* */` (nested), `".."` with escapes, raw strings `r#".."#`, and character
+/// literals against lifetimes. It removes only an item written exactly `#[cfg(test)]` (a `mod x { .. }` or a `mod x;`); another
+/// spelling of a test `cfg` is not removed, and its words would be read.
+fn code_only(src: &str) -> String {
+    let b: Vec<char> = src.chars().collect();
+    let mut out = String::with_capacity(src.len());
+    let blank = |c: char| if c == '\n' { '\n' } else { ' ' };
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        let next = b.get(i + 1).copied();
+        if c == '/' && next == Some('/') {
+            while i < b.len() && b[i] != '\n' {
+                out.push(' ');
+                i += 1;
+            }
+        } else if c == '/' && next == Some('*') {
+            let mut depth = 0;
+            while i < b.len() {
+                if b[i] == '/' && b.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                    out.push_str("  ");
+                    i += 2;
+                } else if b[i] == '*' && b.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    out.push_str("  ");
+                    i += 2;
+                    if depth == 0 {
+                        break;
+                    }
+                } else {
+                    out.push(blank(b[i]));
+                    i += 1;
+                }
+            }
+        } else if c == 'r'
+            && matches!(next, Some('"') | Some('#'))
+            && !b[..i]
+                .last()
+                .is_some_and(|p| p.is_alphanumeric() || *p == '_')
+        {
+            // A raw string: `r"..."` or `r#"..."#` (any number of `#`).
+            let mut j = i + 1;
+            let mut hashes = 0;
+            while b.get(j) == Some(&'#') {
+                hashes += 1;
+                j += 1;
+            }
+            if b.get(j) != Some(&'"') {
+                out.push(c);
+                i += 1;
+                continue;
+            }
+            j += 1;
+            let close: Vec<char> = std::iter::once('"')
+                .chain(std::iter::repeat_n('#', hashes))
+                .collect();
+            while j < b.len() && b[j..].len() >= close.len() && b[j..j + close.len()] != close[..] {
+                j += 1;
+            }
+            let end = (j + close.len()).min(b.len());
+            out.extend(b[i..end].iter().map(|&ch| blank(ch)));
+            i = end;
+        } else if c == '"' {
+            out.push('"');
+            i += 1;
+            while i < b.len() {
+                if b[i] == '\\' && i + 1 < b.len() {
+                    out.push(' ');
+                    out.push(blank(b[i + 1]));
+                    i += 2;
+                    continue;
+                }
+                if b[i] == '"' {
+                    out.push('"');
+                    i += 1;
+                    break;
+                }
+                out.push(blank(b[i]));
+                i += 1;
+            }
+        } else if c == '\'' {
+            // A character literal (`'x'`, `'\n'`), not a lifetime (`'a`, `'static`).
+            let is_char = (next == Some('\\') && b.get(i + 3) == Some(&'\''))
+                || (next.is_some() && next != Some('\'') && b.get(i + 2) == Some(&'\''));
+            if is_char {
+                let len = if next == Some('\\') { 4 } else { 3 };
+                out.extend(std::iter::repeat_n(' ', len));
+                i += len;
+            } else {
+                out.push(c);
+                i += 1;
+            }
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    remove_test_items(&out)
+}
+
+/// `code` without every item under `#[cfg(test)]`: from the attribute to the item's closing `}` (or its `;`).
+fn remove_test_items(code: &str) -> String {
+    const ATTR: &str = "#[cfg(test)]";
+    let attr: Vec<char> = ATTR.chars().collect();
+    let mut chars: Vec<char> = code.chars().collect();
+    let mut from = 0;
+    while let Some(found) = (from..chars.len()).find(|&i| chars[i..].starts_with(&attr)) {
+        let mut j = found + attr.len();
+        // Past any further attributes.
+        loop {
+            while chars.get(j).is_some_and(|c| c.is_whitespace()) {
+                j += 1;
+            }
+            if chars.get(j) == Some(&'#') && chars.get(j + 1) == Some(&'[') {
+                while j < chars.len() && chars[j] != ']' {
+                    j += 1;
+                }
+                j += 1;
+            } else {
+                break;
+            }
+        }
+        // The item: to its `;`, or to the `}` that closes its first `{`.
+        let mut end = chars.len();
+        let mut k = j;
+        while k < chars.len() {
+            if chars[k] == ';' {
+                end = k + 1;
+                break;
+            }
+            if chars[k] == '{' {
+                let mut depth = 0;
+                while k < chars.len() {
+                    match chars[k] {
+                        '{' => depth += 1,
+                        '}' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                    k += 1;
+                }
+                end = (k + 1).min(chars.len());
+                break;
+            }
+            k += 1;
+        }
+        for c in chars.iter_mut().take(end).skip(found) {
+            if *c != '\n' {
+                *c = ' ';
+            }
+        }
+        from = end;
+    }
+    chars.into_iter().collect()
+}
+
+/// Whether `word` occurs in `code` as a whole identifier that is not a lifetime (`'static` is a lifetime, `static` an item).
+fn has_ident(code: &str, word: &str) -> bool {
+    let is_id = |c: char| c.is_alphanumeric() || c == '_';
+    code.match_indices(word).any(|(i, _)| {
+        let before = code[..i].chars().next_back();
+        let after = code[i + word.len()..].chars().next();
+        !before.is_some_and(is_id) && before != Some('\'') && !after.is_some_and(is_id)
+    })
+}
+
+/// What an icon must not be built on: a global the first icon sets and the next one reads.
+const GLOBAL_STATE: [&str; 8] = [
+    "static",
+    "thread_local",
+    "OnceLock",
+    "OnceCell",
+    "LazyLock",
+    "LazyCell",
+    "lazy_static",
+    "unsafe",
+];
+
+/// The `GLOBAL_STATE` words that `code` uses, in the order the list has them.
+fn global_state_in(code: &str) -> Vec<&'static str> {
+    GLOBAL_STATE
+        .iter()
+        .copied()
+        .filter(|w| has_ident(code, w))
+        .collect()
+}
+
+/// The reader, on literal source. **Each line below is a thing it must say yes or no to.**
+#[test]
+fn the_code_reader_reads_code_and_only_code() {
+    // Found: each global word, as code.
+    for (src, word) in [
+        (
+            "static ICON_SOURCE: std::sync::OnceLock<u8> = std::sync::OnceLock::new();",
+            "static",
+        ),
+        ("thread_local! { static X: u8 = 0; }", "thread_local"),
+        ("let x = unsafe { f() };", "unsafe"),
+        ("use std::sync::LazyLock;", "LazyLock"),
+        ("lazy_static! { }", "lazy_static"),
+    ] {
+        assert!(
+            global_state_in(&code_only(src)).contains(&word),
+            "`{word}` in code is not found in {src:?}"
+        );
+    }
+    // Not found: the same words where nothing runs.
+    for src in [
+        "// static ICON_SOURCE: OnceLock<u8>",
+        "/// unsafe { } and thread_local!",
+        "/* static /* nested unsafe */ static */ fn f() {}",
+        "let s = \"static unsafe OnceLock\";",
+        "let s = \"an escaped \\\" static quote\";",
+        "let s = r#\"a raw \" static unsafe\"#;",
+        "fn f(x: &'static str) -> &'static str { x }",
+        "let c = 'u'; let d = '\\n';",
+        "#[cfg(test)]\nmod tests {\n    static X: u8 = 0;\n    fn f() { unsafe { } }\n}\nfn real() {}",
+        "#[cfg(test)]\nmod tests;\nfn real() {}",
+        "#[cfg(test)]\n#[allow(dead_code)]\nfn t() { unsafe { } }\nfn real() {}",
+        "fn unsafely() { let statics = 1; }",
+    ] {
+        assert_eq!(
+            global_state_in(&code_only(src)),
+            Vec::<&str>::new(),
+            "a word that is not code is found in {src:?}"
+        );
+    }
+    // What follows a removed test item is still read.
+    assert_eq!(
+        global_state_in(&code_only(
+            "#[cfg(test)]\nmod tests { fn f() {} }\nstatic AFTER: u8 = 0;\n"
+        )),
+        vec!["static"],
+        "the item after a test module is not read"
+    );
+    assert_eq!(
+        code_only("a\n// c\nb \"s\"\n").lines().count(),
+        3,
+        "line numbers must stay line numbers"
+    );
+}
+
+/// **A2-075: "choose your icon source per call; nothing is global"** (the Icons guide). An icon is a value
+/// (`Icon::Text`, `Icon::Lucide`, `Icon::Svg(path)`), and `icon_element` turns it into an element on each call. A `static`, a
+/// `thread_local!`, a `OnceLock` / `OnceCell`, a `LazyLock` / `LazyCell` or `lazy_static!` in the two files that define and draw
+/// `Icon`, or an `unsafe` block, is the way a first icon could set what the next one reads. This reads the non-test code of both
+/// files and fails on any of them. (`'static` as a lifetime is not the item: the reader tells them apart.)
+///
+/// **What it would not catch:** a global kept in another file that `icon.rs` calls (`snora-widgets`' `Glyph`, `EmBox` or
+/// iced's own caches: iced caches an SVG by its path, which is iced's, and the reason the drawn test below writes one file per
+/// picture), and a global spelled with a macro or a crate this list does not name. The drawn test below is what sees
+/// behaviour: it fails when whichever icon was built first changes what another draws, by any means.
+#[test]
+fn nothing_about_icons_is_global() {
+    let mut failures = Vec::new();
+    for file in ["../snora-core/src/icon.rs", "../snora-widgets/src/icon.rs"] {
+        let code = code_only(&source(file));
+        assert!(
+            code.contains("Icon::Text") || code.contains("Text(String)"),
+            "{file}: the reader found no icon code: it has stopped reading the file"
+        );
+        for word in global_state_in(&code) {
+            failures.push(format!(
+                "{file} uses `{word}`: an icon's source is a global"
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failure(s):\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+}
+
+/// The files of the six crates' `src` that are not test code, as (path under `crates/`, text), sorted. A file is test code if it is
+/// named `tests.rs` or `*_tests.rs`, sits under a `tests/` directory, or is named by a `#[cfg(test)] mod name;` of the same crate.
+fn non_test_sources() -> Vec<(String, String)> {
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
+            .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+            .flatten()
+            .map(|e| e.path())
+            .collect();
+        entries.sort();
+        for p in entries {
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut crate_dirs: Vec<PathBuf> = std::fs::read_dir(&crates)
+        .expect("crates/")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|d| d.join("src/lib.rs").is_file())
+        .collect();
+    crate_dirs.sort();
+    let mut out = Vec::new();
+    for dir in crate_dirs {
+        let mut files = Vec::new();
+        walk(&dir.join("src"), &mut files);
+        let texts: Vec<(PathBuf, String)> = files
+            .into_iter()
+            .map(|p| {
+                let t = std::fs::read_to_string(&p).expect("a source file");
+                (p, t)
+            })
+            .collect();
+        // The module names a `#[cfg(test)] mod name;` declares anywhere in this crate.
+        let mut test_modules = BTreeSet::new();
+        for (_, t) in &texts {
+            let lines: Vec<&str> = t.lines().map(str::trim).collect();
+            for w in lines.windows(2) {
+                if w[0] == "#[cfg(test)]"
+                    && let Some(rest) = w[1]
+                        .strip_prefix("mod ")
+                        .or_else(|| w[1].strip_prefix("pub mod "))
+                    && let Some(name) = rest.strip_suffix(';')
+                {
+                    test_modules.insert(name.trim().to_owned());
+                }
+            }
+        }
+        for (p, t) in texts {
+            let rel = p
+                .strip_prefix(&crates)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            let stem = p.file_stem().unwrap().to_string_lossy().into_owned();
+            let in_tests_dir = rel.contains("/tests/");
+            if stem == "tests"
+                || stem.ends_with("_tests")
+                || in_tests_dir
+                || test_modules.contains(&stem)
+            {
+                continue;
+            }
+            out.push((rel, t));
+        }
+    }
+    out
+}
+
+/// For each file, which of `PathBuf`, `Path` and `from_path` its code uses; a file that uses none is left out.
+fn path_words_by_file(
+    files: &[(String, String)],
+) -> std::collections::BTreeMap<String, Vec<&'static str>> {
+    let mut out = std::collections::BTreeMap::new();
+    for (rel, text) in files {
+        let code = code_only(text);
+        let words: Vec<&'static str> = ["PathBuf", "Path", "from_path"]
+            .into_iter()
+            .filter(|w| has_ident(&code, w))
+            .collect();
+        if !words.is_empty() {
+            out.insert(rel.clone(), words);
+        }
+    }
+    out
+}
+
+/// The scan, on literal sources.
+#[test]
+fn the_path_scan_finds_a_path_word_in_code_in_any_file() {
+    let files = vec![
+        (
+            "a/src/icon.rs".to_owned(),
+            "pub enum Icon { Svg(std::path::PathBuf) }".to_owned(),
+        ),
+        (
+            "b/src/other.rs".to_owned(),
+            "fn load(p: &std::path::Path) {}\n// PathBuf in a comment\n".to_owned(),
+        ),
+        (
+            "c/src/more.rs".to_owned(),
+            "fn h() { svg::Handle::from_path(x) }\n#[cfg(test)]\nmod tests { use std::path::PathBuf; }\n".to_owned(),
+        ),
+        (
+            "d/src/clean.rs".to_owned(),
+            "fn f() { let s = \"PathBuf\"; } // Path".to_owned(),
+        ),
+    ];
+    let found = path_words_by_file(&files);
+    assert_eq!(found.len(), 3, "{found:?}");
+    assert_eq!(found["a/src/icon.rs"], vec!["PathBuf"]);
+    assert_eq!(found["b/src/other.rs"], vec!["Path"]);
+    assert_eq!(found["c/src/more.rs"], vec!["from_path"]);
+}
+
+/// **C3-T-12: "one exception: `Icon::Svg` takes a `PathBuf`; iced reads it at render time"** (`threat-model.md`: "`Icon::Svg` takes a
+/// `std::path::PathBuf`"). The sentence says *one* exception: no second public way in takes a path. Read from the non-test code of
+/// all six crates: `PathBuf` occurs only in `snora-core/src/icon.rs` (the variant), `from_path` only in `snora-widgets/src/icon.rs`
+/// (the two functions that hand it to iced), and `Path` nowhere; and no `pub fn` of those two files names a `path` in its
+/// signature. The expected map is written out here: a path anywhere else, or a different word in these files, fails.
+///
+/// **What it would not catch:** a path taken as a `&str` or an `impl AsRef<OsStr>` (no `Path` word), a file read through
+/// `std::fs` by another name, and a public function that takes an `Icon` and so a path by another route.
+#[test]
+fn an_svg_path_is_read_in_the_two_icon_files_only() {
+    let files = non_test_sources();
+    assert!(
+        files.len() >= 100,
+        "read only {} non-test source files; the six crates had 112 when this was written: the reader has stopped reading",
+        files.len()
+    );
+    let found = path_words_by_file(&files);
+    let mut want = std::collections::BTreeMap::new();
+    want.insert("snora-core/src/icon.rs".to_owned(), vec!["PathBuf"]);
+    want.insert("snora-widgets/src/icon.rs".to_owned(), vec!["from_path"]);
+    assert_eq!(
+        found, want,
+        "a path word is used outside the two icon files, or a different one inside them: \
+         `Icon::Svg` is the one place a path comes in"
+    );
+    // No public function of the two files takes a path.
+    for file in ["../snora-core/src/icon.rs", "../snora-widgets/src/icon.rs"] {
+        let code = code_only(&source(file));
+        for (i, _) in code.match_indices("pub fn ") {
+            let header = &code[i..i + code[i..].find(['{', ';']).unwrap_or(code.len() - i)];
+            assert!(
+                !has_ident(header, "path"),
+                "{file}: a public function takes a path: {header}"
+            );
+        }
+    }
+}
+
+/// **A2-075, behaviour: each kind draws from its own source, whatever order the three were built in.** One row, 40 px slots, in
+/// the order Text, Lucide, Svg; the three elements are *built* in each of the six orders and put in the same slots. Each slot's
+/// pixels are compared with that icon drawn alone in a lone slot at the start of a row: the same bytes, since a slot is a whole
+/// number of pixels wide.
+///
+/// **Premise, so the probe can see:** the three lone drawings differ from each other, and each has ink. (The Text icon is a
+/// `★`, the Lucide icon is `Settings` and needs the Lucide font, which `common::simulator` loads, and the Svg icon is a
+/// magenta triangle in its own file; one file per picture, because iced caches an SVG by its path.)
+///
+/// **What it would not catch:** a global that changes what an icon draws only after more than three icons, or that depends on
+/// the *content* of the second Svg; and anything the renderer does with a file it cannot read.
+#[test]
+fn each_icon_kind_draws_from_its_own_source_whatever_order_it_was_built_in() {
+    use iced::widget::{container, row};
+    use iced::{Length, Theme};
+
+    const SLOT: f32 = 40.0;
+    let svg = {
+        let dir = std::env::temp_dir().join(format!("snora-icon-sources-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("one-picture-per-file.svg");
+        std::fs::write(&path, ICON_SVG).unwrap();
+        path
+    };
+    let icon_of = |kind: usize| -> Icon {
+        match kind {
+            0 => Icon::Text("\u{2605}".into()),
+            1 => Icon::Lucide(snora::lucide::Settings),
+            _ => Icon::Svg(svg.clone()),
+        }
+    };
+    let slot = |el: Element<'static, Msg>| -> Element<'static, Msg> {
+        container(el)
+            .width(Length::Fixed(SLOT))
+            .height(Length::Fixed(SLOT))
+            .into()
+    };
+    let theme = Theme::Dark;
+    let crop = |frame: &common::Frame, k: usize| -> Vec<[u8; 4]> {
+        frame.pixels_in(Rectangle {
+            x: k as f32 * SLOT,
+            y: 0.0,
+            width: SLOT,
+            height: SLOT,
+        })
+    };
+    let ink = |pixels: &[[u8; 4]]| -> usize {
+        let background = pixels[0];
+        pixels.iter().filter(|p| **p != background).count()
+    };
+
+    // The three, each alone in the first slot.
+    let alone: Vec<Vec<[u8; 4]>> = (0..3)
+        .map(|kind| {
+            let el: Element<'static, Msg> = row![slot(icon_element::<Msg>(&icon_of(kind)))].into();
+            let mut ui = common::simulator(el);
+            let frame = common::frame_pixels(&mut ui, &theme, &format!("icon-alone-{kind}"));
+            crop(&frame, 0)
+        })
+        .collect();
+    for (kind, name) in ["Text", "Lucide", "Svg"].iter().enumerate() {
+        assert!(
+            ink(&alone[kind]) > 20,
+            "premise: Icon::{name} drawn alone has ink ({} pixels differ from the slot's background)",
+            ink(&alone[kind])
+        );
+    }
+    for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+        assert_ne!(
+            alone[a], alone[b],
+            "premise: icons {a} and {b} drawn alone look the same, so the probe cannot tell them apart"
+        );
+    }
+
+    // The six orders of building them.
+    let mut failures = Vec::new();
+    for order in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ] {
+        let mut built: [Option<Element<'static, Msg>>; 3] = [None, None, None];
+        for kind in order {
+            built[kind] = Some(slot(icon_element::<Msg>(&icon_of(kind))));
+        }
+        let [Some(a), Some(b), Some(c)] = built else {
+            unreachable!("each kind was built once")
+        };
+        let mut ui = common::simulator(row![a, b, c]);
+        let frame = common::frame_pixels(&mut ui, &theme, &format!("icon-order-{order:?}"));
+        for (k, name) in ["Text", "Lucide", "Svg"].iter().enumerate() {
+            if crop(&frame, k) != alone[k] {
+                failures.push(format!(
+                    "built in the order {order:?}: Icon::{name} (slot {k}) does not look as it does drawn alone"
+                ));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failure(s):\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+}
+
+// ---- C3-T-14 (coverage tranche 4, P74): the trust warning is said where it is read -----------------------------------------------
+
+/// `text` as one line of words: the comment markers (`///`), emphasis (`*`) and backticks removed, runs of white space one space.
+fn flat(text: &str) -> String {
+    text.lines()
+        .map(|l| {
+            l.trim_start()
+                .trim_start_matches("///")
+                .trim_start_matches("//!")
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace(['*', '`'], "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The doc lines directly above the line that has `Svg(` as a variant: the run of `///` and `#[..]` lines before it.
+fn doc_above(src: &str, anchor: &str) -> String {
+    let lines: Vec<&str> = src.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with(anchor))
+        .unwrap_or_else(|| panic!("`{anchor}` not found"));
+    let mut from = at;
+    while from > 0 {
+        let above = lines[from - 1].trim_start();
+        if above.starts_with("///") || above.starts_with("#[") {
+            from -= 1;
+        } else {
+            break;
+        }
+    }
+    lines[from..at]
+        .iter()
+        .filter(|l| l.trim_start().starts_with("///"))
+        .copied()
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// **C3-T-14: the page says it "at the call site too"** (`threat-model.md`: "The guide says this at the call site too, because a
+/// type signature that takes a `PathBuf` does not tell you which of the two situations you are in"). Three texts say that snora
+/// does not check the path or the file, each in its own words, and these are the words **written out here, as the book has them**:
+///
+/// | where | it says |
+/// |---|---|
+/// | the rustdoc above `Icon::Svg` (the call site) | "snora does not validate the path or the file", and to "validate it before constructing the Icon" |
+/// | `docs/src/guides/icons.md` | "snora does not validate the path or the file", and "Validate before you construct the Icon" |
+/// | `docs/src/reference/threat-model.md` | "snora validates neither the path nor the file", and "the trust boundary is yours" |
+///
+/// (The threat model page does not use the words "does not validate", and has no instruction to validate: it tells the reader
+/// the boundary is theirs. The test holds each page's own sentence, not one sentence copied to all three.) Read with the
+/// markers and emphasis removed and the lines joined, because a sentence wraps.
+///
+/// **What it would not catch:** a sentence kept and made untrue (the warning said, and the code validating after all: P72's scan
+/// and the `an_svg_path_is_passed_through_unvalidated` test hold the code), and the warning moved to another page.
+#[test]
+fn the_trust_warning_is_said_at_the_call_site_in_the_guide_and_in_the_threat_model() {
+    let want: [(&str, String, [&str; 2]); 3] = [
+        (
+            "the rustdoc above Icon::Svg (snora-core/src/icon.rs)",
+            flat(&doc_above(
+                &source("../snora-core/src/icon.rs"),
+                "#[cfg(feature = \"svg-icons\")]",
+            )),
+            [
+                "snora does not validate the path or the file",
+                "validate it before constructing the Icon",
+            ],
+        ),
+        (
+            "docs/src/guides/icons.md",
+            flat(&source("../../docs/src/guides/icons.md")),
+            [
+                "snora does not validate the path or the file",
+                "Validate before you construct the Icon",
+            ],
+        ),
+        (
+            "docs/src/reference/threat-model.md",
+            flat(&source("../../docs/src/reference/threat-model.md")),
+            [
+                "snora validates neither the path nor the file",
+                "the trust boundary is yours",
+            ],
+        ),
+    ];
+    let mut failures = Vec::new();
+    for (place, text, sentences) in &want {
+        assert!(text.len() > 40, "{place}: read almost nothing");
+        for sentence in sentences {
+            if !text.contains(sentence) {
+                failures.push(format!("{place} does not say \"{sentence}\""));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} failure(s):\n  {}",
+        failures.len(),
+        failures.join("\n  ")
+    );
+}
+
+/// The two helpers of the test above, on literal text.
+#[test]
+fn the_warning_readers_join_wrapped_lines_and_find_the_docs_above_a_variant() {
+    assert_eq!(
+        flat("/// **snora does not\n    /// validate** the `path`\n    ///   again"),
+        "snora does not validate the path again"
+    );
+    let src = "    Text(String),\n\n    /// one\n    /// two\n    #[cfg(feature = \"svg-icons\")]\n    Svg(PathBuf),\n";
+    assert_eq!(
+        doc_above(src, "#[cfg(feature = \"svg-icons\")]"),
+        "    /// one\n    /// two"
+    );
 }

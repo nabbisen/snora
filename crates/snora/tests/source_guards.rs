@@ -1,4 +1,4 @@
-//! **Source guards: six rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: eight rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -11,6 +11,8 @@
 //! | D4 | every public function and constant of `surfaces.rs` is asserted by a test | an untested public function is a promise nobody holds |
 //! | D5 | the measuring build has `web-colors` and `crisp` | every published figure was measured with them on, and a workspace line that loses one changes the figures silently |
 //! | D6 | no crate reads an operating system's contrast preference (coverage tranche 4, P70) | a read is one call or one dependency line anywhere, and no drawn test sees it on a machine whose preference is off |
+//! | D7 | `snora::render` does not read `Responsive`, and has one definition (coverage tranche 4, P77) | a change that made `render` read the width would pass every test of a layout that does not use it |
+//! | D8 | a public item's doc does not point a reader to a module they cannot reach (coverage tranche 4, P81, audit C:T-5) | a pointer in a *public* module, which the reader can reach, is not read; and the paths in docs (D:T-9) are not held: see the request |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -932,5 +934,291 @@ fn no_crate_reads_an_os_contrast_preference() {
     assert!(
         deps.is_empty(),
         "a manifest brings in what reads the desktop's contrast setting (V3-003): {deps:#?}"
+    );
+}
+
+// ---- D7: `snora::render` does not read `Responsive` (P77, A2-113) ----------------------------------------------------------
+
+/// How many times `src` defines a function called `name`: `fn name` followed by `(` or `<`, and not a longer name (`render_menu`).
+fn definitions_of(src: &str, name: &str) -> usize {
+    let needle = format!("fn {name}");
+    src.match_indices(&needle)
+        .filter(|(i, _)| {
+            let before = src[..*i].chars().next_back();
+            let after = src[i + needle.len()..].chars().next();
+            !before.is_some_and(is_ident) && matches!(after, Some('(') | Some('<'))
+        })
+        .count()
+}
+
+/// The two readers, on literal source: a mention in a comment or a string is not a read; a longer name is not `render`.
+#[test]
+fn the_render_readers_read_code_and_whole_names() {
+    let src = "// responsive\nfn render<'a>() {}\nfn render_menu() {}\nfn prerender() {}\nlet s = \"Responsive\";\n";
+    let code = strip_comments(src);
+    assert_eq!(definitions_of(&code, "render"), 1);
+    // The comment's word is gone; the string's stays (this reader keeps strings: see its own doc).
+    assert_eq!(code.to_lowercase().matches("responsive").count(), 1);
+    assert_eq!(
+        definitions_of("fn render() {}\nfn render<T>() {}", "render"),
+        2
+    );
+    assert_eq!(definitions_of("", "render"), 0);
+}
+
+/// **A2-113: "`snora::render` is unchanged; applications that do not call `responsive_render` are unaffected"** (`guides/responsive.md`,
+/// "A sibling to `render`, not a replacement"). The width-aware path is a **second function beside** `render`; the way the sentence
+/// stops being true is `render` itself starting to read the width. So `crates/snora/src/render.rs`, **as code** (comments out: a
+/// doc line that points a reader to `responsive_render` is not a read), does not name `Responsive` or `responsive` in any
+/// spelling, and **`render` has exactly one definition** (a second `render` in the file is a second entry point, where the book says
+/// there is the one).
+///
+/// **What it would not catch:** `render` reaching the width through another file (a helper in `layout.rs` that reads the window), or
+/// reading a width by a name that does not contain the word; the drawn tests of a layout that does not use `responsive_render`
+/// are what see behaviour.
+#[test]
+fn render_does_not_read_responsive_and_has_one_definition() {
+    let src = read("crates/snora/src/render.rs");
+    let code = strip_comments(&src);
+    assert!(
+        definitions_of(&code, "render") >= 1 && code.len() > 2_000,
+        "premise: the reader found `fn render` in render.rs ({} bytes of code)",
+        code.len()
+    );
+    let lower = code.to_lowercase();
+    let at: Vec<usize> = lower.match_indices("responsive").map(|(i, _)| i).collect();
+    assert!(
+        at.is_empty(),
+        "render.rs names `responsive` as code at line(s) {:?}: `snora::render` is unchanged and does not read the width",
+        at.iter()
+            .map(|i| code[..*i].matches('\n').count() + 1)
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        definitions_of(&code, "render"),
+        1,
+        "render.rs defines `render` {} times: the book has one `snora::render`",
+        definitions_of(&code, "render")
+    );
+}
+
+// ---- D8: no pointer to a module the reader cannot reach (P81, audit C:T-5) ------------------------------------------------------
+
+/// The module declarations at column 0 of `src` that are `pub mod NAME;` (a file module): the names.
+fn pub_file_modules(src: &str) -> Vec<String> {
+    strip_comments(src)
+        .lines()
+        .filter_map(|l| l.strip_prefix("pub mod "))
+        .filter_map(|rest| {
+            rest.trim_end()
+                .strip_suffix(';')
+                .map(|n| n.trim().to_owned())
+        })
+        .collect()
+}
+
+/// The files of the crate at `crate_dir` (a workspace-relative path) that are **publicly reachable**: `src/lib.rs`, and each file
+/// named by a `pub mod name;` of a reachable file, looked for at `name.rs` and `name/mod.rs` beside it (below a directory named for the
+/// file, if the file is not `lib.rs` or `mod.rs`). A module that is declared `mod name;` or `pub(crate) mod name;` is private, and so is
+/// everything below it, **even if it declares `pub mod`** (the reader cannot name the path).
+fn reachable_files(crate_dir: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut work = vec![format!("{crate_dir}/src/lib.rs")];
+    while let Some(file) = work.pop() {
+        if !out.insert(file.clone()) {
+            continue;
+        }
+        let dir = if file.ends_with("/lib.rs") || file.ends_with("/mod.rs") {
+            file.rsplit_once('/').unwrap().0.to_owned()
+        } else {
+            file.strip_suffix(".rs").unwrap().to_owned()
+        };
+        for name in pub_file_modules(&read(&file)) {
+            for cand in [format!("{dir}/{name}.rs"), format!("{dir}/{name}/mod.rs")] {
+                if root().join(&cand).is_file() {
+                    work.push(cand);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Whether `file` is test code (`tests.rs`, `*_tests.rs`, below a `tests/` directory).
+fn is_test_file(file: &str) -> bool {
+    let stem = file.rsplit('/').next().unwrap().trim_end_matches(".rs");
+    stem == "tests" || stem.ends_with("_tests") || file.contains("/tests/")
+}
+
+/// The pointers to "the module" in the item docs of `src`: each run of `///` lines is joined into one line (a phrase wraps) and
+/// searched, lower-cased, for [`MODULE_POINTERS`]. Everything from the first column-0 `#[cfg(test)]` on is left out. Returns
+/// `(line the run starts on, the phrase found)`.
+fn module_pointers(src: &str) -> Vec<(usize, &'static str)> {
+    let end = src.find("\n#[cfg(test)]").unwrap_or(src.len());
+    let mut out = Vec::new();
+    let mut run: Vec<(usize, String)> = Vec::new();
+    let lines: Vec<&str> = src[..end].lines().collect();
+    let mut flush = |run: &mut Vec<(usize, String)>, next: Option<&str>| {
+        // A run on an item the reader cannot see (`fn`, `struct`, `impl` ... with no `pub`) is nobody's page.
+        let private = next.is_some_and(|n| PRIVATE_ITEMS.iter().any(|k| n.starts_with(k)));
+        if let (Some((first, _)), false) = (run.first(), private) {
+            let joined = run
+                .iter()
+                .map(|(_, t)| t.as_str())
+                .collect::<Vec<_>>()
+                .join(" ")
+                .to_lowercase()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            for phrase in MODULE_POINTERS {
+                if joined.contains(phrase) {
+                    out.push((*first, phrase));
+                }
+            }
+        }
+        run.clear();
+    };
+    for (n, line) in lines.iter().enumerate() {
+        match line.trim_start().strip_prefix("///") {
+            Some(text) => run.push((n + 1, text.to_owned())),
+            None => {
+                // The item the run documents: the next line that is not an attribute.
+                let next = lines[n..]
+                    .iter()
+                    .map(|l| l.trim_start())
+                    .find(|l| !l.starts_with("#[") && !l.is_empty());
+                flush(&mut run, next);
+            }
+        }
+    }
+    flush(&mut run, None);
+    out
+}
+
+/// How a line starts when it declares an item **without** `pub` (or with `pub(..)`): its doc is read by nobody.
+const PRIVATE_ITEMS: [&str; 14] = [
+    "fn ", "const ", "static ", "struct ", "enum ", "trait ", "type ", "impl", "mod ", "use ",
+    "unsafe ", "async ", "extern ", "pub(",
+];
+
+/// What a doc says when it sends a reader to a module page: lower-case, white space collapsed.
+const MODULE_POINTERS: [&str; 5] = [
+    "the module documentation",
+    "the module's documentation",
+    "module docs",
+    "the module's doc",
+    "see the module",
+];
+
+/// The reader, on literal text.
+#[test]
+fn the_pointer_reader_joins_a_wrapped_phrase_and_stops_at_the_test_module() {
+    let src = "/// See the module\n/// documentation for more.\npub fn f() {}\n\n/// Fine: the function's own docs.\npub fn g() {}\n//! See the module documentation (an inner doc is not an item's)\n/// Also see   the Module\n/// Docs.\n#[must_use]\npub fn h() {}\n/// See the module documentation (a private function: nobody reads it)\nfn private() {}\n/// See the module docs (a public variant)\n    Variant,\n#[cfg(test)]\nmod tests {\n    /// see the module documentation\n}\n";
+    assert_eq!(
+        module_pointers(src),
+        vec![
+            (1, "the module documentation"),
+            (1, "see the module"),
+            (8, "module docs"),
+            (8, "see the module"),
+            (14, "module docs"),
+            (14, "see the module"),
+        ]
+    );
+    assert_eq!(module_pointers(""), vec![]);
+}
+
+/// The reachability walk, on the real tree: both `pub mod` and the absence of it are read.
+#[test]
+fn the_reachability_walk_finds_the_public_and_the_private_modules() {
+    let interaction = reachable_files("crates/snora-interaction");
+    assert!(interaction.contains("crates/snora-interaction/src/lib.rs"));
+    assert!(
+        interaction.contains("crates/snora-interaction/src/contrast.rs"),
+        "`pub mod contrast;` is reachable"
+    );
+    assert!(
+        !interaction.contains("crates/snora-interaction/src/control.rs"),
+        "`mod control;` is private, and a private module's file is not reachable"
+    );
+    assert_eq!(
+        pub_file_modules(
+            "pub mod a;\nmod b;\npub(crate) mod c;\n// pub mod d;\npub mod e {\n}\npub mod f;\n"
+        ),
+        vec!["a", "f"]
+    );
+}
+
+/// **C:T-5: "see the module documentation" sends a reader to a page they cannot open.** (Audit C's F-10, extended to `snora-widgets` by
+/// the ruling on T-5: the same defect was there.) A **private** module has no rustdoc page of its own, and an item defined in one and
+/// re-exported shows its doc on the page of the module that re-exports it, so a pointer to "the module" there leads nowhere. A pointer
+/// in a **public** module's own docs reaches its page, and is read as it is.
+///
+/// This reads the item docs (`///`) of every non-test file of the six crates that is **not reachable** through `pub mod` from its
+/// `lib.rs`, and fails on [`MODULE_POINTERS`] in one. (Inner `//!` docs of a private module are not an item's, and are not rustdoc
+/// pages anyone reads.) The first assertion shows the rule has something to read: the private modules have item docs, and the public
+/// ones carry some pointers the rule lets stand.
+///
+/// A run of docs on an item with no `pub` (a private `fn`, `struct`, `impl` ...) is not read: no reader sees it, and today
+/// `snora-widgets/src/design/channel_register.rs:117` points a private function to its own file's section, which is fine.
+///
+/// **What it would not catch:** a pointer worded another way ("the parent page", "above"), and an item in a **public** module whose doc
+/// is re-exported where the module is not (then the pointer reaches a page, though not the one the reader came from).
+///
+/// **Not held here: D:T-9** ("no path under `docs/src/`, `crates/`, `scripts/` in a public doc"): it **fails on today's tree**. See the
+/// request, finding F-4.
+#[test]
+fn no_private_module_item_docs_point_a_reader_to_the_module() {
+    let crates: Vec<String> = {
+        let mut v: Vec<String> = fs::read_dir(root().join("crates"))
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().join("src/lib.rs").is_file())
+            .map(|e| format!("crates/{}", e.file_name().to_string_lossy()))
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(crates.len(), 6, "premise: the six crates ({crates:?})");
+    let (mut private_with_docs, mut public_pointers) = (0usize, 0usize);
+    let mut failures = Vec::new();
+    for c in &crates {
+        let reachable = reachable_files(c);
+        for file in rust_files(&format!("{c}/src")) {
+            if is_test_file(&file) {
+                continue;
+            }
+            let src = read(&file);
+            let pointers = module_pointers(&src);
+            if reachable.contains(&file) {
+                public_pointers += pointers.len();
+                continue;
+            }
+            private_with_docs += src
+                .lines()
+                .filter(|l| l.trim_start().starts_with("///"))
+                .count()
+                .min(1);
+            for (line, phrase) in pointers {
+                failures.push(format!(
+                    "{file}:{line}: \"{phrase}\" in a private module's item docs"
+                ));
+            }
+        }
+    }
+    assert!(
+        private_with_docs >= 30,
+        "premise: {private_with_docs} private module files with item docs read (47 when written)"
+    );
+    assert!(
+        public_pointers >= 5,
+        "premise: the public modules carry {public_pointers} pointers the rule lets stand (13 when written): the reader has stopped reading them"
+    );
+    assert!(
+        failures.is_empty(),
+        "{} pointer(s) to a module page a reader cannot open:\n  {}",
+        failures.len(),
+        failures.join("\n  ")
     );
 }
