@@ -149,7 +149,10 @@ fn subscription(&self) -> Subscription<Message> {
 - It reads `mundy`, already in the dependency graph under iced's `linux-theme-detection`. **Coverage is measured per
   OS before it is promised** (Linux portal, macOS, Windows).
 - **The book recommends it from the getting-started pages** as the cheapest help for these readers. A person sets
-  contrast and text size once, in the system, and every snora application follows.
+  contrast ~~and text size~~ once, in the system, and every snora application follows.
+- *(Corrected 2026-12-12, before step 3's Unit 0: `mundy` 0.2.3 does not report a text size, and iced 0.14 already
+  reports the scheme by itself. Unit 0 measures what can be followed:
+  `rfcs/handoffs/144-step3-following-the-system/unit0-handoff.md`.)*
 
 ## What this RFC does not do
 

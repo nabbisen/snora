@@ -211,6 +211,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
+| 150 | [A disabled control cannot be read](./proposed/150-a-disabled-control-cannot-be-read.md) | **0.73** — the checkbox, toggle, select and slider drawn at full strength with a slash, as the radio group is since 0.71; measured during 0.72; asks what to do about disabled buttons, chips and text inputs — **for the owner's ruling before 0.72 begins** |
 
 ## Archive
 
