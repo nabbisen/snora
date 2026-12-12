@@ -85,11 +85,21 @@ where
     }
 }
 
+/// The largest icon drawn, in logical pixels: the cap a text size from `Tokens` has.
+const MAX_SIZE: f32 = 1000.0;
+
 /// Render an icon at a custom pixel size.
+///
+/// A size that is not finite, or is 0 or below, draws as [`icon_element`] does (1 em of the host's text);
+/// one past 1000 px is held there.
 pub fn icon_element_sized<'a, Message>(icon: &Icon, size: f32) -> Element<'a, Message>
 where
     Message: 'a,
 {
+    if !(size.is_finite() && size > 0.0) {
+        return icon_element(icon);
+    }
+    let size = size.min(MAX_SIZE);
     match icon {
         Icon::Text(s) => text(s.to_owned()).size(size).into(),
 

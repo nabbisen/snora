@@ -369,8 +369,16 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
 
     /// Padding between the control's bounds and its content. Defaults to
     /// `[5, 10]`, what `iced::widget::button` pads with.
+    ///
+    /// Each side is a length: one that is NaN is 0, and one past a million pixels, either way, is held there.
     pub fn padding(mut self, padding: impl Into<Padding>) -> Self {
-        self.padding = padding.into();
+        let padding = padding.into();
+        self.padding = Padding {
+            top: crate::sound::length(padding.top),
+            right: crate::sound::length(padding.right),
+            bottom: crate::sound::length(padding.bottom),
+            left: crate::sound::length(padding.left),
+        };
         self
     }
 

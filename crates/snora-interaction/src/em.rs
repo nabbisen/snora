@@ -41,6 +41,8 @@ use iced_core::text::{self, Renderer as _, paragraph};
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Widget, mouse};
 
+use crate::sound;
+
 type Paragraph = paragraph::Plain<<iced::Renderer as text::Renderer>::Paragraph>;
 
 /// A string drawn at `em` times the host's text size, resolved when the
@@ -66,10 +68,12 @@ pub struct Glyph {
 
 impl Glyph {
     /// `content`, drawn at `em` times the host's text size.
+    ///
+    /// An `em` that is not finite, 0 or below is 1; a size past 1000 px is held there.
     pub fn new(content: impl Into<String>, em: f32) -> Self {
         Self {
             content: content.into(),
-            em,
+            em: sound::size(em).unwrap_or(1.0),
             font: None,
             color: None,
             pixels: None,
@@ -121,7 +125,8 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Glyph {
             iced_core::widget::text::Format {
                 size: Some(Pixels(
                     self.pixels
-                        .unwrap_or_else(|| self.em * renderer.default_size().0),
+                        .unwrap_or_else(|| self.em * renderer.default_size().0)
+                        .min(sound::MAX_SIZE),
                 )),
                 font: self.font,
                 ..Default::default()
@@ -215,6 +220,8 @@ impl MarkGlyph {
 
     /// The mark at `pixels` where the path has a size, and otherwise at `em`
     /// times the host's text size. `color` of `None` inherits.
+    ///
+    /// `pixels` that is not finite, 0 or below is as `None`; `em` is taken as [`Glyph::new`] takes it.
     pub fn element<'a, Message: 'a>(
         self,
         em: f32,
@@ -230,7 +237,7 @@ impl MarkGlyph {
         });
         let (drawn, announced) = self.characters();
         let glyph = Glyph {
-            pixels,
+            pixels: pixels.and_then(sound::size),
             announced: Some(announced),
             color,
             ..Glyph::new(drawn, em).font(MARKS_FONT)

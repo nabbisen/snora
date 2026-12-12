@@ -94,6 +94,7 @@ mod scrollbar;
 mod sequence;
 mod sheet;
 mod slider_bar;
+mod sound;
 mod tag;
 mod toast_stack;
 mod underlined;

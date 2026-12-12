@@ -9,6 +9,8 @@ use iced_core::text::{LineHeight, Renderer as _};
 use iced_core::widget::{Operation, Tree};
 use iced_core::{Renderer as _, Widget, mouse};
 
+use crate::sound;
+
 /// Which message a [`StatusMark`] stands for. Not for applications: a toast's intent and a notice's tone
 /// choose it.
 ///
@@ -176,17 +178,21 @@ impl<'a> StatusMark<'a> {
     }
 
     /// `em` times the host's text size, instead of 1.
+    ///
+    /// An `em` that is not finite, 0 or below is 1; the mark is held to 1000 px.
     #[must_use]
     pub fn em(mut self, em: f32) -> Self {
-        self.em = em;
+        self.em = sound::size(em).unwrap_or(1.0);
         self
     }
 
     /// Exactly `pixels` square, ignoring the host's text size: for a caller that already
     /// holds the size (the design path's `Typography`).
+    ///
+    /// A size that is not finite, 0 or below is as if none had been given; one past 1000 px is held there.
     #[must_use]
     pub fn pixels(mut self, pixels: f32) -> Self {
-        self.pixels = Some(pixels);
+        self.pixels = sound::size(pixels);
         self
     }
 
@@ -194,9 +200,13 @@ impl<'a> StatusMark<'a> {
     /// size): the slot is as tall as that line (iced's own line height, 1.3 times the size) and the
     /// shape is drawn centred in it, so the shape is level with the line when the row that holds the
     /// mark aligns its children to the top. A mark taller than the line keeps its own height.
+    ///
+    /// A `text_size` that is not finite, 0 or below is the host's default, as `None` is; one past 1000 px is held there.
     #[must_use]
     pub fn beside_line(mut self, text_size: Option<f32>) -> Self {
-        self.line = text_size.map_or(Line::Default, Line::Pixels);
+        self.line = text_size
+            .and_then(sound::size)
+            .map_or(Line::Default, Line::Pixels);
         self
     }
 }
@@ -226,7 +236,10 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for StatusMark<'_> {
         _limits: &Limits,
     ) -> layout::Node {
         let default = renderer.default_size().0;
-        let side = self.pixels.unwrap_or(self.em * default);
+        let side = self
+            .pixels
+            .unwrap_or(self.em * default)
+            .min(sound::MAX_SIZE);
         let line_of = |size: f32| LineHeight::default().to_absolute(Pixels(size)).0;
         let line = match self.line {
             Line::None => 0.0,

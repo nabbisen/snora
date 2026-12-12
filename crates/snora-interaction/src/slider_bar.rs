@@ -9,6 +9,8 @@ use iced_core::text::Renderer as _;
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Renderer as _, Shell, Widget, mouse, window};
 
+use crate::sound;
+
 /// The bar's height, as a multiple of the text it sits with.
 const HEIGHT_EM: f32 = 1.5;
 /// The thumb's diameter.
@@ -84,6 +86,8 @@ impl<'a, Message> SliderBar<'a, Message> {
     /// `on_move` is told the fraction the pointer means, from 0 to 1, whenever the pointer
     /// presses or drags; it returns the message to publish, or `None` when the value would not
     /// change (a drag publishes on every pixel, and a value that is the same is not news).
+    ///
+    /// A `fraction` that is not finite is 0, and one outside 0 to 1 is held to it.
     pub fn new(
         fraction: f32,
         rtl: bool,
@@ -91,7 +95,11 @@ impl<'a, Message> SliderBar<'a, Message> {
         on_move: impl Fn(f32) -> Option<Message> + 'a,
     ) -> Self {
         Self {
-            fraction: fraction.clamp(0.0, 1.0),
+            fraction: if fraction.is_finite() {
+                fraction.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
             rtl,
             enabled: true,
             unit: None,
@@ -110,9 +118,11 @@ impl<'a, Message> SliderBar<'a, Message> {
 
     /// The size of one em, in logical pixels, when it is not the host's text size (the design
     /// path's label).
+    ///
+    /// A size that is not finite, 0 or below is as if none had been given; one past 1000 px is held there.
     #[must_use]
     pub fn unit(mut self, px: f32) -> Self {
-        self.unit = Some(px);
+        self.unit = sound::size(px);
         self
     }
 

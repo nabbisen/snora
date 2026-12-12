@@ -70,6 +70,8 @@ use iced_core::text::{self, Paragraph as _, Renderer as _, Span};
 use iced_core::widget::{Tree, tree};
 use iced_core::{Renderer as _, Widget, mouse};
 
+use crate::sound;
+
 type Para = <iced::Renderer as text::Renderer>::Paragraph;
 
 /// 1/16 em, in logical pixels, rounded half up and never under 1: both the
@@ -124,9 +126,11 @@ impl Underlined {
     }
 
     /// A size of its own; unset, the host's text size.
+    ///
+    /// A size that is not finite, 0 or below is as if none had been given; one past 1000 px is held there.
     #[must_use]
     pub fn size(mut self, size: impl Into<Pixels>) -> Self {
-        self.size = Some(size.into());
+        self.size = sound::size(size.into().0).map(Pixels);
         self
     }
 
