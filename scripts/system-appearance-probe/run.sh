@@ -371,7 +371,7 @@ table="$out/table.md"
   echo "|---|---|---|---|---|---|"
   cat "$rows"
   echo
-  echo "Only a RUN cell is promised. The probe: $(basename "$bin") (mundy's \`stream\`, in an iced window), on $(uname -sr)."
+  echo "Only a RUN cell is promised. The probe: $(basename "$bin") (\`snora::system::appearance_changes()\`, in an iced window), on $(uname -sr)."
 } >"$table"
 echo
 cat "$table"

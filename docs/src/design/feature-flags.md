@@ -8,8 +8,9 @@ snora
   ├── (always)          snora-interaction   — the control, focus and overlay machinery
   ├── (feature=widgets) snora-widgets       — prefab iced elements
   │                       └── (feature=design) snora-design, snora-style — used internally
-  └── (feature=design)  snora-design        — iced-free design tokens
-                        snora-style         — iced style bridge (RFC-055)
+  ├── (feature=design)  snora-design        — iced-free design tokens
+  │                     snora-style         — iced style bridge (RFC-055)
+  └── (feature=system-appearance) design, and mundy — the system's scheme and contrast (RFC-144)
 ```
 
 `widgets` and `design` are **independent** (RFC-055) — neither requires
@@ -27,6 +28,7 @@ make `snora`'s `design` feature depend on `widgets`.
 | `widgets` | ✅ | `snora-widgets` crate; `snora::widget::*` re-exports |
 | `iced-default` | ✅ | iced's own default features: renderers, windowing, `thread-pool`, `linux-theme-detection` (RFC-112). Also on `snora-interaction`, `snora-widgets` and `snora-style`. |
 | `design` | ❌ | `snora-design` token crate; `snora-style` iced style bridge; `snora::design::*` re-exports: the token types (`Tokens`, `Palette`, `Typography` and the rest), `contrast`, `style`, `theme`, `control`, `render`, `responsive_render`, and, only when `widgets` is *also* on, `widget`, `button`, `card`, `notice`, `chip`, `progress` and the five form controls |
+| `system-appearance` | ❌ | `snora::system` (`appearance_changes`, `SystemAppearance`, `SystemContrast`): the system's colour scheme and contrast, once and on each change. Brings `design`; adds the `mundy` dependency (on Linux the D-Bus crates that iced's `linux-theme-detection` brings, with `RUSTSEC-2026-0370` to `-0372`; leave both off and they are not in your graph). Independent of `widgets`. |
 | `lucide-icons` | ❌ | `Icon::Lucide`; `snora::lucide` constants. Independent of `design`. |
 | `svg-icons` | ❌ | `Icon::Svg`; iced svg feature. Independent of `design`. |
 

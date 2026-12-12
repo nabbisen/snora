@@ -9,8 +9,13 @@ Offer a high-contrast toggle when your application targets users who rely on
 strong visual separation: users with low vision, users who work in bright
 environments, or users who explicitly request higher contrast from OS settings.
 
-Snora Design does not detect OS contrast preferences automatically yet.
-Preference detection is application responsibility.
+Snora Design does not detect OS contrast preferences by itself. Preference
+detection is the application's responsibility; with the opt-in
+`system-appearance` feature, snora tells the application what the system said
+(one value: the colour scheme and "more contrast", each with "no preference"),
+and the application decides what to draw: `SystemAppearance::resolve` turns
+"more contrast" into `ContrastLevel::High`. See
+[What follows the system](../guides/accessibility.md#what-follows-the-system-per-platform).
 
 ## What the presets guarantee
 

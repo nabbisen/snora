@@ -1,5 +1,5 @@
-//! What the system says about the colour scheme and the contrast, read the way snora's `system-appearance` feature reads it
-//! (RFC-144 step 3): mundy's `Preferences::stream`, handed to iced as a `Subscription`, in a real window.
+//! What the system says about the colour scheme and the contrast, read through snora's `system-appearance` feature
+//! (RFC-144 step 3): `snora::system::appearance_changes()`, the subscription an application installs, in a real window.
 //!
 //! Prints one line per item, to standard output and flushed, so that a script can wait for it:
 //!
@@ -10,8 +10,9 @@
 //! PROBE stop reason=stop-file
 //! ```
 //!
-//! `ms` counts from the start of `main`. mundy sends an item only when a value differs from the one before, so a second item
-//! is a change the system reported, and no second item is a change it did not.
+//! `ms` counts from the start of `main`. The feature gives an item only when a value differs from the one before, so a second
+//! item is a change the system reported, and no second item is a change it did not. `NoPreference` on the scheme line means the
+//! feature's `None`.
 //!
 //! Arguments: `--stop-file <path>` (leave when that file exists; checked once a second) and `--max-seconds <n>` (leave anyway;
 //! default 120, so that a probe nobody stops does not run for ever on a runner).
@@ -23,7 +24,6 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use futures_lite::StreamExt as _;
 use iced::{Element, Subscription, Task};
 
 static START: OnceLock<Instant> = OnceLock::new();
@@ -64,23 +64,22 @@ fn args() -> &'static Args {
     ARGS.get().expect("set in main")
 }
 
-/// The reader: the one call the feature makes, with the one `Interest` it makes it with.
-fn preferences() -> impl iced::futures::Stream<Item = Message> {
-    mundy::Preferences::stream(mundy::Interest::ColorScheme | mundy::Interest::Contrast).map(|p| {
-        Message::Item {
-            scheme: match p.color_scheme {
-                mundy::ColorScheme::NoPreference => "NoPreference",
-                mundy::ColorScheme::Light => "Light",
-                mundy::ColorScheme::Dark => "Dark",
-            },
-            contrast: match p.contrast {
-                mundy::Contrast::NoPreference => "NoPreference",
-                mundy::Contrast::More => "More",
-                mundy::Contrast::Less => "Less",
-                mundy::Contrast::Custom => "Custom",
-            },
-        }
-    })
+/// One item of the feature, as a line's two words.
+fn item(system: snora::system::SystemAppearance) -> Message {
+    use snora::design::Scheme;
+    use snora::system::SystemContrast;
+    Message::Item {
+        scheme: match system.scheme {
+            None => "NoPreference",
+            Some(Scheme::Light) => "Light",
+            Some(Scheme::Dark) => "Dark",
+        },
+        contrast: match system.contrast {
+            SystemContrast::NoPreference => "NoPreference",
+            SystemContrast::More => "More",
+            _ => "Unknown",
+        },
+    }
 }
 
 impl Probe {
@@ -124,7 +123,7 @@ impl Probe {
 
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
-            Subscription::run(preferences),
+            snora::system::appearance_changes().map(item),
             iced::time::every(Duration::from_secs(1)).map(|_| Message::Second),
         ])
     }

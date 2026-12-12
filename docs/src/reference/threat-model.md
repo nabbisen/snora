@@ -262,6 +262,12 @@ each with its retirement condition in `deny.toml`. **From 0.54.0 a consumer can 
 all three out of its own graph** by leaving `linux-theme-detection` off. That became
 possible with RFC-112's `iced-default`; until then, snora turned on every iced default
 for everyone. snora's own default build still contains them, so the entries stay.
+**snora's opt-in `system-appearance` feature (RFC-144 step 3) reaches the same crates**
+(`mundy` → `zbus` 5): `scripts/check-dependency-edges.sh` holds that with iced's defaults on
+the feature adds no third-party crate, and against an application with iced's defaults off
+it added the same crates `linux-theme-detection` adds (compared once, 2026-12-12: the same 46
+names and versions). So keeping all three out of a graph now means leaving **both** features
+off; `deny.toml`'s reasons say so.
 
 `unpinned-build`, the weekly job that re-resolves the graph and fails if
 it stops compiling, is the older mechanism and is not a substitute. It

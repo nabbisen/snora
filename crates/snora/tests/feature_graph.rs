@@ -1,7 +1,7 @@
 //! Coverage tranche 4, P87 and P88 (B1-004, B1-022, B1-023, B1-020): **the Flags table and the feature graph of
 //! `design/feature-flags.md` say what the manifests and the sources do.**
 //!
-//! The page's **Flags** table lists five flags with a default mark each, and what each activates; its prose says which prefab widgets
+//! The page's **Flags** table lists six flags with a default mark each, and what each activates; its prose says which prefab widgets
 //! style themselves with `snora-style` ("its own prefab widgets (`button`, `card`, `notice`, `chip`, `progress`) style themselves with
 //! it internally"). `scripts/check-book-defaults.py` reads the page's `default = [..]` spellings, and the matrix compiles each flag
 //! combination; **neither reads the table's Default column** (a ✅ turned ❌ passes), **nor compares the list "only when `widgets` is
@@ -336,8 +336,8 @@ fn the_page_and_the_sources_are_read_and_have_what_the_rules_look_for() {
     let table = flags(&page());
     assert_eq!(
         table.len(),
-        5,
-        "the Flags table has five rows: {:?}",
+        6,
+        "the Flags table has six rows (`system-appearance` joined in RFC-144 step 3): {:?}",
         table.iter().map(|f| &f.name).collect::<Vec<_>>()
     );
     assert!(

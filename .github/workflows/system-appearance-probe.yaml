@@ -4,11 +4,11 @@ name: System appearance probe
 #
 #     gh workflow run system-appearance-probe.yaml
 #
-# What it answers, per platform and per setting (the colour scheme, the contrast): can this runner set it; does mundy's `stream`
-# (what snora's `system-appearance` feature reads with) give the right first value; and does it give a second item when the
-# setting changes while the program runs. The result is a table in the job's summary. The book's per-platform table
-# (`guides/accessibility.md`, "What follows the system, per platform") may promise exactly the cells that say RUN here, and
-# says "not promised" for the rest.
+# What it answers, per platform and per setting (the colour scheme, the contrast): can this runner set it; does snora's
+# `system-appearance` feature (`snora::system::appearance_changes()`, which reads with mundy's `stream`) give the right first
+# value; and does it give a second item when the setting changes while the program runs. The result is a table in the job's
+# summary. The book's per-platform table (`guides/accessibility.md`, "What follows the system, per platform") may promise exactly
+# the cells that say RUN here, and says "not promised" for the rest.
 #
 # **Run it again when mundy, iced or winit moves** (their versions are in `scripts/system-appearance-probe/Cargo.lock`, which the
 # probe builds with `--locked`; update that lock, then run this, then correct the book's table from the new run). A platform

@@ -3,7 +3,7 @@ name = "snora-system-appearance-probe"
 version = "0.0.0"
 edition = "2024"
 publish = false
-description = "What a runner's system says about the colour scheme and the contrast, read the way snora's `system-appearance` feature reads it. Run by hand: see .github/workflows/system-appearance-probe.yaml."
+description = "What a runner's system says about the colour scheme and the contrast, read through snora's `system-appearance` feature (`snora::system`). Run by hand: see .github/workflows/system-appearance-probe.yaml."
 
 # **Not a member of the snora workspace, on purpose.** This empty `[workspace]` table makes it its own root: its lock file is its
 # own, the workspace's `Cargo.lock` does not move, no `cargo ... --workspace` command builds it, `cargo deny` and the
@@ -12,10 +12,10 @@ description = "What a runner's system says about the colour scheme and the contr
 [workspace]
 
 [dependencies]
-# What the feature will read with: mundy's `stream`, with only the features the two preferences need and the runtime iced's own
-# reader uses. Kept equal to what `snora`'s `system-appearance` feature asks of mundy (RFC-144 step 3).
-mundy = { version = "0.2", default-features = false, features = ["async-io", "color-scheme", "contrast"] }
-futures-lite = "2"
+# What ships: the feature itself, so the probe measures `snora::system::appearance_changes()` and not a copy of its call. Only
+# `system-appearance` (which brings `design`): no widgets, and none of snora's own iced features (`default-features = false`
+# turns `iced-default` off), because the probe names the iced features below.
+snora = { path = "../../crates/snora", default-features = false, features = ["system-appearance"] }
 # A real window and iced's own subscription machinery, because that is where the feature runs: on Windows mundy hears a change
 # only through a hook on the main thread's window messages (a console process with no window would hear none), and on macOS
 # `stream` must be called from the main thread (iced's tracker calls it there). `tiny-skia`: no GPU on a runner.

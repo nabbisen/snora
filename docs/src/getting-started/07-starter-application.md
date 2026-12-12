@@ -49,6 +49,15 @@ Message, Update, View and Main.
 *(Corrected 2026-11-28, from the 0.67 audit: this gave a line count and
 four sections, and said `LayoutDirection` was the only snora state.)*
 
+## Following the system's appearance (recommended)
+
+The starter's Settings tab lets the reader choose a scheme and a contrast level inside the application. **Also follow the
+system** (the opt-in `system-appearance` feature, see [Install](01-install.md#optional-features)): the person sets their
+preference once, in their system, and the starter starts from it. Keep the system's value as the *default* and the Settings
+tab's choice as an override the reader made on purpose; until the system answers, the starter's own default stands. Do not also
+read `iced::system::theme`. The [accessibility guide](../guides/accessibility.md#what-follows-the-system-per-platform) has the
+code and what each platform reports.
+
 ## Expanding the starter
 
 | Want to add | Look at |

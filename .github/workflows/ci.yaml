@@ -79,8 +79,8 @@ jobs:
         # claims about the library's own code, so clippy checks them by NAME (an aliased import is
         # still `iced::widget::button`): scripts/clippy-claims/clippy.toml lists the paths, and this
         # step selects it (CLIPPY_CONF_DIR) for the library targets only, which leaves tests and
-        # examples out. `--cfg clippy_claims` turns the one allowance, `toast::subscription`, into
-        # an `expect`, so a config this step failed to read fails it too.
+        # examples out. `--cfg clippy_claims` turns the two allowances, `toast::subscription` and
+        # `system::appearance_changes`, into `expect`s, so a config this step failed to read fails it too.
         env:
           RUSTFLAGS: "--cfg clippy_claims"
           CLIPPY_CONF_DIR: ${{ github.workspace }}/scripts/clippy-claims
@@ -226,6 +226,16 @@ jobs:
           - name: design-only
             args: "--no-default-features --features design,iced-default"
             surface_tests: design_only
+          # ---- system-appearance (RFC-144 step 3) ----
+          # Follows the system's colour scheme and contrast. It needs `design` and nothing else: one row alone and one with
+          # `widgets`, the two ways an application asks for it, each compiled under `-D warnings`. What it adds to the graph, and
+          # that an application without it has neither mundy nor zbus when iced's defaults are off, is
+          # `scripts/check-dependency-edges.sh`'s (the "Snora crate dependency edges" step); its reader is run against a portal
+          # stand-in by `tests/system_appearance_portal.rs`, in the rendered jobs.
+          - name: system-appearance
+            args: "--no-default-features --features system-appearance,iced-default"
+          - name: widgets-system-appearance
+            args: "--no-default-features --features widgets,system-appearance,iced-default"
           # ---- snora-interaction (RFC-116) ----
           # The crate both `snora` and `snora-widgets` stand on, checked as
           # itself. Every row above reaches it through `snora`, with

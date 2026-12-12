@@ -74,6 +74,20 @@ widgets = ["dep:snora-widgets"]
 # the RFC-054/RFC-055 review packages).
 design = ["dep:snora-design", "dep:snora-style", "snora-widgets?/design"]
 
+# Follow the system's colour scheme and contrast (RFC-144 step 3): `snora::system::appearance_changes()`, one subscription the
+# application installs, and `SystemAppearance::resolve`, which turns what the system said into an `Appearance`. It needs `design`
+# (an `Appearance` is what it resolves to) and adds one dependency, mundy, with only the features the two preferences need and
+# the runtime iced's own reader uses.
+#
+# **What it adds on Linux** is the D-Bus crates (zbus, through mundy) that iced's own `linux-theme-detection` brings, and with
+# them the three unmaintained-crate advisories `RUSTSEC-2026-0370` to `-0372` that `deny.toml` accepts for them. The set is the
+# same: with `iced-default` on (the default) the feature adds no third-party crate at all; with iced's defaults handed back it
+# adds exactly that set, and an application without this feature and without `linux-theme-detection` has none of them (RFC-112).
+# On Windows and macOS it adds mundy's platform crates (`windows`, `objc2-*`).
+#
+# Opt-in by policy, like `design`: not in `default`, and a person who wants it asks for it.
+system-appearance = ["design", "dep:mundy"]
+
 # Icon-source features. They configure both `snora-core` (vocabulary)
 # and `snora-widgets` (rendering) when the latter is enabled.
 #
@@ -106,8 +120,15 @@ snora-design = { workspace = true, optional = true }
 # snora-widgets. Optional, tied to the `design` feature.
 snora-style = { workspace = true, optional = true }
 iced = { workspace = true }
+# `system-appearance` only (RFC-144 step 3). Not `callback`: the reader is mundy's `stream`, which needs none. Only the two
+# preferences the feature reports (no accent, no text size, no motion) and `async-io`, the runtime iced's own reader asks of
+# it, so that mundy's own default (`_all-preferences`, `callback`) is not what a consumer gets.
+mundy = { version = "0.2", default-features = false, features = ["async-io", "color-scheme", "contrast"], optional = true }
 
 [dev-dependencies]
+# `tests/system_appearance_portal.rs` takes the one recipe out of `snora::system::appearance_changes()` and polls its stream, as
+# iced's runtime does (`iced::advanced::subscription::into_recipes`). Test builds only: no public feature, no consumer's graph.
+iced = { workspace = true, features = ["advanced"] }
 # Headless test harness for render-semantics tests (RFC-011-D).
 # Dev-only: no impact on binary size or public feature surface.
 iced_test = "0.14"
@@ -115,3 +136,9 @@ iced_test = "0.14"
 # rendered pixels themselves (RFC-108 R-1). Already in the lockfile:
 # `iced_test` encodes with the same crate at the same version.
 png = "0.18"
+
+# The same test serves a stand-in for the desktop portal on a private bus (`org.freedesktop.portal.Settings`). Linux only, and the
+# features mundy itself asks of zbus: both crates are in the lock file already, so nothing new is downloaded or audited.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io"] }
+async-io = "2"

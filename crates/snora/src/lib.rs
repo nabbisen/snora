@@ -53,6 +53,10 @@
 //!   helpers. `snora-interaction` is non-optional so the engine can build
 //!   the toast's close button without depending on `snora-widgets`,
 //!   which stays optional so engine-only builds stay small.
+//!   Behind the opt-in `system-appearance` feature (which needs `design`)
+//!   it also owns `system`: the subscription that reads the system's
+//!   colour scheme and contrast, and the one extra dependency it brings
+//!   (mundy).
 //!
 //! Applications normally only depend on `snora` and use it as the single
 //! umbrella crate; the workspace split exists so each layer can evolve
@@ -290,6 +294,11 @@ pub use snora_widgets::lucide;
 /// ```
 #[cfg(feature = "design")]
 pub mod design;
+
+// The module's own page (`system.rs`) carries its documentation: a `///` here would be mixed with its `//!`, and rustdoc would then
+// resolve the module's links from this file's scope.
+#[cfg(feature = "system-appearance")]
+pub mod system;
 
 // Doc-tests only (never in a build): what a feature set does not have, as `compile_fail` doc-tests (tranche 4, P89 to P93).
 #[cfg(doctest)]

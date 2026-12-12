@@ -33,6 +33,8 @@ mod guide_menus;
 mod guide_menus_items;
 mod guide_overlays;
 mod guide_responsive;
+#[cfg(feature = "system-appearance")]
+mod guide_system_appearance;
 mod guide_testing;
 mod high_contrast;
 mod iced_style_bridge;

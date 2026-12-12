@@ -813,7 +813,7 @@ fn no_contrast_assertion_is_a_ceiling() {
     );
 }
 
-// ---- D6: no crate reads an operating system's contrast preference (P70, V3-003) ------------------------------------------
+// ---- D6: no crate reads an operating system's contrast preference, but the opt-in `system-appearance` (P70, V3-003; RFC-144 step 3) ----
 
 /// What reading an OS contrast preference looks like in Rust source, each with where it comes from. Matched in any case,
 /// in the code of every `crates/*/src` file with comments out (strings kept: a CSS media query or a settings key is a
@@ -860,20 +860,32 @@ fn toml_code(line: &str) -> &str {
     line
 }
 
-/// **P70 (V3-003). snora does not detect OS contrast preferences.** The book (`docs/src/design/high-contrast.md`): "Snora
-/// Design does not detect OS contrast preferences automatically yet. Preference detection is application responsibility."
-/// Read from every crate:
+/// The only files that may read an OS contrast preference (RFC-144 step 3): the opt-in `system-appearance` feature's module and its
+/// tests. Everything else in every crate is held to the rule below.
+const CONTRAST_READERS: &[&str] = &[
+    "crates/snora/src/system.rs",
+    "crates/snora/src/system/tests.rs",
+];
+
+/// **P70 (V3-003, and RFC-144 step 3). snora does not detect OS contrast preferences, except through the opt-in
+/// `system-appearance` feature.** The book (`docs/src/design/high-contrast.md`): "Snora Design does not detect OS contrast
+/// preferences by itself. Preference detection is the application's responsibility; with the opt-in `system-appearance` feature
+/// snora tells the application what the system said, and the application decides." Read from every crate:
 ///
-/// 1. **the code of every `.rs` file under `crates/*/src`** (comments out, strings kept) contains none of the reads in
-///    `CONTRAST_READS`, in any case;
+/// 1. **the code of every `.rs` file under `crates/*/src`, but `CONTRAST_READERS`** (comments out, strings kept) contains none of
+///    the reads in `CONTRAST_READS`, in any case; and the one reader, `crates/snora/src/system.rs`, does read through `mundy` (the
+///    premise: an allowance for a file that reads nothing is no allowance);
 /// 2. **the manifests** (`crates/*/Cargo.toml` and the workspace's), comments out, name none of `mundy`, `ashpd` or iced's
-///    `linux-theme-detection`, as a dependency key, a feature or anything else.
+///    `linux-theme-detection`, as a dependency key, a feature or anything else, **but `crates/snora/Cargo.toml`'s `mundy`**; and
+///    that one is `optional = true`, with `default-features = false`, is named only by the `system-appearance` feature
+///    (`dep:mundy`), and `system-appearance` is not in `default` (so a plain `cargo add snora` reads nothing).
 ///
 /// The premise, for (2): with comments kept, the manifests do name `mundy` (the four RFC-112 notes that say why
 /// `linux-theme-detection` is left out), so the search sees the word where it is.
 ///
 /// **What it would not catch:** a read through a crate not named here (a new settings crate), or through a dependency of a
-/// dependency that turns it on by default; a read in `examples/` (applications may read what they like).
+/// dependency that turns it on by default; a read in `examples/` (applications may read what they like); that `system.rs` reads
+/// only what the feature's page says (the portal test and the probe).
 #[test]
 fn no_crate_reads_an_os_contrast_preference() {
     let mut reads = Vec::new();
@@ -892,6 +904,9 @@ fn no_crate_reads_an_os_contrast_preference() {
     for c in &crates {
         for rel in rust_files(&format!("crates/{c}/src")) {
             files += 1;
+            if CONTRAST_READERS.contains(&rel.as_str()) {
+                continue;
+            }
             let code = strip_comments(&read(&rel)).to_lowercase();
             for (needle, what) in CONTRAST_READS {
                 if code.contains(&needle.to_lowercase()) {
@@ -906,7 +921,14 @@ fn no_crate_reads_an_os_contrast_preference() {
     );
     assert!(
         reads.is_empty(),
-        "snora reads an operating system's contrast preference (V3-003: the application picks the tokens): {reads:#?}"
+        "snora reads an operating system's contrast preference outside the `system-appearance` feature's module (V3-003: the \
+         application picks the tokens): {reads:#?}"
+    );
+    assert!(
+        strip_comments(&read("crates/snora/src/system.rs"))
+            .to_lowercase()
+            .contains("mundy"),
+        "premise: the one allowed reader reads through mundy"
     );
 
     let mut manifests: Vec<String> = crates
@@ -921,7 +943,13 @@ fn no_crate_reads_an_os_contrast_preference() {
                 if line.contains(dep) {
                     in_comments += 1;
                 }
-                if toml_code(line).contains(dep) {
+                // The one allowed place: `snora`'s own `mundy` dependency, and the feature that names it (checked below).
+                let allowed = m == "crates/snora/Cargo.toml"
+                    && (toml_code(line).trim_start().starts_with("mundy =")
+                        || toml_code(line)
+                            .trim_start()
+                            .starts_with("system-appearance ="));
+                if toml_code(line).contains(dep) && !allowed {
                     deps.push(format!("{m}:{}: {}", n + 1, line.trim()));
                 }
             }
@@ -934,6 +962,52 @@ fn no_crate_reads_an_os_contrast_preference() {
     assert!(
         deps.is_empty(),
         "a manifest brings in what reads the desktop's contrast setting (V3-003): {deps:#?}"
+    );
+    // The allowed one is optional, and only the opt-in feature names it.
+    let snora: Vec<String> = read("crates/snora/Cargo.toml")
+        .lines()
+        .map(|l| toml_code(l).trim().to_owned())
+        .collect();
+    let mundy: Vec<&String> = snora.iter().filter(|l| l.starts_with("mundy =")).collect();
+    assert_eq!(
+        mundy.len(),
+        1,
+        "crates/snora/Cargo.toml declares mundy once: {mundy:?}"
+    );
+    assert!(
+        mundy[0].contains("optional = true") && mundy[0].contains("default-features = false"),
+        "mundy is `optional = true` with `default-features = false`: {}",
+        mundy[0]
+    );
+    let feature: Vec<&String> = snora
+        .iter()
+        .filter(|l| l.starts_with("system-appearance ="))
+        .collect();
+    assert_eq!(
+        feature.len(),
+        1,
+        "the `system-appearance` feature is declared once: {feature:?}"
+    );
+    assert!(
+        feature[0].contains("\"dep:mundy\""),
+        "`system-appearance` names `dep:mundy`: {}",
+        feature[0]
+    );
+    let named_by: Vec<&String> = snora.iter().filter(|l| l.contains("dep:mundy")).collect();
+    assert_eq!(
+        named_by.len(),
+        1,
+        "only `system-appearance` names `dep:mundy`: {named_by:?}"
+    );
+    let default: Vec<&String> = snora
+        .iter()
+        .filter(|l| l.starts_with("default ="))
+        .collect();
+    assert_eq!(default.len(), 1, "one `default`: {default:?}");
+    assert!(
+        !default[0].contains("system-appearance"),
+        "`system-appearance` is opt-in, not in `default`: {}",
+        default[0]
     );
 }
 

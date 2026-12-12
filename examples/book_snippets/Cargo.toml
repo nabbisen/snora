@@ -13,6 +13,7 @@ path = "src/lib.rs"
 [features]
 lucide-icons = ["snora/lucide-icons", "dep:lucide-icons"]
 svg-icons = ["snora/svg-icons"]
+system-appearance = ["snora/system-appearance"]
 
 [dependencies]
 snora = { workspace = true, features = ["design"] }
