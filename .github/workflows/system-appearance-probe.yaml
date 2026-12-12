@@ -1,0 +1,87 @@
+name: System appearance probe
+
+# RFC-144 step 3, Unit 1. **Run by hand; never on a push, a pull request or a schedule.**
+#
+#     gh workflow run system-appearance-probe.yaml
+#
+# What it answers, per platform and per setting (the colour scheme, the contrast): can this runner set it; does mundy's `stream`
+# (what snora's `system-appearance` feature reads with) give the right first value; and does it give a second item when the
+# setting changes while the program runs. The result is a table in the job's summary. The book's per-platform table
+# (`guides/accessibility.md`, "What follows the system, per platform") may promise exactly the cells that say RUN here, and
+# says "not promised" for the rest.
+#
+# **Run it again when mundy, iced or winit moves** (their versions are in `scripts/system-appearance-probe/Cargo.lock`, which the
+# probe builds with `--locked`; update that lock, then run this, then correct the book's table from the new run). A platform
+# service that changes under a runner image (an Ubuntu, macOS or Windows image update) is the other reason; the job prints the
+# image it ran on.
+#
+# What each runner can set, stated before it has run (so that a surprise is visible as one):
+#   Ubuntu   a real `xdg-desktop-portal` with its GTK backend, on a private session bus under `xvfb-run`; `gsettings set`
+#            changes the value that backend serves. Settable: both.
+#   macOS    `osascript` for the scheme; `defaults write` for the contrast, which macOS may refuse to a process without the
+#            accessibility permission. Contrast: expected NOT-SETTABLE or NOT-SEEN.
+#   Windows  the registry plus the `WM_SETTINGCHANGE` broadcast for the scheme; `SystemParametersInfo` for High Contrast,
+#            which may not take effect on a runner's session. Contrast: expected NOT-SETTABLE or NOT-SEEN.
+#
+# The probe is a separate Cargo project (`scripts/system-appearance-probe/`, its own `[workspace]`): it is in none of the
+# workspace's builds, `cargo deny` or `Cargo.lock`, and nothing published depends on it.
+
+on:
+  workflow_dispatch:
+
+# Least authority (RFC-140): the probe reads the repository and writes nothing.
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-26.04
+          - platform: macos
+            os: macos-latest
+          - platform: windows
+            os: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The image and the toolchain it came with
+        # The runner image's own stable Rust: the probe is not a release, so no pinned toolchain is installed. Printed, so that
+        # a table can be read against what it ran on.
+        run: |
+          uname -a
+          rustc -vV
+          cargo -V
+      - name: Install a portal, its GTK backend, and a virtual display (Ubuntu)
+        if: matrix.platform == 'linux'
+        run: |
+          # Whether the image already has the bus daemon, printed before anything is installed (so the portal test in CI knows).
+          command -v dbus-daemon || echo "dbus-daemon: absent before install"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dbus dbus-daemon libglib2.0-bin gsettings-desktop-schemas \
+            xdg-desktop-portal xdg-desktop-portal-gtk xvfb xauth
+          dpkg -l xdg-desktop-portal xdg-desktop-portal-gtk | tail -n 2
+      - name: Build the probe (locked)
+        run: cargo build --locked --manifest-path scripts/system-appearance-probe/Cargo.toml
+      - name: Set each value, read it, change it while the probe runs
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          bin="$PWD/scripts/system-appearance-probe/target/debug/snora-system-appearance-probe"
+          if [ "$PLATFORM" = windows ]; then bin="$bin.exe"; fi
+          export PROBE_BIN="$bin"
+          export PROBE_OUT="$PWD/probe-out"
+          if [ "$PLATFORM" = linux ]; then
+            xvfb-run -a scripts/system-appearance-probe/run.sh linux
+          else
+            scripts/system-appearance-probe/run.sh "$PLATFORM"
+          fi

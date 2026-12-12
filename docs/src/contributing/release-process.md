@@ -57,6 +57,8 @@ Six workflows run automatically; they have distinct responsibilities:
 | **Binary size** | `binary-size.yaml` | PR, push, tags | Measure stripped binary size; append a row to the CSV on release tags. |
 | **Build cost** | `build-cost.yaml` | Push to `main`, tags | Measure compile time; append a row to the CSV on release tags. |
 
+One more runs only by hand and is not part of any release: **System appearance probe** (`system-appearance-probe.yaml`, `workflow_dispatch`). It sets the colour scheme and the contrast on an Ubuntu, a macOS and a Windows runner and reads what snora's `system-appearance` feature would read, so that the accessibility guide's per-platform table says only what ran. Run it again when mundy, iced or winit moves.
+
 Do not confuse the **CI docs job** (PR gate) with the **Docs workflow**
 (deployment). They run mdBook with the same `^0.5` locked version; keeping
 them in sync is a release-process invariant.
