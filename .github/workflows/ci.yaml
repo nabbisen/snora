@@ -90,6 +90,11 @@ jobs:
         # from — cleared first (RFC-089), gated here second, per RFC-079's
         # own rule: a gate that ships red is one people learn to ignore.
         run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps
+      - name: No public documentation names a path of this repository (coverage tranche 4, D:T-9)
+        # docs.rs shows rustdoc to someone who has the crate and not the repository: a doc comment saying "see
+        # `docs/src/..`" or "`scripts/..` checks this" sends them to a path that is not in the package. Reads the HTML
+        # the step above built, for the six published crates (the source view and the examples are not read).
+        run: scripts/check-doc-paths.sh
       - name: Test core
         run: cargo test -p snora-core
       - name: Test design tokens (Q4 + Q5 — token sanity and contrast)
@@ -115,6 +120,16 @@ jobs:
         run: |
           cargo test -p snora --all-features --doc
           cargo test -p snora --all-features --tests --no-run
+      - name: The files gated on `design` and `widgets` are not empty (coverage tranche 4, F-1)
+        # Two test files are compiled only with both features, so that the `design`-only row can run `--tests`. A gate
+        # written wrong would compile them to nothing everywhere, and nothing would fail: so a named test of each must be
+        # in the list. It lists the binaries the step above built, and runs no test.
+        run: |
+          for premise in presets_per_renderer:the_presets_are_the_eight_this_file_names public_control:the_floor_is_24_by_default_and_44_with_the_token; do
+            target=${premise%%:*}
+            cargo test -p snora --all-features --test "$target" -- --list | grep -q "${premise##*:}: test" \
+              || { echo "the premise test ${premise##*:} is not in $target's list: the target compiled to nothing"; exit 1; }
+          done
       - name: Bounded work — toast layout stays linear (RFC-105)
         # A timing ratio, so it is `#[ignore]`d and run here on its own,
         # in release: ten times the toasts must lay out in less than
@@ -173,12 +188,24 @@ jobs:
             args: ""
           - name: no-default-features
             args: "--no-default-features --features iced-default"
+            surface_tests: engine_only
           - name: widgets
             args: "--no-default-features --features widgets,iced-default"
           - name: widgets-lucide-icons
             args: "--no-default-features --features widgets,lucide-icons,iced-default"
           - name: widgets-svg-icons
             args: "--no-default-features --features widgets,svg-icons,iced-default"
+          # Both icon sources with widgets: the fifth combination `guides/icons.md` offers ("Widgets + both icon
+          # sources"), which had no row until `scripts/check-icon-matrix.py` read the page against this matrix
+          # (coverage tranche 4, P93).
+          - name: widgets-lucide-svg-icons
+            args: "--no-default-features --features widgets,lucide-icons,svg-icons,iced-default"
+          # An icon feature with no `widgets`: `snora::lucide` is not there (it needs both), `Icon::Lucide` is. Not a
+          # combination the page recommends; it is a row because it compiles today and a gate edited to
+          # `all(lucide-icons)` would still compile with `widgets` on.
+          - name: icons-without-widgets
+            args: "--no-default-features --features lucide-icons,iced-default"
+            surface_doctests: true
           - name: all-public-features
             args: "--all-features"
           # ---- Design feature combinations (RFC-026 Q2 / Q2-B) ----
@@ -197,6 +224,7 @@ jobs:
           # it had no CI entry at all until this one.
           - name: design-only
             args: "--no-default-features --features design,iced-default"
+            surface_tests: design_only
           # ---- snora-interaction (RFC-116) ----
           # The crate both `snora` and `snora-widgets` stand on, checked as
           # itself. Every row above reaches it through `snora`, with
@@ -229,6 +257,36 @@ jobs:
         env:
           RUSTFLAGS: "-D warnings"
         run: cargo check -p ${{ matrix.package || 'snora' }} ${{ matrix.args }}
+      - name: Run what this configuration can run (coverage tranche 4, P90 to P93)
+        # `cargo check` proves a combination compiles, not that its items resolve, nor what it does not have. Each
+        # `surface_tests` row has a test target built for it (`tests/engine_only.rs`, `tests/design_only.rs`, each behind
+        # a `cfg` that is false in every other configuration) and the `compile_fail` doc-tests of
+        # `src/feature_doctests.rs` (`--doc`). The list step is the premise: a target whose `cfg` is wrong in CI compiles
+        # to nothing and "passes" with zero tests, so the row fails unless the named premise test is in the list.
+        #
+        # `tiny-skia`: no GPU on the runner and no pixel is read; the engine-only tests draw to check a name resolves.
+        if: matrix.surface_tests || matrix.surface_doctests
+        env:
+          ICED_TEST_BACKEND: tiny-skia
+          SURFACE_TESTS: ${{ matrix.surface_tests }}
+        run: |
+          case "$SURFACE_TESTS" in
+            engine_only)
+              cargo test -p snora ${{ matrix.args }} --tests
+              PREMISE=the_engine_alone_has_no_widgets_and_no_design ;;
+            design_only)
+              cargo test -p snora ${{ matrix.args }} --tests
+              PREMISE=the_design_only_build_has_design_and_no_widgets ;;
+            "") PREMISE="" ;;
+            *) echo "unknown surface_tests: $SURFACE_TESTS"; exit 1 ;;
+          esac
+          if [ -n "$PREMISE" ]; then
+            cargo test -p snora ${{ matrix.args }} --test "$SURFACE_TESTS" -- --list | grep -q "$PREMISE: test" \
+              || { echo "the premise test $PREMISE is not in $SURFACE_TESTS's list: the target compiled to nothing"; exit 1; }
+          fi
+          cargo test -p snora ${{ matrix.args }} --doc
+          DOC=$(cargo test -p snora ${{ matrix.args }} --doc -- --list 2>/dev/null | grep -c "feature_doctests")
+          [ "$DOC" -ge 2 ] || { echo "src/feature_doctests.rs contributed $DOC doc-tests to this configuration: it compiled to nothing"; exit 1; }
 
   design-isolation:
     # Q2-B and Q3: verify that widgets-without-design compiles cleanly and
@@ -310,6 +368,12 @@ jobs:
             exit 1
           fi
           echo "D-1 pass: snora-core and snora-design depend on neither each other"
+      - name: Each build has exactly the snora crates the book says (coverage tranche 4, P96)
+        # `cargo check` on a matrix row proves it compiles, not that `snora-design` and `snora-style` are absent
+        # from a build that does not ask for them, nor that `design` alone leaves `snora-widgets` out. Exact sets of
+        # `snora*` crates from `cargo tree -e normal`, for the engine alone, the default, widgets + design,
+        # design alone, widgets without design, and `snora-style`'s direct dependencies.
+        run: scripts/check-dependency-edges.sh
 
   opt-out-probe:
     # RFC-112: an application can turn off iced's default features.
@@ -446,6 +510,15 @@ jobs:
         run: python3 scripts/check-built-links.py
       - name: Version snippets match workspace version (RFC-074 / RFC-087)
         run: scripts/check-version-snippets.sh
+      - name: Every feature combination icons.md offers is a row of the feature matrix (coverage tranche 4, P93)
+        # The page says "CI's feature matrix compiles each of these combinations on every push". This reads its five
+        # `snora = { .. }` lines as feature sets and the matrix's `snora` rows as feature sets, and fails on a
+        # combination with no row (the fifth had none until this step existed).
+        run: python3 scripts/check-icon-matrix.py
+      - name: README's Quick start is the doc-tested block (coverage tranche 4, P97)
+        # `lib.rs` says the two are "kept byte-identical on purpose ... so it is compile-checked here instead of only
+        # looking correct". Only this equality makes "the doctest compiles" mean "the README's program compiles".
+        run: scripts/check-quick-start.sh
       - name: Migration guide exists for every adopted minor pair, and for every row of the jump table (RFC-079 / RFC-087, 0.67 follow-up)
         run: scripts/check-migration-guides.sh
       - name: The book states the default features as Cargo.toml has them (0.67 follow-up)
@@ -594,6 +667,13 @@ jobs:
         run: |
           read -r -a targets <<< "$(scripts/rendered-targets.sh rest all-features)"
           cargo test -p snora --all-features --lib "${targets[@]}" -- --test-threads=1 --nocapture
+      - name: The engine path draws the same frame with and without design (coverage tranche 4, P41)
+        # The claim ("`design` is purely additive", "changes nothing unless you call it") is a relation between two builds,
+        # so this runs one scene, with its text, in a `widgets` build and a `widgets,design` build on this runner's fonts,
+        # and fails if the two frames' hashes differ. Nothing is pinned. This job is where it goes because its cache
+        # already holds iced for tiny-skia; the two builds recompile only the snora crates (4 s locally with iced
+        # warm, one test binary each).
+        run: scripts/check-design-additive.sh
       - name: Say which renderer drew
         run: |
           # Field 3 is the renderer; field 2 is the row's kind.

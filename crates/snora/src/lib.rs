@@ -291,3 +291,7 @@ pub use snora_widgets::lucide;
 /// ```
 #[cfg(feature = "design")]
 pub mod design;
+
+// Doc-tests only (never in a build): what a feature set does not have, as `compile_fail` doc-tests (tranche 4, P89 to P93).
+#[cfg(doctest)]
+mod feature_doctests;

@@ -12,7 +12,9 @@
 //! 2. every target named in `SOFT_ON_WGPU` is a real test file (a rename must not leave a name that matches nothing);
 //! 3. **no test target reads `Tokens::presets()` itself**: one that did would run all eight on wgpu, and the list would not say so;
 //! 4. the lists' premise: the presets are the eight, so that a ninth is stated here (and in `par`'s doc) before it is drawn.
-#![cfg(feature = "design")]
+// `widgets` as well as `design`: the list this reads, `common::par`, needs both. Without the gate the `design`-only
+// build's test targets did not compile (coverage tranche 4, commit 10, F-1).
+#![cfg(all(feature = "design", feature = "widgets"))]
 mod common;
 
 use common::par::{SOFT, SOFT_ON_WGPU, runs};

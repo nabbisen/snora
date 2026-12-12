@@ -12,7 +12,9 @@
 //! The renderer follows `ICED_TEST_BACKEND` (default tiny-skia). A wgpu run must use
 //! `--test-threads=1`.
 
-#![cfg(feature = "design")]
+// `widgets` as well as `design`: the cases use `snora::design::chip` and `common::par`, which need both. Without the
+// gate the `design`-only build's test targets did not compile (coverage tranche 4, commit 10, F-1).
+#![cfg(all(feature = "design", feature = "widgets"))]
 
 mod common;
 use common::aaai_cases::{self, SUGGESTION};

@@ -125,6 +125,64 @@ else
 fi
 
 echo
+echo "== the other side: a plain snora gets iced's defaults (coverage tranche 4, P94) =="
+# Everything above holds that turning the defaults off works. This holds that **leaving them on**
+# still gives an application a renderer, a window system and the theme watcher without writing a
+# line about iced: `iced-default` is on by default (`default = ["widgets", "iced-default"]`) and
+# is what carries iced's `default` to iced. A plain `cargo add snora` whose `iced-default` stopped
+# naming `iced/default` would build, run the opt-out checks above (they all want fewer features),
+# and open no window. `-p snora` resolves with snora's own defaults, no probe in between.
+PLAIN=$(cargo tree -p snora --target "$TARGET" -e features -i iced 2>/dev/null || true)
+if [[ -z "$PLAIN" ]]; then
+  failures+=("iced is not in a plain snora's tree at all")
+  note "FAIL: no iced in the tree"
+else
+  for feature in wgpu tiny-skia thread-pool x11 wayland linux-theme-detection; do
+    if grep -q "iced feature \"$feature\"" <<<"$PLAIN"; then
+      note "OK: $feature on in a plain snora"
+    else
+      failures+=("iced feature $feature is off in a plain snora: iced-default no longer reaches iced's defaults")
+      note "FAIL: $feature off in a plain snora"
+    fi
+  done
+fi
+for crate in zbus mundy; do
+  if cargo tree -p snora --target "$TARGET" -e normal -i "$crate" 2>/dev/null | grep -q "^$crate v"; then
+    note "OK: $crate in a plain snora's tree (linux-theme-detection is on, as the default says)"
+  else
+    failures+=("$crate is absent from a plain snora's tree: iced's defaults no longer reach it")
+    note "FAIL: $crate absent from a plain snora"
+  fi
+done
+
+echo
+echo "== snora never names a renderer itself (coverage tranche 4, P95) =="
+# RFC-112: the renderers are the application's to choose, and reach iced only through `iced-default`.
+# A `"iced/wgpu"` in a crate's feature table, or `wgpu`/`tiny-skia` in an `iced = { .. features }`
+# line, would make every consumer's opt-out inert again, for that renderer, with every build green.
+# `iced/default` is the one `iced/` feature a snora crate may name for this (and `iced/svg`, `tokio`,
+# `web-colors`, `crisp`, which are not renderers).
+named=$(grep -nE '"iced/(wgpu|tiny-skia|wgpu-bare|thread-pool|x11|wayland|linux-theme-detection)"' crates/*/Cargo.toml || true)
+if [[ -n "$named" ]]; then
+  failures+=("a crate's feature table names an iced renderer or platform feature: $named")
+  note "FAIL: $named"
+else
+  note "OK: no crate's [features] names an iced renderer or platform feature"
+fi
+# The workspace's iced line (the one every crate inherits): its `features = [..]` is read up to the
+# closing `]`.
+line=$(awk '/^iced = \{/ { on = 1 } on { print } on && /\]/ { exit }' Cargo.toml)
+if [[ -z "$line" ]]; then
+  failures+=("could not read the workspace's iced line in Cargo.toml")
+  note "FAIL: no iced line read"
+elif grep -qE '"(wgpu|tiny-skia|wgpu-bare|thread-pool|x11|wayland|linux-theme-detection|default)"' <<<"$line"; then
+  failures+=("the workspace's iced line names a renderer, platform or default feature: $line")
+  note "FAIL: the workspace's iced line names one"
+else
+  note "OK: the workspace's iced line names none (only tokio, web-colors, crisp)"
+fi
+
+echo
 if ((${#failures[@]} > 0)); then
   printf '%s\n' "${#failures[@]} failure(s):" >&2
   printf '  - %s\n' "${failures[@]}" >&2
