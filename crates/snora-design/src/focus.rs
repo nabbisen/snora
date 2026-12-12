@@ -45,8 +45,8 @@ pub struct FocusTokens {
     /// the control stands on, which is what the ring's colour is chosen against. A ring that touches its
     /// control has two (the surface and the control's own fill), and no one colour clears 3:1 against
     /// both for a fill the library has not seen: a focused primary button whose ring is the same blue
-    /// as its fill is the same button, a little larger. Measured in a frame, on both paths, by
-    /// `the_ring_is_as_wide_and_as_far_out_as_the_path_says` in `crates/snora/tests/public_control.rs`.
+    /// as its fill is the same button, a little larger. Measured in a frame, on both paths,
+    /// by snora's own tests.
     pub ring_offset: f32,
     /// Focus-ring color.
     ///

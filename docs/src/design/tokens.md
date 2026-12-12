@@ -27,7 +27,7 @@ This entire surface is under a contractual additive-only covenant — see
 
 | Preset | `text_contrast` |
 |---|---|
-| `light`, `dark` | `Aa` |
+| `light`, `dark`, `soft_light`, `soft_dark` | `Aa` |
 | `light_aaa`, `dark_aaa`, `high_contrast_light`, `high_contrast_dark` | `Aaa` |
 
 - **It is the level snora holds every hovered and pressed label to.** A state's shift is
@@ -54,12 +54,19 @@ Fields are `pub` — mutate what you need after cloning a preset:
 {{#include ../../../examples/book_snippets/src/tokens.rs:tokens_customizing}}
 ```
 
-When you customize a color, re-verify contrast for affected pairs using the
-`snora_design::contrast` module:
+**When you change a colour, check the palette.** `Palette::check()` (0.69) measures every pair
+the palette declares (its text, boundary and focus colours, each on the surfaces it is meant for): text at
+the palette's own [level](#the-palettes-text-level-062), the rest at 3:1. It returns a `PaletteReport`
+that names each pair that falls short. It changes nothing: warn, refuse or accept, as your application needs.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/tokens.rs:tokens_reverify_contrast}}
 ```
+
+- **It does not cover** hovered and pressed states, the dim behind a dialog, or
+  `focus.ring_color`. snora's own tests hold those for the presets, not for a palette it has never seen.
+- For a pair of your own, such as your text on your card, use
+  `snora::design::contrast::contrast_ratio(text, background)`.
 
 ## Storing tokens in application state
 

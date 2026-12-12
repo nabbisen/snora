@@ -15,7 +15,7 @@ const my_brand_text: Color = Color::rgb(1.0, 1.0, 1.0);
 #[test]
 fn custom_high_contrast_passes_mandatory_pairs() {
     use snora::design::Tokens;
-    use snora_design::contrast::contrast_ratio;
+    use snora::design::contrast::contrast_ratio;
 
     let mut t = Tokens::high_contrast_light();
     t.palette.accent = my_brand_color;

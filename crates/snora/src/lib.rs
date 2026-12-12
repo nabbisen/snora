@@ -272,8 +272,9 @@ pub use snora_widgets::lucide;
 /// Space press, publishing the message a click publishes, with a focus ring
 /// drawn from [`design::Tokens::focus`]. The ring is the control's own, and
 /// is not a button status. iced binds no Tab: route it with
-/// [`keyboard::traverse`]. See RFC-025 and
-/// `docs/src/contributing/semantic-accessibility.md` for detail.
+/// [`keyboard::traverse`]. See the book's
+/// [Semantic accessibility](https://nabbisen.github.io/snora/contributing/semantic-accessibility.html)
+/// for detail.
 ///
 /// # The palette's contrast level is named through here
 ///

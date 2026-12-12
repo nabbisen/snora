@@ -104,6 +104,7 @@
   - [Background task card](design/recipes/background-task.md)
   - [Friendly error recovery notice](design/recipes/error-recovery.md)
   - [Result card](design/recipes/result-card.md)
+  - [An option that cannot be chosen yet](design/recipes/unavailable-option.md)
 
 # Reference
 

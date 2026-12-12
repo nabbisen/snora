@@ -227,7 +227,10 @@ from machine to machine, and where no font had one, nothing was drawn.
   chip's label** (a ✓, for instance), as orbok does. snora does not add one,
   because a default-on mark would double theirs (RFC-103 Q-1). Disabled
   labels are dimmed below 4.5:1 by design; WCAG 1.4.3 exempts inactive
-  controls.
+  controls. **A radio group is different (0.71, RFC-146):** a disabled group, and
+  an option listed in `disabled_options`, are drawn legibly, with a slash across
+  the ring and a label of at least 4.5:1. The other four disabled form controls
+  (checkbox, toggle, select, slider) are dimmed until 0.73.
 - **Keyboard (WCAG 2.1.1): met by snora's own controls from 0.55, once
   your application routes Tab with `snora::keyboard::traverse`** (above).
   Without that one line, Tab does nothing, as before. *(In 0.55.0 alone, a click

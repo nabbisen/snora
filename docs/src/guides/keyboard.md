@@ -297,7 +297,7 @@ no stop" are the ones every snora control has.
 |---|---|---|
 | Checkbox | `checkbox(is_checked, direction).label(..).on_toggle(Fn(bool) -> M)` | Enter or Space toggles |
 | Toggle | `toggler(is_toggled, direction)`, the same builder | the same; the thumb at the start edge when off |
-| Radio group | `radio_group(options, selected, on_select, direction)`, a column; `.horizontal(true)` for a row (0.66) | **one Tab stop**; ↑ ↓ ← → move **and select**, wrapping; ← → follow the screen. Space, Enter or a click on the option already selected publishes nothing. **The same keys in a row:** ↓ is the next option, not the one below it |
+| Radio group | `radio_group(options, selected, on_select, direction)`, a column; `.horizontal(true)` for a row (0.66) | **one Tab stop**; ↑ ↓ ← → move **and select**, wrapping, past an option that cannot be chosen; ← → follow the screen. Space, Enter or a click on the option already selected publishes nothing. **The same keys in a row:** ↓ is the next option, not the one below it |
 | Select | `select(options, selected, on_select, direction).opened(b).on_open_change(Fn(bool) -> M)` | Enter, Space or ↓ opens; inside, ↓ ↑ Home End move, Enter chooses, Escape closes and gives focus back |
 | Slider | `slider(range, value, on_change, direction).step(..)` | ← → ↑ ↓ one step, Page Up / Page Down ten, Home End the ends; ← → follow the screen |
 
@@ -308,6 +308,15 @@ no stop" are the ones every snora control has.
     `on_open_change`), as `snora::control` is;
   - a radio group or a slider is disabled with `.disabled(true)`, because its handler is a
     required argument, as in iced.
+- **One option can be unavailable** (0.71): `radio_group(..).disabled_options([..])`, by value. It is
+  shown with a slash, a click does nothing and the arrows skip it. A group with no option left to
+  choose is a disabled group. Say why beside it: see the recipe
+  [An option that cannot be chosen yet](../design/recipes/unavailable-option.md).
+- **A focused radio group or slider keeps its keys even where they have nothing to do** (0.71): an
+  arrow in a group with nowhere to go, or an arrow, Page Up, Page Down, Home or End on a slider at
+  its end, changes nothing and does not reach your application's shortcuts. Before, the same key
+  moved the slider in the middle and ran your shortcut at the end. **With Shift, Ctrl, Alt or the
+  logo key, the key is yours.**
 - **A radio group in a row** (`.horizontal(true)`, 0.66, RFC-138) wraps when the options do not fit,
   keeps their order line by line, and mirrors each line under right-to-left. The column is the
   default, and the argument is a `bool`, so a layout that changes with the window's width can pass

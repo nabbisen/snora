@@ -31,11 +31,15 @@ fn customizing() {
 // ANCHOR_END: tokens_customizing
 
 // ANCHOR: tokens_reverify_contrast
-fn reverify_contrast(my_text: Color, my_background: Color) {
-    use snora_design::contrast::contrast_ratio;
+fn check_my_palette(my_accent: Color) -> Tokens {
+    let mut tokens = Tokens::light();
+    tokens.palette.accent = my_accent;
 
-    let ratio = contrast_ratio(my_text, my_background);
-    assert!(ratio >= 4.5, "WCAG AA body text requires 4.5:1");
+    for failure in tokens.palette.check().failures() {
+        // For example: "text_muted on background: 1.83:1, needs 4.5:1"
+        eprintln!("{failure}");
+    }
+    tokens
 }
 // ANCHOR_END: tokens_reverify_contrast
 

@@ -29,6 +29,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Added
 
+- **`RadioGroup::disabled_options`: an option that cannot be chosen yet** (RFC-146, asked for by orbok), on both
+  paths, by value. The option is shown in its place with a slash across its ring and a label of at least 4.5:1; a
+  click does nothing, the arrows skip it, and nothing moves when it becomes available. A selected option that becomes
+  unavailable stays selected and is drawn as both. Say why beside it: the book's new recipe,
+  [An option that cannot be chosen yet](https://nabbisen.github.io/snora/design/recipes/unavailable-option.html).
 - **Larger text, on the design path (RFC-144 step 2):** `Tokens::with_text_scale(TextScale)`, in five steps from
   100 % to 200 %, and `Tokens::text_scale()`. It sets the six text roles, every target floor, icons and the focus
   ring's width. Spacing, radii and `targets.min` are not scaled. **Text you draw with no size, and iced's own
@@ -40,12 +45,24 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   The facade's own pages pointed at `snora_design::surfaces`, a crate an application need not depend on.
 - **`snora::design::style::form`**, the form rows' style, re-exported like the other style modules. It needed a
   direct `snora-style` dependency before.
-- `snora-interaction` gains `sheet_layer`, `SheetSide`, `SheetLength`, `SheetMeasure`, `scrollbar_style` and
-  `keeps_scroll_keys`. **They are for snora's own crates, not for applications.**
+- `snora-interaction` gains `sheet_layer`, `SheetSide`, `SheetLength`, `SheetMeasure`, `scrollbar_style`,
+  `Control::answer_keys`, `KeyAnswer`, `MarkGlyph::Slash` and `MarkGlyph::SlashGap`. **They are for snora's own crates,
+  not for applications.**
 
 ### Changed
 
-- **A sheet grows with the text.** Its `SheetSize` is its size at 16 px body text. With larger body text it grows
+- **A disabled radio group is drawn legibly, no longer dimmed** (RFC-146): every option carries the slash, its label is
+  at least 4.5:1 (it was 2.4 to 4.4:1), and the selected one still shows. `disabled(true)`, every option listed in
+  `disabled_options`, and a group with no options are one state: the same look, no Tab stop. The other disabled form
+  controls (checkbox, toggle, select, slider) are dimmed until 0.73.
+- **A focused slider or radio group keeps its keys where they have nothing to do.** An arrow, Page Up, Page Down, Home
+  or End on a slider at its end, and an arrow in a radio group with nowhere to go, reached your application's
+  shortcuts; now they change nothing and go nowhere. With Shift, Ctrl, Alt or the logo key they are still yours.
+- **The hand shows only where a click does something.** Over a radio group it shows on an option a click would choose,
+  not on the selected one or the gaps. A slider shows the grab hand at rest and the grabbing hand while dragged,
+  also when the drag leaves the bar; it showed the pointing hand.
+- `snora_interaction::MarkGlyph` is `#[non_exhaustive]` and has two more variants: match it with a `_` arm.
+- **A sheet grows with the text. Its `SheetSize` is its size at 16 px body text. With larger body text it grows
   in proportion, up to the window less one target; a top or bottom sheet also grows to its content. **An
   application that sets `default_text_size` above 16 sees its sheets grow** (by 12.5 % at 18 px). At 16 px or
   below nothing changes.
@@ -53,12 +70,16 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   last tabs were cut. A bar that fits is unchanged.
 - **The focus ring's width follows the text scale**, and its offset moves with it, so the 2 px band between a
   control and its ring is kept at every size.
-
 - **Under `render` and `design::render`, a key press with Ctrl (Cmd on macOS) and without Alt carries no `text`.**
   iced's text fields typed the character a chord carries, and on X11 `Ctrl+0`, `1`, `9`, `-`, `=` and `+` carry
   one. `key` and `modifiers` are unchanged, so copy, cut, paste and select-all still work, and AltGr (Ctrl+Alt) still
   types. **Anything that read `text` from such a chord now gets `None`:** a custom widget, or a `text_editor`'s
   `key_binding` closure (`KeyPress::text`). A field placed outside the element `render` returns is not affected.
+
+### Deprecated
+
+- `snora_interaction::Control::on_key`: use `Control::answer_keys`, whose answer can also keep a key and send nothing.
+  Removed in 0.74.0. `snora`'s own `Control` never had it.
 
 ### Fixed
 
@@ -128,6 +149,9 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **The nine deprecation notes now name the release that removes the item,** as the versioning policy says they
   do: 0.73.0 for the toast relay and its parts, 0.72.0 for `snora_interaction::Keyed`. The book no longer says
   `Tokens` has no elevation scale, and "in v0.20" is gone from present-tense rustdoc and book pages.
+- **The book now shows `Palette::check()`** where it says how to customize a palette. It was only in the 0.68 → 0.69
+  guide, and the page told readers to compare one pair by hand with a crate (`snora-design`) an application need not
+  depend on. `chip::removable_with_tooltip` is now named on the chips page.
 
 ## [0.70.0] — 2026-12-08
 

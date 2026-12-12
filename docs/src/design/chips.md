@@ -49,6 +49,9 @@ said `iced::widget::button`.)*
 Pass `None` for either `on_toggle` or `on_remove` to disable that control
 independently.
 
+**To show words when the pointer is over the ×,** use `chip::removable_with_tooltip`, which takes
+the tooltip's text too.
+
 **A label that does not fit wraps, and the × keeps its width** (0.68). The pill grows taller
 and keeps the corner radius of a one-line pill, so a wrapped chip is a rounded rectangle. Before
 0.68 a long label in a narrow space took the ×'s width, and the × was not drawn. Reported by
