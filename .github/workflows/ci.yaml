@@ -58,9 +58,10 @@ jobs:
         # draw its glyphs as missing ones.
         run: scripts/check-marks-font.sh
       - name: Rendered targets (0.65, RFC-134 Unit 1 review)
-        # The rendered tiny-skia tests are split in two jobs (`rendered-tiny-skia` and `rendered-sweeps-tiny-skia`). This
-        # fails unless every integration-test target of `snora` is in exactly one of them, every sweep the script names is
-        # a test file, and ci.yaml runs each side once: a target nobody runs is the failure it is here to prevent.
+        # The rendered tests are split across jobs on each renderer (`rendered-tiny-skia`, the two tiny-skia sweep jobs,
+        # `rendered-wgpu` and `rendered-sweeps-wgpu`). This fails unless every integration-test target of `snora` is run by
+        # exactly one job on each renderer, every sweep the script names is a test file, and each renderer's jobs run each
+        # part once: a target nobody runs, or one run twice, is the failure it is here to prevent.
         run: scripts/rendered-targets.sh check
       - name: Check workspace
         run: cargo check --workspace --all-features
@@ -545,8 +546,15 @@ jobs:
     name: Rendered tests on wgpu
     runs-on: ubuntu-26.04
     # Parallel with every other job. RFC-108 Unit 0 measured the suite
-    # at 194-293s on wgpu against tiny-skia's 23-35s, so this is the
-    # longest job here and sets the floor on the run's wall time.
+    # at 194-293s on wgpu against tiny-skia's 23-35s.
+    #
+    # **Two wgpu jobs** (0.71): this one runs the library's unit tests, every
+    # integration-test target that is not a sweep, and the size sweep; "Rendered
+    # sweeps on wgpu" runs the three sweeps, which took about 580 of this job's
+    # 1,674 s when they were part of it.
+    # `scripts/rendered-targets.sh check` holds that each target runs in exactly
+    # one of the two. **If either passes 25 minutes on CI, tell the architect**
+    # (the ruling that split them).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the Rust toolchain
@@ -568,7 +576,7 @@ jobs:
       #
       # **Bumping the pin is the commit that changes the checksums in that script**, and the
       # cache key is its hash (so a bump fetches once and caches). Whoever bumps it reads the
-      # script's header for how, and runs both rendered jobs and parity on the new version: if
+      # script's header for how, and runs the rendered jobs and parity on the new version: if
       # the pixels differ, that is a baseline change and its own decision.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -579,11 +587,13 @@ jobs:
           SNORA_LAVAPIPE_CACHE: ${{ runner.temp }}/lavapipe-cache
         run: scripts/install-lavapipe.sh
       - name: Rendered tests on wgpu
-        # `--tests` and not the whole target set: the doctests include
-        # two illustrative fragments in `keyboard.rs` that are
-        # `#[ignore]`d because they do not compile, and running them
+        # `--lib` and `--test` flags, and not the whole target set: the
+        # doctests include two illustrative fragments in `keyboard.rs` that
+        # are `#[ignore]`d because they do not compile, and running them
         # here fails for a reason that has nothing to do with the
-        # renderer (RFC-108 Unit 0's first attempt).
+        # renderer (RFC-108 Unit 0's first attempt). The three sweeps are
+        # not here: "Rendered sweeps on wgpu" runs them. The parity rows are
+        # written by targets this job runs (`drawn_contrast`, `focus_ring`).
         #
         # `--test-threads=1`: RFC-099's SIGSEGV was several simulators
         # building wgpu instances at once.
@@ -600,7 +610,10 @@ jobs:
           # relative path lands in `crates/snora/` and the upload finds
           # nothing.
           SNORA_PARITY_OUT: ${{ github.workspace }}/parity-wgpu.tsv
-        run: cargo test -p snora --all-features --tests -- --test-threads=1 --nocapture
+        run: |
+          read -r -a targets <<< "$(scripts/rendered-targets.sh rest all-features)"
+          read -r -a size <<< "$(scripts/rendered-targets.sh size all-features)"
+          cargo test -p snora --all-features --lib "${targets[@]}" "${size[@]}" -- --test-threads=1 --nocapture
       - name: snora-interaction's own rendered tests on wgpu
         # Its own step and not a longer command above: that step's
         # `SNORA_PARITY_OUT` belongs to `snora`'s parity rows, and a failure
@@ -645,7 +658,8 @@ jobs:
     # **Every test target but the three sweeps** (0.65, RFC-134 Unit 1 review): the library's unit tests and each
     # integration-test target that the targets script does not name a sweep. The sweeps are the next job. Each target
     # runs in exactly one of the two; the script is the one place the sweeps are named, and the quality gate's
-    # "Rendered targets" step checks that the two lists partition `crates/snora/tests/`. The wgpu job above runs all of it.
+    # "Rendered targets" step checks that the two lists partition `crates/snora/tests/`. The two wgpu jobs run the same
+    # targets on wgpu, split the same way.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the runner's fonts
@@ -704,6 +718,35 @@ jobs:
           read -r -a targets <<< "$(scripts/rendered-targets.sh sweeps all-features)"
           cargo test -p snora --all-features "${targets[@]}" -- --test-threads=1 --nocapture
 
+  rendered-sweeps-wgpu:
+    name: Rendered sweeps on wgpu
+    runs-on: ubuntu-26.04
+    # The three sweeps on wgpu (0.71): the same targets as the tiny-skia job above, on the renderer applications get, where
+    # what is drawn (and so a contrast read from it) can differ. They were part of "Rendered tests on wgpu"; a job of their
+    # own keeps that one short. They record no parity rows, so `renderer-parity` does not wait for this job.
+    # **If either wgpu job passes 25 minutes on CI, tell the architect.**
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the Rust toolchain
+        run: scripts/install-rust-toolchain.sh stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # lavapipe, pinned and verified: what it is and why it is pinned is said in "Rendered tests on wgpu" above.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/lavapipe-cache
+          key: lavapipe-debs-${{ hashFiles('scripts/install-lavapipe.sh') }}
+      - name: Install lavapipe (Mesa's software Vulkan), pinned and verified
+        env:
+          SNORA_LAVAPIPE_CACHE: ${{ runner.temp }}/lavapipe-cache
+        run: scripts/install-lavapipe.sh
+      - name: Sweeps on wgpu
+        # `--test-threads=1`: RFC-099's SIGSEGV, as in the job above.
+        env:
+          ICED_TEST_BACKEND: wgpu
+        run: |
+          read -r -a targets <<< "$(scripts/rendered-targets.sh sweeps all-features)"
+          cargo test -p snora --all-features "${targets[@]}" -- --test-threads=1 --nocapture
+
   rendered-size-sweep-tiny-skia:
     name: Size sweep on tiny-skia
     runs-on: ubuntu-26.04
@@ -741,7 +784,7 @@ jobs:
     # tests and each integration-test target that the targets script does not name a sweep. **The sweeps are not run in
     # this combination** (RFC-139 round 3): the marks are the same glyphs in every build, the non-text table the sweeps
     # record is identical row for row with and without `lucide-icons`, and R-3's test (run here) guards that the marks
-    # cannot diverge again; they run once, in "Rendered sweeps on tiny-skia" above and in the wgpu job.
+    # cannot diverge again; they run once on each renderer, in the two "Rendered sweeps" jobs above.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the Rust toolchain

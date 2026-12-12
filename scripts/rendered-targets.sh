@@ -1,32 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 0.65 (RFC-134 Unit 1 review, Q-1 and its addendum). The rendered tiny-skia tests of `snora` run in TWO jobs with all
-# features, so that the three sweeps (the longest part of a job) do not sit on the critical path with everything else, and
-# in one job without `lucide-icons`:
+# 0.65 (RFC-134 Unit 1 review, Q-1 and its addendum). The rendered tests of `snora` run in separate jobs, so that the
+# three sweeps (the longest part of a job) do not sit on the critical path with everything else. With all features, on each
+# renderer, and once without `lucide-icons`:
 #
-#   all features       rendered-tiny-skia                    the library's unit tests and every target but the sweeps
-#                      rendered-sweeps-tiny-skia             the sweeps
-#   no lucide-icons    rendered-tiny-skia-no-lucide          the same as the first, and the doc-tests, as the feature set
+#   tiny-skia, all features   rendered-tiny-skia             the library's unit tests and every target but the sweeps
+#                             rendered-sweeps-tiny-skia      the sweeps
+#                             rendered-size-sweep-tiny-skia  the size sweep
+#   wgpu, all features        rendered-wgpu                  the library's unit tests, every target but the sweeps, and the
+#                                                            size sweep (0.71: one job until then, and too long)
+#                             rendered-sweeps-wgpu           the sweeps
+#   tiny-skia, no lucide      rendered-tiny-skia-no-lucide   the library's unit tests, every target but the sweeps, and the
+#                                                            doc-tests, as the feature set
 #
 # **The size sweep is a third half** (0.71, RFC-144 step 2): `size_sweep` draws every scene at the five text sizes on both paths (about
-# 280 s on tiny-skia on CI's runner), and has a job of its own (`rendered-size-sweep-tiny-skia`), beside the others, so that it adds no wall-clock
-# time to any of them. The wgpu job runs it with the rest (`--tests`), at two of the five sizes.
+# 280 s on tiny-skia on CI's runner), and has a job of its own on tiny-skia (`rendered-size-sweep-tiny-skia`), beside the others, so that it
+# adds no wall-clock time to any of them. On wgpu it runs with the rest, at two of the five sizes.
 #
 # **The sweeps are not run without `lucide-icons`** (RFC-139 round 3). Since RFC-139 the marks snora draws are the same
 # glyphs in every build (from snora's own font since RFC-145), the non-text table the sweeps record is identical row for
 # row with and without the feature, and `lucide_marks_in_the_starting_state.rs` (in `rest`, so it runs in both) guards that they cannot diverge again. Before,
 # the two combinations drew different marks and each had its sweeps.
 #
-# **Each integration-test target runs in exactly one job of the all-features set, and every one but the sweeps in the
-# no-lucide job, by construction:** this script is the one place the sweeps are named, and it prints cargo's flags for each
-# half. The wgpu job runs everything (`--tests`), as it did.
+# **Each integration-test target runs in exactly one job of the all-features set on each renderer, and every one but the
+# sweeps in the no-lucide job, by construction:** this script is the one place the sweeps are named, and it prints cargo's
+# flags for each half.
 #
 #   scripts/rendered-targets.sh rest all-features|no-lucide, sweeps all-features, or size all-features
 #                  --test a --test b ...   (`rest`: every target that is not a sweep; add `--lib` and `--doc` yourself)
 #   scripts/rendered-targets.sh check
-#                  exits non-zero unless the two halves partition `crates/snora/tests/*.rs`, every sweep named here exists,
-#                  and ci.yaml uses each of the three (half, feature set) once
+#                  exits non-zero unless the three halves partition `crates/snora/tests/*.rs`, every sweep named here exists,
+#                  and ci.yaml's jobs on each renderer (by their `ICED_TEST_BACKEND`) run the library's tests and each half
+#                  exactly once with all features, taking their targets from here; and the no-lucide job runs `rest` once
 #
 # The feature set is a name and not a flag: the targets are the same files under either, and what the argument does is
 # make ci.yaml say which combination each job is, so that `check` can count them.
@@ -81,6 +87,20 @@ flags() { # rest | sweeps | size
   echo "${out[@]}"
 }
 
+# The lines, comments dropped, of every job of ci.yaml that draws on the renderer given: a job is what stands under a
+# two-space key of `jobs:`, and it draws on a renderer when it sets `ICED_TEST_BACKEND` to it.
+jobs_drawing_on() { # ci.yaml renderer
+  awk -v want="ICED_TEST_BACKEND: $2" '
+    function flush() { if (drawn) printf "%s", job; job = ""; drawn = 0 }
+    /^jobs:[[:space:]]*$/ { jobs = 1; next }
+    !jobs { next }
+    /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { flush(); next }
+    /^[[:space:]]*#/ { next }
+    { job = job $0 "\n"; if (index($0, want)) drawn = 1 }
+    END { flush() }
+  ' "$1"
+}
+
 check() {
   local ok=0 s t n=0 rest sweeps size
   for s in "${SWEEPS[@]}"; do
@@ -109,19 +129,40 @@ check() {
     fi
   done
   [ "$n" -gt 30 ] || { echo "rendered-targets.sh: only $n test targets found: the glob stopped reading" >&2; ok=1; }
-  # ci.yaml uses each of the four (half, feature set) once.
-  local ci=.github/workflows/ci.yaml pair half set
-  for pair in "rest all-features" "rest no-lucide" "sweeps all-features" "size all-features"; do
-    half=${pair% *}; set=${pair#* }
-    [ "$(grep -c "scripts/rendered-targets.sh $half $set" "$ci")" -eq 1 ] \
-      || { echo "rendered-targets.sh: ci.yaml must run \`scripts/rendered-targets.sh $half $set\` exactly once" >&2; ok=1; }
+  # Each renderer's jobs, with all features: the library's tests once, each half once, and nothing that runs every target
+  # at once. The halves partition the targets (above), so each target then runs exactly once on each renderer.
+  local ci=.github/workflows/ci.yaml renderer half lines count runs
+  for renderer in tiny-skia wgpu; do
+    lines=$(jobs_drawing_on "$ci" "$renderer")
+    for half in rest sweeps size; do
+      count=$(printf '%s\n' "$lines" | grep -c "scripts/rendered-targets.sh $half all-features" || true)
+      [ "$count" -eq 1 ] \
+        || { echo "rendered-targets.sh: ci.yaml's $renderer jobs must run \`scripts/rendered-targets.sh $half all-features\` exactly once, not $count times" >&2; ok=1; }
+    done
+    runs=$(printf '%s\n' "$lines" | grep 'cargo test -p snora --all-features' || true)
+    count=$(printf '%s\n' "$runs" | grep -c -- ' --lib ' || true)
+    [ "$count" -eq 1 ] \
+      || { echo "rendered-targets.sh: ci.yaml's $renderer jobs must run snora's library tests (\`--lib\`) exactly once, not $count times" >&2; ok=1; }
+    # A run that names no targets, or `--tests`, is every target again, whatever the other jobs run.
+    count=$(printf '%s\n' "$runs" | grep . | grep -cE -- '--tests( |$)' || true)
+    count=$((count + $(printf '%s\n' "$runs" | grep . | grep -vc '\[@\]' || true)))
+    [ "$count" -eq 0 ] \
+      || { echo "rendered-targets.sh: ci.yaml's $renderer jobs run snora's tests without taking their targets from this script (\`--tests\`, or no \`\"\${targets[@]}\"\`)" >&2; ok=1; }
   done
+  # No job outside those two renderers' runs a half with all features (it would draw it a second time, on the default).
+  for half in rest sweeps size; do
+    count=$(grep -v '^[[:space:]]*#' "$ci" | grep -c "scripts/rendered-targets.sh $half all-features" || true)
+    [ "$count" -eq 2 ] \
+      || { echo "rendered-targets.sh: ci.yaml must run \`scripts/rendered-targets.sh $half all-features\` twice, once per renderer, not $count times" >&2; ok=1; }
+  done
+  [ "$(grep -v '^[[:space:]]*#' "$ci" | grep -c "scripts/rendered-targets.sh rest no-lucide")" -eq 1 ] \
+    || { echo "rendered-targets.sh: ci.yaml must run \`scripts/rendered-targets.sh rest no-lucide\` exactly once" >&2; ok=1; }
   [ "$(grep -c "scripts/rendered-targets.sh sweeps no-lucide" "$ci")" -eq 0 ] \
     || { echo "rendered-targets.sh: ci.yaml runs the sweeps without lucide-icons, which RFC-139 round 3 dropped" >&2; ok=1; }
   # The no-lucide combination also runs the doc-tests (a plain `cargo test` did; `--lib --test ..` do not).
   [ "$(grep -c -- '--features widgets,design,iced-default --doc' "$ci")" -eq 1 ] \
     || { echo "rendered-targets.sh: ci.yaml must run the doc-tests of the no-lucide combination exactly once" >&2; ok=1; }
-  [ "$ok" -eq 0 ] && echo "rendered-targets.sh: $n test targets, ${#SWEEPS[@]} of them sweeps and ${#SIZE[@]} the size sweep; with all features each is in exactly one job, without lucide-icons every one but the sweeps is in the one job"
+  [ "$ok" -eq 0 ] && echo "rendered-targets.sh: $n test targets, ${#SWEEPS[@]} of them sweeps and ${#SIZE[@]} the size sweep; with all features each is in exactly one job on each renderer, without lucide-icons every one but the sweeps is in the one job"
   return "$ok"
 }
 
