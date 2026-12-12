@@ -29,6 +29,8 @@ use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 pub(crate) struct GroupMark;
 
 /// `content`, a container that stays however many controls it holds.
+///
+/// **Not for applications:** public because `snora-widgets`' breadcrumb builds it.
 pub struct Group<'a, Message> {
     content: Element<'a, Message>,
 }

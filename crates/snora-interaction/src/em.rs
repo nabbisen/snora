@@ -51,6 +51,8 @@ type Paragraph = paragraph::Plain<<iced::Renderer as text::Renderer>::Paragraph>
 /// exactly as `text` does: the same shaping, the same inherited colour,
 /// and it announces its content to operations the way `text` does, so a
 /// selector that finds text finds it.
+///
+/// **Not for applications:** public because `snora-widgets`' icon builds it.
 pub struct Glyph {
     content: String,
     em: f32,
@@ -247,6 +249,8 @@ impl MarkGlyph {
 ///
 /// Not interactive: events and the mouse pass through to nothing. It
 /// is for icons, not for controls.
+///
+/// **Not for applications:** public because `snora-widgets`' icons and form controls build it.
 pub struct EmBox<'a, Message> {
     content: Element<'a, Message>,
     em: f32,

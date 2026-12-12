@@ -70,9 +70,14 @@ pub fn target_floor(text: Pixels, min_target: f32) -> f32 {
 /// sidebar's existing `sidebar_button_style` is reused unchanged. A
 /// `Focused` variant would have been a new enum for every caller to
 /// match on, and the ring is drawn separately anyway.
+///
+/// **Not for applications:** public because `snora::control` names it.
 pub type StyleFn<'a> = Box<dyn Fn(&Theme, button::Status) -> button::Style + 'a>;
 
 /// The focus ring's own appearance.
+///
+/// **Not for applications:** public because `snora` (`snora::control` and the toast) and `snora-widgets` pass it to
+/// [`Control`].
 pub struct Ring<'a> {
     /// Colour, given the theme. The caller supplies it because only the
     /// caller knows what the ring will sit on — the rail, or the active
@@ -119,6 +124,8 @@ type KeyFn<'a, Message> =
 /// The names follow iced's `event::Status`: a key a control answers with `Publish` or `Capture` is **captured**, so
 /// no scrolling sheet scrolls on it and an application's `keyboard::listen()` never hears it; a key it answers
 /// with `Ignore` is left **ignored**, for whoever else wants it.
+///
+/// **Not for applications:** public because `snora-widgets`' form controls answer keys with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeyAnswer<Message> {
     /// The key is the control's and makes this message: it is published, and the key captured. An arrow that moves
@@ -331,6 +338,9 @@ impl Focusable for State {
 ///
 /// Everything else — padding, size, the style closure, `clip`,
 /// `on_press_with` and `on_press_maybe` — is as on `button`.
+///
+/// **Not for applications:** public because `snora` and `snora-widgets` build their controls on it; an application's
+/// control is `snora::control`.
 pub struct Control<'a, Message> {
     content: Element<'a, Message>,
     /// `None` is a **disabled** control: it ignores the pointer and the

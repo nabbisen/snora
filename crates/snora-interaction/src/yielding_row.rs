@@ -28,6 +28,8 @@ use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 
 /// A row of `children`, left to right, whose first child takes what the others leave.
+///
+/// **Not for applications:** public because `snora-widgets`' directional rows build it.
 pub struct YieldingRow<'a, Message> {
     children: Vec<Element<'a, Message>>,
     spacing: f32,

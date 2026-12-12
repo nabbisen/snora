@@ -94,6 +94,8 @@ struct Timer {
 }
 
 /// What ends a toast that does not stay: how long it is shown for, and what to publish then.
+///
+/// **Not for applications:** public because `snora`'s toast layer builds it.
 #[derive(Debug, Clone)]
 pub struct Expiry<Message> {
     /// The whole time a reader has with it.
@@ -106,6 +108,8 @@ pub struct Expiry<Message> {
 }
 
 /// What a [`ToastStack`] just built says of a toast the reader is not on.
+///
+/// **Not for applications:** public because `snora`'s toast layer reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastReport {
     /// Keyboard focus is not on it.
@@ -118,6 +122,8 @@ pub enum ToastReport {
 type Report<'a, Message> = Box<dyn Fn(u64, ToastReport) -> Message + 'a>;
 
 /// A column of toasts that shows those that fit, and follows each by its key.
+///
+/// **Not for applications:** public because `snora`'s toast layer builds it.
 pub struct ToastStack<'a, Message> {
     children: Vec<Element<'a, Message>>,
     keys: Vec<u64>,

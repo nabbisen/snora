@@ -103,6 +103,8 @@ struct State {
 
 /// A wrapping label, underlined line by line, in the colour it inherits
 /// unless one is given (the underline is always the text's colour).
+///
+/// **Not for applications:** public because `snora-widgets`' link button builds it.
 pub struct Underlined {
     content: String,
     size: Option<Pixels>,

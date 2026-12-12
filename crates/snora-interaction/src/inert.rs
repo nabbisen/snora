@@ -334,6 +334,8 @@ impl Operation for Track {
 }
 
 /// A layer that the keyboard cannot reach while `inert` is set.
+///
+/// **Not for applications:** public because `snora::render` builds it.
 pub struct Inert<'a, Message> {
     content: Element<'a, Message>,
     inert: bool,

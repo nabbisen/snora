@@ -135,6 +135,8 @@ fn target(survey: &Survey) -> Option<usize> {
 /// Moves focus one control forward or back, **starting from the control last
 /// clicked** when nothing has focus (RFC-121 R-2). Run it where `focus_next`
 /// and `focus_previous` would be: `snora::keyboard::traverse` does.
+///
+/// **Not for applications:** public because `snora::keyboard::traverse` runs it.
 pub fn sequential_focus<T>(forward: bool) -> impl Operation<T>
 where
     T: Send + 'static,

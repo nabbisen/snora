@@ -51,6 +51,8 @@ struct State {
 }
 
 /// A list whose focus follows its items' keys.
+///
+/// **Not for applications:** deprecated in 0.69.0 and removed in 0.72.0; neither `snora` nor `snora-widgets` uses it.
 #[deprecated(
     since = "0.69.0",
     note = "snora's toast stack is `ToastStack`; nothing in snora uses `Keyed`. Removed in 0.72.0."

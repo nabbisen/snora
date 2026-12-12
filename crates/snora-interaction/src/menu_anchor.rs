@@ -145,6 +145,8 @@ impl Operation for FocusItem {
 
 /// `trigger`, with `dropdown` floating below it while there is one, or above it when it
 /// does not fit below and there is more room above.
+///
+/// **Not for applications:** public because `snora-widgets`' menu and form controls build it.
 pub struct MenuAnchor<'a, Message> {
     /// The trigger, then the dropdown if the menu is open.
     elements: Vec<Element<'a, Message>>,

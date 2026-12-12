@@ -18,6 +18,10 @@
 //! (`Keyed`, deprecated and removed in 0.72, is used by neither; nor are `contrast`'s
 //! `AA_TEXT` and `relative_luminance`.)
 //!
+//! **Not for applications: every public item says so on its own page,** in a line that
+//! names who uses it, so that a reader who arrives at `Control` from a search, and never
+//! sees this page, is not left to think the item is theirs.
+//!
 //! # Why it exists at all
 //!
 //! iced 0.14's `button` handles mouse and touch events only, and registers no

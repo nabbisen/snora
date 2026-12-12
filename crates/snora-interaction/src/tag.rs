@@ -13,6 +13,9 @@
 //! does nothing.
 
 /// The part a tagged control plays.
+///
+/// **Not for applications:** public because `snora::render` routes on it, and `snora-widgets`' tab bar, breadcrumb
+/// and side bar tag their controls with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Role {
@@ -25,6 +28,8 @@ pub enum Role {
 }
 
 /// A role and an index within it.
+///
+/// **Not for applications:** public because `snora::render` reads it from the controls `snora-widgets` tags.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Tag {
     /// The part the control plays.

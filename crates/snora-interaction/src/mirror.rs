@@ -26,6 +26,9 @@ use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 /// `row` must be an iced `Row` (or anything whose layout node's children are its
 /// children, left to right). With `mirrored` false this is `row`, unchanged: the same node,
 /// the same tree, the same pixels.
+///
+/// **Not for applications:** public because `snora::render`, the toast and `snora-widgets`' directional rows build
+/// it.
 pub struct MirroredRow<'a, Message> {
     row: Element<'a, Message>,
     mirrored: bool,

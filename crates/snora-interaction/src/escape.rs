@@ -15,6 +15,8 @@ use iced_core::widget::{Operation, Tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 
 /// A layer that publishes `message` when Escape is pressed.
+///
+/// **Not for applications:** public because `snora::render` and `snora-widgets`' form controls build it.
 pub struct OnEscape<'a, Message> {
     content: Element<'a, Message>,
     message: Option<Message>,

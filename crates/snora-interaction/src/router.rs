@@ -44,6 +44,8 @@ use iced_core::{Clipboard, Event, Shell, Widget, keyboard, mouse, overlay, rende
 use crate::tag::{Tag, TagReport};
 
 /// Which key a route is on.
+///
+/// **Not for applications:** public because `snora::render` builds it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum KeyMatch {
@@ -83,6 +85,8 @@ impl KeyMatch {
 
 /// One shortcut: a key with a modifier, the message a click on its target
 /// publishes, and the target.
+///
+/// **Not for applications:** public because `snora::render` builds it.
 #[derive(Debug, Clone)]
 pub struct Route<Message> {
     /// The key.
@@ -97,6 +101,8 @@ pub struct Route<Message> {
 }
 
 /// `content`, with the shortcuts of `routes` answered after it.
+///
+/// **Not for applications:** public because `snora::render` builds it.
 pub struct Router<'a, Message> {
     content: Element<'a, Message>,
     routes: Vec<Route<Message>>,

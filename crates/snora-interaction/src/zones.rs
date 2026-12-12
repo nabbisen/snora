@@ -197,6 +197,8 @@ impl<T> Operation<T> for Act {
 /// Moves focus to the first control of the next zone (`forward`) or the previous one, from the zone
 /// that holds focus when it runs. `regions` are the container ids of the header, the sidebar, the body
 /// and the footer, in that (logical) order. Run it as a task: `snora::keyboard::focus_zone` does.
+///
+/// **Not for applications:** public because `snora::keyboard::focus_zone` runs it.
 pub fn zone_focus<T>(regions: [&'static str; 4], forward: bool) -> impl Operation<T>
 where
     T: Send + 'static,

@@ -17,6 +17,8 @@ const THUMB_EM: f32 = 1.25;
 const TRACK_EM: f32 = 0.375;
 
 /// The colours a [`SliderBar`] draws in, for the theme it is drawn on.
+///
+/// **Not for applications:** public because `snora-widgets`' slider builds it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BarColors {
     /// The track's outline.
@@ -64,6 +66,8 @@ pub struct BarColors {
 /// In ems of the text it sits with: the bar is 1.5 em high, the thumb 1.25 em across and the
 /// track 0.375 em thick. On the unstyled path an em is the host's `default_text_size`, which only
 /// layout can read; the design path hands the label size in with [`SliderBar::unit`].
+///
+/// **Not for applications:** public because `snora-widgets`' slider builds it.
 pub struct SliderBar<'a, Message> {
     fraction: f32,
     rtl: bool,

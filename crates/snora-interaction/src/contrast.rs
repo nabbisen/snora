@@ -8,7 +8,7 @@
 //! been a third copy. Both crates already depend on this one, below them, so the rule
 //! lives here and each crate calls it.
 //!
-//! **Not a public API of snora.** Like the rest of this crate it is published for
+//! **Not for applications, and not a public API of snora.** Like the rest of this crate it is published for
 //! `snora` and `snora-widgets`; an application that wants a contrast ratio has
 //! `snora::design::contrast`.
 //!
@@ -26,9 +26,15 @@ use iced::Color;
 ///
 /// The only copy the runtime rule in this file reads. snora's CI checks that it agrees
 /// with the others.
+///
+/// **Not for applications:** public with its module; neither `snora` nor `snora-widgets` names it, and
+/// [`readable_text`] reads it.
 pub const AA_TEXT: f32 = 4.5;
 
 /// Relative luminance, per WCAG 2.x.
+///
+/// **Not for applications:** public with its module; neither `snora` nor `snora-widgets` names it, and
+/// [`contrast_ratio`] reads it.
 #[must_use]
 pub fn relative_luminance(c: Color) -> f32 {
     fn channel(c: f32) -> f32 {
@@ -42,6 +48,9 @@ pub fn relative_luminance(c: Color) -> f32 {
 }
 
 /// WCAG contrast ratio between two opaque colours.
+///
+/// **Not for applications:** public because `snora` (the toast) and `snora-widgets` (the form controls) call it; an
+/// application's is `snora::design::contrast`.
 #[must_use]
 pub fn contrast_ratio(a: Color, b: Color) -> f32 {
     let (la, lb) = (relative_luminance(a), relative_luminance(b));
@@ -55,6 +64,8 @@ pub fn contrast_ratio(a: Color, b: Color) -> f32 {
 /// equal at `L = √(0.05 × 1.05) − 0.05`, where both are `√(1.05 / 0.05) ≈ 4.583:1`.
 /// Every other luminance makes one of them larger, so the worse case of the better
 /// choice is 4.583, above the floor, for every fill a theme can produce.
+///
+/// **Not for applications:** public because `snora` (the toast) and `snora-widgets` (the form controls) call it.
 #[must_use]
 pub fn stronger_pole(fill: Color) -> Color {
     if contrast_ratio(Color::BLACK, fill) >= contrast_ratio(Color::WHITE, fill) {
@@ -71,6 +82,9 @@ pub fn stronger_pole(fill: Color) -> Color {
 /// its built-in themes some pairs fall under 4.5:1. The
 /// preference is kept wherever it holds, because it is the one that looks
 /// deliberate; the fallback only replaces a pairing that fails.
+///
+/// **Not for applications:** public because `snora` (`snora::control` and the toast) and `snora-widgets` (the form
+/// controls and its style module) call it.
 #[must_use]
 pub fn readable_text(fill: Color, preferred: Color) -> Color {
     if contrast_ratio(preferred, fill) >= AA_TEXT {

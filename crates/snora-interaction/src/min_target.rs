@@ -31,6 +31,8 @@ use iced_core::{Point, Widget, mouse};
 use crate::control::target_floor;
 
 /// `content`, grown at layout to the control floor: 24 px, 1.5 times its text, and the token, whichever is largest.
+///
+/// **Not for applications:** public because `snora-widgets`' form controls build it.
 pub struct MinTarget<'a, Message> {
     content: Element<'a, Message>,
     min_target: f32,
