@@ -66,10 +66,7 @@
 //! own dimmed backdrop, below SC 1.4.11's 3:1 floor. The card is
 //! fill-defined against the dim and border-defined against its own
 //! surface. The unstyled path takes the same `0.44`
-//! (`UNSTYLED_DIM_ALPHA`), so the two paths agree. See
-//! `crates/snora-design/src/tests.rs` for the either-signal assertion
-//! this repair answers, and `render/tests.rs` for the alpha and pole
-//! tests on this crate's own adapter.
+//! (`UNSTYLED_DIM_ALPHA`), so the two paths agree.
 
 use iced::widget::Responsive;
 use iced::{Element, Size};

@@ -272,33 +272,22 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md) part 1, focus stays on a control whose
   id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05). **Breaks compiling:**
   `design::button` and the chips return builders, so code that needs an `Element` adds `.into()`. See Recently shipped.
-- **0.71, step 2, size:** a text scale, and large targets on the design path. Unit 0 (2026-12-08) found two clips, so
-  0.71 is one release: **the tab bar wraps** when its tabs do not fit, and **a sheet grows to its content** (never
-  smaller than what it holds, one target short of the window). **Unit 1 is built** (`09dee24`, 2026-12-09): a
-  sheet grows with the text (Q-5) and scrolls past the cap. **Measuring a sheet's content is not cached** (up to
-  3.2 ms a rebuild for 200 wrapping rows); the trigger for caching is the bounded-work CI step failing, or an
-  adopter reporting a slow sheet. Layouts are measured at 150% and 200%,
-  **every clip found there is fixed before the cut** (if Unit 0 finds more than one release can fix, the owner rules
-  on a split), and the deferred engine-path floor's trigger (below) is re-examined. With it,
-  [RFC-146](rfcs/accepted/146-a-radio-group-option-cannot-be-disabled-on-its-own.md), one `radio_group` option
-  unavailable (accepted 2026-12-07), built after step 2's Unit 1 and measured on all eight presets at 200% text.
-  **Unit 0 measured; the owner ruled amendment A on 2026-12-11:** a disabled radio group draws every option as
-  unavailable, legibly, and is the same state as "every option unavailable". Unit 1's handoff is
-  `rfcs/handoffs/146-radio-option-unavailable/unit1-handoff.md`.
-- **0.73, legible disabled controls:** checkbox, toggle, select and slider, drawn legibly with a shape cue instead of
-  an alpha, by an RFC written during 0.71 and measured during 0.72. Until then the book states the difference.
+- **0.71 (done, 2026-12-12), step 2, size:** a text scale and large targets on the design path, sheets that grow and
+  scroll, and tab bars that wrap. With it, [RFC-146](rfcs/done/146-a-radio-group-option-cannot-be-disabled-on-its-own.md),
+  one `radio_group` option unavailable, and a disabled radio group drawn legibly (the owner's ruling on amendment A,
+  2026-12-11). See Recently shipped. **Measuring a sheet's content is not cached** (up to 3.2 ms a rebuild for 200
+  wrapping rows); the trigger for caching is the bounded-work CI step failing, or an adopter reporting a slow sheet.
 - **0.72, step 3, following the system:** the opt-in subscription, and the book recommending it from the
   getting-started pages. With it, RFC-149 part 2's build, the keyed list (its unit was measured during 0.69).
-- **Gating no release:** the rustdoc audit's corrections (each ships with the next release after it lands), coverage
+- **0.73, legible disabled controls:** checkbox, toggle, select and slider, drawn legibly with a shape cue instead of
+  an alpha, by an RFC written before 0.72 begins and measured during 0.72. Until then the book states the difference.
+- **Gating no release:** coverage
   tranche 4 (the public API's shape, 161 rows, with the 0.69 rustdoc audit's accepted tests; handoff written
   2026-12-09, `rfcs/handoffs/coverage-0-71-tranche4/`) and tranche 5
   (the rest, 188 rows). "Alongside" means running during, not finished by.
 - **Deprecated items are removed in the third minor after their deprecation** (the versioning policy):
   `snora_interaction::Keyed` in 0.72, RFC-148's relay in 0.73.
 - **Letters to every team at 0.69 and at 0.72 only.**
-
-- **The public rustdoc audit,** outside keyboard and overlays (0.62 read those), running since 0.69. It is what
-  developers read on docs.rs, about 9,000 doc lines.
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's
   `targets.min` already raises every floor (to AAA's 44, say), and the accessibility guide says the engine path has no such
   setting. Revisit when a second adopter asks, or when iced gains a way to carry a page-wide value to a widget's layout.
@@ -326,6 +315,15 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   arriving above a focused notice.
 
 ## Recently shipped
+
+- **0.71.0** — size, and a choice that says what cannot be chosen. No code change for an application.
+  - **Larger text and larger targets, on the design path** (RFC-144 step 2): five steps to 200 %, 44 px targets by one
+    token, and the starter's Settings tab as the recipe. A sheet grows with the text and scrolls what does not fit; a
+    tab bar wraps.
+  - **A radio option that cannot be chosen yet** (RFC-146, from orbok): shown with a slash, readable, skipped by the
+    arrows. A disabled group is the same state, and no longer dimmed. The other four disabled controls follow in 0.73.
+  - **A focused slider or radio group keeps its keys** where they have nothing to do, and a Ctrl chord types nothing.
+  - **The public rustdoc audit's corrections:** 49 false sentences, one of which (`header_menu`) could cover the page.
 
 - **0.70.0** — toasts and ids. **One compile change:** `design::button`'s variants and two chips return a type that
   takes an `.id(..)`; add `.into()` where an `Element` was expected.

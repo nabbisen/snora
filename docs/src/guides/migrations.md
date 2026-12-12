@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.70, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.71, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -40,7 +40,8 @@ published guarantee), **0.54** (the keyboard claims), **0.59** (the header's dro
 each with a *"Re-check if you acted on…"* table), **0.66** (the icons page: a toast's intent, the
 Lucide font, an SVG icon's colours), **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table),
 **0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table),
-and **0.69** (the examples and the book's recipes used a button no key could press, and three examples held no toast).
+**0.69** (the examples and the book's recipes used a button no key could press, and three examples held no toast),
+and **0.71** (the rustdoc audit: `header_menu`'s page told you to set it while no menu is open, which covers the page).
 
 *(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
 missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
@@ -48,6 +49,10 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
+- [0.70 → 0.71](migration-0.70-to-0.71.md) — **no code change for an application.** A disabled radio group is legible;
+  a focused slider or radio group keeps its keys at an end; a sheet grows with text above 16 px and scrolls what does
+  not fit; a tab bar wraps; a Ctrl chord carries no text. New on request: text to 200 %, 44 px targets, and a radio
+  option that cannot be chosen yet. Re-check `header_menu` if you set it with no menu open.
 - [0.69 → 0.70](migration-0.69-to-0.70.md) — **one compile change:** `design::button`'s variants and the chips return a
   small type that takes an `.id(..)`; add `.into()` where you returned one as an `Element`. Focus stays on a control
   with an id that stays the same when rows arrive (without one, nothing is different, and a debug build warns). The

@@ -130,20 +130,19 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.70.0**, re-counted at the cut (`cargo test --workspace --all-features
---doc`). Against 0.69.0: `snora` −3, the three examples that showed the toast relay's wiring
-(`subscription`, `Holds` and `on_toast_attention`), removed with its deprecation (RFC-148): the docs no
-longer teach wiring that is not needed. No new `ignore`.
+As of **0.71.0**, re-counted at the cut (`cargo test --workspace --all-features
+--doc`). Against 0.70.0: `snora-design` +1 (RFC-144 step 2) and `snora-widgets` +1
+(`RadioGroup::disabled_options`, RFC-146). No new `ignore`.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
 | `snora-core` | 28 | 0 |
-| `snora-design` | 15 | 0 |
+| `snora-design` | 16 | 0 |
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 0 | 0 |
-| `snora-widgets` | 13 | 0 |
+| `snora-widgets` | 14 | 0 |
 | `snora` | 16 | 1 |
-| **Total** | **79** | **2** |
+| **Total** | **81** | **2** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the

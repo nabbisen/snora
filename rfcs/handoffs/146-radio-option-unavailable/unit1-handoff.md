@@ -1,7 +1,7 @@
 # Handoff — RFC-146, Unit 1 (0.71): one `radio_group` option unavailable
 
 **Ruled.**
-- **RFC-146** (`rfcs/accepted/146-a-radio-group-option-cannot-be-disabled-on-its-own.md`): R-1 to R-5, and amendments
+- **RFC-146** (`rfcs/done/146-a-radio-group-option-cannot-be-disabled-on-its-own.md`): R-1 to R-5, and amendments
   A and B.
 - **Unit 0's review** (`.git-exclude/reviewed/rfc146-unit0/review-result.md`), rulings 1, 2 and 4 to 6.
 - **The owner, 2026-12-11:** Q-6 as revised (`.git-exclude/tasks/architect/scope-0-71.md` §10). It settles amendment A.

@@ -33,7 +33,7 @@ every platform that iced supports.
 
 ```toml
 [dependencies]
-snora = { version = "0.70", features = ["lucide-icons"] }
+snora = { version = "0.71", features = ["lucide-icons"] }
 ```
 
 ```rust,ignore
@@ -71,7 +71,7 @@ icons you reference, and it did not say the font must be loaded.)*
 ## `Icon::Svg` — your own assets
 
 ```toml
-snora = { version = "0.70", features = ["svg-icons"] }
+snora = { version = "0.71", features = ["svg-icons"] }
 ```
 
 ```rust,ignore
@@ -160,19 +160,19 @@ independently.
 
 ```toml
 # Default (includes widgets + text icons):
-snora = { version = "0.70" }
+snora = { version = "0.71" }
 
 # Engine only — no widget re-exports, no icon packs:
-snora = { version = "0.70", default-features = false }
+snora = { version = "0.71", default-features = false }
 
 # Widgets + Lucide icon constants:
-snora = { version = "0.70", features = ["widgets", "lucide-icons"] }
+snora = { version = "0.71", features = ["widgets", "lucide-icons"] }
 
 # Widgets + SVG icon support:
-snora = { version = "0.70", features = ["widgets", "svg-icons"] }
+snora = { version = "0.71", features = ["widgets", "svg-icons"] }
 
 # Widgets + both icon sources:
-snora = { version = "0.70", features = ["widgets", "lucide-icons", "svg-icons"] }
+snora = { version = "0.71", features = ["widgets", "lucide-icons", "svg-icons"] }
 ```
 
 `lucide-icons` and `svg-icons` are **subordinate** to `widgets`: they

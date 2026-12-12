@@ -1,6 +1,6 @@
 # RFC-144 — Selectable and customizable appearance, for older and visually impaired people and for everyone
 
-**Status.** Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
+**Status.** **Step 1 shipped v0.69.0 and step 2 v0.71.0;** step 3 (following the system) is for 0.72. Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** The owner, 2026-11-26: "Is it possible to introduce color palettes and themes, which are selectable and
 customizable, for elder people and the visually impaired as well as others?" Studied in
 `.git-exclude/tasks/architect/study-accessible-themes-2026-11-26.md` (outside research, every claim sourced) and

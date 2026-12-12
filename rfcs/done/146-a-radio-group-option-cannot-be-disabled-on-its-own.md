@@ -1,6 +1,6 @@
 # RFC-146 — A `radio_group` option cannot be disabled on its own
 
-**Status.** Accepted 2026-12-07 (owner, the 0.70 scope, `.git-exclude/tasks/architect/scope-0-70.md` Q-3): Q-1 and Q-2 as suggested; Q-3 ruled after
+**Status.** Done — shipped v0.71.0. Accepted 2026-12-07 (owner, the 0.70 scope, `.git-exclude/tasks/architect/scope-0-70.md` Q-3): Q-1 and Q-2 as suggested; Q-3 ruled after
 Unit 0, with amendment A; Q-4 0.71. Amendments A and B below. **Q-3 and amendment A ruled 2026-12-11** (owner, the
 0.71 scope's Q-6, `.git-exclude/tasks/architect/scope-0-71.md` §10): the slash; a disabled group is drawn as every
 option unavailable, one state. Unit 1: `rfcs/handoffs/146-radio-option-unavailable/unit1-handoff.md`.

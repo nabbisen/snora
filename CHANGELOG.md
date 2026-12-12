@@ -27,6 +27,29 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.71.0] — 2026-12-12
+
+**Upgrading from 0.70:** read the [0.70 → 0.71 migration guide](docs/src/guides/migration-0.70-to-0.71.md).
+
+> **In short:** **larger text and larger targets, on the design path** (RFC-144 step 2): `Tokens::with_text_scale`, to
+> 200 %, with sheets that grow and scroll and tab bars that wrap, so nothing is cut. **A radio option that cannot be
+> chosen yet** (RFC-146, asked for by orbok): `disabled_options`. And **a focused slider or radio group keeps its keys**
+> where they have nothing to do.
+>
+> **Code:** no change for an application. For a direct user of `snora-interaction`, `cargo-semver-checks` against
+> 0.70.0 found two things and nothing else: `MarkGlyph` is `#[non_exhaustive]`, and `Control::on_key` is deprecated
+> (removed in 0.74.0). **Re-check `AppLayout::header_menu`** if you set it with no menu open: its rustdoc was wrong
+> ([guide §6](docs/src/guides/migration-0.70-to-0.71.md)).
+>
+> **Appearance:** a disabled radio group is drawn legibly, with a slash, and no longer dimmed. With `default_text_size`
+> above 16, sheets are larger. A tab bar that did not fit wraps. Everything else is unchanged.
+>
+> **Security:** no advisory is new, and the same advisories are accepted. Two locked crates
+> moved, `owned_ttf_parser` 0.25.1 → 0.25.3 and `ab_glyph` 0.2.32 → 0.2.33 (window title bars on Linux), because
+> 0.25.1 was yanked on 2026-12-11. If your own gate names it, see [guide §9](docs/src/guides/migration-0.70-to-0.71.md).
+
 ### Added
 
 - **`RadioGroup::disabled_options`: an option that cannot be chosen yet** (RFC-146, asked for by orbok), on both
@@ -218,5 +241,6 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.70.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.71.0...HEAD
+[0.71.0]: https://github.com/nabbisen/snora/compare/0.70.0...0.71.0
 [0.70.0]: https://github.com/nabbisen/snora/compare/0.69.0...0.70.0

@@ -73,19 +73,19 @@ Enabled via the `design` feature (opt-in; the default is `["widgets", "iced-defa
 **Minimal** — no design feature; iced's default theme only:
 
 ```toml
-snora = { version = "0.70", default-features = false }
+snora = { version = "0.71", default-features = false }
 ```
 
 **Default** — snora's existing layout + prefab widgets, no design tokens:
 
 ```toml
-snora = { version = "0.70" }   # default = ["widgets", "iced-default"]
+snora = { version = "0.71" }   # default = ["widgets", "iced-default"]
 ```
 
 **Design** — layout + widgets + Snora Design tokens and helpers:
 
 ```toml
-snora = { version = "0.70", features = ["widgets", "design"] }
+snora = { version = "0.71", features = ["widgets", "design"] }
 ```
 
 For the full feature flag reference see [Feature flags](feature-flags.md).
