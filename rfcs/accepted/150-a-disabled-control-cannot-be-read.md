@@ -162,6 +162,17 @@ The review puts the crops in front of you. **You rule on the look, then Unit 1 g
 - **The enabled placeholder of a text input reads about 1:1** on the presets. It goes into the RFC for buttons, chips
   and text inputs (Q-3).
 
+### Round 2 and the owner's check (2026-12-14)
+
+- **A-top fails RFC-146's ruled "drawn as both":** a disabled group reads as "the chosen option is available".
+- **A-beside fails "nothing moves".**
+- **Round 3 draws A-apart,** the owner approving: *the slash is always whole and 1.25 em; it takes the place the value is
+  not; where it crosses a fill, it is cut out of the fill.* The owner then rules among A-top, A-beside and A-apart.
+
+**R-9 (accepted by the owner, 2026-12-14): the pointer over a disabled control is the "not allowed" pointer**
+(`mouse::Interaction::NotAllowed`), for the five controls here. The buttons follow in Q-3's RFC. Built with the look,
+in 0.73.
+
 ## Review against snora's principles
 
 | Principle | Q-1 (A, the legible fade with a slash) | Q-2 (you rule from crops) | Q-3 (buttons: RFC in 0.73, built 0.74) |
