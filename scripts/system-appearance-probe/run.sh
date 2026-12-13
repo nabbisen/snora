@@ -256,6 +256,9 @@ run_setting() {
   # says, so that phase's change to Light was not heard for a reason that was not the scheme's.
   "${platform}_set" "$setting" a >"$setlog" 2>&1 || echo "  (setting a again failed: $(tr '\n' ' ' <"$setlog"))"
   if [ "$setting" = contrast ]; then settle contrast 0 || true; fi
+  # macOS and Windows have no read to wait on (and the Linux scheme is not waited on either): a pause, so that the next phase does not
+  # start while the system is still taking this change in. Without it the next Windows read began with a stale value (found by run 5).
+  if [ "$platform" != linux ] || [ "$setting" = scheme ]; then sleep 3; fi
 
   if [ "$set_b_ok" = 0 ]; then
     if [ "$first" = "$want_a" ]; then status="FIRST-ONLY"; else status="NOT-SEEN"; fi
