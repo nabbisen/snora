@@ -280,7 +280,7 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
 - **0.72, step 3, following the system:** the opt-in subscription, and the book recommending it from the
   getting-started pages. With it, RFC-149 part 2's build, the keyed list (its unit was measured during 0.69).
 - **0.73, legible disabled controls:** checkbox, toggle, select and slider, drawn legibly with a shape cue instead of
-  an alpha, by [RFC-150](rfcs/proposed/150-a-disabled-control-cannot-be-read.md) (proposed 2026-12-12), measured during
+  an alpha, by [RFC-150](rfcs/accepted/150-a-disabled-control-cannot-be-read.md) (accepted 2026-12-13), measured during
   0.72. Until then the book states the difference. Disabled buttons, chips and text inputs are dimmed too: RFC-150's Q-3 proposes their RFC in 0.73 and the build in 0.74.
 - **Gating no release:** coverage
   tranche 4 (the public API's shape, 161 rows, with the 0.69 rustdoc audit's accepted tests; handoff written

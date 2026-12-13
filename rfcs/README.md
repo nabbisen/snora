@@ -206,12 +206,14 @@ state.
 |----|-------|--------|
 | 144 | [Selectable and customizable appearance, for older and visually impaired people and for everyone](./accepted/144-selectable-and-customizable-appearance.md) | **v0.69.0 / v0.71.0 / 0.72** (moved 2026-12-07, the 0.70 scope) — the owner's 2026-11-26 question and 2026-11-27 ruling: an `Appearance` (scheme × contrast: `Soft`, `Standard`, `Enhanced`, `High`) resolved into the `Tokens` before `view`, so no widget changes; two low-glare palettes; a public check for a custom palette; high contrast without shadows; a text scale in steps and large targets; following the system through an opt-in feature that only adds an API; a settings recipe, not a widget — **accepted 2026-11-28** |
 | 149 | [Rows that arrive leave focus on another control](./accepted/149-rows-that-arrive-leave-focus-on-another-control.md) | **v0.70.0 / 0.72** — part 1 shipped v0.70.0: focus follows an id the application keeps, with a debug warning where snora cannot tell; part 2: `snora::list`, rows keyed by the application — **accepted 2026-12-05** |
+| 150 | [A disabled control cannot be read](./accepted/150-a-disabled-control-cannot-be-read.md) | **0.73** — the checkbox, toggle, select, slider and radio drawn legibly faded with a slash of one size (revision 2, 2026-12-13); measured during 0.72; disabled buttons, chips and text inputs by an RFC in 0.73, built in 0.74 — **accepted 2026-12-13** |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 150 | [A disabled control cannot be read](./proposed/150-a-disabled-control-cannot-be-read.md) | **0.73** — the checkbox, toggle, select, slider and radio drawn legibly faded with a slash of one size (revision 2, 2026-12-13); measured during 0.72; disabled buttons, chips and text inputs by an RFC in 0.73, built in 0.74 — **for the owner's ruling before 0.72 begins** |
+
+_(none yet)_
 
 ## Archive
 

@@ -1,6 +1,8 @@
 # RFC-150 — A disabled control cannot be read
 
-**Status.** Proposed 2026-12-12 (architect). **Revision 2, 2026-12-13,** after the owner asked for a careful check
+**Status.** **Accepted 2026-12-13 (owner): "Accepted."** Every question as suggested in revision 2. Unit 0:
+`rfcs/handoffs/150-a-disabled-control-cannot-be-read/unit0-handoff.md`.
+Proposed 2026-12-12 (architect). **Revision 2, 2026-12-13,** after the owner asked for a careful check
 against their philosophy ("almost accepted"). The pass changed R-1, R-6's argument, Q-1 and Q-3, and added two
 alternatives. See "What the check changed" at the end.
 **Raised.** By RFC-146's amendment A and the 0.71 scope's Q-6 (accepted by the owner 2026-12-11): a disabled
@@ -136,6 +138,14 @@ The review puts the crops in front of you. **You rule on the look, then Unit 1 g
     should say what is missing.
   - **It is built in 0.74,** a fixed release, so the end of the mismatch is known now.
   - The book states the difference until then.
+
+## Rulings, 2026-12-13 (owner)
+
+"Accepted." Every question as suggested:
+- **Q-1:** the candidate to measure is A, a legible fade with a slash of one size, and the radio follows it (R-5).
+  B is drawn beside it.
+- **Q-2:** the owner rules on the final look, from Unit 0's crops.
+- **Q-3:** Unit 0 measures disabled buttons, chips and text inputs. Their RFC is written during 0.73 and built in 0.74.
 
 ## Review against snora's principles
 
