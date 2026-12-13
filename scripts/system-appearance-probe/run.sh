@@ -59,6 +59,8 @@ if [ "$platform" = linux ]; then
 fi
 
 pids=()
+gtk_bin=""
+portal_bin=""
 cleanup() {
   # Only what this script started, by pid.
   for p in ${pids[@]+"${pids[@]}"}; do kill "$p" 2>/dev/null || true; done
@@ -137,13 +139,19 @@ linux_up() {
     exit 1
   fi
   echo "  portal: $portal; backend: $gtk"
+  gtk_bin="$gtk"; portal_bin="$portal"
   # Read back what was written, and where: the value must come back, and the keyfile must be under this run's directory.
   gsettings set org.gnome.desktop.interface color-scheme default
   [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'default'" ] || { echo "REFUSED: gsettings does not read back what it wrote" >&2; exit 1; }
   [ -f "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile" ] || { echo "REFUSED: gsettings wrote no keyfile under $XDG_CONFIG_HOME" >&2; exit 1; }
-  "$gtk" >"$out/linux-portal-gtk.log" 2>&1 &
+  portal_start
+}
+
+# The portal and its GTK backend, started by hand and waited for.
+portal_start() {
+  "$gtk_bin" >>"$out/linux-portal-gtk.log" 2>&1 &
   pids+=("$!")
-  "$portal" >"$out/linux-portal.log" 2>&1 &
+  "$portal_bin" >>"$out/linux-portal.log" 2>&1 &
   pids+=("$!")
   local i
   for i in $(seq 1 60); do
@@ -186,19 +194,24 @@ find_value() {
 
 # run_setting <scheme|contrast> <value a, as the probe prints it> <value b>
 run_setting() {
-  local setting="$1" want_a="$2" want_b="$3"
-  local log="$out/$platform-$setting.log" stop="$out/$platform-$setting.stop" setlog="$out/$platform-$setting-set.log"
+  local setting="$1" want_a="$2" want_b="$3" label="${4:-$1}"
+  local name="${label//[^A-Za-z0-9]/-}"
+  local log="$out/$platform-$name.log" stop="$out/$platform-$name.stop" setlog="$out/$platform-$name-set.log"
   local how first first_ms change status
   how="$(set_by "$setting")"
   rm -f "$stop" "$log"
   echo
-  echo "== $platform: $setting (a=$want_a, then b=$want_b) =="
+  echo "== $platform: $label (a=$want_a, then b=$want_b) =="
   if ! "${platform}_set" "$setting" a >"$setlog" 2>&1; then
     echo "  NOT-SETTABLE: setting a failed:"; sed 's/^/    /' "$setlog"
-    printf '| %s | %s | %s | - | - | NOT-SETTABLE |\n' "$platform" "$setting" "$how" >>"$rows"
+    printf '| %s | %s | %s | - | - | NOT-SETTABLE |\n' "$platform" "$label" "$how" >>"$rows"
     return 0
   fi
   [ "$platform" = linux ] && portal_says
+  # The log is made here, before the probe is started in the background: `cmd >file &` creates the file in the new process, so a
+  # read of it in the next line can come first, find no file, and (with `set -e`) end the script (the first macOS run of the
+  # second probe run, 2026-12-12).
+  : >"$log"
   "$bin" --stop-file "$(native_path "$stop")" --max-seconds 150 >"$log" 2>&1 &
   local pid=$!
   pids+=("$pid")
@@ -248,7 +261,87 @@ run_setting() {
   else
     status="NOT-SEEN"
   fi
-  printf '| %s | %s | %s | %s | %s | %s |\n' "$platform" "$setting" "$how" "$first${first_ms:+ ($first_ms ms)}" "$change" "$status" >>"$rows"
+  printf '| %s | %s | %s | %s | %s | %s |\n' "$platform" "$label" "$how" "$first${first_ms:+ ($first_ms ms)}" "$change" "$status" >>"$rows"
+}
+
+# settle <setting> <0|1>: waits until the system itself reports 0 (value a) or 1 (value b), so that the probe is started after the
+# change and not during it. `<setting>` is the portal's key (`contrast`).
+# Linux: the GTK portal backend takes about half a second to pass a `gsettings` change on (the first version of this phase started the
+# probe at once, and read the old value); the script reads the portal until it says the wanted value, up to 20 s. macOS and Windows
+# have no read the script can make, so it waits 3 s: a NOT-SEEN there does not say whether the system or the wait was at fault.
+settle() {
+  local setting="$1" want="$2" i out
+  if [ "$platform" = linux ]; then
+    echo "  gsettings says high-contrast: $(gsettings get org.gnome.desktop.a11y.interface high-contrast 2>&1)"
+    for i in $(seq 1 40); do
+      out=$(gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop \
+        --method org.freedesktop.portal.Settings.ReadOne org.freedesktop.appearance "$setting" 2>&1 || true)
+      case "$out" in
+        *"uint32 $want>"*) echo "  the portal says $setting=$want after about $((i / 2)) s"; return 0 ;;
+      esac
+      sleep 0.5
+    done
+    echo "  the portal still says: $out (20 s; it was waited on for $want)"
+    return 1
+  fi
+  sleep 3
+}
+
+# run_start_on <setting> <value b, as the probe prints it> <label>: the case a person lives in: the preference is ALREADY on when the
+# application starts. Sets value b, starts the probe, reads its first value, changes nothing, and sets value a again afterwards.
+# RUN = the first value was b.
+run_start_on() {
+  local setting="$1" want_b="$2" label="$3"
+  local name="${label//[^A-Za-z0-9]/-}"
+  local log="$out/$platform-$name.log" stop="$out/$platform-$name.stop" setlog="$out/$platform-$name-set.log"
+  local how first first_ms status got="" i
+  how="$(set_by "$setting")"
+  rm -f "$stop" "$log"
+  echo
+  echo "== $platform: $label (b=$want_b is set BEFORE the probe starts) =="
+  # From a, then to b, each waited on: the system must be seen to change to b, not found at b by chance (the earlier phase leaves b set,
+  # and setting b again changes nothing, so no change would be announced).
+  "${platform}_set" "$setting" a >"$setlog" 2>&1 || true
+  settle "$setting" 0 || true
+  if ! "${platform}_set" "$setting" b >"$setlog" 2>&1; then
+    echo "  NOT-SETTABLE: setting b failed:"; sed 's/^/    /' "$setlog"
+    printf '| %s | %s | %s | - | - | NOT-SETTABLE |\n' "$platform" "$label" "$how" >>"$rows"
+    return 0
+  fi
+  if ! settle "$setting" 1; then
+    # Found by running this phase locally (xdg-desktop-portal-gtk 1.15.3): the backend passes a change on as a signal, but a read of
+    # the portal says 0 whatever gsettings holds, also after the portal and the backend are restarted with the setting already on. A
+    # program started now would be told 0 by the portal itself, so this cell would measure the backend and not the feature.
+    echo "  NOT-SETTABLE: the portal's own read never said $setting=1 with the setting on (gsettings says true)"
+    printf '| %s | %s | %s | - | - | NOT-SETTABLE (the portal itself read 0) |\n' "$platform" "$label" "$how" >>"$rows"
+    "${platform}_set" "$setting" a >"$setlog" 2>&1 || true
+    return 0
+  fi
+  : >"$log"
+  "$bin" --stop-file "$(native_path "$stop")" --max-seconds 150 >"$log" 2>&1 &
+  local pid=$!
+  pids+=("$pid")
+  for i in $(seq 1 120); do
+    got=$(item_value "$log" "$setting" 1)
+    [ -n "$got" ] && break
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+  done
+  if [ -z "$got" ]; then
+    first="none in 60 s"; first_ms=""
+    echo "  the probe gave no item in 60 s; its output:"; sed 's/^/    /' "$log"
+  else
+    first="${got% *}"; first_ms="${got#* }"
+    echo "  first value: $first (at $first_ms ms)"
+  fi
+  touch "$stop"
+  for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+  kill -0 "$pid" 2>/dev/null && { echo "  the probe did not leave on its stop file: stopping it (pid $pid)"; kill "$pid" 2>/dev/null || true; }
+  echo "  the probe's output:"; sed 's/^/    /' "$log"
+  # Put the system back, so that the next phase starts from a.
+  "${platform}_set" "$setting" a >"$setlog" 2>&1 || echo "  (setting a again failed: $(tr '\n' ' ' <"$setlog"))"
+  if [ "$first" = "$want_b" ]; then status="RUN"; else status="NOT-SEEN"; fi
+  printf '| %s | %s | %s | %s | - | %s |\n' "$platform" "$label" "$how" "$first${first_ms:+ ($first_ms ms)}" "$status" >>"$rows"
 }
 
 echo "== system-appearance probe on $platform =="
@@ -256,6 +349,11 @@ echo "  probe: $bin"
 [ "$platform" = linux ] && linux_up
 run_setting scheme Dark Light
 run_setting contrast NoPreference More
+# The colour scheme a second time, in a process that is not the first this script starts (the first read of the scheme was 1.8 to 2.7 s
+# on a Windows runner while the contrast read, right after it, was 0.1 s): if this one is fast, the slow one was the machine starting up.
+run_setting scheme Dark Light "scheme (second run, after contrast)"
+# "More contrast" already on when the program starts: the case that matters most.
+run_start_on contrast More "contrast (already on at the start)"
 
 table="$out/table.md"
 {

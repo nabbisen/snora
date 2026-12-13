@@ -60,7 +60,7 @@ jobs:
           uname -a
           rustc -vV
           cargo -V
-      - name: Install a portal, its GTK backend, and a virtual display (Ubuntu)
+      - name: Install a portal, its GTK backend, a virtual display and winit's X11 library (Ubuntu)
         if: matrix.platform == 'linux'
         run: |
           # Whether the image already has the bus daemon, printed before anything is installed (so the portal test in CI knows).
@@ -68,7 +68,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             dbus dbus-daemon libglib2.0-bin gsettings-desktop-schemas \
-            xdg-desktop-portal xdg-desktop-portal-gtk xvfb xauth
+            xdg-desktop-portal xdg-desktop-portal-gtk xvfb xauth libxkbcommon-x11-0
           dpkg -l xdg-desktop-portal xdg-desktop-portal-gtk | tail -n 2
       - name: Build the probe (locked)
         run: cargo build --locked --manifest-path scripts/system-appearance-probe/Cargo.toml
