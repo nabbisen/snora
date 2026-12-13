@@ -173,6 +173,16 @@ The review puts the crops in front of you. **You rule on the look, then Unit 1 g
 (`mouse::Interaction::NotAllowed`), for the five controls here. The buttons follow in Q-3's RFC. Built with the look,
 in 0.73.
 
+### Round 3 (2026-12-14)
+
+- **A-apart holds every ruled requirement for the radio, the toggle, the select and the slider.** Nothing moves; the
+  chosen option is drawn as both; the value reads.
+- **The checkbox is open:** a ticked box with no tick, and a stroke in a box, may each be read as another state
+  ("mixed", "marked").
+- **Round 4 draws three checkbox looks.** The owner then rules on the whole look once.
+- **If ruled, R-1 changes** from "centred on the mark" to "on the mark, where the value is not; cut out of a fill it
+  crosses".
+
 ## Review against snora's principles
 
 | Principle | Q-1 (A, the legible fade with a slash) | Q-2 (you rule from crops) | Q-3 (buttons: RFC in 0.73, built 0.74) |
