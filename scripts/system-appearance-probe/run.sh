@@ -251,6 +251,11 @@ run_setting() {
   for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
   kill -0 "$pid" 2>/dev/null && { echo "  the probe did not leave on its stop file: stopping it (pid $pid)"; kill "$pid" 2>/dev/null || true; }
   echo "  the probe's output:"; sed 's/^/    /' "$log"
+  # Leave the system as this phase found it (value a), so that the next phase does not start from b. Found by running the second
+  # scheme phase on Windows: High Contrast was still on from the contrast phase, which reports the scheme as Dark whatever the registry
+  # says, so that phase's change to Light was not heard for a reason that was not the scheme's.
+  "${platform}_set" "$setting" a >"$setlog" 2>&1 || echo "  (setting a again failed: $(tr '\n' ' ' <"$setlog"))"
+  if [ "$setting" = contrast ]; then settle contrast 0 || true; fi
 
   if [ "$set_b_ok" = 0 ]; then
     if [ "$first" = "$want_a" ]; then status="FIRST-ONLY"; else status="NOT-SEEN"; fi
