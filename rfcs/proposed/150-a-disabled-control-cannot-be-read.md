@@ -1,6 +1,8 @@
 # RFC-150 — A disabled control cannot be read
 
-**Status.** Proposed 2026-12-12 (architect), for the owner's ruling before 0.72 begins.
+**Status.** Proposed 2026-12-12 (architect). **Revision 2, 2026-12-13,** after the owner asked for a careful check
+against their philosophy ("almost accepted"). The pass changed R-1, R-6's argument, Q-1 and Q-3, and added two
+alternatives. See "What the check changed" at the end.
 **Raised.** By RFC-146's amendment A and the 0.71 scope's Q-6 (accepted by the owner 2026-12-11): a disabled
 `radio_group` is legible since 0.71, and the checkbox, toggle, select and slider follow in 0.73.
 **Release target.** Measured during 0.72, built in **0.73**.
@@ -22,107 +24,144 @@
 - **WCAG exempts disabled controls, and the exemption does not help the reader.** A person with low vision meets a faded
   "Remember me ✓" and cannot tell what it says, or whether it is on. They need to know both, to know what to change
   first.
-- **Since 0.71 one panel can show two looks.** In a disabled settings panel, the radio group is legible with a slash and
-  the checkbox beside it is faded. The book says so, until 0.73.
+- **The commonest case is a panel, not one control:** settings that depend on a master switch ("Enable
+  notifications"), all disabled together. It mixes every kind of control, and usually ends in a button.
+- **Since 0.71 that panel shows two looks:** the radio group is legible with a slash, and the checkbox beside it is
+  faded. The book says so, until 0.73.
 
 ## Proposal
 
-**R-1. One rule, in one sentence: a disabled form control is drawn at full strength, with a slash across the part that
-you would operate.**
+**R-1. One rule: a disabled form control is faded only as far as it stays legible, and carries a slash.** Two cues, so
+that neither carries the state alone:
+- **The fade that everyone already knows:** the accent is gone. The label is drawn at the preset's muted text level, at
+  least 4.5:1. The marks are drawn in a neutral colour, at least 3:1, as an enabled mark's outline is.
+- **A shape:** the slash, snora's own glyph (RFC-145), **at one size on every control,** the radio's (1.25 em),
+  centred on the control's mark. A slash never shrinks to fit a smaller part.
 
-| Control | The part with the slash | What still shows its value |
+| Control | The slash is centred on | What still shows its value |
 |---|---|---|
-| Radio option (0.71, unchanged) | the ring | the dot, in pieces beside the slash |
-| Checkbox | the box | the tick |
-| Toggle | the thumb | which end the thumb is at |
+| Radio option (0.71) | the ring | the dot |
+| Checkbox | the box | the tick, or its absence |
+| Toggle | the switch | which end the thumb is at |
 | Select | the chevron | the chosen text |
 | Slider | the thumb | where the thumb is, and the filled track |
 
-- The slash is snora's own glyph (RFC-145), already drawn for the radio.
-- **The colour is the enabled control's,** as it is for the radio. The slash says "not available", not the colour.
+**R-2. The value is readable while disabled,** by shape and not only by colour: a filled box with a tick, the thumb at
+one end, the filled track. These hold 3:1.
 
-**R-2. The label is held at the preset's muted text level,** at least 4.5:1, as an unavailable radio option's is. The
-lines and fills that show the value hold 3:1, as enabled ones do.
+**R-3. Nothing moves.** The size, the pointer target and the layout are the same enabled and disabled. The slash is
+drawn over the mark.
 
-**R-3. The value is readable while disabled.** On and off, checked and unchecked, differ in shape and not only in
-colour.
+**R-4. The alpha is removed from the form controls,** not kept beside the new look. `Colors::dimmed` goes.
 
-**R-4. Nothing moves.** The size, the pointer target and the layout are the same enabled and disabled.
+**R-5. The radio follows the same rule.** If R-1's fade is chosen, the radio's dot loses its accent in the same release.
+Then five controls have one look, and the 0.71 radio is not a second one.
 
-**R-5. The alpha is removed from the form controls,** not kept beside the new look. `Colors::dimmed` goes.
-
-**R-6. The behaviour does not change.** No Tab stop, no key, no click, no hand pointer (the keyboard ruling of
-2026-11-04: there is nothing to reach).
+**R-6. The behaviour does not change.** No Tab stop, no key, no click, no hand pointer.
+- This is the rule of every snora control, and of the radio since 0.71.
+- A reader who sees the screen reads a disabled control there, which R-1 makes possible.
+- **iced 0.14 has no screen reader support.** A reader who cannot see the screen gets nothing from any snora control
+  today, enabled or not. Whether a disabled control should be focusable, so that it can be found without sight, is a
+  question for every control at once. **Trigger:** iced gains an accessibility tree.
 
 **R-7. The application says why,** in text beside the control. snora cannot know the reason. The recipe *An option that
 cannot be chosen yet* is widened to cover all five.
 
-**R-8. The sweeps hold it.** The disabled form controls leave the exemption list and are measured as the enabled ones
-are.
+**R-8. The sweeps hold it.** The disabled form controls leave the exemption list. They are measured as the enabled ones
+are: 4.5:1 for text, 3:1 for marks.
 
 ### The risk to settle first: a slash in a box can read as a tick
 
-**An unchecked, disabled checkbox would be an empty box with a diagonal line in it.** Some people mark a paper form that
-way to mean "yes". If a reader takes it for "checked", the new look says something false, which is worse than a faded
-box.
+**An unchecked, disabled checkbox is an empty box with a diagonal line in it.** Some people mark a paper form that way
+to mean "yes". If a reader takes it for "checked", the look says something false, which is worse than a faded box.
 - The slash runs from top left to bottom right, and the tick's long stroke runs the other way. That may be enough, or
   not.
-- **So Unit 0 draws an alternative for the checkbox,** and you see both before anything is built.
+- **So Unit 0 draws an alternative for the checkbox,** whose mark cannot be taken for a tick, and you see both.
 
-## What this RFC does not cover: the other dimmed controls
+## The honest alternatives
 
-Until now I wrote "the other four disabled controls". **That was too narrow.** These are dimmed too:
+| | What it is | Where it fails |
+|---|---|---|
+| **A. R-1: a legible fade with a slash** (recommended) | Faded as far as legibility allows, and a slash | It is new: snora's own. Its risk is the checkbox, above |
+| **B. Full strength with a slash** (revision 1) | Enabled colours, accent included, with the slash as the only cue | **In a disabled panel, every control looks enabled** but for a slash. A reader with low vision who misses the slash clicks, and nothing happens. One cue carries the state alone |
+| **C. A legible fade only, no slash** | The same fade as A, with no shape | **The state is told by lightness alone,** which RFC-146 R-3 ruled out for the radio ("more than colour"). It would also change the 0.71 radio back |
+| **D. Do nothing** (WCAG allows it) | The 0.45 alpha | The text stays unreadable for the people snora puts first, and the mixed panel stays |
+
+**A is the only one that every principle passes,** with the checkbox risk left open for Unit 0's crops.
+
+## What else is dimmed: buttons, chips and text inputs
+
+These are dimmed too:
 - `design::button` in its variants, by the same 0.45;
 - the chips, by 0.45 to 0.5, at 1.5 to 2.0:1 as drawn (the result-card recipe);
-- iced's own `text_input`, which snora themes but does not draw.
+- iced's own `text_input`, which snora themes. Its disabled value is "exempt, not measured" today
+  (`design/theme.md`).
 
-**After 0.73, a panel with a legible disabled checkbox can still end in a faded "Save".** The slash rule does not reach a
-button, because a button has no mark: the label is the whole control. A legible label with the fill removed looks like
-the `ghost` variant at rest, which is enabled. So a button needs a design of its own (Q-3).
+**The commonest panel ends in a disabled "Save".** After 0.73 it would still be faded beside legible controls.
+
+R-1 does not carry over as it stands, for two reasons:
+- **A button has no mark:** the label is the whole control.
+- **A disabled button may be the wrong design.** It does not say what is missing. Snora already has no disabled link,
+  for that reason (`design/buttons.md`).
+
+So these need an RFC of their own, which weighs the look and the guidance together (Q-3).
 
 ## Unit 0 (dev team, during 0.72: a measurement, no change promised)
 
-1. **Crops,** at 100 and 200 % text, of each of the four controls disabled:
-   - the look in R-1, and one alternative (for the checkbox, one whose mark cannot be taken for a tick);
-   - in each value (off and on; a select with and without a choice; a slider at its start, middle and end);
-   - each beside the same control enabled, on all eight presets and two stock themes on the engine path.
-2. **A mixed panel:** all five controls disabled together, as a settings page would show them, and the same panel
-   enabled.
-3. **The same crops in grey,** to see whether the state and the value survive without colour.
+1. **Crops,** at 100 and 200 % text, of each of the four controls and the radio, disabled:
+   - **in A and in B,** and for the checkbox, an alternative whose mark cannot be taken for a tick;
+   - in each value: off and on; a select with and without a choice; a slider at its start, middle and end;
+   - each beside the same control enabled;
+   - on all eight presets, and two stock themes on the engine path.
+2. **The mixed panel:** all five controls and a button, disabled together as a settings page shows them, and the same
+   panel enabled. **This is the picture that decides.**
+3. **The same crops in grey, and blurred,** as reduced acuity sees them. The question is whether the state and the value
+   survive without colour and without sharp sight.
 4. **Contrast of every part,** on both renderers.
 5. **Right to left,** for the toggle, the select and the slider.
-6. **Today's numbers for a disabled button (each variant), chip and `text_input`,** and crops of two ideas for a button.
-   This is for Q-3 only.
+6. **Today's numbers for a disabled button (each variant), chip and `text_input`,** for Q-3's RFC.
 
 The review puts the crops in front of you. **You rule on the look, then Unit 1 gets its handoff.**
 
 ## Questions for the owner
 
-- **Q-1. The rule in R-1: full strength, with a slash across the part that you would operate.**
-  **Suggest: yes,** as the candidate to measure. One sentence covers five controls, and it is the look you accepted for
-  the radio.
+- **Q-1. The rule: a fade that stays legible, and a slash of one size (A), with the radio following it (R-5).**
+  **Suggest: yes, as the candidate to measure, with B drawn beside it.** Two cues carry the state, and the fade is the
+  one every reader already knows. A slash of one size keeps its ink, which older eyes need.
 - **Q-2. Who rules on the final look?** **Suggest: you, from Unit 0's crops.** The checkbox risk is about what a person
   understands, and a measurement cannot answer it.
-- **Q-3. Disabled buttons, chips and text inputs.** Three ways:
-  - **(a) In 0.73 too.** One look everywhere at once. But nobody has a design for a button yet, so 0.73 would wait for
-    one.
-  - **(b) Measure now, rule later.** The four land in 0.73 as promised. Unit 0 also measures the buttons, and you rule
-    on them at its review, with a release number. The book states the difference meanwhile.
-  - **(c) Leave them dimmed for good,** and say so.
-  - **Suggest: (b).** (c) is the unkind one: a person who cannot read a faded "Save" does not know what they could do.
-    (a) holds back four finished controls for one unfinished design.
+- **Q-3. Disabled buttons, chips and text inputs.** **Suggest:**
+  - Unit 0 measures them now.
+  - **An RFC for them is written during 0.73,** weighing both a look and the guidance not to disable a button that
+    should say what is missing.
+  - **It is built in 0.74,** a fixed release, so the end of the mismatch is known now.
+  - The book states the difference until then.
 
 ## Review against snora's principles
 
-| Principle | This RFC |
-|---|---|
-| **Kind to the elder and the visually impaired** | Their labels go from 2.4 to at least 4.5:1, and the value can be read |
-| **Nobody can misunderstand (end user)** | One mark for "not available" in all five. **The open risk is the checkbox,** above. The other open gap is the button (Q-3) |
-| **Nobody can misunderstand (developer)** | Ends the exception that the book states now. No new API: `disabled` draws differently, and nothing else |
-| **No two ways, no debt** | The alpha is removed from the form controls |
-| **Nothing silently breaks** | Nothing stops compiling. **Screenshots of disabled controls change,** which the CHANGELOG and the 0.72 letter say in advance |
-| **Keyboard** | Unchanged |
-| **Correspondence cost** | None of its own. The 0.72 letter carries it |
+| Principle | Q-1 (A, the legible fade with a slash) | Q-2 (you rule from crops) | Q-3 (buttons: RFC in 0.73, built 0.74) |
+|---|---|---|---|
+| **Kind to the elder and the visually impaired** | Labels go from 2.4 to at least 4.5:1, marks to 3:1. Two cues, not one. The slash keeps its size | The blurred crops put the low-vision case in front of you | The faded "Save" stays for two releases more, with an end date |
+| **Nobody can misunderstand (end user)** | A disabled control no longer looks enabled (B's failure). **Open:** the checkbox slash, settled by the crops | A person's reading is judged by a person | Two looks until 0.74, stated in the book |
+| **Nobody can misunderstand (developer)** | One sentence covers five controls. No new API: `disabled` draws differently, nothing else | — | The book says which controls are legible and from when |
+| **No two ways, no debt** | The alpha goes from the form controls. The radio follows, so 0.71's look is not a second one | — | Named debt with a release number |
+| **No opt-in trap** | None: every application gets it | — | — |
+| **Nothing silently breaks** | Nothing stops compiling. **Screenshots of disabled controls change, the radio's included,** and the 0.72 letter says so in advance | — | Said in advance in the same letter |
+| **Predictable rules** | One rule, and one slash size, for every control | — | A fixed release, as Q-6 of 0.71 had |
+| **Keyboard** | Unchanged (R-6), and the reason no longer rests on "nothing to reach" | — | — |
+| **Correspondence cost** | None of its own. The 0.72 letter carries it | — | The same letter |
 
-**The honest alternative is to do nothing,** which WCAG allows. It would leave the mixed panel in place, and the text
-unreadable for the people snora puts first.
+**Consistency with 0.71's Q-6:** there, kindness came first and the remaining mismatch got a fixed release (0.73).
+Q-3 now does the same, with 0.74. Revision 1 left the button's date open, which was inconsistent.
+
+## What the check changed (revision 2)
+
+| Item | Revision 1 | Revision 2, and the principle that changed it |
+|---|---|---|
+| R-1, the look | Full strength, enabled colours, slash only | **A legible fade with a slash.** Against the commonest case, a disabled panel, full strength made every control look enabled, with one small cue (*nobody can misunderstand*; *kind to low vision*: one cue missed is a failed click) |
+| The slash's size | "Across the part you would operate", which a toggle's thumb or a chevron makes small | **One size, the radio's, on every control** (*a mark's ink never shrinks*; *predictable*: "the part you would operate" read two ways for a toggle and a select) |
+| The radio | Unchanged | **Follows the same rule** (R-5), so 0.71's look is not a second one (*no two ways*) |
+| R-6's argument | "There is nothing to reach" | **The rule of every control; iced has no screen reader; a trigger for revisiting.** The old argument did not hold for a reader who cannot see the screen |
+| Q-3 | "Rule later, with a release number" | **RFC during 0.73, built in 0.74,** and it weighs not disabling a button at all (*predictable*; consistent with 0.71's Q-6) |
+| Alternatives | Only "do nothing" | **A, B, C and D compared,** each with the principle it fails |
+| Unit 0 | Crops, grey | **Also blurred crops, and the mixed panel with a button** as the picture that decides |
