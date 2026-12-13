@@ -147,6 +147,21 @@ The review puts the crops in front of you. **You rule on the look, then Unit 1 g
 - **Q-2:** the owner rules on the final look, from Unit 0's crops.
 - **Q-3:** Unit 0 measures disabled buttons, chips and text inputs. Their RFC is written during 0.73 and built in 0.74.
 
+## Unit 0's findings (2026-12-14; `.git-exclude/reviewed/rfc150-unit0/review-result.md`)
+
+- **The slash drawn over the mark hides the value,** which R-2 protects:
+  - the radio's selected dot, in today's 0.71 look too (lost under heavy blur in 9 to 10 of 20 cells);
+  - the checkbox's tick;
+  - the toggle's thumb.
+- **The select's slash on its chevron reads as a mouse pointer.**
+- **So a second round draws two more looks before the owner rules:**
+  - **A-top:** the value drawn over the slash;
+  - **A-beside:** the mark clean, and a no-entry sign after the label.
+
+  In both, the select's slash replaces its chevron. "A-faint" failed 3:1 and is out. B stays as the reference.
+- **The enabled placeholder of a text input reads about 1:1** on the presets. It goes into the RFC for buttons, chips
+  and text inputs (Q-3).
+
 ## Review against snora's principles
 
 | Principle | Q-1 (A, the legible fade with a slash) | Q-2 (you rule from crops) | Q-3 (buttons: RFC in 0.73, built 0.74) |
