@@ -40,8 +40,8 @@
 //! **unconditionally** — a `design`-path application that adopts it
 //! loses the styled dialog card and the token-derived modal dim, since
 //! neither exists on the engine path. Use
-//! [`crate::design::render::responsive_render`] (`snora::design::responsive_render`)
-//! instead if your application calls [`crate::design::render::render`]
+//! `crate::design::render::responsive_render` (`snora::design::responsive_render`)
+//! instead if your application calls `crate::design::render::render`
 //! (`snora::design::render`) elsewhere.
 
 use iced::widget::Responsive;
@@ -64,7 +64,7 @@ use snora_core::AppLayout;
 /// **Renders through the engine path unconditionally** (RFC-053) — see
 /// the module documentation's "This is the engine path" section. A
 /// `design`-path application wants
-/// [`crate::design::render::responsive_render`] instead, or this
+/// `crate::design::render::responsive_render` instead, or this
 /// function silently drops the styled dialog card and derived modal
 /// dim.
 ///
