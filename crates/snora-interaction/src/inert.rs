@@ -187,6 +187,7 @@ use iced_core::{
 };
 
 use crate::control::{Place, PressEffect};
+use crate::list::StateKept;
 use crate::{follow, into_view};
 
 /// What `Inert` remembers while its layer is covered.
@@ -226,9 +227,28 @@ enum Walked {
     Settled,
 }
 
+/// Which target of which row of which [`list`](crate::list) a focus target is: the list's serial, the row's key (as a hash), and
+/// the target's number among the row's own targets (RFC-149 part 2, R-8).
+type InRow = (u64, u64, usize);
+
+/// The position of the one target that is `row`, or `None` where there is none, or more than one: a key that two rows share (or two
+/// keys that hash alike) cannot say which row held focus, so nothing is focused rather than another row.
+fn only(rows: &[Option<InRow>], row: InRow) -> Option<usize> {
+    let mut found = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| **r == Some(row))
+        .map(|(at, _)| at);
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+}
+
 /// The focus target that held focus when the layer was covered.
 #[derive(Clone, Copy)]
 struct Parked {
+    /// Of a target in a row of a list that keeps state by key: found again by that row, wherever it went, and neither the position
+    /// nor the count is read.
+    row: Option<InRow>,
     /// Its position among the layer's focus targets, and their count.
     at: usize,
     count: usize,
@@ -434,6 +454,22 @@ struct Survey {
     parking: bool,
     /// The position of the focused (in) or flagged (out) item, and which item it says it is.
     place: Option<(usize, Place)>,
+    /// The lists the walk is inside (the innermost last): the list's serial, the key of the row it is in, and how many targets that
+    /// row has had so far.
+    lists: Vec<(u64, Option<(u64, usize)>)>,
+    /// Each target's row, where it is in a list.
+    rows: Vec<Option<InRow>>,
+}
+
+impl Survey {
+    /// The row of the target about to be counted, if it is in a list.
+    fn row_of_next(&mut self) -> Option<InRow> {
+        let (serial, row) = self.lists.last_mut()?;
+        let (hash, number) = row.as_mut()?;
+        let found = (*serial, *hash, *number);
+        *number += 1;
+        Some(found)
+    }
 }
 
 impl Operation for Survey {
@@ -442,6 +478,8 @@ impl Operation for Survey {
     }
 
     fn focusable(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Focusable) {
+        let row = self.row_of_next();
+        self.rows.push(row);
         if state.is_focused() && self.focused.is_none() {
             self.focused = Some(self.seen);
         }
@@ -449,6 +487,25 @@ impl Operation for Survey {
     }
 
     fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+        if let Some(kept) = state.downcast_ref::<StateKept>() {
+            match kept {
+                StateKept::List(serial) => self.lists.push((*serial, None)),
+                StateKept::ListEnd => {
+                    self.lists.pop();
+                }
+                StateKept::Row(hash) => {
+                    if let Some((_, row)) = self.lists.last_mut() {
+                        *row = Some((*hash, 0));
+                    }
+                }
+                StateKept::RowEnd => {
+                    if let Some((_, row)) = self.lists.last_mut() {
+                        *row = None;
+                    }
+                }
+            }
+            return;
+        }
         // A control reports its mark right after its focus target.
         let (Some(mark), Some(at)) = (
             state.downcast_mut::<crate::control::PressMark>(),
@@ -1128,6 +1185,7 @@ impl<Message: Clone> Inert<'_, Message> {
             );
             let state = tree.state.downcast_mut::<State>();
             state.parked = survey.focused.map(|at| Parked {
+                row: survey.rows.get(at).copied().flatten(),
                 at,
                 count: survey.seen,
                 place: survey.place.map(|(_, item)| item),
@@ -1136,7 +1194,13 @@ impl<Message: Clone> Inert<'_, Message> {
         } else if !inert && state.engaged {
             let parked = state.parked.take();
             state.engaged = false;
-            if let Some(Parked { at, count, place }) = parked {
+            if let Some(Parked {
+                row,
+                at,
+                count,
+                place,
+            }) = parked
+            {
                 let mut survey = Survey::default();
                 self.content.as_widget_mut().operate(
                     &mut tree.children[0],
@@ -1148,12 +1212,15 @@ impl<Message: Clone> Inert<'_, Message> {
                 // flag, if it is still that item. Anything else: the same
                 // position, only if the layer still has the same number of focus
                 // targets (a position means nothing in a different layer).
-                let to = match place {
-                    Some(item) => survey
+                let to = match (place, row) {
+                    (Some(item), _) => survey
                         .place
                         .filter(|(_, now)| item.is_still(*now))
                         .map(|(found, _)| found),
-                    None => (survey.seen == count).then_some(at),
+                    // In a list that keeps state by key the state IS the row's: found by its row wherever the row went, and
+                    // nothing if the row is gone or cannot be told from another (a key that two rows share).
+                    (None, Some(row)) => only(&survey.rows, row),
+                    (None, None) => (survey.seen == count).then_some(at),
                 };
                 // And only if the application has not focused something itself.
                 if let (Some(at), None) = (to, survey.focused) {

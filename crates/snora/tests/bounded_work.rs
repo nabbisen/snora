@@ -1,4 +1,5 @@
-//! Laying out toasts stays roughly linear in their number (RFC-105 R-4).
+//! Laying out toasts stays roughly linear in their number (RFC-105 R-4), and so does a `snora::list`'s diff in its rows
+//! (RFC-149 part 2).
 //!
 //! # Why this test is `#[ignore]`d and run in release
 //!
@@ -114,6 +115,61 @@ fn laying_out_toasts_is_not_quadratic() {
         "laying out {} toasts took {ratio:.2}x as long as {N} ({:.1}ms against {:.1}ms). Linear \
          is about 10 and the bound is {MAX_RATIO}; a ratio past it means the work per toast grows \
          with the number of toasts",
+        N * 10,
+        large.as_secs_f64() * 1e3,
+        small.as_secs_f64() * 1e3,
+    );
+}
+
+/// How long the diff of a `snora::list` of `count` rows takes when the rows are re-sorted (the worst change: every key moves), the
+/// new page against the old one's tree. Building the elements and the first tree are outside the clock.
+fn list_diff_time(count: usize) -> Duration {
+    use iced_runtime::core::widget::Tree;
+    let page = |keys: &[u64]| -> Element<'static, Msg> {
+        snora::list(
+            keys.to_vec(),
+            |&k| k,
+            |k| iced::widget::text(k.to_string()).into(),
+        )
+        .into()
+    };
+    let before: Vec<u64> = (0..count as u64).collect();
+    let after: Vec<u64> = before.iter().rev().copied().collect();
+    let old = page(&before);
+    let mut tree = Tree::new(old.as_widget());
+    let new = page(&after);
+    let start = Instant::now();
+    new.as_widget().diff(&mut tree);
+    let elapsed = start.elapsed();
+    std::hint::black_box(&tree);
+    elapsed
+}
+
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn diffing_a_list_is_not_quadratic() {
+    let best = |count: usize| {
+        (0..RUNS)
+            .map(|_| list_diff_time(count))
+            .min()
+            .expect("RUNS is non-zero")
+    };
+    let _ = list_diff_time(N);
+    let small = best(N);
+    let large = best(N * 10);
+    let ratio = large.as_secs_f64() / small.as_secs_f64();
+
+    println!(
+        "bounded_work: a re-sorted list of {N} rows diffs in {:.2}ms, {} rows in {:.2}ms, ratio {ratio:.2} (linear is ~10)",
+        small.as_secs_f64() * 1e3,
+        N * 10,
+        large.as_secs_f64() * 1e3,
+    );
+
+    assert!(
+        ratio < MAX_RATIO,
+        "diffing a re-sorted list of {} rows took {ratio:.2}x as long as {N} ({:.2}ms against {:.2}ms). Linear is about 10 and \
+         the bound is {MAX_RATIO}; a ratio past it means the work per row grows with the number of rows",
         N * 10,
         large.as_secs_f64() * 1e3,
         small.as_secs_f64() * 1e3,

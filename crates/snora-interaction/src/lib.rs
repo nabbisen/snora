@@ -83,6 +83,7 @@ mod group;
 mod inert;
 mod into_view;
 mod keyed;
+mod list;
 mod mark;
 mod menu_anchor;
 mod menu_keys;
@@ -109,6 +110,7 @@ pub use group::Group;
 pub use inert::Inert;
 #[allow(deprecated)]
 pub use keyed::Keyed;
+pub use list::{List, list};
 pub use mark::{StatusKind, StatusMark};
 pub use menu_anchor::MenuAnchor;
 pub use menu_keys::{MenuKeys, MenuPart};

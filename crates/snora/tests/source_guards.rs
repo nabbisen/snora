@@ -663,7 +663,7 @@ fn contrast_pairs_in_the_design_suites_are_derived_from_usages_or_listed() {
 /// Assertions that compare a contrast ratio with `<` or `<=` and are right to: each with why. (file, function, reason).
 /// A ceiling on a ratio passes when a colour gets **worse**: the floors are the claim, and a premise line ("this is under 3, so the test
 /// can fail") is the only honest use.
-const CEILINGS: [(&str, &str, &str); 7] = [
+const CEILINGS: [(&str, &str, &str); 8] = [
     (
         "crates/snora-design/src/tests.rs",
         "the_soft_presets_keep_body_text_under_snoras_own_ceiling",
@@ -698,6 +698,11 @@ const CEILINGS: [(&str, &str, &str); 7] = [
         "crates/snora/tests/bounded_work.rs",
         "laying_out_toasts_is_not_quadratic",
         "`ratio` is a timing ratio of two layouts, not a colour contrast: the ceiling is the point of a bounded-work test",
+    ),
+    (
+        "crates/snora/tests/bounded_work.rs",
+        "diffing_a_list_is_not_quadratic",
+        "`ratio` is a timing ratio of two diffs, not a colour contrast: the ceiling is the point of a bounded-work test",
     ),
 ];
 

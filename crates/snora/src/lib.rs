@@ -180,6 +180,7 @@ mod control;
 mod identifiers;
 /// Keyboard helpers and the shortcuts router: [`keyboard::traverse`], [`keyboard::cycle_zones`].
 pub mod keyboard;
+mod list;
 mod overlay;
 /// The engine path's rendering entry point: [`render()`] (the design path's is `design::render`).
 pub mod render;
@@ -191,6 +192,7 @@ mod sound;
 pub mod toast;
 
 pub use control::{Control, control};
+pub use list::{List, list};
 pub use render::render;
 pub use responsive::responsive_render;
 

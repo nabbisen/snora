@@ -64,6 +64,12 @@ pub enum Layout {
     OwnNew,
     /// One column, each item in a container of its own, as an application pads its rows.
     Wrapped,
+    /// (Part 2) The keyed list: every item a row, named by its number.
+    List,
+    /// (Part 2) The keyed list, each row in a container of its own.
+    ListWrapped,
+    /// (Part 2) The keyed list, two of them, the first three items and the rest, in a column.
+    ListNested,
 }
 pub const LAYOUTS: [Layout; 6] = [
     Layout::Column,
@@ -218,6 +224,33 @@ fn page(kind: Kind, layout: Layout, change: Option<Change>, dialog: bool) -> Ele
         )
         .into(),
         Layout::Keyed => keyed_column(flat.iter().map(|&n| (n, one(kind, n, change)))).into(),
+        Layout::List => snora::list(flat.iter().copied(), |&n| n, |n| one(kind, n, change)).into(),
+        Layout::ListWrapped => snora::list(
+            flat.iter().copied(),
+            |&n| n,
+            |n| {
+                iced::widget::container(one(kind, n, change))
+                    .padding(2)
+                    .into()
+            },
+        )
+        .into(),
+        Layout::ListNested => {
+            let split = flat.iter().position(|&n| n == 3).map_or(0, |at| at + 1);
+            column![
+                snora::list(
+                    flat[..split].iter().copied(),
+                    |&n| n,
+                    |n| one(kind, n, change)
+                ),
+                snora::list(
+                    flat[split..].iter().copied(),
+                    |&n| n,
+                    |n| one(kind, n, change)
+                ),
+            ]
+            .into()
+        }
         Layout::Nested => {
             // The first group is the items before the fourth; what is put in "above" joins it.
             let split = list.iter().position(|&n| n == 3).unwrap_or(0);
@@ -301,6 +334,9 @@ fn applies(kind: Kind, layout: Layout, change: Change) -> bool {
     }
 }
 
+/// The layouts of the 498-cell inventory (Unit 0b), then the keyed list's three.
+pub const LIST_LAYOUTS: [Layout; 3] = [Layout::List, Layout::ListWrapped, Layout::ListNested];
+
 /// Where focus is after `change`, read by what Enter presses: `Some(n)` pressed item `n`; `None`
 /// nothing. The chosen item is focused first, by Tab. `None` for a cell that does not apply.
 pub fn cell(kind: Kind, layout: Layout, change: Change) -> Option<Option<u32>> {
@@ -369,6 +405,20 @@ pub enum Feed {
     InputFirstFlat,
     /// Each row is in a container of its own, in a column of their own beside the input in one column.
     WrappedFlat,
+    /// (Part 2) The list, then the input, in a column: the list is always there.
+    ListThere,
+    /// (Part 2) The list appears with the first message.
+    ListNew,
+    /// (Part 2) The input is a row of the list, after the messages (siblings, as `Flat`).
+    ListFlat,
+    /// (Part 2) The list in a scrollable of its own, above the input.
+    ListScrolled,
+    /// (Part 2) The input is the first row of the list, the messages below it.
+    ListInputFirst,
+    /// (Part 2) Each row padded, the input a padded row of the list (as `WrappedFlat`).
+    ListWrapped,
+    /// (Part 2) The list inside a column inside a container, the input beside it.
+    ListNested,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -413,6 +463,14 @@ fn message(rows: Rows, n: u32) -> Element<'static, Msg> {
     }
 }
 
+fn msgs_keyed(rows: Rows, arrived: u32) -> Vec<(u32, Element<'static, Msg>)> {
+    (0..arrived).map(|n| (n, message(rows, n))).collect()
+}
+
+fn list_of(rows: Vec<(u32, Element<'static, Msg>)>) -> snora::List<'static, u32, Msg> {
+    snora::list(rows, |(k, _)| *k, |(_, e)| e)
+}
+
 fn chat(feed: Feed, rows: Rows, field: Field, arrived: u32) -> Element<'static, Msg> {
     let msgs = || (0..arrived).map(|n| message(rows, n));
     let input = the_input(field);
@@ -452,6 +510,42 @@ fn chat(feed: Feed, rows: Rows, field: Field, arrived: u32) -> Element<'static, 
             }
             all.push(container(input).padding(2)).into()
         }
+        Feed::ListThere => column![list_of(msgs_keyed(rows, arrived)), input].into(),
+        Feed::ListNew => {
+            let mut all = iced::widget::Column::new();
+            if arrived > 0 {
+                all = all.push(list_of(msgs_keyed(rows, arrived)));
+            }
+            all.push(input).into()
+        }
+        Feed::ListFlat => {
+            let mut rowsv = msgs_keyed(rows, arrived);
+            rowsv.push((u32::MAX, input));
+            list_of(rowsv).into()
+        }
+        Feed::ListScrolled => column![
+            scrollable(list_of(msgs_keyed(rows, arrived))).height(120),
+            input
+        ]
+        .into(),
+        Feed::ListInputFirst => {
+            let mut rowsv = vec![(u32::MAX, input)];
+            rowsv.extend(msgs_keyed(rows, arrived));
+            list_of(rowsv).into()
+        }
+        Feed::ListWrapped => {
+            let mut rowsv: Vec<(u32, Element<'static, Msg>)> = msgs_keyed(rows, arrived)
+                .into_iter()
+                .map(|(k, e)| (k, container(e).padding(2).into()))
+                .collect();
+            rowsv.push((u32::MAX, container(input).padding(2).into()));
+            list_of(rowsv).into()
+        }
+        Feed::ListNested => column![
+            container(column![list_of(msgs_keyed(rows, arrived))]).padding(4),
+            input
+        ]
+        .into(),
     })
 }
 
@@ -462,11 +556,12 @@ pub fn typing(feed: Feed, rows: Rows, field: Field, start: u32) -> u32 {
     let mut arrived = start;
     let mut rig = Rig::new(chat(feed, rows, field, arrived));
     // The input comes after the messages, except where it is first.
-    let before = if matches!(feed, Feed::InputFirstFlat) || rows == Rows::Text {
-        0
-    } else {
-        arrived as usize
-    };
+    let before =
+        if matches!(feed, Feed::InputFirstFlat | Feed::ListInputFirst) || rows == Rows::Text {
+            0
+        } else {
+            arrived as usize
+        };
     for _ in 0..=before {
         rig.tab(false);
         rig.redraw();
