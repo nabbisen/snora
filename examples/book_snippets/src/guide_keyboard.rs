@@ -81,3 +81,41 @@ snora::control(text(row.title.as_str()))
 // ANCHOR_END: rows_id
 }
 }
+
+// RFC-149 part 2: a list keeps each row's state with its key, so no id is needed.
+mod rows_list {
+    use iced::Element;
+    use iced::widget::{text, text_input};
+
+    #[derive(Clone)]
+    enum Message {
+        Open(u64),
+        Typed(String),
+    }
+
+    struct Row {
+        key: u64,
+        title: String,
+    }
+
+    // One key type for the rows the items give and for the row that no item gives.
+    #[derive(Clone, PartialEq, Eq, Hash)]
+    enum Key {
+        Row(u64),
+        Draft,
+    }
+
+    #[rustfmt::skip]
+    fn rows<'a>(rows: &'a [Row], draft: &'a str) -> Element<'a, Message> {
+// ANCHOR: rows_list
+snora::list(
+    rows,
+    |row| Key::Row(row.key),
+    |row| snora::control(text(row.title.as_str())).on_press(Message::Open(row.key)).into(),
+)
+// An input of the same list keeps its caret when rows arrive above it.
+.push(Key::Draft, text_input("Say something", draft).on_input(Message::Typed))
+.into()
+// ANCHOR_END: rows_list
+}
+}

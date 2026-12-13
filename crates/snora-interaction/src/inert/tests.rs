@@ -764,6 +764,11 @@ fn a_control_without_an_id_is_warned_about_once_when_rows_arrive() {
             first[0]
         );
         assert!(
+            first[0].contains("`snora::list` keeps each row's state with its key"),
+            "the other fix, for rows, is named: {}",
+            first[0]
+        );
+        assert!(
             !first[0].contains("says the same"),
             "no twin here: {}",
             first[0]

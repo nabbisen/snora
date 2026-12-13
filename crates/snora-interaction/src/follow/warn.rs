@@ -174,6 +174,10 @@ pub(crate) fn observe<Message>(
     } else {
         " Give it an id that stays the same."
     });
+    message.push_str(
+        " For rows, `snora::list` keeps each row's state with its key and needs no id on any \
+         control.",
+    );
     Some(Said { message })
 }
 

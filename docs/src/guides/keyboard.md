@@ -127,7 +127,7 @@ yourself:
 | the focused control goes away (a chip removed, a notice dismissed, a toast closed) | its nearest neighbour in the same group: the next, or else the previous; otherwise nothing |
 | a control that keeps focus (`keeps_focus(id)`: a disclosure, a tree node) shows or hides others | **it keeps focus**, wherever it now is (0.66, RFC-137) |
 | a tab or a side bar item of snora's is pressed, and the view switches | **it keeps focus**, however many controls the new view has (0.69) |
-| rows arrive, leave or move with no press (a feed, a background load, a re-sort), and the focused control has **an id that stays the same** | **it keeps focus**, wherever its row went (0.70, RFC-149). Without such an id: [where iced leaves it](#rows-that-arrive) |
+| rows arrive, leave or move with no press (a feed, a background load, a re-sort), and the focused control has **an id that stays the same**, or the rows are a **`snora::list`** | **it keeps focus**, wherever its row went (0.70 for the id, RFC-149; the list, RFC-149 part 2). Without either: [where iced leaves it](#rows-that-arrive) |
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
@@ -144,6 +144,7 @@ with the same name cannot be told apart.
 ### Rows that arrive
 
 > **Give a control an id that stays the same, and focus stays on it when rows arrive.** (0.70, RFC-149.)
+> **Or make the rows a `snora::list`, and every row keeps its own state, with no id on any of them.** (RFC-149 part 2.)
 
 iced keeps a widget's state, and so which control has focus, by its place in the tree. Put rows in above
 the focused control without a press (a feed, a background load, a filter, a re-sort) and focus stays in
@@ -169,7 +170,8 @@ focused control has an id that stays the same, snora puts focus back on it, wher
 - **A closing dialog** gives focus back to a control with such an id even where the page now has another
   number of controls; without one, the rule of the table above holds.
 
-**The limit, plainly:** a control without an id that stays the same, above all one of several with the same
+**The limit, plainly:** a control without an id that stays the same, **in rows that are not a
+[`snora::list`](#a-snoralist-every-row-keeps-its-own-state)**, above all one of several with the same
 words (a "Delete" on every row), can keep focus on another row when rows arrive. snora cannot read anything
 that tells those controls apart, so it does not guess. **In a debug build snora says so:** once per control, on
 standard error, when focus is on a control without a stable id and the controls before it changed, naming the
@@ -188,8 +190,34 @@ and the warning is never about them:**
 - **The tab and side bar items** follow their own rule (a place by name). **A breadcrumb's crumbs** change on a
   press, not under the reader, and a crumb that goes away cannot also keep its place.
 
-A list of snora's own that keeps each row's state with its key, so that no id is needed, is planned (RFC-149
-part 2).
+#### A `snora::list`: every row keeps its own state
+
+**Each row keeps its own state (focus, caret, scroll, open or shut) at every change. `keyed_column` keeps it only for one
+change at the start.** `snora::list(items, key, view)` is a column that names each row by a key you give, and pairs the row's
+state with that key, so the state goes where the row goes: rows put in above, taken out, re-sorted, swapped or filtered, with
+no id on any control and in every kind of control, including the ones that cannot take an id.
+
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/guide_keyboard.rs:rows_list}}
+```
+
+- **The key is `Hash + Eq + Clone + 'static`,** and it comes from the item with the row, so a row cannot be given another's
+  key. A row that no item gives (a header, an input as the last row) is added with `.push(key, element)`, of the same key
+  type: an enum with a variant for it, as above.
+- **Build the list always; an empty list is fine.** A list that appears together with its first row cannot keep that
+  row's state: the row is new, and so is the list. A chat whose list is made when the first message arrives loses the first key
+  typed in an input without an id, exactly as a plain column does.
+- **A row that moves between two lists starts afresh.** A key belongs to one list; in the other it is new, and **nothing is
+  focused, never another row.** An id follows it, as above.
+- **Give every row its own key.** Two rows with one key cannot be told apart, so both start afresh at every change, and
+  nothing is focused rather than the wrong row. **A debug build says so, once per list,** naming the rows by position.
+- **A closing dialog gives focus back to the row by its key,** wherever the row went; a row whose key two rows share gets none.
+- **`keyed_column` gets an append wrong.** It keeps a row's state when rows are put in at the start or taken out, and gets
+  rows put in in the middle or at the end, a re-sort and a swap wrong; a plain `column` gets every one of those wrong but an
+  append. (Measured with an input's caret and selection, a scroll offset and an open row.)
+  Use the list for rows that change.
+- **A list is not a focus target and takes no key of its own.** Tab moves through its rows' controls in row order, as through a
+  column's.
 
 Details: [Accessibility](accessibility.md), and the
 [overlay interaction semantics](../reference/overlay-interaction-semantics.md).
