@@ -1,7 +1,6 @@
 //! **Rows of a `snora::list` keep their own state at every change** (RFC-149 part 2).
 //!
-//! > Each row keeps its own state (focus, caret, scroll, open or shut) at every change. `keyed_column` keeps it only for one change
-//! > at the start.
+//! > Each row keeps its own state (focus, caret, scroll, open or shut) at every change. `keyed_column` keeps it only when rows are put in at the start or taken out.
 //!
 //! This is the unit's inventory (Unit 0 and 0b of `.git-exclude/review-request/rfc149-*`), with the list as the layout: **324
 //! cells**, nine kinds of control in three list layouts (a list, a list with every row in a container, two lists in a column)

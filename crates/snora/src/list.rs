@@ -6,7 +6,7 @@ use std::hash::Hash;
 use iced::{Element, Length, Padding, Pixels, alignment};
 
 /// **Rows that keep their own state at every change** (RFC-149 part 2). Each row keeps its own state (focus, caret, scroll, open or
-/// shut) at every change. `keyed_column` keeps it only for one change at the start.
+/// shut) at every change. `keyed_column` keeps it only when rows are put in at the start or taken out.
 ///
 /// iced keeps a widget's state, and so which control has focus, by its **place**. Put rows in above the focused one and the focus
 /// stays in its place, which is now another row: the next Enter presses a control the reader did not choose. A `List` names each
@@ -67,7 +67,7 @@ pub struct List<'a, K, Message> {
 }
 
 /// The rows of `items`, each made by `view` and each named by `key`: **each row keeps its own state (focus, caret, scroll, open or
-/// shut) at every change.** `keyed_column` keeps it only for one change at the start.
+/// shut) at every change.** `keyed_column` keeps it only when rows are put in at the start or taken out.
 ///
 /// The key is `Hash + Eq + Clone + 'static`. It comes from the item with the row, so a row cannot be given another's key, and a
 /// missing key is a compile error. For a row that no item gives (a header, an input as the last row) use

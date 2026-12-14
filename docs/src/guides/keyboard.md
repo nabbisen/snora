@@ -192,8 +192,7 @@ and the warning is never about them:**
 
 #### A `snora::list`: every row keeps its own state
 
-**Each row keeps its own state (focus, caret, scroll, open or shut) at every change. `keyed_column` keeps it only for one
-change at the start.** `snora::list(items, key, view)` is a column that names each row by a key you give, and pairs the row's
+**Each row keeps its own state (focus, caret, scroll, open or shut) at every change. `keyed_column` keeps it only when rows are put in at the start or taken out.** `snora::list(items, key, view)` is a column that names each row by a key you give, and pairs the row's
 state with that key, so the state goes where the row goes: rows put in above, taken out, re-sorted, swapped or filtered, with
 no id on any control and in every kind of control, including the ones that cannot take an id.
 

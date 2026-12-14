@@ -394,7 +394,7 @@ fn state_stays_with_its_row() {
 
 /// **The probe can fail.** The same cells in a plain `column` give the state to another row at six of seven changes; in
 /// `keyed_column` at four (`InBetween`, `InBelow`, `Resort`, `Swap`). Written out, so that a change in iced (it keeps state by
-/// place) fails here, and the claim "`keyed_column` keeps it only for one change at the start" is the one measured.
+/// place) fails here, and the claim "`keyed_column` keeps it only when rows are put in at the start or taken out" is the one measured.
 #[test]
 fn the_same_cells_in_a_column_or_a_keyed_column_move_state_to_another_row() {
     let wrong_in = |how: How| -> Vec<Change> {

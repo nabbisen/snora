@@ -192,7 +192,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Row<'_, Message> {
 }
 
 /// **Rows that keep their own state at every change.** Each row keeps its own state (focus, caret, scroll, open or shut) at every
-/// change. `keyed_column` keeps it only for one change at the start.
+/// change. `keyed_column` keeps it only when rows are put in at the start or taken out.
 ///
 /// Made by [`list()`]; `snora::list` is its application-facing page.
 ///
