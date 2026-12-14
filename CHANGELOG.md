@@ -36,10 +36,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   no dot); a toggle's knob stays whole and the slash is in the end it is not at; the slash replaces a select's chevron and sits
   on a slider's thumb. Nothing moves: size, label and wrap are the same as when enabled. **Screenshots of disabled controls
   change.** The 0.71 radio look (an accent dot with a slash over the ring) is replaced by this one, so a chosen option that
-  cannot be chosen is a filled disc with the slash cut out. `Colors::dimmed` in `snora-widgets` is gone, and
-  `snora_style::form::row` no longer fades its disabled label. **Over a disabled control of the five, and over a radio option
+  cannot be chosen is a filled disc with the slash cut out. `snora_style::form::row` no longer fades its disabled label. **Over a disabled control of the five, and over a radio option
   that cannot be chosen, the pointer is now `NotAllowed`** (it was none); nothing else about them changes, and
-  `snora_interaction::Control::not_allowed_when_disabled` is the opt-in that `snora::control` and buttons do not use. Disabled
+  `snora_interaction::Control::not_allowed_when_disabled` is the opt-in that `snora::control` and buttons do not use. New in
+  `snora-interaction`: that method and `SliderBar::slash`, the slash on a slider's thumb. Disabled
   buttons, chips and text inputs are still faded, and are exempt from the contrast floors, until 0.74.
 
 ## [0.72.0] — 2026-12-14

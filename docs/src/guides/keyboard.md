@@ -337,12 +337,12 @@ no stop" are the ones every snora control has.
     required argument, as in iced.
 - **A disabled form control is drawn so that it can be read** (0.73, RFC-150; the radio group since 0.71). **Filled
   means on, empty means off, the slash means unavailable.** In all five: no accent (the marks are in the outline
-  colour), nothing is faded, the label is at least 4.5:1 and the marks at least 3:1, and the slash is one mark, at one size,
+  color), nothing is faded, the label is at least 4.5:1 and the marks at least 3:1, and the slash is one mark, at one size,
   always whole:
 
   | Control | Off, or not chosen | On, or chosen |
   |---|---|---|
-  | Checkbox | an empty box, the slash across it | the box filled, the slash cut out of the fill in the page's colour; no tick |
+  | Checkbox | an empty box, the slash across it | the box filled, the slash cut out of the fill in the page's color; no tick |
   | Toggle | the knob whole at the start, the slash in the empty end | the track filled, the knob at the end, the slash cut out in the empty start |
   | Radio option | the ring, the slash across it | the whole disc filled, the slash cut out of it; no dot |
   | Select | the slash where the chevron was | the same (the chosen text stays) |
