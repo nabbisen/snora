@@ -212,8 +212,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none yet)_
+| 151 | [A button, chip or text input does not show its state](./proposed/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
 
 ## Archive
 

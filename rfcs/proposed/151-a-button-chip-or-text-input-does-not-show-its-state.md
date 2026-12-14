@@ -1,0 +1,218 @@
+# RFC-151 — A button, chip or text input does not show its state
+
+**Status.** Proposed 2026-12-15 (architect). Waiting for the owner.
+**Raised.** By RFC-150 Q-3 (owner, 2026-12-13): the RFC for disabled buttons, chips and text inputs is written during
+0.73, and built in 0.74. Widened by the 0.73 scope (owner, 2026-12-15, Q-2 amended and Q-3):
+- the press that shows nothing on two AAA presets (found by tranche 4, P28);
+- the text input's hint;
+- one set of cues across a control's states.
+
+**Release target.**
+- **The disabled part is built in 0.74.** That date is printed in the book and the CHANGELOG.
+- **The rest ships in the first cut after it is ready:** the press, the keyboard press, and the text input's hint and
+  edge. None of it holds the disabled part back.
+
+---
+
+## The findings
+
+Every number below is on all eight presets, at 100 % text. They come from two sources:
+- the colors snora's theme hands iced, read from `snora_style::theme::theme(&preset).extended_palette()`, and
+  WCAG-measured against the fill they sit on (the architect, 2026-12-15);
+- RFC-150 Unit 0's drawn frames (`q3.csv`, 2026-12-14).
+
+Where the two overlap, they agree.
+
+**F-1. A disabled button or chip is faded until it cannot be read.** Each color is multiplied by 0.45 (0.45 to 0.5 for
+the chips).
+
+| Control | Part | Disabled today | Enabled, lowest |
+|---|---|---|---|
+| `button::primary` | label on its fill | 1.43 – 1.84 | 6.16 |
+| `button::danger` | label on its fill | 1.47 – 1.76 | 6.54 |
+| `button::secondary`, `ghost` | label (and `secondary`'s border) | 1.99 – 2.90 | 5.84 |
+| `chip::filter`, selected | label on the chip | 1.49 – 1.97 | 6.16 |
+| `chip::filter`, unselected | label | 2.09 – 3.77 | 6.79 |
+
+`button::link` has no disabled state, on purpose (`design/buttons.md`).
+
+**F-2. A disabled text input's value cannot be read: 1.02 to 1.35:1.** iced draws it in the hint's color.
+
+**F-3. An enabled text input's hint cannot be read: 1.00 to 1.10:1, on every preset.**
+
+| light | dark | light_aaa | dark_aaa | high_contrast_light | high_contrast_dark | soft_light | soft_dark |
+|---|---|---|---|---|---|---|---|
+| 1.08 | 1.09 | 1.08 | 1.09 | 1.00 | 1.00 | 1.10 | 1.07 |
+
+The book says so (`design/theme.md`, "Not held, and named"), and gives applications a style that fixes it.
+
+**F-4. An enabled text input's edge is 1.54 to 1.65:1 on every preset, under the 3:1 a control's boundary needs (WCAG
+1.4.11).**
+- iced draws the edge in the theme's `strong` tier. The book says that tier is built to clear 1.5:1 (`design/theme.md`,
+  "`strong`").
+- The palette's own `border` is checked at 3:1 and holds 3.38 to 21:1, but **iced does not draw it.**
+- On `high_contrast_light` the declared border is 21:1, and the box's edge is 1.58:1.
+- **The fill of the input is the page.** So on the high-contrast presets, an empty input that does not have focus is a
+  near-invisible edge around a hint you cannot see.
+- **The book does not name this number today.**
+
+**F-5. A press looks the same as a hover on `light_aaa` (primary, danger) and `dark_aaa` (danger).**
+- The shift that holds 7:1 has nowhere further to go.
+- A mouse user is already hovering when they press, so on those presets a press shows nothing.
+- The book promises only that every state differs from rest (`design/buttons.md`, "Hovered and pressed", RFC-129). So
+  this breaks no promise, and it is still feedback that an older or low-vision reader relies on.
+
+**F-6. A press made with a key shows nothing, on every preset.**
+- `Control` publishes on `KeyPressed` for Enter or Space. Its pressed state is set only by the pointer and by touch
+  (`snora-interaction/src/control.rs`, `is_pressed`).
+- So a keyboard user never sees the press. The only feedback is whatever the press does.
+- Keyboard use is required (owner, 2026-11-04).
+
+**F-7. One iced color is behind F-2 and F-3, and it is shared.**
+- The hint and the disabled value are both iced's `secondary.base`, which snora's theme derives from `surface`.
+- iced 0.14.2 also reads it in `button` (the `secondary` fill), `container`, `pick_list`, `progress_bar` (the track),
+  `text_editor`, and `text::secondary`. The book names `text::secondary` at 1.00 to 1.10:1.
+- **Changing it by default changes all of these.**
+
+**F-8. Color alone cannot keep a readable hint apart from typed text on four presets.**
+- A hint must hold the preset's text level against its fill. To stay at least 3:1 from the typed value (the level WCAG's
+  technique G183 asks of a color-only distinction), it must also be at most a third of the value's contrast.
+
+| Preset | Text level | Typed value | The most a hint can be | Possible by color alone |
+|---|---|---|---|---|
+| light, dark | 4.5 | 17.81, 16.89 | 5.94, 5.63 | yes |
+| high_contrast_light, _dark | 7.0 | 21.00 | 7.00 | only exactly at 7:1, with no margin |
+| light_aaa, dark_aaa | 7.0 | 17.81, 16.89 | 5.94, 5.63 | **no** |
+| soft_light, soft_dark | 4.5 | 11.25, 11.73 | 3.75, 3.91 | **no** |
+
+- So the `text_muted` style the book gives applications today is readable, and on six presets it is 1.82 to 2.33:1 from
+  a typed value. A reader could take the hint for something already typed.
+
+## What is decided, and what is not
+
+This RFC fixes the **rules** (R-1 to R-10). It does not fix the **look.** As with RFC-150:
+- Unit 0 measures candidate looks, and draws them in crops;
+- the owner rules on the look from those crops;
+- then Unit 1 builds it.
+
+## Proposal
+
+**R-1. One set of cues across snora's controls.**
+- RFC-150's cues, ruled by the owner on 2026-12-14, carry over wherever they fit: no accent while disabled; the slash
+  means unavailable; the `NotAllowed` pointer (R-9) wherever the slash is drawn.
+- A new cue is added only where a control has nothing for an old one to sit on. A button has no mark, so this applies to
+  buttons.
+- A new cue means the same thing on every control that carries it.
+
+**R-2. A disabled button, chip or text input can be read.**
+- **The levels:**
+  - the label, or the value, at least 4.5:1 against what it sits on;
+  - the boundary at least 3:1 (the fill against the page, or the edge);
+  - no accent.
+- **It is told apart from the enabled control by shape, not only by color,** using the cue R-1 picks. These are the
+  candidates Unit 0 draws:
+  - **(a)** the slash, as a small mark at the label's start, **in space the button always reserves**, so that nothing
+    moves (R-4);
+  - **(b)** the slash across the whole face, under the label;
+  - **(c)** a dashed edge;
+  - **(d)** another candidate Unit 0 finds that holds R-1 to R-4.
+- **A strikethrough label is ruled out:** it reads as "deleted".
+
+**R-3. A press shows on its own, and the same whether by pointer, touch or key.**
+- A pressed control differs from the hovered one, not only from rest, on every preset.
+- **Where color cannot do it** (F-5), a shape does. The candidates:
+  - an inset (the face moves down by a pixel inside its own box);
+  - a thicker edge;
+  - an inner ring.
+- **A key press shows the pressed look** from key-down to key-up.
+- **When the message is published does not change.** Enter and Space still publish on key-down. Changing that would
+  change what an application sees, which this RFC does not need.
+
+**R-4. Nothing moves.** Size, label position and wrap are the same in every state. A cue that needs room has that room
+reserved in every state.
+
+**R-5. A text input's edge holds 3:1 in every state,** drawn from the palette's checked `border` (or something
+stronger). Hover and focus may draw stronger, never weaker.
+
+**R-6. A text input's hint can be read, and cannot be taken for typed text.**
+- **The hint holds the preset's text level** against the input's fill (4.5:1 or 7:1).
+- **It differs from a typed value by more than lightness** wherever lightness cannot reach 3:1 (F-8: four presets). The
+  candidates Unit 0 draws:
+  - a hint in italic, if iced can draw the hint in its own font (to check);
+  - a leading mark;
+  - a hint drawn at a smaller size;
+  - a different look of the field while it is empty.
+- **The book's rule stays:** a hint is not a label, and what the reader must know goes in a label.
+
+**R-7. A disabled text input's value can be read** (4.5:1), with the same cue as R-2.
+
+**R-8. The default carries it.**
+- An application gets R-2 to R-7 **without styling anything.** That is accessible by default, and it is the lesson of
+  RFC-148: what works only if the application remembers is not the default.
+- **Two ways to get there,** measured before either is chosen:
+  - **(i)** change what snora's theme hands iced (`secondary`, `strong`), so that iced's stock widgets draw it. This
+    reaches every widget in F-7. **Each one is measured before and after, on the same renderer.**
+  - **(ii)** give the design path its own text input, with the same contract as snora's other controls.
+- **(ii) alone leaves (i)'s defect in place** for an application that uses iced's `text_input` directly, which is what
+  the book shows today. So **(i) is required, and (ii) is a choice.**
+
+**R-9. The guidance.**
+- The book recommends a button that stays enabled and says what is missing, over a disabled one. An example is a "Save"
+  that shows which field is empty when pressed.
+- A recipe shows it, beside *An option that cannot be chosen* (RFC-150 R-7).
+- **snora still offers the disabled state,** because some applications need it. It is drawn legibly, by R-2.
+
+**R-10. The sweeps hold it.**
+- Disabled buttons, chips and text inputs leave the exemption list.
+- The text input's edge and hint join the non-text and text sweeps.
+- The pressed state is read against the hovered one, not only against rest. The sweep's premise changes, and P28's note
+  in tranche 4 asked for exactly this.
+
+## Unit 0 (dev team, during 0.73: a measurement, no change promised)
+
+1. **The reach of (i):** every iced 0.14.2 widget that reads the tiers it changes (F-7, and `strong`'s users in the
+   book), drawn before and after on all eight presets, at 100 % and 200 % text.
+2. **Crops:**
+   - each R-2 candidate, on every button variant and the chips, disabled beside enabled;
+   - each R-3 candidate, at rest, hovered and pressed;
+   - each R-6 candidate, empty and typed;
+   - all of them on all eight presets and two stock themes, at 100 % and 200 %;
+   - **in grey, and blurred,** as in RFC-150.
+3. **The mixed panel:** a settings page with RFC-150's five controls disabled, a disabled "Save", a text input empty and
+   typed, and the same page enabled. **As in RFC-150, this is the picture that decides.**
+4. **The keyboard press:** what iced lets `Control` draw between key-down and key-up. Also whether a key repeat or a
+   focus change mid-press leaves it stuck.
+5. **Contrast of every part, on both renderers;** right to left for (a) and the leading-mark hint.
+
+## Questions for the owner
+
+- **Q-1. The rules R-1 to R-10,** as the frame for Unit 0 to measure against. **Suggest: yes.**
+- **Q-2. Who rules on the look?** **Suggest: you, from Unit 0's crops and the mixed panel,** as for RFC-150. A
+  measurement cannot say what a person understands.
+- **Q-3. R-8: the theme's defaults change (i), whatever else is chosen.** **Suggest: yes.** Without it, the defect stays
+  for every application that uses iced's text input as the book shows. The cost is that other stock widgets change too.
+  Unit 0 measures that before you rule.
+- **Q-4. The release.** **Suggest:**
+  - the disabled part (R-2, R-7) is built in **0.74**, as printed;
+  - the press (R-3), the edge (R-5) and the hint (R-6) ship in the first cut after each is ready, and never hold 0.74.
+
+## Until it is built
+
+- **The book names F-4 now,** beside the hint in "Not held, and named", with the style that fixes it. It was not named
+  before.
+- **The rest stays as the book already says it:** the hint, `text::secondary` and the disabled exemption until 0.74.
+
+## Review against snora's principles
+
+| Principle | How the RFC holds it |
+|---|---|
+| **Accessible by default** (first) | R-8: the default carries every rule. No application has to style its way out of F-2 to F-4 |
+| **Kind to the elder and the visually impaired** | Every number in F-1 to F-4 is under the floor at normal sight. The candidates are judged in grey and blurred, as reduced acuity sees them |
+| **Nobody can misunderstand** | One set of cues (R-1). A hint that cannot be taken for typed text (R-6). A disabled button that says why is preferred (R-9) |
+| **Keyboard** (owner, 2026-11-04) | R-3: a key's press shows, as a pointer's does. Nothing about how controls are reached changes |
+| **Clean: no two ways, no opt-in trap** | (i) is required, so a snora text input (ii), if chosen, is not the only way to get a readable one |
+| **Safe; nothing silently breaks** | When a message is published does not change (R-3). Every visual change is in the CHANGELOG; screenshots change |
+| **Robust** | Unit 0 measures F-7's reach on the same renderer, before and after, before you rule |
+| **Predictable** | The 0.74 date is kept. Everything else ships by the rule "the first cut after it is ready" |
+| **Not by initial cost** | (i) costs more than a snora-only widget. It is chosen because the cheaper way leaves the defect in place |
+| **Your earlier rulings** | RFC-150's cues and R-9; RFC-150 Q-3's dates; RFC-129's promise, which is extended, not withdrawn; the 0.73 scope's Q-2 and Q-3 |
