@@ -800,7 +800,7 @@ fn subjects() -> Vec<Subject> {
                     .and_then(|x| all(x.1, None))
             },
         },
-        // ---- RFC-150 R-8: the five form controls while they cannot be used. Their marks are in the outline colour and not
+        // ---- RFC-150 R-8: the five form controls while they cannot be used. Their marks are in the outline color and not
         // faded, so each holds 3:1 as an enabled one does; no control to point at, so no pointer state.
         Subject {
             name: "checkbox box (checked, disabled) vs its surface",

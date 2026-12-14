@@ -1669,7 +1669,7 @@ fn a_click_and_a_key_publish_the_same_message_for_every_control_that_a_click_pre
 // Until 0.73 this section held `a_form_control_that_cannot_be_used_draws_dimmed_on_both_paths`: four of the five, with no handler or
 // disabled, drawn at 0.45 of their distance from the page, read pixel by pixel. RFC-150 R-4 removed the dimming, and the claim with
 // it: a disabled form control is drawn legibly, not faded. What it holds now is `disabled_look.rs` (the value is drawn, the slash
-// never covers it, nothing moves, the pointer, and the marks are the outline colour and no accent), and the sweeps
+// never covers it, nothing moves, the pointer, and the marks are the outline color and no accent), and the sweeps
 // (`text_sweep.rs`, `nontext_sweep.rs`: the labels at 4.5:1, the marks at 3:1).
 
 // ---- an option that cannot be chosen (RFC-146, Unit 1) --------------------------------------------------------------------------

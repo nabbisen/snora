@@ -298,7 +298,7 @@ fn subjects() -> Vec<Subject> {
 }
 
 /// **RFC-150 R-8: the same marks while the control cannot be used** (a checkbox, a toggle and a select with no handler, a radio
-/// group and a slider with `disabled(true)`). A disabled control has no accent, so its marks are the outline colour, held by the
+/// group and a slider with `disabled(true)`). A disabled control has no accent, so its marks are the outline color, held by the
 /// same rule; they are read at rest only (no control to point at).
 fn disabled_subjects() -> Vec<Subject> {
     vec![

@@ -8,11 +8,11 @@
 //!    that is off differ by 3:1 or more, read by behaviour, in grey: the largest contrast between the two frames at any one pixel
 //!    of the control, on frames at scale 1 turned to grey (Rec. 709 luma). A control whose state shows only in its accent fails
 //!    here, since a disabled control has no accent.
-//! 2. **No accent: the marks are the outline colour** (`a_disabled_form_control_has_no_accent_its_marks_are_the_outline_colour`):
-//!    what a disabled checkbox, toggle, radio option and slider fill is filled in the preset's outline colour
-//!    (`palette.text_secondary`), not the accent, and not that colour faded.
+//! 2. **No accent: the marks are the outline color** (`a_disabled_form_control_has_no_accent_its_marks_are_the_outline_color`):
+//!    what a disabled checkbox, toggle, radio option and slider fill is filled in the preset's outline color
+//!    (`palette.text_secondary`), not the accent, and not that color faded.
 //! 3. **The slash never covers the value** (`the_slash_is_cut_out_of_a_fill_and_never_crosses_the_value`): a chosen radio's disc
-//!    and a ticked box are filled everywhere but under the slash, which is cut out of the fill in the page's colour; a toggle's
+//!    and a ticked box are filled everywhere but under the slash, which is cut out of the fill in the page's color; a toggle's
 //!    knob is whole, and the slash is in the end the knob is not at.
 //! 4. **Nothing moves** (`nothing_moves_when_a_form_control_is_disabled`): each label's box, and what is laid out beside and
 //!    below, is the same enabled and disabled, in a window narrow enough to wrap a five-option horizontal group and with a
@@ -280,7 +280,7 @@ fn px(frame: &[u8], stride: usize, x: usize, y: usize) -> [u8; 4] {
 /// 3:1, in grey, at some pixel of the control. For each of the four controls that has a value to show (a select's value is its
 /// text, which is at 4.5:1 in the sweeps): a checkbox ticked or empty, a toggle on or off, the radio option chosen or not, and
 /// a slider at 80 or at 20. Frames at scale 1, turned to grey (Rec. 709); per pixel, the contrast between the two frames'
-/// colours; the largest in the control's rectangle.
+/// colors; the largest in the control's rectangle.
 ///
 /// **Premise:** the same measure between the same controls **enabled** is at least 3:1 (so the rectangle is the control and the
 /// measure reads a difference where there is one).
@@ -338,7 +338,7 @@ fn the_value_is_drawn_by_behaviour_in_a_disabled_control() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// The colour at a fraction `(fx, fy)` of the ink box `b`, in a frame at scale 2.
+/// The color at a fraction `(fx, fy)` of the ink box `b`, in a frame at scale 2.
 fn at(frame: &[u8], stride: usize, b: &Ink, (fx, fy): (f32, f32)) -> Color {
     let x = b.x as f32 + fx * b.width as f32;
     let y = b.y as f32 + fy * b.height as f32;
@@ -349,7 +349,7 @@ fn dist(a: Color, b: Color) -> f32 {
     (a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs()
 }
 
-/// A point is "the same colour" within this distance, summed over three channels of 0..1: anti-aliasing is far under it, and
+/// A point is "the same color" within this distance, summed over three channels of 0..1: anti-aliasing is far under it, and
 /// the page against a mark is far over it.
 const SAME: f32 = 0.08;
 
@@ -382,22 +382,97 @@ fn read_box(rig: &mut Rig<Msg>, s: &Subject) -> (Vec<u8>, usize, Ink, Color) {
     (f, stride, ink, page)
 }
 
+/// **The knob of a toggle, read by its disc** (RFC-150 R-1: the slash never covers what shows the value). From the middle of the
+/// knob's slot (the track's end, half the track's height in), the region of the knob's own color, found by flood fill inside the
+/// track's ink box, must be a circle: bounds square within 2 px at scale 2; every pixel within the radius less 2 px of its middle
+/// has that color; and no pixel at 2 or 3 px outside the radius has it. `Err` says which fails.
+///
+/// The knob's color is read from the frame: a knob that is on is the page's color on the fill, one that is off is the outline's on
+/// the page (premise: it is the page's, or at 3:1 from it).
+fn knob_is_a_whole_disc(
+    f: &[u8],
+    stride: usize,
+    ink: &Ink,
+    knob_left: bool,
+    on: bool,
+    page: Color,
+) -> Result<(), String> {
+    let (w, h) = (ink.width, ink.height);
+    let (cx, cy) = (
+        if knob_left {
+            ink.x + h / 2
+        } else {
+            ink.x + w - h / 2
+        },
+        ink.y + h / 2,
+    );
+    let k = colour_of(px(f, stride, cx, cy));
+    if on && dist(k, page) > SAME {
+        return Err(format!(
+            "premise: the knob of a toggle that is on is not the page's color ({k:?})"
+        ));
+    }
+    if !on && contrast_ratio(k, page) < 3.0 {
+        return Err(format!(
+            "premise: the knob of a toggle that is off is not 3:1 from the page ({k:?})"
+        ));
+    }
+    let is_k = |x: usize, y: usize| dist(colour_of(px(f, stride, x, y)), k) <= SAME;
+    // Flood fill, 4-connected, inside the ink box.
+    let (x0, y0, x1, y1) = (ink.x, ink.y, ink.x + w, ink.y + h);
+    let mut seen = std::collections::HashSet::new();
+    let mut stack = vec![(cx, cy)];
+    let (mut lo, mut hi) = ((usize::MAX, usize::MAX), (0, 0));
+    while let Some((x, y)) = stack.pop() {
+        if x < x0 || x >= x1 || y < y0 || y >= y1 || !is_k(x, y) || !seen.insert((x, y)) {
+            continue;
+        }
+        lo = (lo.0.min(x), lo.1.min(y));
+        hi = (hi.0.max(x), hi.1.max(y));
+        stack.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
+    }
+    let (bw, bh) = (hi.0 - lo.0 + 1, hi.1 - lo.1 + 1);
+    if bw.abs_diff(bh) > 2 {
+        return Err(format!(
+            "the knob's color is not a circle: {bw} x {bh} px, from its middle"
+        ));
+    }
+    let (mx, my) = ((lo.0 + hi.0) as f32 / 2.0, (lo.1 + hi.1) as f32 / 2.0);
+    let r = (bw + bh) as f32 / 4.0;
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let d = ((x as f32 - mx).powi(2) + (y as f32 - my).powi(2)).sqrt();
+            if d <= r - 2.0 && !is_k(x, y) {
+                return Err(format!(
+                    "a pixel {d:.1} px from the knob's middle (radius {r:.1}) is not the knob's color: the disc is covered"
+                ));
+            }
+            if (r + 2.0..=r + 3.0).contains(&d) && is_k(x, y) {
+                return Err(format!(
+                    "a pixel {d:.1} px from the knob's middle (radius {r:.1}) is the knob's color: something is joined to the disc"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// **The slash never covers the value** (RFC-150 R-1, R-2). Read from the frame, at scale 2, as fractions of the control's ink
 /// box:
 ///
-/// - **a chosen radio option and a ticked box** (a fill): the points on the slash are the page's colour (the slash is cut out
+/// - **a chosen radio option and a ticked box** (a fill): the points on the slash are the page's color (the slash is cut out
 ///   of the fill), and the points on the other diagonal are the fill, which is at least 3:1 against the page: the value is
 ///   there outside the slash, whole;
-/// - **a toggle, on and off**, in both directions: in the slot the knob is not in, the points on the slash's diagonal differ from
-///   the points on the other diagonal (the slash is there: the premise); in the slot **the knob is in**, they are the same
-///   colour (no slash reaches the knob's slot). The points are 0.3 of the track's height from the slot's middle along each axis,
-///   on the side towards the other slot: past the knob (at 100 % text; at 200 % the knob's own padding, which does not grow, makes
-///   it as wide as the slash is long, so the knob is read at 100 %), inside the track, where the slash's end would be.
+/// - **a toggle, on and off**, in both directions, **at 100 % and at 200 % text**: in the slot the knob is not in, the points on the
+///   slash's diagonal differ from the points on the other diagonal (the slash is there: the premise); and **the knob is read by its
+///   disc** (`knob_is_a_whole_disc`): from the middle of the knob's slot, the region of the knob's own color is a circle (its
+///   bounds are square), **every pixel inside the disc, away from its anti-aliased edge, has the knob's color**, and **no pixel in
+///   the ring just outside it has**. The slash is the knob's color too (the page's on a fill, the outline's on the page), so a slash that
+///   touched the knob would join it: the region would stop being a circle, or the ring would hold the knob's color.
 ///
-/// **What it would not catch:** the knob at 200 % text (above), the slider (its slash is on the thumb by design; the value is the thumb's place and the fill,
-/// which `the_value_is_drawn_by_behaviour_in_a_disabled_control` holds), a slash drawn over the knob in the knob's own colour
-/// reaching no further than the knob (the points are past the knob, where a slash of the glyph's length reaches), and the
-/// slash's width.
+/// **What it would not catch:** the slider (its slash is on the thumb by design; the value is the thumb's place and the fill,
+/// which `the_value_is_drawn_by_behaviour_in_a_disabled_control` holds), a slash that comes within the ring's width of the knob
+/// without touching it (a slash 2 px from the knob is read as one that is 10 px from it), and the slash's width.
 #[test]
 fn the_slash_is_cut_out_of_a_fill_and_never_crosses_the_value() {
     let mut failures = Vec::new();
@@ -414,7 +489,7 @@ fn the_slash_is_cut_out_of_a_fill_and_never_crosses_the_value() {
                     let c = at(&f, stride, &ink, p);
                     if dist(c, page) > SAME {
                         fail(format!(
-                            "{kind:?} chosen: the point {p:?} on the slash is not the page's colour (a slash is cut out of the fill)"
+                            "{kind:?} chosen: the point {p:?} on the slash is not the page's color (a slash is cut out of the fill)"
                         ));
                     }
                 }
@@ -438,7 +513,7 @@ fn the_slash_is_cut_out_of_a_fill_and_never_crosses_the_value() {
                             ..Want::new(Kind::Toggle, on, false)
                         },
                     );
-                    let (f, stride, ink, _) = read_box(&mut rig, &s);
+                    let (f, stride, ink, page) = read_box(&mut rig, &s);
                     read += 1;
                     // The knob is at the start when off and at the end when on; the start is on the left in LTR.
                     let knob_left = (dir == Ltr) != on;
@@ -470,19 +545,20 @@ fn the_slash_is_cut_out_of_a_fill_and_never_crosses_the_value() {
                                 "{which}: no slash in the slot the knob is not in (premise)"
                             ));
                         }
-                        // And none reaches the knob's slot: at 0.3 along each axis, past a knob at 100 % text (its radius is
-                        // 0.35 of the height), where the slash's end is. At 200 % the knob is as wide as the slash is long
-                        // (the knob's padding does not grow with the text), so the end is not past it; not read there.
-                        if !big {
-                            if !has_knob && !differs(0.3) {
-                                fail(format!(
-                                    "{which}: the slash does not reach 0.3 of the height from its slot's middle (premise)"
-                                ));
-                            }
-                            if has_knob && differs(0.3) {
-                                fail(format!("{which}: a slash reaches the knob's slot"));
-                            }
+                        // A further premise, read at 100 % text only: the slash reaches 0.3 of the height from its slot's middle
+                        // along each axis (the 0.2 one above is read at every size).
+                        if !big && !has_knob && !differs(0.3) {
+                            fail(format!(
+                                "{which}: the slash does not reach 0.3 of the height from its slot's middle (premise)"
+                            ));
                         }
+                    }
+                    // The knob, read by its disc: it is whole, at every size.
+                    if let Err(why) = knob_is_a_whole_disc(&f, stride, &ink, knob_left, on, page) {
+                        fail(format!(
+                            "toggle {dir:?} {}: {why}",
+                            if on { "on" } else { "off" }
+                        ));
                     }
                 }
             }
@@ -712,17 +788,17 @@ fn over_a_disabled_form_control_the_pointer_is_not_allowed() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// **No accent; the marks are the outline colour** (RFC-150 R-1, R-4): in a disabled checkbox that is ticked, a toggle that is on, a
-/// radio option that is chosen and a slider, **the fill is the preset's outline colour** (`palette.text_secondary`: the colour
+/// **No accent; the marks are the outline color** (RFC-150 R-1, R-4): in a disabled checkbox that is ticked, a toggle that is on, a
+/// radio option that is chosen and a slider, **the fill is the preset's outline color** (`palette.text_secondary`: the color
 /// the design path draws a mark in), whole and not faded. Read from the frame at scale 2, at a point inside each fill and off the
 /// slash: the checkbox's and the radio's at `(0.3, 0.7)` of the ink box, the toggle's above the knob's slot, the slider's at a fifth
 /// of the way along the bar at 80, where it is filled. Design path, every preset, at 100 % and 200 % text.
 ///
-/// **What it would not catch:** the engine path (its colours are the host theme's, held to 3:1 by a rule that may swap the
-/// accent for black or white: `form_unstyled_drawn.rs`'s sweep holds its contrast); a fill that is the outline colour in
+/// **What it would not catch:** the engine path (its colors are the host theme's, held to 3:1 by a rule that may swap the
+/// accent for black or white: `form_unstyled_drawn.rs`'s sweep holds its contrast); a fill that is the outline color in
 /// one part and faded in another (the points are four).
 #[test]
-fn a_disabled_form_control_has_no_accent_its_marks_are_the_outline_colour() {
+fn a_disabled_form_control_has_no_accent_its_marks_are_the_outline_color() {
     let mut failures = Vec::new();
     let mut read = 0;
     for big in [false, true] {
@@ -743,7 +819,7 @@ fn a_disabled_form_control_has_no_accent_its_marks_are_the_outline_colour() {
                 read += 1;
                 if dist(got, outline) > SAME {
                     fail(format!(
-                        "{kind:?}: the fill at {point:?} is {:?}, not the outline colour {:?}",
+                        "{kind:?}: the fill at {point:?} is {:?}, not the outline color {:?}",
                         got.into_rgba8(),
                         outline.into_rgba8()
                     ));

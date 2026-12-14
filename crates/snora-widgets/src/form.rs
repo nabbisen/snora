@@ -373,7 +373,7 @@ impl Skin {
         }
     }
 
-    /// `base` with the slash across it, dark on what is behind (the control's outline colour): the mark of a control that is
+    /// `base` with the slash across it, dark on what is behind (the control's outline color): the mark of a control that is
     /// off, or not chosen, and cannot be used.
     fn slashed<'a, Message: 'a>(&self, base: Element<'a, Message>) -> Element<'a, Message> {
         iced::widget::Stack::new()
@@ -382,7 +382,7 @@ impl Skin {
             .into()
     }
 
-    /// `base`, a fill, with the slash **cut out of it**: the slash in the page's colour (RFC-150), the mark of a control that
+    /// `base`, a fill, with the slash **cut out of it**: the slash in the page's color (RFC-150), the mark of a control that
     /// is on, or chosen, and cannot be used.
     fn slash_cut<'a, Message: 'a>(&self, base: Element<'a, Message>) -> Element<'a, Message> {
         iced::widget::Stack::new()
@@ -595,7 +595,7 @@ impl<'a, Message: Clone + 'a> From<Checkbox<'a, Message>> for Element<'a, Messag
             }
         });
 
-        // **The slash** (RFC-150): across an empty box, dark on the page; cut out of a filled one, in the page's colour.
+        // **The slash** (RFC-150): across an empty box, dark on the page; cut out of a filled one, in the page's color.
         let mark: Element<'a, Message> = match (enabled, checked) {
             (true, _) => mark.into(),
             (false, false) => skin.slashed(mark.into()),
@@ -1010,7 +1010,7 @@ where
                     .height(Length::Fill)
                     .style(move |theme: &Theme| {
                         // An option's own state, not the group's: an option that cannot be chosen is drawn legibly (RFC-146),
-                        // in the neutral colour with no accent (RFC-150), and its dot is not drawn at all (below).
+                        // in the neutral color with no accent (RFC-150), and its dot is not drawn at all (below).
                         let colors = for_dot.colors(theme, is_available);
                         container::Style {
                             background: is_selected.then_some(Background::Color(colors.accent)),
@@ -1038,7 +1038,7 @@ where
             let dot = container(skin.square(1.25, ring)).style(move |theme: &Theme| {
                 let colors = for_ring.colors(theme, is_available);
                 container::Style {
-                    // The disc, when chosen and not available: the whole circle, in the outline colour.
+                    // The disc, when chosen and not available: the whole circle, in the outline color.
                     background: (is_selected && !is_available)
                         .then_some(Background::Color(colors.border)),
                     border: outline(

@@ -13,7 +13,7 @@
 //! every neutral surface, and the state is visibly different from rest (ΔE76 of at least 3), by the
 //! rule the buttons use: the tint where it holds, another shift of the label where it does not.
 //! **Disabled is not faded** (RFC-150): the five draw a disabled control legibly, as the widgets' own docs say, and the row's
-//! disabled status is the label's colour at rest.
+//! disabled status is the label's color at rest.
 
 use iced::{Border, Color, Shadow, widget::button};
 use snora_design::Tokens;
@@ -59,7 +59,7 @@ pub fn row(tokens: &Tokens, status: button::Status) -> button::Style {
             (p.fill, p.label)
         }
         // Not faded (RFC-150 R-4): a disabled form control draws its own label, at the muted level, and its marks in the
-        // neutral colour; the row has no alpha of its own to give.
+        // neutral color; the row has no alpha of its own to give.
         button::Status::Disabled => (Color::TRANSPARENT, ink),
     };
     button::Style {
