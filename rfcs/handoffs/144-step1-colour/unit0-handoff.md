@@ -3,7 +3,7 @@
 **Status.** Approved by the owner: RFC-144 accepted 2026-11-28, every question ruled. Its rulings say that handoffs are
 written per step before each step's cycle, and this is step 1's. This handoff is late: it was due before the 0.69 cycle
 began.
-**RFC.** `rfcs/accepted/144-selectable-and-customizable-appearance.md`, "Step 1", R-1 to R-5, and the rulings Q-1, Q-3,
+**RFC.** `rfcs/done/144-selectable-and-customizable-appearance.md`, "Step 1", R-1 to R-5, and the rulings Q-1, Q-3,
 Q-4 and Q-5. The study is in `.git-exclude/tasks/architect/study-accessible-themes-2026-11-26.md` (sources) and
 `…-2026-11-27-q1.md` (the shape).
 **Kind.** A measurement. **Nothing is pushed:** use a throwaway worktree off `origin/main` (local `main` is stale), with

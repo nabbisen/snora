@@ -1,6 +1,6 @@
 # RFC-144 step 3, Unit 1: following the system (build)
 
-**RFC.** `rfcs/accepted/144-selectable-and-customizable-appearance.md`, "Step 3", R-7, as narrowed at Unit 0's review.
+**RFC.** `rfcs/done/144-selectable-and-customizable-appearance.md`, "Step 3", R-7, as narrowed at Unit 0's review.
 **Unit 0's review:** `.git-exclude/reviewed/rfc144-step3-unit0/review-result.md`.
 **Release.** 0.72. **Start now.**
 

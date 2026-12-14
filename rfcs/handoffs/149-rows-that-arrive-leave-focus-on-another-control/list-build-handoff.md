@@ -1,6 +1,6 @@
 # Build handoff — RFC-149 part 2: `snora::list`, rows that keep their own state
 
-**RFC.** `rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md`, Part 2, R-8, and its rulings from the
+**RFC.** `rfcs/done/149-rows-that-arrive-leave-focus-on-another-control.md`, Part 2, R-8, and its rulings from the
 unit (2026-12-06).
 **The unit and its review:** `.git-exclude/review-request/rfc149-keyed-list-unit/README.md` and
 `.git-exclude/reviewed/rfc149-keyed-list-unit/review-result.md`. The prototype is in the unit's `evidence/prototype/`.

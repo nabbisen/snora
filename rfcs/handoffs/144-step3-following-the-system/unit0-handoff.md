@@ -1,6 +1,6 @@
 # RFC-144 step 3, Unit 0: what can snora follow in the system, on each platform?
 
-**RFC.** `rfcs/accepted/144-selectable-and-customizable-appearance.md`, "Step 3", R-7 (accepted 2026-11-28).
+**RFC.** `rfcs/done/144-selectable-and-customizable-appearance.md`, "Step 3", R-7 (accepted 2026-11-28).
 **Release.** 0.72. **This unit is a measurement: nothing in a published crate changes.**
 **Start.** After tranche 4 is on `main`.
 

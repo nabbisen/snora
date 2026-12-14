@@ -3,7 +3,7 @@
 **Status.** Approved by the owner on 2026-12-08: the 0.71 scope's revised questions were accepted
 (`.git-exclude/tasks/architect/scope-0-71.md` §7, "Accepted."). Unit 0's review is
 `.git-exclude/reviewed/rfc144-step2-unit0/review-result.md`.
-**RFC.** `rfcs/accepted/144-selectable-and-customizable-appearance.md`, step 2, R-6, as amended on 2026-12-08: there
+**RFC.** `rfcs/done/144-selectable-and-customizable-appearance.md`, step 2, R-6, as amended on 2026-12-08: there
 is **no `TargetSize`**.
 **Kind.** A build. It lands on `main` after review.
 **Release target.** 0.71. **0.71 is cut only once clips A and B are fixed.**

@@ -1,6 +1,6 @@
 # RFC-149 — Rows that arrive leave focus on another control
 
-**Status.** **Part 1 shipped v0.70.0;** part 2 (the keyed list) is built for 0.72. Accepted 2026-12-05 (owner): Q-1 A, Q-2 yes, Q-3 as suggested. Units 0 and 0b ran from handoffs the owner
+**Status.** **Done: part 1 shipped v0.70.0, and part 2 (`snora::list`) v0.72.0.** Part 2's build: a frame costs about 7 % more than a column's at 10,000 controls (0.14 ms), left with a trigger (an adopter reports it, or the bounded-work step fails); a covered row is restored only where exactly one target matches its key. Accepted 2026-12-05 (owner): Q-1 A, Q-2 yes, Q-3 as suggested. Units 0 and 0b ran from handoffs the owner
 approved, in `rfcs/handoffs/149-rows-that-arrive-leave-focus-on-another-control/`. The build handoffs are beside them.
 **Raised.** 2026-12-04, from the third RFC-147 unit
 (`.git-exclude/reviewed/rfc147-unit0c/review-result.md`, round 2, R2.2). Its scope was widened on 2026-12-05 by the

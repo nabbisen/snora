@@ -130,9 +130,10 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.71.0**, re-counted at the cut (`cargo test --workspace --all-features
---doc`). Against 0.70.0: `snora-design` +1 (RFC-144 step 2) and `snora-widgets` +1
-(`RadioGroup::disabled_options`, RFC-146). No new `ignore`.
+As of **0.72.0**, re-counted at the cut (`cargo test --workspace --all-features
+--doc`). Against 0.71.0: `snora` +3 (`snora::list`, RFC-149 part 2, and two in
+`snora::system`, RFC-144 step 3) and one new `ignore` (`snora::system`'s application
+fragment, whose `subscription` belongs to an application's `impl`).
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
@@ -141,8 +142,8 @@ As of **0.71.0**, re-counted at the cut (`cargo test --workspace --all-features
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 0 | 0 |
 | `snora-widgets` | 14 | 0 |
-| `snora` | 16 | 1 |
-| **Total** | **81** | **2** |
+| `snora` | 19 | 2 |
+| **Total** | **84** | **3** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the

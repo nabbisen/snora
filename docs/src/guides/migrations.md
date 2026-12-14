@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.71, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.72, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -49,6 +49,10 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
+- [0.71 → 0.72](migration-0.71-to-0.72.md) — **no code change for an application.** New on request: `snora::list`,
+  whose rows keep their own state through every change, and the `system-appearance` feature, which follows the person's
+  color scheme and contrast setting. A bad number no longer panics snora's own controls. `snora_interaction::Keyed` is
+  removed.
 - [0.70 → 0.71](migration-0.70-to-0.71.md) — **no code change for an application.** A disabled radio group is legible;
   a focused slider or radio group keeps its keys at an end; a sheet grows with text above 16 px and scrolls what does
   not fit; a tab bar wraps; a Ctrl chord carries no text. New on request: text to 200 %, 44 px targets, and a radio

@@ -27,14 +27,44 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.72.0] — 2026-12-14
+
+**Upgrading from 0.71:** read the [0.71 → 0.72 migration guide](docs/src/guides/migration-0.71-to-0.72.md).
+
+> **In short:** **rows that keep their own state** (RFC-149 part 2): `snora::list` pairs each row with a key you give, so
+> focus, a caret, a scroll offset and an open row stay with their row through every insert, removal, move and swap.
+> **Following the system** (RFC-144 step 3): the opt-in `system-appearance` feature reports the person's color scheme and
+> "more contrast". **A bad number no longer panics** `snora`'s own controls.
+>
+> **Code:** no change for an application. For a direct user of `snora-interaction`: `Keyed`, deprecated in 0.69.0, is
+> removed, as announced.
+>
+> **Appearance:** unchanged. (Disabled form controls change in 0.73: see the [ROADMAP](ROADMAP.md).)
+>
+> **Security:** no advisory is new, and the same advisories are accepted. `system-appearance` adds, on Linux, the same
+> D-Bus crates as iced's `linux-theme-detection`, with the three advisories already accepted for them.
+
 ### Added
 
+- **`snora::list`: rows that keep their own state at every change** (RFC-149 part 2). `snora::list(items, |item| key,
+  |item| row)` names each row by a key you give, and pairs the row's state with its key: focus, a caret, a selection, a
+  scroll offset and an open or shut state follow their row through an insert, a removal, a move and a swap, in every
+  kind of control, with no id on any of them. A dialog that closes gives focus back to its row by key, wherever the row
+  went. Give every row its own key; a debug build says so once per list if two share one. `.push(key, element)` adds a
+  row no item gives. See [Rows that arrive](https://nabbisen.github.io/snora/guides/keyboard.html#rows-that-arrive).
 - **`system-appearance`: an application can follow what the person chose in their system** (RFC-144 step 3), an
   opt-in feature that only adds an API. `snora::system::appearance_changes()` reports the color scheme and whether
   "more contrast" is on. `SystemAppearance::resolve` turns that into an `Appearance` from your default: "more" is
   `High`, and never lowers contrast. Until the system answers, your default stands. What each platform was seen to report
   is in the [accessibility guide](docs/src/guides/accessibility.md#what-each-platform-reports). **On Linux it adds the
   same D-Bus crates as iced's `linux-theme-detection`,** with the three advisories already accepted for them.
+
+### Removed
+
+- `snora_interaction::Keyed`, deprecated in 0.69.0, as announced. Nothing in snora used it; the toast stack is
+  `ToastStack`. **It was for snora's own crates, not for applications.**
 
 ### Fixed
 
@@ -254,6 +284,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.71.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.72.0...HEAD
+[0.72.0]: https://github.com/nabbisen/snora/compare/0.71.0...0.72.0
 [0.71.0]: https://github.com/nabbisen/snora/compare/0.70.0...0.71.0
 [0.70.0]: https://github.com/nabbisen/snora/compare/0.69.0...0.70.0

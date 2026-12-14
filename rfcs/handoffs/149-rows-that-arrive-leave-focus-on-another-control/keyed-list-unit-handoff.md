@@ -1,7 +1,7 @@
 # Unit handoff — RFC-149 part 2: a list of snora's that keeps each row's state with its key
 
 **Status.** Approved by the owner, 2026-12-05 (Q-2 yes, Q-3: the unit alongside 0.70, the build in 0.71).
-**RFC.** `rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md`, "Part 2", R-8. Unit 0b's §7 is the
+**RFC.** `rfcs/done/149-rows-that-arrive-leave-focus-on-another-control.md`, "Part 2", R-8. Unit 0b's §7 is the
 reading this starts from.
 **Kind.** A measurement with a prototype. **Nothing is pushed.** Use a throwaway worktree off `main`, with its own target
 directory.

@@ -255,7 +255,7 @@ everyone.** The shape:
 
 **The schedule:**
 - **0.67 (done):** the themes RFC written and accepted as
-  [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
+  [RFC-144](rfcs/done/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
 - **0.68 (done, 2026-12-03):** the coverage release (see Recently shipped). No themes code.
 - **0.69 (done, 2026-12-07), step 1, color:** the check report, the two low-glare palettes, the color axes and the
   recipe. With it, [RFC-145](rfcs/done/145-snoras-own-marks-depend-on-the-machines-fonts.md) (snora's own tick,
@@ -269,7 +269,7 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
 `main`) and crates.io agree within days. The size step keeps its date and takes the next number.
 - **0.70 (done, 2026-12-08), toasts and ids:** [RFC-148](rfcs/done/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md),
   the toast stack keeps each countdown itself and the attention relay is deprecated (owner, 2026-12-04); then
-  [RFC-149](rfcs/accepted/149-rows-that-arrive-leave-focus-on-another-control.md) part 1, focus stays on a control whose
+  [RFC-149](rfcs/done/149-rows-that-arrive-leave-focus-on-another-control.md) part 1, focus stays on a control whose
   id stays the same, with a debug warning where snora cannot tell (owner, 2026-12-05). **Breaks compiling:**
   `design::button` and the chips return builders, so code that needs an `Element` adds `.into()`. See Recently shipped.
 - **0.71 (done, 2026-12-12), step 2, size:** a text scale and large targets on the design path, sheets that grow and
@@ -277,8 +277,11 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   one `radio_group` option unavailable, and a disabled radio group drawn legibly (the owner's ruling on amendment A,
   2026-12-11). See Recently shipped. **Measuring a sheet's content is not cached** (up to 3.2 ms a rebuild for 200
   wrapping rows); the trigger for caching is the bounded-work CI step failing, or an adopter reporting a slow sheet.
-- **0.72, step 3, following the system:** the opt-in subscription, and the book recommending it from the
-  getting-started pages. With it, RFC-149 part 2's build, the keyed list (its unit was measured during 0.69).
+- **0.72 (done, 2026-12-14), step 3, following the system:** the opt-in `system-appearance` feature, and the book
+  recommending it from the getting-started pages. With it, [RFC-149](rfcs/done/149-rows-that-arrive-leave-focus-on-another-control.md)
+  part 2, `snora::list`, whose rows keep their own state. `snora_interaction::Keyed` removed. See Recently shipped.
+  **A list costs about 7 % more per frame at 10,000 controls** (0.14 ms); the trigger to revisit is an adopter
+  reporting frame cost with a list, or the bounded-work step failing.
 - **0.73, legible disabled controls:** checkbox, toggle, select and slider, drawn legibly with a shape cue instead of
   an alpha, by [RFC-150](rfcs/accepted/150-a-disabled-control-cannot-be-read.md) (accepted 2026-12-13), measured during
   0.72; the look was ruled by the owner on 2026-12-14 (filled means on, the slash where the value is not; the radio follows). Until then the book states the difference. Disabled buttons, chips and text inputs are dimmed too: RFC-150's Q-3 proposes their RFC in 0.73 and the build in 0.74.
@@ -287,8 +290,8 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   2026-12-09, `rfcs/handoffs/coverage-0-71-tranche4/`) and tranche 5
   (the rest, 188 rows). "Alongside" means running during, not finished by.
 - **Deprecated items are removed in the third minor after their deprecation** (the versioning policy):
-  `snora_interaction::Keyed` in 0.72, RFC-148's relay in 0.73.
-- **Letters to every team at 0.69 and at 0.72 only.**
+  `snora_interaction::Keyed` in 0.72 (done), RFC-148's relay in 0.73, `Control::on_key` in 0.74.
+- **Letters to every team at 0.69 and at 0.72 only** (both written; from here, only by the correspondence bar).
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's
   `targets.min` already raises every floor (to AAA's 44, say), and the accessibility guide says the engine path has no such
   setting. Revisit when a second adopter asks, or when iced gains a way to carry a page-wide value to a widget's layout.
@@ -316,6 +319,16 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   arriving above a focused notice.
 
 ## Recently shipped
+
+- **0.72.0** — following the system, and rows that keep their own state. No code change for an application.
+  - **`snora::list`** (RFC-149 part 2): each row is paired with a key the application gives, so focus, a caret, a
+    scroll offset and an open row stay with their row through every insert, removal, move and swap, in every kind of
+    control, with no id. Measured: 309 of 324 cells right, 15 lost, none wrong.
+  - **Following the system** (RFC-144 step 3, the last step): the opt-in `system-appearance` feature reports the
+    person's color scheme and "more contrast" on Linux, macOS and Windows, and `SystemAppearance::resolve` turns it into
+    an `Appearance`.
+  - **A bad number no longer panics** snora's own controls. `snora_interaction::Keyed` removed, as announced.
+  - The book, RFCs and comments now say **color**, the owner's spelling.
 
 - **0.71.0** — size, and a choice that says what cannot be chosen. No code change for an application.
   - **Larger text and larger targets, on the design path** (RFC-144 step 2): five steps to 200 %, 44 px targets by one
