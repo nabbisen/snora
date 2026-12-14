@@ -114,7 +114,7 @@ section.
 ### `README.md`
 
 Its typography sentence currently reads as a disclaimer, and the paragraph
-advertising Snora Design scopes what design supplies to "chrome colours as of
+advertising Snora Design scopes what design supplies to "chrome colors as of
 v0.26". Correct the scoping so typography is not presented as outside what
 Snora Design offers.
 

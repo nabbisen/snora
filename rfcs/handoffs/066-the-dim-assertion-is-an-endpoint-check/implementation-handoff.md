@@ -93,7 +93,7 @@ So for any content in the RGB cube, `L(dim_over)` lies between its values at
 continuously.
 
 A 3D sweep adds ~10⁶ points and **no coverage**. If someone later "improves"
-this to a colour cube, they have spent CI time for nothing.
+this to a color cube, they have spent CI time for nothing.
 
 ## 8. Correct the published figures
 

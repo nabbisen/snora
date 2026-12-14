@@ -81,12 +81,12 @@ snora = { version = "0.71", features = ["svg-icons"] }
 The engine reads the file at render time using iced's SVG widget.
 Pixel size is the same default as the other variants.
 
-**An SVG icon keeps the file's own colours.** snora draws it with iced's
-`svg` widget and no style, so neither the theme nor the tokens recolour it,
+**An SVG icon keeps the file's own colors.** snora draws it with iced's
+`svg` widget and no style, so neither the theme nor the tokens recolor it,
 and none of snora's contrast guarantees covers it. A black icon stays black on a
-dark theme. Draw it in colours that hold 3:1 against every surface it can sit
+dark theme. Draw it in colors that hold 3:1 against every surface it can sit
 on, in every theme you ship. A `Text` or `Lucide` icon is different: it is drawn
-as text, in the colour of the text around it.
+as text, in the color of the text around it.
 
 ### The path is yours to trust
 
@@ -135,11 +135,11 @@ screen-reader users.)*
 **A toast's intent carries a mark that differs by shape, from 0.67**
 (RFC-143): drawn by snora, never from a font, so it is not an icon you choose
 and does not depend on `lucide-icons`. The marks and their rule are in
-[Accessibility](accessibility.md#intent-and-status-by-shape-as-well-as-colour-067). Still say what
+[Accessibility](accessibility.md#intent-and-status-by-shape-as-well-as-color-067). Still say what
 happened in the toast's title and message ("Could not save").
 
 *(Corrected 2026-11-27, from the 0.67 audit: this said the toast encodes
-intent by both its background colour and the surrounding text.)*
+intent by both its background color and the surrounding text.)*
 
 ## Why icons are feature-gated
 

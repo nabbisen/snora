@@ -87,7 +87,7 @@ pub fn raised<'a, Message: 'a>(
     make_card(tokens, content, style::container::card_raised)
 }
 
-/// Card with an `accent`-coloured border indicating a selected state.
+/// Card with an `accent`-colored border indicating a selected state.
 ///
 /// Use when multiple peer cards can be selected and the active one must be
 /// visually distinguished.

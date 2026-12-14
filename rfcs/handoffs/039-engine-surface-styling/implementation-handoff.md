@@ -11,7 +11,7 @@ parallel.
 ## 1. Task title
 
 Add `snora::design::render(layout, &tokens)`, giving the dialog a real card
-and the modal dim a token-derived colour.
+and the modal dim a token-derived color.
 
 ## 2. Purpose
 
@@ -45,7 +45,7 @@ workspace drift).
 **Work within the covenant. Do not add token roles.**
 
 Two things this work wants do not exist in the frozen surface: a
-scrim/overlay colour, and an elevation/shadow scale. The owner has
+scrim/overlay color, and an elevation/shadow scale. The owner has
 confirmed deriving from existing roles rather than extending the surface.
 
 Adding either would require **resetting D-3 and D-4 to open in the same
@@ -120,7 +120,7 @@ clamping cases that bit RFC-038:
 - `light` — `background` is pure white `rgb(1,1,1)`;
 - `high_contrast_dark` — `background` is pure black `rgb(0,0,0)`.
 
-A derivation that shifts "away from" or "toward" a colour already at a
+A derivation that shifts "away from" or "toward" a color already at a
 luminance boundary will not move. RFC-038's `shift_away_from` handles this
 with a fallback; look at it before writing your own
 (`crates/snora-widgets/src/design/theme.rs`).
@@ -184,7 +184,7 @@ RFC-039 §Acceptance criteria 1–6. Restated for checkability:
 - Do not duplicate the z-stack layer assembly.
 - Do not modify a render-semantics test to make it pass.
 - Do not add a token role to avoid a hard derivation — escalate instead.
-- Do not use a hardcoded alpha or colour anywhere in the new path. The
+- Do not use a hardcoded alpha or color anywhere in the new path. The
   entire point is that `rgba(0,0,0,0.4)` was a magic constant.
 
 ## 12. Compatibility and security

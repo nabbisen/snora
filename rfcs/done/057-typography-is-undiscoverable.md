@@ -56,7 +56,7 @@ navigation. It exists only as a struct field inside `tokens.md`.
 **2. The consumer accessibility guide says nothing about text.**
 `docs/src/guides/accessibility.md` was created in v0.27.1 (RFC-045)
 *specifically* so consumers could find accessibility answers without reading
-`contributing/`. It covers contrast, direction and non-colour status. It does
+`contributing/`. It covers contrast, direction and non-color status. It does
 not mention text size, roles, line-height, or a minimum readable size.
 
 Meanwhile `contributing/accessibility-checklist.md` has a section titled
@@ -68,7 +68,7 @@ recurring in accessibility content.
 **3. The README points the other way.** Its single typography sentence is a
 disclaimer — *"the look of your dialog card and header typography are your
 decisions by default"* — and the paragraph advertising Snora Design scopes what
-design supplies to **chrome colours as of v0.26**. Typography is not listed.
+design supplies to **chrome colors as of v0.26**. Typography is not listed.
 
 **4. The checklist tells reviewers not to apply line-height, on a false
 premise.**

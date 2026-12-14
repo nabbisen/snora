@@ -1,4 +1,4 @@
-# Unit 0 handoff — RFC-144 step 1 (0.69): colour
+# Unit 0 handoff — RFC-144 step 1 (0.69): color
 
 **Status.** Approved by the owner: RFC-144 accepted 2026-11-28, every question ruled. Its rulings say that handoffs are
 written per step before each step's cycle, and this is step 1's. This handoff is late: it was due before the 0.69 cycle
@@ -33,7 +33,7 @@ public shape the check and `Appearance` take, so that Unit 1 can be built withou
 - **Drawn:** both palettes in the sweeps on tiny-skia, and on wgpu for the cells Q-5's subset will hold. Read every
   drawn pair from frames, not from the token values. A pair the token says passes but the frame does not is a finding.
 - **`snora::design::theme(&tokens)` for both:** read iced's own widgets under each (text input, scrollable, pick list,
-  checkbox). Name any iced colour the derivation leaves outside the soft range.
+  checkbox). Name any iced color the derivation leaves outside the soft range.
 
 ## 2. Shadows and translucency, by drawing (R-4, Q-4)
 
@@ -70,7 +70,7 @@ Draw every example's first page and each overlay, and read frames over at least 
 
   Say what in the test suite reads it today, so that making it public changes nothing they rely on.
 - **`palette.check()` and its report:** the failure type, its fields, its `Display` text, and how an application reads
-  it. **It never changes a colour** (Q-3).
+  it. **It never changes a color** (Q-3).
 - **`Appearance`, `Scheme` and `Contrast`:** check the sketch in R-1 against the code, and propose the exact
   signatures.
 - **Two ways to reach one palette.** Today `Tokens::light_aaa()` and the others exist, and `Appearance::new(Light,

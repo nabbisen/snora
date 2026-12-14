@@ -13,7 +13,7 @@ set -euo pipefail
 #   * `RUSTUP_PERMIT_COPY_RENAME=1` (rustup falls back to copying where a rename across filesystems fails);
 #   * `CARGO_INCREMENTAL=0` and `CARGO_TERM_COLOR=always`, exported for the later steps when unset: the first because the
 #     build-cost CSV and every CI cache were produced with incremental compilation off, the second because CI's logs are read
-#     with colour codes in them;
+#     with color codes in them;
 #   * the final `rustc +<t> --version --verbose`, which is the evidence that a job ran the toolchain it asked for.
 #   CHANGED
 #   * `rustup default` is not allowed to fail silently (the action ran it with `continue-on-error`, for a Windows issue): a

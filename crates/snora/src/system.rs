@@ -1,4 +1,4 @@
-//! **`system-appearance`: adds [`appearance_changes`], a subscription that reads the system's colour scheme and its contrast
+//! **`system-appearance`: adds [`appearance_changes`], a subscription that reads the system's color scheme and its contrast
 //! preference, and on Linux the same D-Bus crates (zbus, through mundy) that iced's own `linux-theme-detection` brings, with
 //! the three unmaintained-crate advisories (`RUSTSEC-2026-0370` to `-0372`) that this project accepts for them.** Leave this
 //! feature and `linux-theme-detection` both off and neither is in your graph.
@@ -73,7 +73,7 @@ pub enum SystemContrast {
     More,
 }
 
-/// What the system said about the colour scheme and the contrast: one value, both preferences, each with "no preference".
+/// What the system said about the color scheme and the contrast: one value, both preferences, each with "no preference".
 ///
 /// It is **not an [`Appearance`]**: an `Appearance` is what your application draws with and has no "no preference". A
 /// `SystemAppearance` is what the person asked for, and [`resolve`](Self::resolve) fills in the rest from your default.
@@ -142,7 +142,7 @@ impl SystemAppearance {
     }
 }
 
-/// What the system says about the colour scheme and the contrast: the current value first, then one item for each change the
+/// What the system says about the color scheme and the contrast: the current value first, then one item for each change the
 /// person makes.
 ///
 /// **Install it in your `subscription` and map it to a message** (the module's page shows the two lines); keep the
@@ -186,7 +186,7 @@ fn reader() -> impl Stream<Item = SystemAppearance> {
     )
 }
 
-/// mundy's colour scheme, as the preference this feature reports: light and dark are themselves, "no preference" is `None`.
+/// mundy's color scheme, as the preference this feature reports: light and dark are themselves, "no preference" is `None`.
 fn scheme_from(scheme: mundy::ColorScheme) -> Option<Scheme> {
     match scheme {
         mundy::ColorScheme::Light => Some(Scheme::Light),

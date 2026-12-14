@@ -171,7 +171,7 @@ where
 /// the file written is this frame's hash.
 ///
 /// A hash answers only "did this frame change?". To read the pixels
-/// themselves — a drawn colour, a rule's coverage — use [`frame_pixels`].
+/// themselves — a drawn color, a rule's coverage — use [`frame_pixels`].
 pub fn frame_hash<Message>(ui: &mut Simulator<'_, Message>, theme: &Theme, name: &str) -> String {
     let directory = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("frames")
@@ -249,13 +249,13 @@ impl Frame {
         out
     }
 
-    /// The most common colour in `region` — what the element reads as.
+    /// The most common color in `region` — what the element reads as.
     ///
     /// The mode, not the mean: averaging an element against its
-    /// background invents a colour that was never drawn, and an
-    /// antialiased edge would drag it. The mode is a colour actually on
+    /// background invents a color that was never drawn, and an
+    /// antialiased edge would drag it. The mode is a color actually on
     /// screen.
-    pub fn modal_colour(&self, region: Rectangle) -> [u8; 4] {
+    pub fn modal_color(&self, region: Rectangle) -> [u8; 4] {
         let pixels = self.pixels_in(region);
         assert!(
             !pixels.is_empty(),
@@ -269,16 +269,16 @@ impl Frame {
         for p in pixels {
             *counts.entry(p).or_default() += 1;
         }
-        // Ties broken by the colour's own bytes, so the answer does not
+        // Ties broken by the color's own bytes, so the answer does not
         // depend on hash iteration order.
         counts
             .into_iter()
-            .max_by_key(|&(colour, count)| (count, colour))
-            .map(|(colour, _)| colour)
-            .expect("a non-empty region has a modal colour")
+            .max_by_key(|&(color, count)| (count, color))
+            .map(|(color, _)| color)
+            .expect("a non-empty region has a modal color")
     }
 
-    /// The modal colour of each physical row of `region`, top to bottom.
+    /// The modal color of each physical row of `region`, top to bottom.
     ///
     /// For an element under 2 logical pixels, the interesting number is
     /// the strongest row, not the region's mode: at scale 2 a 1px rule is
@@ -295,7 +295,7 @@ impl Frame {
                     height: 1.0 / Self::SCALE,
                     ..region
                 };
-                (y, self.modal_colour(row))
+                (y, self.modal_color(row))
             })
             .collect()
     }
@@ -306,7 +306,7 @@ impl Frame {
 /// `iced_test` exposes the rendered buffer only by writing it somewhere:
 /// `matches_hash` writes a digest, `matches_image` writes a lossless RGBA
 /// PNG. This takes the second route and decodes the file, which is the
-/// only way to read a drawn colour (RFC-108 R-1).
+/// only way to read a drawn color (RFC-108 R-1).
 ///
 /// The file `iced_test` writes is named `<stem>-<renderer>.png`, where
 /// `<renderer>` is what actually drew, delegated through the fallback
@@ -385,10 +385,10 @@ pub fn frame_pixels<Message>(ui: &mut Simulator<'_, Message>, theme: &Theme, nam
 pub const NON_TEXT_MIN: f32 = 3.0;
 pub const AA_TEXT: f32 = 4.5;
 
-/// A drawn pixel as a colour. The frame is opaque, so there is no alpha
+/// A drawn pixel as a color. The frame is opaque, so there is no alpha
 /// left to composite: whatever translucency an element had is already
 /// in these bytes, which is the point of reading them.
-pub fn colour_of(pixel: [u8; 4]) -> iced::Color {
+pub fn color_of(pixel: [u8; 4]) -> iced::Color {
     iced::Color::from_rgba8(pixel[0], pixel[1], pixel[2], 1.0)
 }
 
@@ -412,28 +412,28 @@ pub fn contrast_ratio(a: iced::Color, b: iced::Color) -> f32 {
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
 
-/// The colour in `region` furthest in luminance from `against` — the
+/// The color in `region` furthest in luminance from `against` — the
 /// peak-coverage pixel. For a thin or antialiased mark this is a pixel
-/// the renderer covered fully, which carries the style's own colour;
+/// the renderer covered fully, which carries the style's own color;
 /// every blended neighbour is weaker.
-pub fn peak_colour(frame: &Frame, region: Rectangle, against: iced::Color) -> iced::Color {
+pub fn peak_color(frame: &Frame, region: Rectangle, against: iced::Color) -> iced::Color {
     frame
         .pixels_in(region)
         .into_iter()
-        .map(colour_of)
+        .map(color_of)
         .max_by(|a, b| contrast_ratio(*a, against).total_cmp(&contrast_ratio(*b, against)))
         .expect("the region has pixels")
 }
 
 /// The strongest physical row of `region` against `against`, as
-/// `(physical row, colour, ratio)`.
+/// `(physical row, color, ratio)`.
 pub fn peak_row(frame: &Frame, region: Rectangle, against: iced::Color) -> (u32, iced::Color, f32) {
     frame
         .row_modes(region)
         .into_iter()
         .map(|(y, pixel)| {
-            let colour = colour_of(pixel);
-            (y, colour, contrast_ratio(colour, against))
+            let color = color_of(pixel);
+            (y, color, contrast_ratio(color, against))
         })
         .max_by(|a, b| a.2.total_cmp(&b.2))
         .expect("the region has rows")
@@ -443,7 +443,7 @@ pub fn peak_row(frame: &Frame, region: Rectangle, against: iced::Color) -> (u32,
 // Cross-renderer parity output (RFC-108 R-4)
 // ---------------------------------------------------------------------
 
-/// Records one element's core colour and bounds, when
+/// Records one element's core color and bounds, when
 /// `SNORA_PARITY_OUT` names a file.
 ///
 /// **The two renderers cannot be compared inside one process.**
@@ -453,25 +453,25 @@ pub fn peak_row(frame: &Frame, region: Rectangle, against: iced::Color) -> (u32,
 /// about what was measured. So each rendered job writes its own file
 /// and `scripts/check-renderer-parity.py` compares them across jobs.
 ///
-/// The **core** colour is [`peak_colour`] against `reference` — the
+/// The **core** color is [`peak_color`] against `reference` — the
 /// pixel the renderer covered fully — and not the region's mode. The
 /// mode is what differs between renderers by design: tiny-skia spreads
 /// a thin element over partial rows and wgpu does not, so a region
-/// average encodes the antialiasing rather than the colour. The fully
-/// covered pixel carries the style's own colour on both, which is the
+/// average encodes the antialiasing rather than the color. The fully
+/// covered pixel carries the style's own color on both, which is the
 /// thing parity is actually about (RFC-108 Unit 0 measured identical
 /// cores and different edges).
 ///
 /// Bounds are rounded to whole physical pixels, which is the
 /// resolution a 1 px difference is allowed at.
-/// Which statistic is an element's core colour.
+/// Which statistic is an element's core color.
 ///
 /// **A mark and a fill need different statistics, and using one for
 /// the other is how RFC-108's Row B first failed to reproduce.** A
-/// thin mark is a few pixels on a background, so its colour is the
+/// thin mark is a few pixels on a background, so its color is the
 /// pixel the renderer covered fully; the mode over its region would be
 /// the background. A filled box is mostly its fill with a label on
-/// top, so its colour is the mode — the *most-contrasting* pixel of a
+/// top, so its color is the mode — the *most-contrasting* pixel of a
 /// tab is its label, which is what made a tab's fill look unchanged
 /// while the two renderers were in fact painting it differently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -516,10 +516,10 @@ fn record_parity(
     // compare two renderers at all. An element's outermost physical row
     // is partly covered, and what a renderer does with partial coverage
     // is exactly where the two differ: measured, the tab underline's
-    // bottom row is the pure colour on wgpu and a blend with the black
+    // bottom row is the pure color on wgpu and a blend with the black
     // rule beneath it on tiny-skia. Reading the region whole reports
-    // that blend as the element's colour and fails parity on a
-    // difference that is antialiasing, not colour — which is what
+    // that blend as the element's color and fails parity on a
+    // difference that is antialiasing, not color — which is what
     // happened on the first CI run of this check.
     let inset = Rectangle {
         x: region.x + 1.0 / Frame::SCALE,
@@ -537,12 +537,12 @@ fn record_parity(
     };
 
     let core = match kind {
-        Core::Mark => peak_colour(
+        Core::Mark => peak_color(
             frame,
             core_region,
-            reference.expect("a mark row needs the colour it is read against"),
+            reference.expect("a mark row needs the color it is read against"),
         ),
-        Core::Fill => colour_of(frame.modal_colour(core_region)),
+        Core::Fill => color_of(frame.modal_color(core_region)),
     };
 
     let line = format!(

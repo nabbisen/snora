@@ -10,27 +10,27 @@
 
 ## The finding
 
-**Contrast is a property of a colour pair. WCAG 1.4.1 (Use of Colour) is a
-property of everything else on the surface.** No enumeration of colour pairs
+**Contrast is a property of a color pair. WCAG 1.4.1 (Use of Color) is a
+property of everything else on the surface.** No enumeration of color pairs
 reaches it, however exhaustive, and making ours more exhaustive would not have
 helped.
 
 We published a false 1.4.1 claim — *"toast intents and notice tones are
-distinguishable by more than colour alone"* — and withdrew it in 0.41.1. At the
+distinguishable by more than color alone"* — and withdrew it in 0.41.1. At the
 time we had **seven** contrast RFCs: six guarding the token layer, one the widget
 layer, with exhaustive destructuring so no role could be added unmeasured. Not
 one of them could have caught it, and no amount of strengthening them would.
 
 **tekstide proved this from outside, on their own code.** They built the same
-class of gate — an exhaustive destructure over every theme colour pair — and
+class of gate — an exhaustive destructure over every theme color pair — and
 reported:
 
 > "It measures 1.4.3. It cannot see 1.4.1 at all — whether a pair is the *only*
-> channel is a claim about what else is rendered, which no colour-pair
+> channel is a claim about what else is rendered, which no color-pair
 > enumeration reaches. **Ours would have passed your toasts at every intent.**"
 
 Their own surfaces were clean **by accident**: their theme exposes no semantic
-colour roles — no `warning`, `danger`, `success` — so a surface has nothing to
+color roles — no `warning`, `danger`, `success` — so a surface has nothing to
 encode status in but text. As they put it, that protection *"ends with the first
 semantic role, and nothing would fail: the new pair measures fine and the old
 surfaces have not changed."*
@@ -48,18 +48,18 @@ checks it.
 ## Scope, measured rather than inherited from the withdrawal
 
 The withdrawal named toasts and notices. **The property is broader.** Every
-semantic-variant surface in snora carries the distinction in colour alone:
+semantic-variant surface in snora carries the distinction in color alone:
 
-| Surface | Varies by | Non-colour channel |
+| Surface | Varies by | Non-color channel |
 |---|---|---|
 | `snora::toast` | `ToastIntent` (5) via `intent_colors` | **none** |
-| `snora_widgets::design::notice` | `Tone` (6) — `notice.rs:115-120` maps each to one colour | **none** |
+| `snora_widgets::design::notice` | `Tone` (6) — `notice.rs:115-120` maps each to one color | **none** |
 | `snora_widgets::design::progress` | `Tone` via `snora-style` | **none** |
 
-Checked, not assumed: every `Tone::` arm in `snora-style` resolves to a colour,
+Checked, not assumed: every `Tone::` arm in `snora-style` resolves to a color,
 and `button`/`chip` do not take `Tone` at all.
 
-**This is not necessarily a defect.** snora's prefabs contribute colour; the
+**This is not necessarily a defect.** snora's prefabs contribute color; the
 consumer supplies the words. Every adopting team that checked came back safe for
 exactly that reason — orbok's `UserNotice` variants each carry their own title
 and body, knotra passes distinct strings in two languages, aaai's toasts carry
@@ -72,12 +72,12 @@ per-call text. That is a legitimate division of labour.
 For each surface that varies by semantic variant, record which channels carry the
 distinction, and assert the record against the code:
 
-- the register states, per surface, that the widget contributes **colour only**;
+- the register states, per surface, that the widget contributes **color only**;
 - a test enumerates the variants exhaustively (RFC-063's pattern, already used by
-  `toast/contrast_tests.rs`) and asserts nothing but colour differs between them;
+  `toast/contrast_tests.rs`) and asserts nothing but color differs between them;
 - `accessibility.md` states the division of labour: **snora's prefab surfaces
-  distinguish semantic variants by colour alone; a consumer relying on them for
-  1.4.1 must supply a non-colour channel themselves** — with the adopting teams'
+  distinguish semantic variants by color alone; a consumer relying on them for
+  1.4.1 must supply a non-color channel themselves** — with the adopting teams'
   own patterns named as the worked examples they already are.
 
 The test's job is not to prove 1.4.1 conformance, which it cannot. Its job is to
@@ -91,7 +91,7 @@ different mechanism.
 
 ## Non-goals
 
-- **Not adding a non-colour cue.** That is an appearance change on the default
+- **Not adding a non-color cue.** That is an appearance change on the default
   path for every consumer, and it is Q-1, not a foregone conclusion.
 - **Not claiming 1.4.1 conformance for snora.** A framework that renders text
   supplied by its caller cannot conform on the caller's behalf. The register says
@@ -103,7 +103,7 @@ different mechanism.
 
 ## Open questions
 
-**Q-1 — do we add a non-colour cue to toasts and notices?** An icon per intent,
+**Q-1 — do we add a non-color cue to toasts and notices?** An icon per intent,
 or a textual prefix. It would let a consumer rely on the prefab rather than
 supply the channel themselves. It is also an appearance change on the default
 path — the fourth this quarter by aaai's count — and every adopting team is
@@ -127,7 +127,7 @@ but it was not checked, and saying so is cheaper than assuming.
 2. A test asserts the register matches the code, **demonstrated failing** — add a
    per-intent icon in a scratch edit, confirm the test refuses, restore.
 3. `accessibility.md` states the division of labour and stops implying the
-   prefabs carry a non-colour channel.
+   prefabs carry a non-color channel.
 4. Whatever Q-1 rules, the RFC's own text records which way and why.
 5. CHANGELOG entry, or one line saying why not.
 
@@ -169,8 +169,8 @@ whole time (RFC-087).
 
 - **The gap Q-1 would close is already closed, by division of labour rather
   than by API.** `accessibility.md` states that snora's prefabs distinguish
-  variants by colour alone and that a consumer relying on them for 1.4.1 must
-  supply the non-colour channel — and that statement is asserted by the channel
+  variants by color alone and that a consumer relying on them for 1.4.1 must
+  supply the non-color channel — and that statement is asserted by the channel
   register's test, exhaustive over each variant enum, so it fails the day the
   claim and the code diverge in either direction. The consumer is told, and the
   telling is checked.
@@ -193,7 +193,7 @@ whole time (RFC-087).
 Nothing, as an open question. **Q-1 is closed, not deferred**, and its register
 row is discharged.
 
-The residual risk is not "consumers lack a non-colour channel" — it is **"a
+The residual risk is not "consumers lack a non-color channel" — it is **"a
 future adopter assumes the prefab carries one."** That is a documentation
 failure, not an API gap, and it has a different tell: somebody reporting that
 they expected the prefab to carry the channel. If that ever arrives it reopens

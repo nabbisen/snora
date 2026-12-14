@@ -345,7 +345,7 @@ fn the_sidebar_item_is_already_above_the_floor() {
 
 /// **A rail whose labels are a tooltip shows the name on hover only, not on focus**, and not at rest. Tab onto an item with the
 /// pointer parked away: the frame differs from the unfocused one **only inside the item's ring** (no name appears beside it), and at
-/// rest the page beside the rail is the page's own colour, with no name drawn on it.
+/// rest the page beside the rail is the page's own color, with no name drawn on it.
 ///
 /// This is what the book says (`Tooltip` form: "the name on hover") and what a focus tooltip would break quietly: a keyboard user
 /// would see a name pop up, and a pointer user, moving off, would leave it. If it is ever wanted, it is a rule of its own
@@ -372,7 +372,7 @@ fn a_focused_item_in_the_tooltip_form_shows_no_name() {
     assert_eq!(items.len(), NAMES.len(), "premise: one target per item");
     let rest_frame = frame_pixels(&mut rest, &theme, "tooltip-focus-rest");
 
-    // At rest: beside the rail (24 px past the widest item, 40 px wide, down the items' rows) is the page's own colour.
+    // At rest: beside the rail (24 px past the widest item, 40 px wide, down the items' rows) is the page's own color.
     let s = Frame::SCALE;
     let right = items.iter().map(|b| b.x + b.width).fold(0.0, f32::max);
     let (top, bottom) = (

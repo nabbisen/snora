@@ -1,4 +1,4 @@
-# RFC-128 — A notice's action label is drawn in a colour that is not a text colour
+# RFC-128 — A notice's action label is drawn in a color that is not a text color
 
 **Status.** Done — shipped v0.62.0. Accepted 2026-11-14. Every open question ruled as suggested (see Rulings).
 **Handoff.** [`handoffs/128-…`](../handoffs/128-a-notices-action-label-is-drawn-in-a-non-text-colour/implementation-handoff.md).
@@ -12,7 +12,7 @@ whose whole purpose is AAA text.
 
 ## The finding
 
-`Notice::action` draws its label in the notice's **tone colour**
+`Notice::action` draws its label in the notice's **tone color**
 (`crates/snora-widgets/src/design/notice.rs`, `text(act.label)…color(accent_color)`). It overrides
 the ghost style the action otherwise has. The label is 14 px regular, not large text, on
 `palette.surface`.
@@ -30,19 +30,19 @@ the ghost style the action otherwise has. The label is 14 px regular, not large 
 
 **Two failures, one cause:**
 1. **`Neutral` fails AA** (3.12 and 3.50 against 4.5) on Light, Dark and both AAA presets. Neutral's
-   tone colour is `palette.border`, a non-text colour held to 3:1.
+   tone color is `palette.border`, a non-text color held to 3:1.
 2. **The AAA presets break their own promise.** `aaa-presets.md`: *"every declared text pair at
    7:1"*. Success, Warning and Danger labels read 6.51 or 6.54 there.
    - Unit 2 tested 4.5 only, so these are the architect's reading of the same table.
 
-**The cause:** the pair "tone colour as text on `surface`" is drawn but never **declared**, so
-neither the palette's contrast suite nor the AAA sweep ever checks it. A tone colour is declared
+**The cause:** the pair "tone color as text on `surface`" is drawn but never **declared**, so
+neither the palette's contrast suite nor the AAA sweep ever checks it. A tone color is declared
 for what it is meant to be: a bar, a border, a fill. Using it as text is the defect.
 
 ## Proposal
 
 **R-1. A notice's action is a ghost action, drawn as every ghost is:** its label in the ghost
-style's own colour, `palette.accent`, whatever the notice's tone. Remove the override. The tone
+style's own color, `palette.accent`, whatever the notice's tone. Remove the override. The tone
 still shows in the notice's accent bar and border, which are non-text and held to 3:1.
 - `palette.accent` on `surface` is a declared text pair, so the existing suites already hold it:
   6.19 and 6.24 in Light and Dark, 7.05 and 7.81 in the AAA presets, 10.25 and 11.75 in the
@@ -51,26 +51,26 @@ still shows in the notice's accent bar and border, which are non-text and held t
   notice's action is one.
 
 **R-2. A guard for the class of defect, not only this instance.** A test draws every text a design
-widget draws with a colour of its own, and checks it against the text floor of each preset: 4.5,
+widget draws with a color of its own, and checks it against the text floor of each preset: 4.5,
 or 7 on the AAA presets.
 - The audit found one such override. A source search finds no other text drawn in a non-text
-  colour (`chip.rs` colours a glyph and borders; `progress.rs` uses `text_primary`).
+  color (`chip.rs` colors a glyph and borders; `progress.rs` uses `text_primary`).
 - The test is what keeps it that way.
 
-**R-3. The book:** `notices.md` says that the action is a ghost, in the accent colour, for every
+**R-3. The book:** `notices.md` says that the action is a ghost, in the accent color, for every
 tone, and the sentence the audit narrowed is restored to a true, tested one.
 
 ## Open questions, with suggested rulings
 
-**Q-1 — which colour for the label?**
+**Q-1 — which color for the label?**
 - **Suggest the ghost's accent (R-1).** It is one rule ("an action is a ghost") already in the
-  book. It is a declared text pair in every preset. It changes no preset colour.
+  book. It is a declared text pair in every preset. It changes no preset color.
 - **The alternatives, rejected:**
   - `text_primary` would also pass, but makes the action look like body text, so a reader may
     not see it as pressable.
-  - Per-tone text colours (`success_text`, …) would add five token fields, frozen-surface
+  - Per-tone text colors (`success_text`, …) would add five token fields, frozen-surface
     additions under RFC-036, to keep a tint that the bar and border already carry.
-  - Keeping the tone colour and fixing the presets would move `border`, a non-text colour, to
+  - Keeping the tone color and fixing the presets would move `border`, a non-text color, to
     text strength. That defeats what `border` is.
 
 **Q-2 — is this a breaking change?** **Suggest no.** No API changes. It changes what a notice with
@@ -100,5 +100,5 @@ baselines of notices with actions), and it ships in the same release as the shee
 ## Rulings, 2026-11-14 (owner)
 
 The RFC is accepted as written:
-- **Q-1:** the action's label is the ghost's own colour, `palette.accent`, for every tone.
+- **Q-1:** the action's label is the ghost's own color, `palette.accent`, for every tone.
 - **Q-2:** not breaking: **Changed**, with a migration-guide row, in 0.62.0.

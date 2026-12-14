@@ -30,10 +30,10 @@ pub enum StatusKind {
     Debug,
 }
 
-/// Which colour a part is painted in.
+/// Which color a part is painted in.
 #[derive(Clone, Copy)]
 enum Paint {
-    /// The shape's own colour.
+    /// The shape's own color.
     Ink,
     /// The surface the mark sits on: a cut-out, or a hollow centre.
     Ground,
@@ -51,7 +51,7 @@ const SLOT: f32 = 16.0;
 fn parts(kind: StatusKind) -> &'static [Part] {
     use Paint::{Ground, Ink};
     match kind {
-        // A ring (a disc with a smaller disc in the surface colour over it), with an "i": a dot over a bar.
+        // A ring (a disc with a smaller disc in the surface color over it), with an "i": a dot over a bar.
         StatusKind::Info => &[
             (0.0, 0.0, 16.0, 16.0, 8.0, Ink),
             (2.0, 2.0, 12.0, 12.0, 6.0, Ground),
@@ -91,20 +91,20 @@ enum Line {
     Pixels(f32),
 }
 
-/// The two colours a mark is drawn in, as `(ink, ground)`.
+/// The two colors a mark is drawn in, as `(ink, ground)`.
 type Colors<'a> = Box<dyn Fn(&Theme) -> (Color, Color) + 'a>;
 
 /// A status mark: a square slot with the kind's shape in it. Built by `snora`
 /// and `snora-widgets`; not for applications.
 ///
 /// It is the mark that says *what kind* of message a toast or a notice is, by
-/// **shape**, so that the colour is not the only thing saying it (RFC-143, WCAG 1.4.1).
+/// **shape**, so that the color is not the only thing saying it (RFC-143, WCAG 1.4.1).
 ///
 /// # Drawn, not typed
 ///
 /// A mark is not a glyph. A glyph the system does not cover draws **nothing** (measured in
 /// RFC-143 Unit 0: on both renderers an uncovered codepoint leaves a gap and no box), which
-/// would put the toast back to colour alone with no sign that it had. This widget draws
+/// would put the toast back to color alone with no sign that it had. This widget draws
 /// rounded rectangles only, which every renderer draws, in the same pixels everywhere.
 ///
 /// # The set (RFC-143 round 2, ruled 2026-11-28)
@@ -141,12 +141,12 @@ type Colors<'a> = Box<dyn Fn(&Theme) -> (Color, Color) + 'a>;
 ///
 /// It is information: no Tab stop, no press, nothing for the pointer. It takes no event.
 ///
-/// # Colours
+/// # Colors
 ///
-/// The mark is drawn in two colours, **ink** (the shape) and **ground** (the surface it sits
+/// The mark is drawn in two colors, **ink** (the shape) and **ground** (the surface it sits
 /// on, which the cut-out parts and the hollow centres are painted in). They come from a
 /// function of the theme, read when the mark is drawn, so a toast's mark follows the same
-/// colour pair the toast's text does and cannot be given a pairing of its own.
+/// color pair the toast's text does and cannot be given a pairing of its own.
 ///
 /// **Not for applications.** Public because `snora` (the toast) and `snora-widgets` (the notice)
 /// both draw it, so one function draws both and the two cannot drift. An application chooses a

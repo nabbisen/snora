@@ -74,7 +74,7 @@ snora-interaction = { version = "0.71", path = "crates/snora-interaction", defau
 # runs, is the application's.**
 #
 # `web-colors` and `crisp` are the first kind. They are snora's own
-# colour-space and pixel-alignment choices, every figure snora
+# color-space and pixel-alignment choices, every figure snora
 # publishes was measured with them on, and they stay on for every
 # consumer — which is why they are named here rather than left inside
 # iced's `default`. (`web-colors` changes blending; `crisp`'s effect

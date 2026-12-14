@@ -79,16 +79,16 @@ and `modifiers` for a chord.
 | What the docs said | What is true | Re-check |
 |---|---|---|
 | `AppLayout::header_menu()`'s rustdoc: setting any value, "typically an empty `Space`", opts into the click-outside backdrop | **Set while no menu is open, with `on_close_menus` set, it covers the page:** a click on the page closes a menu that is not there, and the page takes no focus | Set it only while your own menu is open. For `app_header`'s menus, `on_close_menus` alone is enough |
-| The tokens page: compare a changed colour with one background by hand | `Palette::check()` (0.69) measures every pair the palette declares | If you changed a palette colour, run `check()` once |
+| The tokens page: compare a changed color with one background by hand | `Palette::check()` (0.69) measures every pair the palette declares | If you changed a palette color, run `check()` once |
 | `ToastLifetime::Transient`'s rustdoc: counted from `created_at` | From 0.70 the stack counts from first showing, and pauses while the reader is on the toast | Anything that computed a toast's end from `created_at` |
-| `snora::design::theme`'s rustdoc: it carries every colour role | It reads 11 of the 18. `text_muted`, `border`, `focus` and four others do not reach iced's own widgets | An iced widget you expected to follow one of those roles |
+| `snora::design::theme`'s rustdoc: it carries every color role | It reads 11 of the 18. `text_muted`, `border`, `focus` and four others do not reach iced's own widgets | An iced widget you expected to follow one of those roles |
 
 The other corrected sentences are in the [changelog](https://github.com/nabbisen/snora/blob/main/CHANGELOG.md). None asks
 for a change.
 
 ## 7. A bad number in `Tokens` no longer crashes
 
-In 0.70 and earlier a NaN or out-of-range colour channel, length or text size could panic the software renderer, and a
+In 0.70 and earlier a NaN or out-of-range color channel, length or text size could panic the software renderer, and a
 text size of 0 or below panicked or hung both. snora now draws every value. **That keeps the frame drawing; it does not make
 a bad value look right.** `Palette::check` and `Color::is_valid` still tell you which value is bad.
 

@@ -34,11 +34,11 @@ order, but expect code changes only here:
 so a flow that relied on a click passing through an overlay changes.
 
 **These guides correct something the book told you,** and say what to re-check: **0.50** (the
-test harness's renderer), **0.52** (a record statement about non-colour status), **0.53** (a
+test harness's renderer), **0.52** (a record statement about non-color status), **0.53** (a
 published guarantee), **0.54** (the keyboard claims), **0.59** (the header's dropdown),
 **0.62** and **0.63** (two audits of the book,
 each with a *"Re-check if you acted on…"* table), **0.66** (the icons page: a toast's intent, the
-Lucide font, an SVG icon's colours), **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table),
+Lucide font, an SVG icon's colors), **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table),
 **0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table),
 **0.69** (the examples and the book's recipes used a button no key could press, and three examples held no toast),
 and **0.71** (the rustdoc audit: `header_menu`'s page told you to set it while no menu is open, which covers the page).
@@ -83,7 +83,7 @@ no "Per-version guides" heading for the instruction below to point at.)*
   every word and non-text element snora draws measured as drawn; what to re-check where the
   second audit corrected the book.
 - [0.61 → 0.62](migration-0.61-to-0.62.md) — **nothing breaks at compile time**: a right-hand
-  sheet's width, F6 after a click, a notice's action colour, 17 state colours,
+  sheet's width, F6 after a click, a notice's action color, 17 state colors,
   `Palette::text_contrast`, and `Ctrl+Enter` reaching your application.
 - [0.60 → 0.61](migration-0.60-to-0.61.md) — **nothing breaks**: F6 moves focus between
   zones (`keyboard::focus_zone`), and `next_zone`, `FocusZone` and `ZonePresence` are
@@ -143,7 +143,7 @@ no "Per-version guides" heading for the instruction below to point at.)*
   model. **Contains one thing to check in your own `cargo-deny` config.**
   Found externally, by a non-consumer.
 - [0.47 → 0.48](migration-0.47-to-0.48.md) — **not breaking; no code in
-  the release at all.** The non-colour cue decision is final rather than
+  the release at all.** The non-color cue decision is final rather than
   deferred — supply your own channel, nothing is coming to plan around.
   The 1.0 register was swept and the roadmap now states that its critical
   path is mostly external.
@@ -167,11 +167,11 @@ no "Per-version guides" heading for the instruction below to point at.)*
   0.43's statement of what snora's prefabs do and do not distinguish.
 - [0.42 → 0.43](migration-0.42-to-0.43.md) — **not breaking; no code,
   appearance, or API change.** Carries the positive statement of what
-  snora's prefab toasts and notices do and do not distinguish: colour
-  alone, with the non-colour channel supplied by your call site.
+  snora's prefab toasts and notices do and do not distinguish: color
+  alone, with the non-color channel supplied by your call site.
 - [0.41 → 0.42](migration-0.41-to-0.42.md) — **rendered appearance
   change on the default path.** The engine's `Warning` and `Info` toast
-  colours were under WCAG AA (`Info` found only by measuring all five
+  colors were under WCAG AA (`Info` found only by measuring all five
   intents, not one the audit named); the dismiss `×` no longer dims at
   rest / brightens on hover. Reference images of any toast are
   invalidated.
@@ -204,7 +204,7 @@ no "Per-version guides" heading for the instruction below to point at.)*
   square); an appearance change, not an API change.
 - **0.34 → 0.35 — known gap, guide not yet written** (RFC-079). Same
   status as 0.37 → 0.38 above.
-- [0.33 → 0.34](migration-0.33-to-0.34.md) — `light`/`dark`'s `border` colour
+- [0.33 → 0.34](migration-0.33-to-0.34.md) — `light`/`dark`'s `border` color
   repaired for WCAG 2.1 SC 1.4.11 (was 1.19-1.43:1 against surfaces, now
   >= 3.0:1) — an accessibility fix, not a restyle; `high_contrast_*`
   unaffected.

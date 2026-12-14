@@ -30,10 +30,10 @@
 //!   non-text at 3:1, and holding it to 7:1 would be the category error
 //!   RFC-117's R-5 corrected for the accent.
 //! - **`info` is set to the solved `accent`.** The two are the same
-//!   colour in Light, as are `info_text` and `accent_text`, and solving
+//!   color in Light, as are `info_text` and `accent_text`, and solving
 //!   them separately broke that visible identity for no reason.
 //! - **`focus` equals the accent, as Light's does** (ruled 2026-11-07).
-//!   In Light the focus ring and the accent are one colour, and that is
+//!   In Light the focus ring and the accent are one color, and that is
 //!   part of what makes the preset recognisably Light. The first
 //!   version of this preset left `focus` at Light's own value while the
 //!   accent darkened, which dropped the identity; focus has its own 3:1

@@ -153,7 +153,7 @@ withdrawn claim that teams have acted on, which is the one case the
 correspondence rule names outright.
 
 **Also owed: a reply to orbok on a separate error of theirs.** They wrote that
-they will record the non-colour cue as *"ruled at 0.47.0"*. **It was ruled at
+they will record the non-color cue as *"ruled at 0.47.0"*. **It was ruled at
 0.48.0** — the RFC-093 Q-1 entry is in 0.48.0's CHANGELOG, not 0.47.0's. A
 wrong version in a record that cites us nineteen times is worth one line, and
 it is the kind of error that propagates.

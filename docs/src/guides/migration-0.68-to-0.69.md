@@ -84,7 +84,7 @@ The breadcrumb separator is now held at 3:1 on every surface, from a share of 0.
 0.5 and draw what they drew; `soft_light` takes 0.57.
 
 `Palette::check()` is new, for an application that builds its own palette: it returns a `PaletteReport` naming each pair
-under its floor and each colour that is not opaque or is out of range.
+under its floor and each color that is not opaque or is out of range.
 
 ## 5. High contrast draws no shadow
 

@@ -2,12 +2,12 @@
 //!
 //! # What was wrong
 //!
-//! An ancestor and the leaf were the same colour by construction. An
+//! An ancestor and the leaf were the same color by construction. An
 //! ancestor is a `button` whose resting arm of `crumb_button_style`
 //! sets no background and `text_color: background.base.text`; the leaf
 //! is plain `text`, which inherits `theme.base().text_color` — the same
 //! value. So the only thing distinguishing "you can click this" from
-//! "you are here" was word order — not a distinction carried by colour
+//! "you are here" was word order — not a distinction carried by color
 //! alone, but no drawn distinction at all: the affordance that 1.4.1's
 //! sufficient techniques assume is there was missing. Hover gave a
 //! fill, but hover is not available to a user who is not already
@@ -35,7 +35,7 @@ use snora::{BreadcrumbAction, Crumb, LayoutDirection};
 
 mod common;
 use common::{
-    NON_TEXT_MIN, TOLERANCE, colour_of, containers, frame_pixels, peak_row, pointer_target,
+    NON_TEXT_MIN, TOLERANCE, color_of, containers, frame_pixels, peak_row, pointer_target,
     simulator,
 };
 
@@ -283,7 +283,7 @@ fn assert_rule_drawn(
 
     let mut ui = simulator(build());
     let frame = frame_pixels(&mut ui, theme, &format!("crumb-rule-{context}"));
-    let page = colour_of(frame.modal_colour(PAGE_PATCH));
+    let page = color_of(frame.modal_color(PAGE_PATCH));
 
     // Inset horizontally so the label's own glyph edges above cannot
     // reach the sampled rows.
@@ -294,17 +294,17 @@ fn assert_rule_drawn(
         height: bar.height,
     };
 
-    let (y, colour, peak) = peak_row(&frame, region, page);
+    let (y, color, peak) = peak_row(&frame, region, page);
     let rows = frame.row_modes(region).len();
     println!(
         "crumb-drawn | {context:<28} | peak {peak:5.2} (floor {NON_TEXT_MIN:.1}) | \
-         rule y={:.2} | physical rows {rows}, peak row {y} | {colour:?}",
+         rule y={:.2} | physical rows {rows}, peak row {y} | {color:?}",
         bar.y,
     );
     if peak < NON_TEXT_MIN {
         failures.push(format!(
             "{context}: the ancestor rule as drawn is {peak:.2} < {NON_TEXT_MIN} \
-             against the page ({colour:?} vs {page:?})",
+             against the page ({color:?} vs {page:?})",
         ));
     }
 }

@@ -37,7 +37,7 @@ promised.**
   teaches. The ruling is mine; your reasons help.
 - **`Appearance`.** Say whether the text scale and target size belong in `Appearance` (one value a settings screen
   stores) or beside it. R-6 shows them applied after `appearance.tokens()`. Weigh "one value to store" against "size
-  never replaces colours, and works on an application's own palette" (R-6).
+  never replaces colors, and works on an application's own palette" (R-6).
 
 ## 2. Clips at large text, by drawing (R-6)
 

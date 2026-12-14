@@ -1,7 +1,7 @@
 # Migration 0.41 → 0.42
 
 > **Rendered appearance change on the default path — no feature needed.**
-> The engine's toast colours (`Warning` and `Info`) change — both were
+> The engine's toast colors (`Warning` and `Info`) change — both were
 > text that failed WCAG AA and now clears it. The dismiss `×` also no
 > longer dims on rest / brightens on hover, on every intent — a
 > deliberate margin simplification, not a contrast repair; see below.
@@ -34,14 +34,14 @@ release.
 | `Error` | `danger.base.color`/`.text` | 4.83:1, both themes — already correct, thinner margin than `Success` but clears the floor | Unchanged |
 
 **The dismiss `×` was a separate defect (F-06):** it was hard-coded white
-regardless of intent, rather than sharing the toast's own text colour.
+regardless of intent, rather than sharing the toast's own text color.
 For `Debug` (a light-gray fill with black text) this measured **1.58:1**
-— effectively invisible. The mark now shares the same colour the body
+— effectively invisible. The mark now shares the same color the body
 uses for each intent, so it cannot re-diverge from it.
 
 **The hover/rest fade is gone — a margin choice, not a floor fix.** The
 dismiss `×` previously dimmed to 75% opacity at rest and brightened to
-100% on hover. With the corrected colours, a 0.75-alpha fade clears the
+100% on hover. With the corrected colors, a 0.75-alpha fade clears the
 3.0 floor at every intent and both stock themes (worst case, `Error`:
 **3.38:1**). It is removed because doing so raises that worst case to
 **4.83:1** and makes the mark's contrast independent of interaction
@@ -53,9 +53,9 @@ interaction changed.
 iced's own paired tiers for `primary` (`.base.text` at 4.43:1, or
 `.strong.text` at 4.58:1) clears AA with real margin — `primary.base
 .color`'s luminance sits almost exactly where black and white text
-contrast it equally, so no text colour choice against the original fill
+contrast it equally, so no text color choice against the original fill
 clears comfortably. Widening the fill to `primary.strong.color` was
-necessary to reach a defensible margin; both colours are recognizably
+necessary to reach a defensible margin; both colors are recognizably
 the same blue.
 
 ## What did not change
@@ -67,7 +67,7 @@ the same blue.
   0.41.0's widget-layer contrast repair (RFC-085) restated; different
   crate, different cause — see RFC-086 §"Why this is separate from
   RFC-085".
-- `Debug`, `Success`, and `Error`'s colours are unchanged; all three
+- `Debug`, `Success`, and `Error`'s colors are unchanged; all three
   already passed.
 - No change to toast layout, position, TTL/lifecycle behaviour, or the
   close-sink/dismiss message contract.

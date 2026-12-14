@@ -121,7 +121,7 @@ claims — is worth asking, but **not in this RFC.** Fix these two first.
    crosses the new floor, capture the failure, restore. A floor that has never
    fired is not known to fire.
 6. No palette value changes. This RFC repairs an assertion and a page, not a
-   colour.
+   color.
 
 ## Compatibility and security
 

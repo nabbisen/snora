@@ -111,7 +111,7 @@ fn the_dim_is_44_percent_with_and_without_a_close_message_on_the_design_path() {
 /// modal dim (`modal_dim(tokens)`: 44 % white over a dark page, black over a light one) composited over the preset's `background`;
 /// the card's fill is `surface_raised` and its 1 px border is `border` (the dialog has no shadow); and a plain `text` inside the
 /// card is the preset's `text_primary`. A card taking its fill from `surface`, or a dim from a fixed black, still clears every
-/// contrast floor; only the colour says it is wrong.
+/// contrast floor; only the color says it is wrong.
 #[cfg(feature = "design")]
 #[test]
 fn the_design_dialog_card_and_dim_are_what_the_tokens_say_in_every_preset() {
@@ -187,14 +187,14 @@ fn dialog_card_failures(word: &'static str) -> Vec<String> {
         let want_fill = bytes(t.palette.surface_raised);
         let want_border = bytes(t.palette.border);
         // Walked **from the window's left edge**, across the empty dim, to the last dim pixel before the card: from the middle the
-        // walk started inside the card's word and could stop on a glyph's blended pixel that happened to be the dim's colour.
+        // walk started inside the card's word and could stop on a glyph's blended pixel that happened to be the dim's color.
         let mut edge = 0;
         while edge < mid && near(at(edge + 1, cy), dimmed) {
             edge += 1;
         }
         // The border is 1 logical px, 2 physical, at a position that depends on the card's width (the text's, so on the host's
         // fonts): its first physical pixel may be a blend with the dim. A 2 px stroke covers at least one whole physical pixel, so
-        // **some pixel of the first three after the dim is exactly the border colour**, which is what is asked (CI's runner
+        // **some pixel of the first three after the dim is exactly the border color**, which is what is asked (CI's runner
         // drew `[159, 161, 164]` at the first pixel, a blend, and the border one pixel on).
         let border = (1..=3)
             .map(|i| at(edge + i, cy))
@@ -430,7 +430,7 @@ fn the_design_card_exists_only_with_a_dialog() {
 
 /// **The two render paths compose the same elements** (V2-007): one layout with header, side bar, footer, header menu, dialog and
 /// toasts, rendered by `snora::render` and by `snora::design::render`. The focus targets (their order and their bounds) and the
-/// bounds of the skeleton's regions and the dialog are the same; only the colours, the dialog's card and the toast's look differ
+/// bounds of the skeleton's regions and the dialog are the same; only the colors, the dialog's card and the toast's look differ
 /// (the book's "same everything" sentence is the architect's to correct).
 #[cfg(feature = "design")]
 #[test]
@@ -644,16 +644,16 @@ fn a_context_menu_sits_where_the_caller_put_it() {
 use iced::widget::{button, space};
 use iced::{Color, Length, Padding, Rectangle};
 
-/// A solid slab of one colour that publishes its own name when pressed: what a layer holds, so one pixel says which layer is on
+/// A solid slab of one color that publishes its own name when pressed: what a layer holds, so one pixel says which layer is on
 /// top at a point and one click says which layer answers there.
-fn slab(name: &'static str, colour: Color, width: Length, height: Length) -> Element<'static, Msg> {
+fn slab(name: &'static str, color: Color, width: Length, height: Length) -> Element<'static, Msg> {
     button(space().width(width).height(height))
         .on_press(Msg::Pressed(name))
         .padding(0)
         .width(width)
         .height(height)
         .style(move |_, _| button::Style {
-            background: Some(colour.into()),
+            background: Some(color.into()),
             ..button::Style::default()
         })
         .into()
@@ -749,7 +749,7 @@ fn bytes_of(c: Color) -> [u8; 3] {
 }
 
 /// **The z-stack is drawn and pressed in the order the book gives** (L-001, L-004, C1-A29, O-046). One scene in which every layer
-/// covers one point; the layers are peeled from the top one at a time, and at each step the pixel there is the top layer's colour and
+/// covers one point; the layers are peeled from the top one at a time, and at each step the pixel there is the top layer's color and
 /// one click publishes that layer's message. Then the order of what is under a modal: a menu is **drawn under the dim**, the
 /// context menu wins over the header menu where they overlap, the menu backdrop is under both, the dim is under the dialog and
 /// the sheet, and a toast is above all of them.
@@ -803,11 +803,11 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
         ),
     ];
     for (path_index, _) in on_both_paths(|| stacked(ALL)).iter().enumerate() {
-        for (name, layers, colour) in top_down {
+        for (name, layers, color) in top_down {
             let mut rig = Rig::new(on_both_paths(|| stacked(layers)).remove(path_index).1);
             assert_eq!(
                 pixel_at(&rig.frame(), STACKED),
-                bytes_of(colour),
+                bytes_of(color),
                 "path {path_index}: with the layers down to the {name}, the pixel there is not the {name}'s"
             );
             rig.click_at(STACKED);
@@ -838,7 +838,7 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
                 "path {path_index}: {what}: a click on empty space answers with {want:?} and nothing else"
             );
         }
-        // Menus are drawn **under the dim**: with a dialog whose content is elsewhere, the pixel is the context menu's colour dimmed.
+        // Menus are drawn **under the dim**: with a dialog whose content is elsewhere, the pixel is the context menu's color dimmed.
         let mut under = Rig::new(
             on_both_paths(|| {
                 stacked(Layers {
@@ -876,7 +876,7 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
             .find(|p| !cover.contains(*p))
             .expect("a corner of the menu's slab is outside the dialog");
         let drawn = pixel_at(&under.frame(), read_at);
-        // The page is light, so the dim is black at 44 %: 56 % of the colour.
+        // The page is light, so the dim is black at 44 %: 56 % of the color.
         let want = bytes_of(Color::from_rgb(BLUE.r * 0.56, BLUE.g * 0.56, BLUE.b * 0.56));
         assert!(
             drawn.iter().zip(want).all(|(a, b)| a.abs_diff(b) <= 1),
@@ -999,7 +999,7 @@ fn the_engine_responsive_render_has_no_card_and_renders_dim() {
 /// the dim is `design::render`'s, which is the modal dim written out (44 % black over a light page, 44 % white over a dark one).
 ///
 /// **Then the half a picture in the preset's own theme cannot show.** There the engine's dim, which picks its pole from the
-/// *theme*, is the same colour as the token-derived one, which picks it from the *tokens*: the two rules agree on every preset's
+/// *theme*, is the same color as the token-derived one, which picks it from the *tokens*: the two rules agree on every preset's
 /// own theme (`render.rs`, `DimFill::FromTheme`). So each preset is drawn again **under the stock theme of the other darkness**
 /// (`Theme::Dark` for a light preset, `Theme::Light` for a dark one), where the two rules disagree: there the design dim is still
 /// the tokens' pole, 44 % over that theme's page, and the engine path's (`snora::responsive_render`) is the other pole. A design

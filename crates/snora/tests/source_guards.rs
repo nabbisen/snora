@@ -7,7 +7,7 @@
 //! |---|---|---|
 //! | D1 | the three exhaustive struct patterns have no rest pattern (`..`) | the compiler suggests `..` for a missing field, and that one edit defeats the pattern's whole purpose |
 //! | D2 | a contrast pair in the `snora-design` suites is derived from `usages()` or listed with a reason | a hand-written pair over bare roles is a hand-kept list, and a new role is not in it |
-//! | D3 | no contrast assertion is a ceiling | `assert!(ratio < 15.0)` passes when a colour gets worse and fails when it gets better |
+//! | D3 | no contrast assertion is a ceiling | `assert!(ratio < 15.0)` passes when a color gets worse and fails when it gets better |
 //! | D4 | every public function and constant of `surfaces.rs` is asserted by a test | an untested public function is a promise nobody holds |
 //! | D5 | the measuring build has `web-colors` and `crisp` | every published figure was measured with them on, and a workspace line that loses one changes the figures silently |
 //! | D6 | no crate reads an operating system's contrast preference (coverage tranche 4, P70) | a read is one call or one dependency line anywhere, and no drawn test sees it on a machine whose preference is off |
@@ -661,7 +661,7 @@ fn contrast_pairs_in_the_design_suites_are_derived_from_usages_or_listed() {
 // ---- D3: no contrast assertion is a ceiling -------------------------------------------------------------------------------------
 
 /// Assertions that compare a contrast ratio with `<` or `<=` and are right to: each with why. (file, function, reason).
-/// A ceiling on a ratio passes when a colour gets **worse**: the floors are the claim, and a premise line ("this is under 3, so the test
+/// A ceiling on a ratio passes when a color gets **worse**: the floors are the claim, and a premise line ("this is under 3, so the test
 /// can fail") is the only honest use.
 const CEILINGS: [(&str, &str, &str); 8] = [
     (
@@ -682,7 +682,7 @@ const CEILINGS: [(&str, &str, &str); 8] = [
     (
         "crates/snora-style/src/state/tests.rs",
         "when_no_candidate_holds_the_level_the_state_takes_the_best_visible_one_and_does_not_panic",
-        "a premise (`best < 7`: no candidate reaches the level) and the statement that the chosen state is the best candidate (no other one is higher), neither a bound on how good a colour may be",
+        "a premise (`best < 7`: no candidate reaches the level) and the statement that the chosen state is the best candidate (no other one is higher), neither a bound on how good a color may be",
     ),
     (
         "crates/snora-style/src/container.rs",
@@ -697,12 +697,12 @@ const CEILINGS: [(&str, &str, &str); 8] = [
     (
         "crates/snora/tests/bounded_work.rs",
         "laying_out_toasts_is_not_quadratic",
-        "`ratio` is a timing ratio of two layouts, not a colour contrast: the ceiling is the point of a bounded-work test",
+        "`ratio` is a timing ratio of two layouts, not a color contrast: the ceiling is the point of a bounded-work test",
     ),
     (
         "crates/snora/tests/bounded_work.rs",
         "diffing_a_list_is_not_quadratic",
-        "`ratio` is a timing ratio of two diffs, not a colour contrast: the ceiling is the point of a bounded-work test",
+        "`ratio` is a timing ratio of two diffs, not a color contrast: the ceiling is the point of a bounded-work test",
     ),
 ];
 
@@ -795,7 +795,7 @@ fn ceiling_assertions() -> BTreeSet<(String, String)> {
 }
 
 /// **D3 (D1-066).** No assertion compares a contrast ratio with `<` or `<=` unless it is listed in [`CEILINGS`] with a reason. A
-/// **floor** (`>=`, `>`) is a claim that holds when a colour improves; a **ceiling** passes when it gets worse, and fails the day it improves,
+/// **floor** (`>=`, `>`) is a claim that holds when a color improves; a **ceiling** passes when it gets worse, and fails the day it improves,
 /// which is how a contrast regression from 17:1 to 7.5:1 passed a "7:1" suite for a release (the 0.63 audit).
 ///
 /// **How it finds a ratio:** a name bound in the function to a `contrast_ratio(`, `wcag(` or `.ratio(` result, or the words `ratio` and

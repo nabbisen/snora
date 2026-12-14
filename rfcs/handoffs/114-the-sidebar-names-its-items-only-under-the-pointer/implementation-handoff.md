@@ -79,7 +79,7 @@ The tooltip form never put caller text on the rail. The labelled form does, so:
   highlight**, on both paths, all four presets and `Theme::ALL`, at ≥ 4.5:1. Read
   it from drawn pixels through RFC-108's `frame_pixels` route, and add it as a
   `drawn_contrast.rs` row.
-- **If any pair misses, stop and report.** Do not tune colours inside this RFC.
+- **If any pair misses, stop and report.** Do not tune colors inside this RFC.
 - **caller text:** extend `caller_text.rs` so that the labelled rail's names are
   verbatim (tekstide's fixture) and wrap at the cap.
 
@@ -101,7 +101,7 @@ Back up to named files with `cp`, break, run, restore, then `sha256sum -c`. **Ne
 |---|---|
 | names visible at rest (each labelled form) | make the default `Tooltip` |
 | `Beneath` puts the name below the icon | swap it to `Beside`'s row: the name's top must be at or below the icon's bottom |
-| label contrast | draw the label in the rail's own background colour |
+| label contrast | draw the label in the rail's own background color |
 | wraps, never clips | set the label to `Wrapping::None` |
 | RTL mirrors (`Beside`) | ignore `direction` in the labelled row |
 | tooltip form unchanged | the existing tooltip tests, unmodified apart from the `_with` call |

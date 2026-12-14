@@ -293,7 +293,7 @@ fn the_only_with_widgets_list_is_what_design_rs_gates() {
 /// re-export it". `snora-widgets/src/design.rs` declares **seven** modules; the page lists five, and this holds that the other two
 /// are a stated omission with a reason that is true today.
 ///
-/// **What it would not catch:** a widget that imports `snora_style` and draws a colour of its own anyway (the drawn tests do).
+/// **What it would not catch:** a widget that imports `snora_style` and draws a color of its own anyway (the drawn tests do).
 #[test]
 fn the_five_prefab_widgets_import_snora_style_and_the_other_two_modules_say_why_not() {
     let book = book_widgets(&page());
@@ -503,7 +503,7 @@ fn the_style_rule_passes_a_good_set_and_fails_each_edit() {
         style_import_problems(&book, &modules, &local)
             .iter()
             .any(|f| f.contains("design/chip.rs does not import `snora_style`")),
-        "chip styled with a local colour: the commented-out import does not count"
+        "chip styled with a local color: the commented-out import does not count"
     );
     let mut extra = modules.clone();
     extra.push("banner".to_owned());

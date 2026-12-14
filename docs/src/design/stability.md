@@ -69,7 +69,7 @@ than maintained beside it. A role cannot be added without answering the
 question — the compiler refuses (`E0027`). So the roles you consume are
 asserted by snora's own test suite, on every CI run of snora (not when you
 build your application). **It covers the declared pairs.** Text a widget
-draws in a colour of its own is measured separately, on the drawn pixels:
+draws in a color of its own is measured separately, on the drawn pixels:
 buttons, chips, links and a notice's action since 0.62, and the rest by
 RFC-131. *(Corrected 2026-11-15, from the 0.63 audit: this said "on every build".)*
 

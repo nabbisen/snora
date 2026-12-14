@@ -12,7 +12,7 @@ environments, or users who explicitly request higher contrast from OS settings.
 Snora Design does not detect OS contrast preferences by itself. Preference
 detection is the application's responsibility; with the opt-in
 `system-appearance` feature, snora tells the application what the system said
-(one value: the colour scheme and "more contrast", each with "no preference"),
+(one value: the color scheme and "more contrast", each with "no preference"),
 and the application decides what to draw: `SystemAppearance::resolve` turns
 "more contrast" into `ContrastLevel::High`. See
 [What follows the system](../guides/accessibility.md#what-follows-the-system-per-platform).
@@ -39,13 +39,13 @@ These ratios are verified by the automated contrast test suite
   (light HC) or `#FFFFFF` (dark HC): 21:1 against the page and `surface`, and
   19.80:1 against `high_contrast_dark`'s `surface_raised`.
 - **Surfaces nearly collapse to a single background.** `background` and
-  `surface` are the same colour; `surface_raised` is too in
+  `surface` are the same color; `surface_raised` is too in
   `high_contrast_light`, and is `#0a0a0a` in `high_contrast_dark`.
   Separation comes from borders, not shading. **An element with neither has
   none:** a progress bar's track was invisible against the page in both
   presets (1.00:1) until 0.63, which gives it a 1 px outline in the `border`
   role (RFC-135). *(Corrected 2026-11-15, from the 0.63 audit: this said the
-  three surfaces were the same colour, and that every card, panel and input was clearly
+  three surfaces were the same color, and that every card, panel and input was clearly
   delineated.)*
 - **Focus ring is thicker.** `FocusTokens.ring_width` is `3.0` in the
   high-contrast presets versus `2.0` in light/dark.

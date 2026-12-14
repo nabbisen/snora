@@ -1,4 +1,4 @@
-//! **The readable-colour rule, once** (RFC-122 Unit 1, review 3.4).
+//! **The readable-color rule, once** (RFC-122 Unit 1, review 3.4).
 //!
 //! Until 0.57 this rule lived twice, byte for byte: in `snora::toast` (RFC-111, for
 //! the toast's own text) and in `snora_widgets::style` (RFC-114 Unit 3b, for the
@@ -14,7 +14,7 @@
 //!
 //! # What the rule is
 //!
-//! Keep the colour the caller prefers wherever it reads against what is behind it
+//! Keep the color the caller prefers wherever it reads against what is behind it
 //! ([`AA_TEXT`], 4.5:1), and otherwise take the stronger of black and white
 //! ([`stronger_pole`]), which is at least 4.58:1 against any opaque fill by
 //! construction. A theme's deliberate choice survives; only a pairing that fails is
@@ -47,7 +47,7 @@ pub fn relative_luminance(c: Color) -> f32 {
     0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b)
 }
 
-/// WCAG contrast ratio between two opaque colours.
+/// WCAG contrast ratio between two opaque colors.
 ///
 /// **Not for applications:** public because `snora` (the toast) and `snora-widgets` (the form controls) call it; an
 /// application's is `snora::design::contrast`.
@@ -59,7 +59,7 @@ pub fn contrast_ratio(a: Color, b: Color) -> f32 {
 
 /// Black or white, whichever contrasts more with `fill`.
 ///
-/// **This always clears AA.** For any opaque colour with luminance `L`, black
+/// **This always clears AA.** For any opaque color with luminance `L`, black
 /// contrasts at `(L + 0.05) / 0.05` and white at `1.05 / (L + 0.05)`; the two are
 /// equal at `L = √(0.05 × 1.05) − 0.05`, where both are `√(1.05 / 0.05) ≈ 4.583:1`.
 /// Every other luminance makes one of them larger, so the worse case of the better
@@ -75,7 +75,7 @@ pub fn stronger_pole(fill: Color) -> Color {
     }
 }
 
-/// The caller's `preferred` colour when it clears AA against `fill`, and the
+/// The caller's `preferred` color when it clears AA against `fill`, and the
 /// stronger pole when it does not.
 ///
 /// iced derives each pair from whatever palette the application set, and on several of

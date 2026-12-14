@@ -452,7 +452,7 @@ fn draw_from(from: usize) {
 ///
 /// **What it would not catch:** a function added later and not listed here; a number that is finite and unreasonable but not in
 /// the list (a padding of 1e30 is held, a width of 1e-40 is not tried); and a number that is not a size (an id, a duration, a
-/// colour channel or a token's value: `bad_numbers_tokens.rs` holds the last two).
+/// color channel or a token's value: `bad_numbers_tokens.rs` holds the last two).
 #[test]
 fn every_public_function_that_takes_a_number_draws_any_number() {
     if let Ok(from) = std::env::var(FROM) {

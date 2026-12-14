@@ -47,7 +47,7 @@ the bottom. When they do not all fit, the newest that fit whole are shown (0.69)
 as every other intent takes its pair from the theme (RFC-104).
 
 *(Corrected 2026-11-28, from the 0.67 audit: this said iced has no warning pair and
-snora used a private fallback colour. iced 0.14 has one, and snora uses it.)*
+snora used a private fallback color. iced 0.14 has one, and snora uses it.)*
 
 ## Sheets
 

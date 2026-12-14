@@ -30,14 +30,14 @@ contributor-facing documents linked below, not duplicated here.
     separator), a border, a track, the focus ring, a scrollbar. Both are read
     from the drawn pixels, by tests that find every text run and boundary in a
     frame (RFC-131, RFC-135). A glyph is read at twice the pixel density, so a
-    thin stroke is measured at its colour. **Not held to 3:1, by design:** a
+    thin stroke is measured at its color. **Not held to 3:1, by design:** a
     hover or press tint (its label carries the state), a drop shadow, a
-    tooltip's border over coloured content, and a dialog's or sheet's border
+    tooltip's border over colored content, and a dialog's or sheet's border
     alone (their fill is the boundary). Disabled controls are exempt, as WCAG
-    1.4.3 allows. *(Before 0.62 only the declared colour pairs at rest were
+    1.4.3 allows. *(Before 0.62 only the declared color pairs at rest were
     tested; 0.62 added the buttons, chips and notice actions as drawn.)*
   - **Every threshold is a floor, never a ceiling** — if a
-  decision in your own code depends on a snora colour staying *below*
+  decision in your own code depends on a snora color staying *below*
   some contrast value, that is not a guarantee snora makes; see
   [API governance § Permitted without reopening the gate](../contributing/api-governance.md#permitted-without-reopening-the-gate)
   for the full statement.
@@ -138,13 +138,16 @@ them.
 | **Choose `Tokens::light_aaa()` / `dark_aaa()`**, or the high-contrast presets | **Every declared text pair at 7:1 or more**, the accent included (the AAA presets keep Light's and Dark's character; high contrast goes further, with text at 8.38:1 or more and borders at 21:1 against the page). Asserted by `cargo test -p snora-design`, and **as drawn, hovered and pressed included**, by `text_sweep.rs` (0.63) |
 | **Keep the labelled sidebar**, the default since 0.54 | Each item's name is on the rail, beneath its icon. Nothing depends on hovering, which an unsteady hand cannot do (RFC-114) |
 | **Use `.persistent()`** for a toast that must be read | It stays until dismissed. Every other toast already stays 2 s plus 1 s per 6 characters, at least 6 s, and errors are persistent by default (RFC-113) |
-| **Use `design::button::link`** for anything that takes the reader somewhere | It is underlined under every line, so it does not depend on colour (RFC-117) |
+| **Use `design::button::link`** for anything that takes the reader somewhere | It is underlined under every line, so it does not depend on color (RFC-117) |
 | **Route Tab** with `snora::keyboard::traverse` | Every control snora draws is reachable and pressable from the keyboard, with a focus ring of at least 3:1 (RFC-116) |
 
-## Intent and status, by shape as well as colour (0.67)
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="intent-and-status-by-shape-as-well-as-colour-067"></a>
+
+## Intent and status, by shape as well as color (0.67)
 
 **A toast's intent and a notice's status tone carry a mark that differs by shape, not
-only by colour** (0.67, RFC-143). WCAG 1.4.1 (Use of Colour) is the reason: about one man
+only by color** (0.67, RFC-143). WCAG 1.4.1 (Use of Color) is the reason: about one man
 in twelve cannot tell red from green, an ageing lens dims blue, and in greyscale Success
 and Error can look alike. The mark sits at the start edge, level with the first line, and
 mirrors under right-to-left. It is drawn by snora from shapes, never from a font, so it
@@ -163,7 +166,7 @@ mark has its own silhouette, so the five stay apart when blur takes the inner de
 notice's `Neutral` and `Accent` tones say no status, and take no mark.
 
 - **On by default.** One switch each, `AppLayout::toast_marks(false)` and
-  `Notice::mark(false)`, **for an application that already supplies its own non-colour
+  `Notice::mark(false)`, **for an application that already supplies its own non-color
   channel**, so that it does not show two. A toast is 360 px wide with its mark and 340 px
   without.
 - **Asserted, not only stated.** The channel registers
@@ -173,11 +176,11 @@ notice's `Neutral` and `Accent` tones say no status, and take no mark.
   and the drawn sweeps hold every mark at 3:1.
 - **Still say what happened in words.** The mark carries the intent; the title and message
   carry what it was about ("Could not save").
-- **A progress bar's tone is still colour only.** Its value is also printed as a
+- **A progress bar's tone is still color only.** Its value is also printed as a
   percentage, which carries the meaning.
 
-*(Changed in 0.67: until then the prefabs distinguished these variants by colour alone, and
-this page said a consumer must supply the non-colour channel. RFC-093 had ruled against a
+*(Changed in 0.67: until then the prefabs distinguished these variants by color alone, and
+this page said a consumer must supply the non-color channel. RFC-093 had ruled against a
 cue in 2026-09, to reopen if someone expected one. The book itself did, and the owner's
 2026-11-27 ruling on serving older and visually impaired people changed who the default is
 for.)*
@@ -205,7 +208,7 @@ from machine to machine, and where no font had one, nothing was drawn.
 ## What follows the system, per platform
 
 With the opt-in `system-appearance` feature (see [Install](../getting-started/01-install.md#optional-features)), snora
-tells your application what the person chose **in their system**: the colour scheme (light, dark, or no preference), and
+tells your application what the person chose **in their system**: the color scheme (light, dark, or no preference), and
 whether they asked for more contrast. It tells you once at the start and again whenever they change it, so the person sets
 their preference once, in the system, and your application agrees with every other application that follows it. **It is
 recommended** for any application that has a window of its own.
@@ -225,7 +228,7 @@ What you can rely on, and what you cannot:
 - **Read the system once.** Do not also read `iced::system::theme` (or `iced::theme::Mode`) for the same purpose: two readers
   of one setting can disagree for a moment, and the window would be drawn by whichever spoke last. This feature reads it for
   you.
-- **Only these two preferences are followed.** No accent colour and no text size (those are the person's to set in your
+- **Only these two preferences are followed.** No accent color and no text size (those are the person's to set in your
   application: [text and target size](../design/text-and-target-size.md)), and there is no "less contrast": a person who
   wants it chooses a [soft preset](../design/soft-presets.md) in your settings, as before.
 - **Your own settings win if you say so.** The feature only tells you; whether a person's choice inside your application
@@ -249,12 +252,12 @@ fails.
 | Platform | Where the value comes from | Scheme: Dark set before the start, read at the start | Scheme: changed to Light while running | "More contrast": changed on while running | "More contrast": already on before the start |
 |---|---|---|---|---|---|
 | Linux | the desktop portal's `org.freedesktop.appearance` `color-scheme` and `contrast` (D-Bus: needs a portal that serves them, such as GNOME's or KDE's) | Dark, in each of 5 runs | heard, in each of 5 runs | heard, in each of 5 runs | `More`, in each of 3 runs |
-| Windows | `UISettings` (the system's foreground colour) and `AccessibilitySettings.HighContrast` | Dark, in each of 6 runs | heard, in each of 6 runs | heard, in each of 6 runs | `More`, in each of 3 runs |
+| Windows | `UISettings` (the system's foreground color) and `AccessibilitySettings.HighContrast` | Dark, in each of 6 runs | heard, in each of 6 runs | heard, in each of 6 runs | `More`, in each of 3 runs |
 | macOS | the effective appearance of the application, and `NSWorkspace.accessibilityDisplayShouldIncreaseContrast` ("Increase contrast") | Dark, in each of 5 runs | heard, in each of 5 runs | **not promised: not heard** in any of 5 runs. The runner can only set it with `defaults write com.apple.universalaccess increaseContrast`, which may not be what System Settings does, so this does not say that a person's switch is missed, only that it was not shown | `More`, in each of 3 runs |
 
 Three things the runs showed, so that you do not have to find them out:
 
-- **The first item can be late.** The first read of the colour scheme, in the first program on a freshly started runner, took
+- **The first item can be late.** The first read of the color scheme, in the first program on a freshly started runner, took
   0.1 to 0.7 s on Linux, 1.7 to 2.7 s on Windows and 0.7 to 3.4 s on macOS. The same read in a program started later in the same
   run took 0.02 to 0.03 s, 0.07 to 0.13 s and 0.5 to 0.8 s (three runs of each). The cause was not found, and a person's machine
   was not measured (an application opened at login, just after the machine starts, may see the first kind of delay). Until an
@@ -276,7 +279,7 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
 
 ## What snora does not provide
 
-- **States snora draws itself each carry an asserted non-colour cue
+- **States snora draws itself each carry an asserted non-color cue
   (RFC-103, RFC-106).** Variants are the caller's to put into words (above).
   States are different: the caller's words do not change when a tab becomes
   active or a chip is selected, so snora supplies the cue, and a state
@@ -393,7 +396,7 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
   (`on_press`, `padding`, `style`). It then gets everything above: Tab, Enter
   and Space once, no focus from a click, a focus ring, the target floor
   (`targets.min` on the design path), silence under an overlay, and focus to a
-  neighbour if it goes away. *The ring is at least 3:1 against the page and every neutral surface snora's tokens define; on the engine path, against the theme's background tiers except SolarizedDark's `strongest` (2.91:1). On a coloured fill of your own, check it. It sits 2 px off the control (0.68), so it is never read against the control's own fill.* For plain labels,
+  neighbour if it goes away. *The ring is at least 3:1 against the page and every neutral surface snora's tokens define; on the engine path, against the theme's background tiers except SolarizedDark's `strongest` (2.91:1). On a colored fill of your own, check it. It sits 2 px off the control (0.68), so it is never read against the control's own fill.* For plain labels,
   `design::button::*` is still the shorter way. Details:
   [iced 0.14 focus-state limitation](../contributing/semantic-accessibility.md#iced-014-focus-state-limitation).
   *(Corrected 2026-11-04: this once said "keyboard activation still works;

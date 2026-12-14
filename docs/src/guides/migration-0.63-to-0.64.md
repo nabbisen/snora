@@ -69,7 +69,7 @@ baselines** of each widget above.
 
 - Every left-to-right frame, to the pixel.
 - Tab, F6 and the keyboard, under both directions (0.63's reading order stays).
-- Every colour, and every contrast guarantee.
+- Every color, and every contrast guarantee.
 
 ## If you are jumping more than one minor
 

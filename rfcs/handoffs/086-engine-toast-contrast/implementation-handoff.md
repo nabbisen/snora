@@ -33,11 +33,11 @@ results.** Three intents nobody has measured are not three intents that pass.
 
 **Q-1 — darken the fill or change the text?** Measure both and choose on the
 number. **State which identity property you traded**: darkening `WARNING_COLOR`
-keeps the intent's colour identity; switching to near-black text changes how it
+keeps the intent's color identity; switching to near-black text changes how it
 reads at a glance and may collide with `Success`/`Danger`. Either is defensible;
 choosing silently is not.
 
-**Q-2 — `Debug`'s `×` is a pairing fix, not a colour fix.** `background.strong`
+**Q-2 — `Debug`'s `×` is a pairing fix, not a color fix.** `background.strong`
 already carries its own `.text`; use it. This is the same category error as
 RFC-085's F-13 — a tier's `.color` used where its `.text` belongs — and fixing
 it the same way keeps one lesson rather than two patches.

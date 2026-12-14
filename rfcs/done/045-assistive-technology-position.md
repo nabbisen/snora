@@ -20,7 +20,7 @@ so the implementer does not hunt for a claim that is not there.
 snora presents itself around **ABDD — "Accessible By Default and by
 Design"** and ships two accessibility documents. Everything implemented is
 *visual* accessibility: contrast-tested presets, logical layout direction,
-non-colour status encoding. There is **no accessibility tree, no AccessKit
+non-color status encoding. There is **no accessibility tree, no AccessKit
 integration, and no semantic identifiers anywhere in the crates** — a
 screen reader sees nothing.
 
@@ -68,7 +68,7 @@ This is snora's to fix, not iced's.
 
 > **snora will integrate an accessibility tree when iced exposes one.**
 > Until then, ABDD means layout-direction correctness and visual
-> accessibility — contrast, logical edges, non-colour status encoding — and
+> accessibility — contrast, logical edges, non-color status encoding — and
 > snora states that boundary plainly rather than implying more.
 >
 > snora will **not** build a parallel accessibility abstraction of its own

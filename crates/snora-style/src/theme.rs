@@ -274,7 +274,7 @@ impl Ceiling {
     }
 }
 
-/// `color` itself when it is no further from the page than the ceiling, and otherwise the colour on the straight line from `base`
+/// `color` itself when it is no further from the page than the ceiling, and otherwise the color on the straight line from `base`
 /// to `color` that is exactly at the ceiling (found by bisection, 30 steps: deterministic). `base` is within the ceiling in every
 /// preset (it is a role the contrast suite holds); if it were not, the result is `base` itself.
 fn held_to(color: iced::Color, base: iced::Color, ceiling: Ceiling) -> iced::Color {
@@ -385,13 +385,13 @@ pub(crate) fn background_weak(tokens: &Tokens) -> iced::Color {
 ///    the same search runs in the opposite direction, from the same start
 ///    by the same step, and returns the first candidate that clears. This
 ///    is what a saturated red or magenta seed needs: lightening it clips
-///    a channel and *changes* the colour (so [`shift_away_from`]'s
+///    a channel and *changes* the color (so [`shift_away_from`]'s
 ///    no-op fallback never fires), and the contrast then falls instead of
 ///    rising (`#cc5252` reached `#ff0000`, 1.07:1).
 /// 3. **The stronger pole.** If neither direction clears, the result is
 ///    black or white, whichever contrasts more with the seed
 ///    ([`stronger_pole_of`]). That is at least 4.58:1 against any opaque
-///    colour, so the floor holds whatever the seed is.
+///    color, so the floor holds whatever the seed is.
 ///
 /// Deterministic and preset-agnostic: the same function runs for every
 /// preset, with no per-preset constant. Wherever step 1 clears the floor
@@ -453,7 +453,7 @@ fn first_clearing_the_floor(
 /// A local copy of `snora_interaction::contrast::stronger_pole`, which the
 /// ring uses: this crate depends on `snora-design` and `iced` only (see
 /// `Cargo.toml`), and `snora-interaction` is outside that. Against any
-/// opaque colour the better pole is at least `√(1.05 / 0.05)`, 4.583:1,
+/// opaque color the better pole is at least `√(1.05 / 0.05)`, 4.583:1,
 /// the derivation in that function's documentation.
 fn stronger_pole_of(seed: iced::Color) -> iced::Color {
     let against = |pole: iced::Color| contrast_ratio(to_sn_color(pole), to_sn_color(seed));
@@ -479,7 +479,7 @@ fn to_sn_color(color: iced::Color) -> snora_design::Color {
 /// Derives a complete `iced::Theme` from a Snora Design token bundle.
 ///
 /// The returned theme's `extended_palette()` carries 11 of
-/// `snora-design`'s 18 colour roles as its `base` tiers (the module
+/// `snora-design`'s 18 color roles as its `base` tiers (the module
 /// documentation names the seven it does not), with `weak` and `strong`
 /// tiers computed deterministically — see the module
 /// documentation for the full mapping and the base/derived distinction.

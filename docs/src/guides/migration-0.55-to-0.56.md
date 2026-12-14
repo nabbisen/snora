@@ -94,7 +94,7 @@ layout.on_toast_attention(Message::ToastAttention)
 
 ## What did not change
 
-- No public signature was removed. Colours, sizes, presets and layout are unchanged.
+- No public signature was removed. Colors, sizes, presets and layout are unchanged.
 - Tab, Escape and the overlays behave as in 0.55: the keyboard does what the pointer
   can.
 

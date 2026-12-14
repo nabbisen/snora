@@ -42,7 +42,7 @@ fn the_chip_styles_are_reachable_through_the_facade_and_are_what_a_chip_draws() 
         let i = ((b.y as usize + 3) * 800 + (b.x + b.width / 2.0) as usize) * 4;
         let want = match selected.background {
             Some(iced::Background::Color(c)) => c.into_rgba8(),
-            other => panic!("{preset}: not a colour fill: {other:?}"),
+            other => panic!("{preset}: not a color fill: {other:?}"),
         };
         assert_eq!(
             frame[i..i + 3],

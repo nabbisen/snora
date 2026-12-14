@@ -44,7 +44,7 @@ pub fn threads(items: usize) -> usize {
 
 /// **The test targets that run the soft pair on wgpu** (RFC-144 step 1, Q-5): the two that write renderer-parity rows
 /// (`drawn_contrast`, `focus_ring`) and the three sweeps. Every other target runs the six presets that existed before on wgpu,
-/// and all eight on tiny-skia. Why it is safe: what differs between the renderers is geometry, edges and blending, not the colour
+/// and all eight on tiny-skia. Why it is safe: what differs between the renderers is geometry, edges and blending, not the color
 /// table, and the soft palettes reuse the geometry of `light` and `dark` (ring 2 / 4, the same radii and targets); the parity
 /// rows of the five targets are what compares the soft pair across the renderers. **Parity can only compare a preset both
 /// renderers draw**, which is why these five and not fewer. The wgpu job is the critical path of CI: the whole job grew +13% with

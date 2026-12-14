@@ -528,7 +528,7 @@ fn the_return_type_is_not_a_where_clauses_closure() {
 // ---- A2-004 (coverage tranche 4, P76): every design widget takes the tokens, or says why it does not -------------------------------
 
 /// The design widgets (those under `snora-widgets/src/design/`) that return an element and take no `&Tokens`, each with why. A
-/// reader checks each reason once. **A design widget is the one that reads its colours, spacing and radii from the tokens**
+/// reader checks each reason once. **A design widget is the one that reads its colors, spacing and radii from the tokens**
 /// (`design.rs`: "each function takes `&Tokens` first"), so a function here that takes none must have its tokens by another route.
 const TOKENLESS: [(&str, &str); 1] = [(
     "design/notice.rs::Notice::render",
@@ -560,9 +560,9 @@ fn tokenless_unlisted(widgets: &[Func]) -> Vec<String> {
         .collect()
 }
 
-/// **A2-004: "colours are baked into the type signatures"** (the audit's wording of the design path's promise; the book says it
+/// **A2-004: "colors are baked into the type signatures"** (the audit's wording of the design path's promise; the book says it
 /// as: *"Each function takes `&Tokens` first, then the same parameters as its unstyled `snora::widget::*` counterpart"*, `design.rs`'s
-/// doc of `snora::design::widget`, and the design pages: a design widget reads its colours, spacing and radii from the tokens it is
+/// doc of `snora::design::widget`, and the design pages: a design widget reads its colors, spacing and radii from the tokens it is
 /// given). The direction half of the same sentence is `every_widget_function_takes_a_direction_or_says_why_it_has_none`, above.
 /// This is the same scan, on the design layer: **every `pub fn` of `snora-widgets/src/design/` that returns an element (or a type that
 /// becomes one, or is the constructor of a builder whose `render` does) has `&Tokens` in its signature, or is on [`TOKENLESS`] with
@@ -589,7 +589,7 @@ fn every_design_widget_takes_the_tokens_or_says_why_it_has_none() {
     assert!(
         missing.is_empty(),
         "these design widget functions return an element and take no `&Tokens`, and are not on `TOKENLESS`:\n  {}\n\
-         A design widget reads its colours, spacing and radii from the tokens it is given (RFC-028, `design.rs`). A function that \
+         A design widget reads its colors, spacing and radii from the tokens it is given (RFC-028, `design.rs`). A function that \
          has them by another route goes on `TOKENLESS` with its reason.",
         missing.join("\n  ")
     );

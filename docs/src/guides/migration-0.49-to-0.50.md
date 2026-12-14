@@ -97,7 +97,7 @@ with `cargo tree -i anyhow --target all`.
 
 **0.49** repaired an advisory gate that could not see `unsound` advisories, and
 asks you to check `unsound` in your own `cargo-deny` configuration. **0.48**
-ruled the non-colour cue question closed. **0.47** enforced
+ruled the non-color cue question closed. **0.47** enforced
 `#![forbid(unsafe_code)]`. **0.45** removed `snora_design::{Emphasis, Size}`.
 **0.41** and **0.42** carry real behavioural and dependency changes. The
 [migration index](migrations.md) lists them all.

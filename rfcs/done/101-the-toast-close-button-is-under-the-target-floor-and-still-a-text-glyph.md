@@ -21,7 +21,7 @@ weight. The toast was rendered through `render(AppLayout::new(..).toasts(..))` i
 | Toast close button | **25.00 × 23.40** px |
 | "×" glyph box | 9.00 × 23.40 px |
 
-Identical for `ToastIntent::Info` and `Error`. Intent changes colour only.
+Identical for `ToastIntent::Info` and `Error`. Intent changes color only.
 
 **The button is 0.6 px shorter than 24.** It is built as
 `button(text("×").size(18)).padding([0, 8])` in `crates/snora/src/toast.rs`,
@@ -76,7 +76,7 @@ that brought `chip` into RFC-100 applies unchanged.
    `cargo test -p snora --all-features`, so the moment the glyph becomes lucide
    under that feature, both tests stop finding their target.
 3. **RFC-093's channel register reads `close_button_style`** to assert what the
-   toast's colour channel carries. The glyph change must not alter that style, and
+   toast's color channel carries. The glyph change must not alter that style, and
    the register must still pass.
 
 ## Proposal
@@ -89,7 +89,7 @@ corner-click `pointer_target` probe. Show that test failing against today's
 23.40.
 
 **R-2 — lucide `X` under `lucide-icons`, text "×" otherwise.** The shape is Q-1.
-Colour stays with `close_button_style`, and RFC-093's register must still pass.
+Color stays with `close_button_style`, and RFC-093's register must still pass.
 
 **R-3 — close the gap in the checklist's claim.** `accessibility-checklist.md` says
 the height axis is mechanically asserted. It should say what that covers,

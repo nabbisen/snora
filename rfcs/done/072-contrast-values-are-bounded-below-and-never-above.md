@@ -30,7 +30,7 @@ contrasty at any time.
 ## The instance
 
 knotra asserts `border` against `surface` **stays below AA (4.5)**, to justify
-excluding a neutral notice tone — *"this colour would not be legible as text,
+excluding a neutral notice tone — *"this color would not be legible as text,
 so we do not offer that tone."* The figure (3.50) is right and the reasoning is
 sound.
 
@@ -66,12 +66,12 @@ Two facts, stated as a standing answer:
    guaranteed, now or later.
 2. **The only permitted value change raises a ratio that was failing.** So the
    direction a value can move is up, and **we will not commit to keeping any
-   colour insufficiently contrasty** — that is not a commitment a design system
+   color insufficiently contrasty** — that is not a commitment a design system
    can make.
 
-With the practical consequence spelled out: **do not assert that a snora colour
-stays below a threshold.** If your decision depends on a colour being
-illegible, assert it against your own colour, which you control.
+With the practical consequence spelled out: **do not assert that a snora color
+stays below a threshold.** If your decision depends on a color being
+illegible, assert it against your own color, which you control.
 
 **State the limit of the guarantee honestly.** The covenant does not promise
 that a repair preserves every *other* ratio: changing `border` moves it against
@@ -104,7 +104,7 @@ class keeps recurring, and a case with no instances logged reads as theoretical.
 1. Both facts stated in `api-governance.md`, including the honest limit — a
    repair is judged on the failing pair and preserves nothing else.
 2. A pointer from `guides/accessibility.md`, not a second copy.
-3. The practical consequence — *do not assert a snora colour stays below a
+3. The practical consequence — *do not assert a snora color stays below a
    threshold; assert against your own* — stated where a consumer reads it.
 4. The claim verified before it is written: **every contrast assertion in the
    suite is `>=`**. Re-derive it (`grep` the assert forms) rather than
@@ -125,12 +125,12 @@ assert!(neutral_ratio < AA_NORMAL, "… NoticeTone's exclusion of Neutral is now
 
 Their own reading of the consequence, which is the one this RFC was written to
 prevent: *"A further repair past 4.5 would fail that assertion — not because
-anything regressed, but because you improved a colour we asserted would stay
+anything regressed, but because you improved a color we asserted would stay
 bad. **We would have been the reason a repair was held back.**"*
 
 They amended their migration RFC and **revised the handoff for that stage before
 issuing it**, rather than shipping and correcting. No test of theirs now depends
-on a snora colour staying below a threshold.
+on a snora color staying below a threshold.
 
 **The limit mattered more than the guarantee.** They singled out the honest-limit
 paragraph — that a repair is judged only on the failing pair and preserves no

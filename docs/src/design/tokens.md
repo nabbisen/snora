@@ -32,13 +32,13 @@ This entire surface is under a contractual additive-only covenant — see
 
 - **It is the level snora holds every hovered and pressed label to.** A state's shift is
   chosen so that the label stays at that level on every neutral surface.
-- **It is not a certificate of the resting colours.** Change `accent` on `light_aaa` and the
+- **It is not a certificate of the resting colors.** Change `accent` on `light_aaa` and the
   field still says `Aaa`: snora's states aim at 7:1, and the resting accent is what you
   chose. Lowering it is your explicit act: `palette.text_contrast = TextContrast::Aa`.
 - **It lives on the palette,** so `tokens.palette = Tokens::light_aaa().palette` brings the
-  level with the colours.
+  level with the colors.
 - **There is no `Default`.** A palette starts from a preset, which sets the level of its own
-  colours.
+  colors.
 
 ## Picking a preset
 
@@ -54,8 +54,8 @@ Fields are `pub` — mutate what you need after cloning a preset:
 {{#include ../../../examples/book_snippets/src/tokens.rs:tokens_customizing}}
 ```
 
-**When you change a colour, check the palette.** `Palette::check()` (0.69) measures every pair
-the palette declares (its text, boundary and focus colours, each on the surfaces it is meant for): text at
+**When you change a color, check the palette.** `Palette::check()` (0.69) measures every pair
+the palette declares (its text, boundary and focus colors, each on the surfaces it is meant for): text at
 the palette's own [level](#the-palettes-text-level-062), the rest at 3:1. It returns a `PaletteReport`
 that names each pair that falls short. It changes nothing: warn, refuse or accept, as your application needs.
 

@@ -17,7 +17,7 @@ A disabled **unselected** chip is indistinguishable from an enabled one:
 | unselected, enabled vs disabled (fill) | 1.04 | 1.05 | 1.00 | 1.00 |
 
 `chip_style_unselected`'s disabled arm only halves the fill's alpha, and the fill
-is `surface`, on a page that is nearly `surface`. **The label colour and the
+is `surface`, on a page that is nearly `surface`. **The label color and the
 border do not change at all.** The selected chip escapes this only because its
 fill is `accent` (2.64–3.59:1 enabled vs disabled).
 

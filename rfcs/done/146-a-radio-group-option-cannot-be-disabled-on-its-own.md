@@ -46,11 +46,11 @@ radio_group([Auto, Keyword, ByMeaning], Some(&mode), Message::Mode, direction)
 - **A selected option that becomes unavailable stays selected and is drawn as both.** snora never changes the
   application's state on its own. The arrow keys move off it to the next available option.
 
-**R-3. How it looks: legible, and different by more than colour.**
+**R-3. How it looks: legible, and different by more than color.**
 - RFC-141 found that disabled tags drawn faded, at under 2:1, could not be read. An unavailable option must still be
   read, since the reader needs to know what it is.
 - **The label is held at the preset's muted text level** (at least 4.5:1, like `text_muted`).
-- **The mark differs in shape as well as colour,** so the state is not carried by colour alone (WCAG 1.4.1). Unit 0
+- **The mark differs in shape as well as color,** so the state is not carried by color alone (WCAG 1.4.1). Unit 0
   draws two or three candidates; the review rules.
 
 **R-4. Keyboard route** (the owner's ruling of 2026-11-04: every new control states its route). Tab reaches the group

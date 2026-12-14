@@ -13,7 +13,7 @@
 | `snora::toast::sweep_expired` or `ToastLifetime::DEFAULT` | **Deprecated**: warns, still works | Move to `Holds::sweep` / `reading_time` (§1). Builds that deny warnings must move |
 | `app_side_bar` | The rail shows each item's **name**, beneath its icon, and is wider for long names | Retake screenshot baselines; `app_side_bar_with(…, SideBarLabels::Tooltip)` keeps the old rail (§2) |
 | `default-features = false` on `snora`, `snora-widgets` or `snora-style` | Also turns off iced's defaults | Nothing, if your own `iced` line keeps its defaults (§3) |
-| The active sidebar item, on Solarized Light/Dark, Tokyo Night Light or Catppuccin Latte | Its text and icon colour change to clear 4.5:1 | Retake baselines on those themes (§2) |
+| The active sidebar item, on Solarized Light/Dark, Tokyo Night Light or Catppuccin Latte | Its text and icon color change to clear 4.5:1 | Retake baselines on those themes (§2) |
 | `design` presets | Two new AAA presets, `light_aaa` and `dark_aaa`, plus `Tokens::presets()`; `light` and `dark` unchanged | Nothing, or adopt them (§4) |
 
 **For code:** nothing breaks to compile, except the one narrow iced case in §3, and
@@ -75,7 +75,7 @@ under a resting pointer. **Now the name is on the rail, beneath the icon.**
 | `Beside` | icon, then the name, mirrored under RTL |
 | `Tooltip` | the pre-0.54 icon rail. It names items only under a resting pointer, so touch users and anyone with an unsteady hand get none |
 
-**The active item's colours** now always clear 4.5:1, because a name is text. On four
+**The active item's colors** now always clear 4.5:1, because a name is text. On four
 of iced's built-in themes the theme's own pair missed, so the text and icon use black
 or white instead:
 
@@ -120,7 +120,7 @@ roles, and fills whose own text needed it, move, in lightness only, with hue wit
 | `light_aaa`, `dark_aaa` | AAA, 7:1 | Light's or Dark's character at AAA text, e.g. older readers |
 | `high_contrast_light`, `high_contrast_dark` | ≥ 8.38:1, borders 21:1 | maximum contrast |
 
-With `text_muted` raised to 7:1, colour carries less of the text hierarchy. Let size
+With `text_muted` raised to 7:1, color carries less of the text hierarchy. Let size
 (`Typography`) and weight carry it.
 
 *Corrected 2026-11-09:* this said "size and weight (`Typography`)". But `Typography`
@@ -131,8 +131,8 @@ switch CJK text to a serif face. See
 ## 5. Fixed without a visible change
 
 - **The accent's use as text is now guarded** (RFC-117 R-5). Ghost button labels draw
-  in the accent, which was declared only as a non-text colour (3:1). It is now also
-  declared as text (4.5:1). Every preset already cleared it: no colour changed.
+  in the accent, which was declared only as a non-text color (3:1). It is now also
+  declared as text (4.5:1). Every preset already cleared it: no color changed.
 
 - **Four advisories, cleared by lockfile updates, none accepted.** Since 0.53:
   - `tokio` 1.53.1 is unsound in `AsyncFd::new` (RUSTSEC-2026-0386), fixed in
@@ -179,7 +179,7 @@ tell us what you measure.
 ## What did not change
 
 - No public API was removed or renamed. MSRV is still 1.88.
-- `light`, `dark` and the high-contrast presets have the same colours.
+- `light`, `dark` and the high-contrast presets have the same colors.
 - iced's own default features are unchanged for anyone who keeps snora's defaults.
 
 ## If you are jumping more than one minor

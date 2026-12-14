@@ -66,11 +66,11 @@ Three things, and no more:
    least its threshold. **No maximum is guaranteed, now or later.**
 2. **The only permitted value change raises a failing ratio** (RFC-036), so the
    direction a value can move is up — and **we will not commit to keeping any
-   colour insufficiently contrasty**, because a design system cannot promise
+   color insufficiently contrasty**, because a design system cannot promise
    that.
-3. **The consequence a consumer needs:** *do not assert that a snora colour
-   stays below a threshold.* If a decision depends on a colour being illegible,
-   assert it against your own colour, which you control.
+3. **The consequence a consumer needs:** *do not assert that a snora color
+   stays below a threshold.* If a decision depends on a color being illegible,
+   assert it against your own color, which you control.
 
 **And the limit of the guarantee, stated honestly.** A repair is judged on the
 *failing pair* and preserves nothing else: changing `border` moves it against
@@ -100,7 +100,7 @@ over-broad reading with another.
 
 1. Both facts in `api-governance.md`, with the honest limit from §4.
 2. A pointer — not a copy — in `guides/accessibility.md`.
-3. The "assert against your own colour" consequence stated where a consumer
+3. The "assert against your own color" consequence stated where a consumer
    reads it.
 4. The claim re-derived by §2's grep, not inherited from the RFC.
 5. Instance row added under **standing answer, undiscoverable**.

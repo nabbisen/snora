@@ -15,7 +15,7 @@
 //!
 //! (A fourth, for non-text, is RFC-135's: a `fill_quad` with no finder.)
 //!
-//! **The unstyled path is out of scope**, as for RFC-129: its colours are the application's iced theme.
+//! **The unstyled path is out of scope**, as for RFC-129: its colors are the application's iced theme.
 //!
 //! # The cost
 //!
@@ -175,11 +175,11 @@ fn every_word_holds_its_presets_level_and_every_glyph_3_to_1_in_both_directions(
     );
 }
 
-/// **Colour does not depend on direction** (RFC-131 asked for RTL frames; after RFC-132 the trees
+/// **Color does not depend on direction** (RFC-131 asked for RTL frames; after RFC-132 the trees
 /// differ). The same run, in the same preset, on the same surface, in the same state, reads the same
 /// ratio under both.
 #[test]
-fn a_runs_colour_is_the_same_in_both_directions() {
+fn a_runs_color_is_the_same_in_both_directions() {
     // Paired by (preset, scene, surface, state, control, string) and by occurrence: a scene can hold
     // the same string twice (the active tab's icon and an inactive tab's).
     type Key = (
@@ -241,7 +241,7 @@ fn a_runs_colour_is_the_same_in_both_directions() {
 /// on wgpu, `soft_dark` on tiny-skia, at 3.2 to 3.8:1, which were the border). It leaves room for a body twice that tall.
 const ROOM_ABOVE: f32 = 100.0;
 
-/// One enclosed single-colour region: its colour, its area in pixels, and its bounding box.
+/// One enclosed single-color region: its color, its area in pixels, and its bounding box.
 type Region = ([u8; 3], usize, (usize, usize, usize, usize));
 
 /// **A tooltip's text** (the rail's, the removable chip's and the notice's dismiss): found by what
@@ -321,7 +321,7 @@ fn a_tooltips_text_holds_the_level() {
         for (name, idx, make) in &tips {
             for surface in SURFACES {
                 let fill = {
-                    let c = surface_colour(t, surface);
+                    let c = surface_color(t, surface);
                     Color {
                         r: c.r,
                         g: c.g,
@@ -375,19 +375,19 @@ fn a_tooltips_text_holds_the_level() {
                     x1 > x0,
                     "{preset} / {name} / {surface}: hovering opened no tooltip"
                 );
-                // The body's inside: **the bounding box of the body's fill**, found by flooding the fill's colour (the modal colour of
+                // The body's inside: **the bounding box of the body's fill**, found by flooding the fill's color (the modal color of
                 // what changed) outward from a pixel of it. Not a fixed inset from the changed region: that region holds the shadow,
                 // whose reach is a token's and is longer below than above, so an inset reached into the border and the shadow, and
                 // `read_run` takes the pixel furthest from the fill, which could then be the border and not the word. The border and
-                // the shadow are other colours and do not join the fill; the word's pixels are inside it.
+                // the shadow are other colors and do not join the fill; the word's pixels are inside it.
                 let row = 800 * SCALE;
                 let px = |x: usize, y: usize| {
                     let i = (y * row + x) * 4;
                     [hot[i], hot[i + 1], hot[i + 2]]
                 };
-                // The body's fill is the **colour with the most area in regions of the changed region that do not touch its edge**: the
+                // The body's fill is the **color with the most area in regions of the changed region that do not touch its edge**: the
                 // page around the shadow touches the edge, the border and the word are thin, the shadow is a gradient of one-pixel
-                // bands. (On a high-contrast preset the fill is the page's own colour, so the page's colour cannot be excluded.)
+                // bands. (On a high-contrast preset the fill is the page's own color, so the page's color cannot be excluded.)
                 let mut visited = std::collections::HashSet::new();
                 let mut enclosed: Vec<Region> = Vec::new();
                 for sy in y0..=y1 {
@@ -395,12 +395,12 @@ fn a_tooltips_text_holds_the_level() {
                         if visited.contains(&(sx, sy)) {
                             continue;
                         }
-                        let colour = px(sx, sy);
+                        let color = px(sx, sy);
                         let (mut fx0, mut fy0, mut fx1, mut fy1) = (sx, sy, sx, sy);
                         let (mut area, mut touches_edge) = (0usize, false);
                         let mut stack = vec![(sx, sy)];
                         while let Some((x, y)) = stack.pop() {
-                            if px(x, y) != colour || !visited.insert((x, y)) {
+                            if px(x, y) != color || !visited.insert((x, y)) {
                                 continue;
                             }
                             area += 1;
@@ -421,17 +421,17 @@ fn a_tooltips_text_holds_the_level() {
                             }
                         }
                         if !touches_edge {
-                            enclosed.push((colour, area, (fx0, fy0, fx1, fy1)));
+                            enclosed.push((color, area, (fx0, fy0, fx1, fy1)));
                         }
                     }
                 }
-                // The fill's colour is the one with the most enclosed area. A narrow word (a one-letter name) cuts the fill into a
-                // left and a right piece, so the body's inside is the **union of every enclosed piece of that colour**.
-                let mut by_colour: std::collections::HashMap<[u8; 3], usize> = Default::default();
+                // The fill's color is the one with the most enclosed area. A narrow word (a one-letter name) cuts the fill into a
+                // left and a right piece, so the body's inside is the **union of every enclosed piece of that color**.
+                let mut by_color: std::collections::HashMap<[u8; 3], usize> = Default::default();
                 for (c, area, _) in &enclosed {
-                    *by_colour.entry(*c).or_default() += area;
+                    *by_color.entry(*c).or_default() += area;
                 }
-                let fill = by_colour
+                let fill = by_color
                     .into_iter()
                     .max_by_key(|(_, n)| *n)
                     .map(|(c, _)| c)
@@ -480,7 +480,7 @@ fn a_tooltips_text_holds_the_level() {
 // ---- the completeness check: three tripwires, each with its plant -----------------------------------------------------------
 
 /// A plant for tripwire 1 and for the sweep itself: the tab bar with a scratch label beside it, in a
-/// colour of its own.
+/// color of its own.
 fn tab_bar_with_a_scratch_label(grey: u8) -> Scene {
     let mut scene = scenes().into_iter().find(|s| s.name == "tab bar").unwrap();
     let inner = scene.make;
@@ -584,7 +584,7 @@ fn source_files() -> Vec<(String, String)> {
 
 /// **Tripwire 2.** The inventory is read from `Operation::text`, so a snora widget that draws text
 /// without announcing it would be invisible to the sweep. The check reads source for **the primitive
-/// the text is drawn with**, never for a colour (a colour search is the method that missed the tab).
+/// the text is drawn with**, never for a color (a color search is the method that missed the tab).
 /// Today two files draw text, `em.rs` (`Glyph`) and `underlined.rs`, and both announce.
 #[test]
 fn tripwire_2_a_widget_that_draws_text_without_announcing_it_fails() {

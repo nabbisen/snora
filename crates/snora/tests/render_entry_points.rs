@@ -34,7 +34,7 @@ fn px(frame: &[u8]) -> [u8; 3] {
 /// over a light page, white over a dark one) over the theme's background. Premise: `design::render` of the same layout has the
 /// card.
 ///
-/// **What it would not catch:** in a preset's own theme the engine's dim and the token-derived one are the same colour (both pick
+/// **What it would not catch:** in a preset's own theme the engine's dim and the token-derived one are the same color (both pick
 /// the pole opposite the page, `render.rs`' `DimFill`), so the dim alone cannot tell the paths apart here; the card does. A render
 /// that took the design path's dim and not its card would pass (`overlay_laws.rs`' P43 draws under a theme of the other
 /// darkness, where the two dims differ, for `responsive_render`).

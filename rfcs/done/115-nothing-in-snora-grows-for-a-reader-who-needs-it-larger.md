@@ -93,7 +93,7 @@ nothing for anyone who changes nothing. Whether 44 px should become the general
 default is a larger question than older users, and it needs adopter evidence.
 
 **Q-2 — 7:1 outside the high-contrast presets.** **Suggest not in this RFC.** On the
-unstyled path, colours come from the application's iced theme, which snora does not
+unstyled path, colors come from the application's iced theme, which snora does not
 choose. The design path already offers 7:1 through two presets. A third, "large"
 preset would mix two independent needs, size and contrast, in one switch.
 
@@ -133,7 +133,7 @@ now, and they did not ask.
 ## What this is not
 
 - Not a new token, preset or `Density` variant (Q-2, Q-3).
-- Not a colour change.
+- Not a color change.
 
 ## Acceptance criteria
 

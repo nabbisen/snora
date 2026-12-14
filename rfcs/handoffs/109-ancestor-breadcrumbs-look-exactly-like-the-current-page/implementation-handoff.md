@@ -14,11 +14,11 @@
 - a rendered test under `crates/snora/tests/`;
 - `CHANGELOG.md` (`[Unreleased]`).
 
-**Not** `snora-style` or `snora-design`. **Not** the label colour.
+**Not** `snora-style` or `snora-design`. **Not** the label color.
 
 ## Already established
 
-- **Resting colours are the same by construction.** An ancestor is a `button` whose
+- **Resting colors are the same by construction.** An ancestor is a `button` whose
   resting arm of `crumb_button_style` sets no background and
   `text_color: palette.background.base.text`. The leaf is plain `text`, which
   inherits `theme.base().text_color`, and that is the same value (`iced_core`
@@ -44,13 +44,13 @@
 ## Unit 2 — the rule
 
 - Inside the ancestor's button content, put the label and then a 1 px rule element
-  under it, in the label's resting colour (`background.base.text`), spanning the
+  under it, in the label's resting color (`background.base.text`), spanning the
   label's width.
 - **Choose the geometry** so the rule's top edge lands on a whole logical pixel at
   both the unstyled and the design label sizes (16 and 14 at defaults), and show the
   numbers. If the padding cannot keep it whole, round the rule's offset, not its
   height.
-- On **hover and press** the rule stays, and the fill appears as today. The colour
+- On **hover and press** the rule stays, and the fill appears as today. The color
   follows `crumb_button_style`'s hovered arm, `background.weak.text`, so the rule
   matches the label in both states.
 
@@ -59,8 +59,8 @@
 On the unstyled path (Light, Dark) and the design path (all four presets), record:
 
 - rule bounds per ancestor;
-- the rule's colour against the page, **≥ 3.0:1**, asserted in the rendered test,
-  or in a style test if the colour comes from a style function;
+- the rule's color against the page, **≥ 3.0:1**, asserted in the rendered test,
+  or in a style test if the color comes from a style function;
 - the crumb row's height before and after, for the migration guide;
 - the pointer target before and after, which must not shrink (`pointer_target`).
 
@@ -73,7 +73,7 @@ Back up to named files with `cp`, break, run, restore, then `sha256sum -c`. Neve
 |---|---|
 | a rule under every ancestor | remove the rule |
 | no rule under the leaf | add one to the leaf |
-| rule contrast ≥ 3.0 | colour the rule `background.weak.color` |
+| rule contrast ≥ 3.0 | color the rule `background.weak.color` |
 | pointer target not smaller | shrink the button's padding by 2 px |
 
 **If a breakage cannot make its row fail, replace the assertion and say so.**

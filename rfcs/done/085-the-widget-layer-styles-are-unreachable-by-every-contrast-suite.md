@@ -1,4 +1,4 @@
-# RFC 085 — The widget layer pairs colours from different families, and no contrast suite can see it
+# RFC 085 — The widget layer pairs colors from different families, and no contrast suite can see it
 
 **Status.** Done — shipped in v0.41.0 (2026-09-01).
 [Handoff](../handoffs/085-the-widget-layer-styles-are-unreachable-by-every-contrast-suite/implementation-handoff.md).
@@ -33,7 +33,7 @@ by the dev team, who reasoned it out and named their migration guide
 ## Measured, not asserted
 
 `menu_button_style` sets `text_color` from **`ep.primary.weak.color`** — a
-**background-tier** colour used as a foreground, on `background: None`, so it
+**background-tier** color used as a foreground, on `background: None`, so it
 renders over the dropdown surface.
 
 | theme | at rest | hovered | `background.base.text` would give |
@@ -47,7 +47,7 @@ this.
 
 **F-14 — `sidebar_button_style` pairs across families**, and the failure
 inverts by path: stock theme's active highlight is **1.89:1 against the rail**
-and is the *only* active cue (also a WCAG 1.4.1 use-of-colour issue); on the
+and is the *only* active cue (also a WCAG 1.4.1 use-of-color issue); on the
 `design` path the icon on the highlight measures **2.01:1**, and **1.51:1 under
 `high_contrast_dark`** — the preset that exists for low-vision users.
 
@@ -75,7 +75,7 @@ crate short of the pixels.**
 - **No token value changes.** The tokens are correct and heavily asserted. The
   defect is in what the widget layer pairs them with.
 - **Do not "fix" this by adding roles.** RFC-036 freezes the token surface and
-  nothing here needs a new role — the correct colours already exist.
+  nothing here needs a new role — the correct colors already exist.
 - **No change to `Palette::usages`' contract.** It declares role usage and does
   that well; it is the wrong instrument for render-time pairings.
 

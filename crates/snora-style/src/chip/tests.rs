@@ -92,7 +92,7 @@ fn chip_selected_text_hover_pressed_meets_aa_all_presets() {
         for (state, status) in [("hover", Status::Hovered), ("pressed", Status::Pressed)] {
             let style = selected(&t, status);
             let Some(iced::Background::Color(fill)) = style.background else {
-                panic!("{name}: the selected chip's {state} fill is not a colour");
+                panic!("{name}: the selected chip's {state} fill is not a color");
             };
             let fill = snora_design::Color::rgb(fill.r, fill.g, fill.b);
             let ratio = contrast::contrast_ratio(accent_text, fill);
@@ -109,7 +109,7 @@ fn chip_selected_text_hover_pressed_meets_aa_all_presets() {
 // ---------------------------------------------------------------------------
 
 /// Both chip states dim their label and border when disabled, by exactly the factor a disabled
-/// button's colours take (`button::disabled_alpha`, 0.45): RFC-129 Q-5 made it one function, where
+/// button's colors take (`button::disabled_alpha`, 0.45): RFC-129 Q-5 made it one function, where
 /// the chips had reproduced it for want of a shared home.
 ///
 /// **Why this is structural and not a contrast floor.** The register asserts each state's *cue*:
@@ -168,18 +168,14 @@ fn both_disabled_arms_dim_their_label_and_border() {
 
 // ---- the tag (RFC-141) -----------------------------------------------------------------------------------------------------
 
-/// **A tag is an unselected chip at rest**, field for field, in every preset: the label colour, the fill, the border and
+/// **A tag is an unselected chip at rest**, field for field, in every preset: the label color, the fill, the border and
 /// the rest. It cannot drift, and it is never the selected chip's fill.
 #[test]
 fn a_tag_is_an_unselected_chip_at_rest_in_every_preset() {
     for (name, t) in Tokens::presets() {
         let rest = unselected(&t, Status::Active);
         let tag = tag(&t);
-        assert_eq!(
-            tag.text_color,
-            Some(rest.text_color),
-            "{name}: label colour"
-        );
+        assert_eq!(tag.text_color, Some(rest.text_color), "{name}: label color");
         assert_eq!(tag.background, rest.background, "{name}: fill");
         assert_eq!(tag.border, rest.border, "{name}: border");
         assert_eq!(tag.shadow, rest.shadow, "{name}: shadow");
@@ -208,7 +204,7 @@ fn a_tag_is_not_drawn_disabled() {
 }
 
 /// **Both chips at rest are drawn in the roles their docs name**, in every preset (the register's V2-091, V2-092). The
-/// expected colours are **the palette roles, converted here**, not read through `to_iced_color`:
+/// expected colors are **the palette roles, converted here**, not read through `to_iced_color`:
 ///
 /// * `selected`: the fill is `accent` and the label `accent_text` (`selected_active_uses_accent_text_foreground` holds the
 ///   label alone, and the facade test compares the drawn fill with the style's own, not with the palette);
@@ -220,7 +216,7 @@ fn both_chips_at_rest_are_drawn_in_their_named_roles_in_every_preset() {
     let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
     let fill_of = |name: &str, s: &button::Style| match s.background {
         Some(iced::Background::Color(c)) => c,
-        other => panic!("{name}: a chip's background is {other:?}, not a colour"),
+        other => panic!("{name}: a chip's background is {other:?}, not a color"),
     };
     let mut checked = 0;
     for (name, t) in Tokens::presets() {

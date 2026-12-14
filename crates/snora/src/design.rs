@@ -34,7 +34,7 @@ pub mod contrast {
 /// `snora-design` dependency.
 ///
 /// * [`DIM_ALPHA`] — the dim's alpha, `0.44`, the same on both paths.
-/// * [`modal_dim`] — the dim's colour for a token bundle.
+/// * [`modal_dim`] — the dim's color for a token bundle.
 ///
 /// [`DIM_ALPHA`]: snora_design::surfaces::DIM_ALPHA
 /// [`modal_dim`]: snora_design::surfaces::modal_dim

@@ -95,9 +95,9 @@ fn the_curve_has_a_linear_toe_and_its_knee_at_0_04045() {
     }
 }
 
-/// **C2. Alpha plays no part in luminance or in the ratio** (V1-075, V1-076): the function is for opaque colours, and a caller that
-/// forgot to composite first would otherwise get a different answer for a translucent twin. `relative_luminance` of a colour at
-/// alpha 0, 0.3 and 1 equals its opaque twin's, and over a grid of colours every ratio is symmetric and within 1 to 21.
+/// **C2. Alpha plays no part in luminance or in the ratio** (V1-075, V1-076): the function is for opaque colors, and a caller that
+/// forgot to composite first would otherwise get a different answer for a translucent twin. `relative_luminance` of a color at
+/// alpha 0, 0.3 and 1 equals its opaque twin's, and over a grid of colors every ratio is symmetric and within 1 to 21.
 #[test]
 fn alpha_is_ignored_and_every_ratio_is_between_1_and_21() {
     let twin = Color::rgb(0.2, 0.55, 0.9);
@@ -137,11 +137,11 @@ fn alpha_is_ignored_and_every_ratio_is_between_1_and_21() {
     }
 }
 
-/// **C3. `composite_over` blends every channel** (V1-077): a translucent colour that is not grey over a background that is not grey,
+/// **C3. `composite_over` blends every channel** (V1-077): a translucent color that is not grey over a background that is not grey,
 /// each channel against `fg * a + bg * (1 - a)` written out, an opaque result, alpha 0 giving the background and alpha 1 the
 /// foreground. The two tests above use a grey foreground over white and an opaque one, so a blend of the red channel alone passed.
 #[test]
-fn composite_over_blends_all_three_channels_and_returns_an_opaque_colour() {
+fn composite_over_blends_all_three_channels_and_returns_an_opaque_color() {
     let (fg, bg) = (Color::rgba(0.8, 0.2, 0.4, 0.3), Color::rgb(0.1, 0.5, 0.9));
     let out = composite_over(fg, bg);
     let want = [
@@ -175,7 +175,7 @@ fn composite_over_blends_all_three_channels_and_returns_an_opaque_colour() {
 
 /// **P14. `composite_over` panics in a debug build when the background is not opaque** (V1-078, audit D's T-2): its "# Panics (debug
 /// only)" section, held. Compositing over a translucent background needs the layer beneath it, which the function does not have, so
-/// it refuses rather than return a colour that looks right and is not. The message is the one the section's reader will see.
+/// it refuses rather than return a color that looks right and is not. The message is the one the section's reader will see.
 ///
 /// **What it would not catch:** a release build, where the assertion is compiled out (the doc says "debug only"); this test runs
 /// only with debug assertions on, which `cargo test` has by default.
@@ -189,7 +189,7 @@ fn p14_composite_over_a_translucent_background_panics_in_debug() {
     );
 }
 
-/// **P14 (the other half): a translucent foreground over an opaque background does not panic**, and gives an opaque colour, so the
+/// **P14 (the other half): a translucent foreground over an opaque background does not panic**, and gives an opaque color, so the
 /// assertion above is about the background only.
 #[test]
 fn p14_a_translucent_foreground_over_an_opaque_background_does_not_panic() {

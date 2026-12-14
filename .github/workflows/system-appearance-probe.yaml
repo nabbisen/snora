@@ -4,7 +4,7 @@ name: System appearance probe
 #
 #     gh workflow run system-appearance-probe.yaml
 #
-# What it answers, per platform and per setting (the colour scheme, the contrast): can this runner set it; does snora's
+# What it answers, per platform and per setting (the color scheme, the contrast): can this runner set it; does snora's
 # `system-appearance` feature (`snora::system::appearance_changes()`, which reads with mundy's `stream`) give the right first
 # value; and does it give a second item when the setting changes while the program runs. The result is a table in the job's
 # summary. The book's per-platform table (`guides/accessibility.md`, "What follows the system, per platform") may promise exactly

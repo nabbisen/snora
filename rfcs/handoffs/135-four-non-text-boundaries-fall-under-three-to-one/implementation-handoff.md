@@ -36,7 +36,7 @@ test file better, say so and do it that way.
     nobody "fixes" a dialog border or a hover tint.
 - **The tripwires:** the non-text one (a `fill_quad` with no finder) joins RFC-131's three, with its
   plant.
-- **Nothing that passes moves:** a table of today's colours for every passing non-text subject.
+- **Nothing that passes moves:** a table of today's colors for every passing non-text subject.
 - **CHANGELOG `[Unreleased]`, Fixed:** the four, with "retake the screenshot baselines of" each.
 
 ## Acceptance criteria

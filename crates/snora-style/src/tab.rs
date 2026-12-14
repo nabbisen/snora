@@ -13,7 +13,7 @@
 //!
 //! # What changed, and for whom
 //!
-//! An inactive tab's label was `mix(text_primary, background, 0.3)`: a colour no palette declares.
+//! An inactive tab's label was `mix(text_primary, background, 0.3)`: a color no palette declares.
 //! Against the page it reads 6.58:1 on `light` and `light_aaa`, which clears `light`'s 4.5 and not
 //! `light_aaa`'s 7; and on `surface`, which a tab bar can sit on, 6.07:1. It is now the first mix,
 //! from 30% toward the page down to the text itself in steps of 2%, that holds the palette's level on

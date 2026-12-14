@@ -5,7 +5,7 @@
 //! Every contrast assertion snora had before this one reads a **style
 //! function's return value**: `tab_bar_rule_style(&theme).background`,
 //! `sidebar_active_color(&theme)`, and so on. That answers "is the
-//! colour we intend to use sufficient?" It cannot answer "is the colour
+//! color we intend to use sufficient?" It cannot answer "is the color
 //! that reached the screen sufficient?", and the two differ whenever
 //! something between the style and the frame changes the result — a
 //! translucent layer composited underneath, an element laid out at a
@@ -14,7 +14,7 @@
 //!
 //! These tests read the frame. Each one finds its element the way a user
 //! reaches it — by clicking, or by what the element does — takes the
-//! colour that element actually painted, and asserts it against **the
+//! color that element actually painted, and asserts it against **the
 //! same floor the element's style test uses**, so the two suites cannot
 //! disagree about what the requirement is.
 //!
@@ -23,21 +23,21 @@
 //! `Simulator::snapshot` fixes the scale factor at 2.0, so a 1 logical
 //! pixel rule is two physical rows — if it lands on a whole pixel. At a
 //! fractional offset the renderer spreads it over three rows at partial
-//! coverage, and the region's modal colour is then a blend that is
-//! weaker than the colour the style asked for. For any element under
+//! coverage, and the region's modal color is then a blend that is
+//! weaker than the color the style asked for. For any element under
 //! two logical pixels this file asserts **both**: the region's modal
-//! colour, and the strongest single row, which at scale 2 is the solid
+//! color, and the strongest single row, which at scale 2 is the solid
 //! core row if there is one. The second is what a user's eye picks out;
 //! the first is what the element averages to.
 //!
 //! # Text is out of scope, with one named exception
 //!
 //! Glyph edges are antialiased by design, so most pixels of a glyph are
-//! a blend of the text colour and whatever is behind it. The floor
-//! applies to the style colour, and the style suites already assert it.
-//! The one exception is the toast, whose row here needs a text colour to
+//! a blend of the text color and whatever is behind it. The floor
+//! applies to the style color, and the style suites already assert it.
+//! The one exception is the toast, whose row here needs a text color to
 //! assert its fill against and whose style function is private to the
-//! crate; [`peak_colour`] reads it from fully-covered core pixels rather
+//! crate; [`peak_color`] reads it from fully-covered core pixels rather
 //! than from the blend. See that test for the argument that this is
 //! exact rather than approximate.
 
@@ -48,7 +48,7 @@ use iced::{Color, Element, Length, Point, Rectangle, Theme};
 
 mod common;
 use common::{
-    AA_TEXT, Frame, NON_TEXT_MIN, colour_of, containers, contrast_ratio, frame_pixels, peak_colour,
+    AA_TEXT, Frame, NON_TEXT_MIN, color_of, containers, contrast_ratio, frame_pixels, peak_color,
     peak_row, pointer_target, record_fill, record_mark, simulator,
 };
 
@@ -166,10 +166,10 @@ fn tab_bar_bottom_rule_meets_non_text_floor_as_drawn() {
         let rule = sole_element_of_height(&containers(&mut ui), BAR_RULE_HEIGHT, "the bar's rule");
 
         let frame = frame_pixels(&mut ui, &theme, &format!("tab-rule-{context}"));
-        let page = colour_of(frame.modal_colour(PAGE_PATCH));
+        let page = color_of(frame.modal_color(PAGE_PATCH));
 
         record_mark(&format!("tab-bar-rule/{context}"), &frame, rule, page);
-        let drawn = colour_of(frame.modal_colour(rule));
+        let drawn = color_of(frame.modal_color(rule));
         let r = contrast_ratio(drawn, page);
         report(
             context,
@@ -186,7 +186,7 @@ fn tab_bar_bottom_rule_meets_non_text_floor_as_drawn() {
         }
 
         // Under two logical pixels: the solid core row must clear it too.
-        let (y, colour, peak) = peak_row(&frame, rule, page);
+        let (y, color, peak) = peak_row(&frame, rule, page);
         report(
             context,
             "tab bar bottom rule (peak row)",
@@ -197,7 +197,7 @@ fn tab_bar_bottom_rule_meets_non_text_floor_as_drawn() {
         if peak < NON_TEXT_MIN {
             failures.push(format!(
                 "{context}: tab bar rule's strongest row (physical y={y}) {peak:.2} \
-                 < {NON_TEXT_MIN} ({colour:?} vs page {page:?})",
+                 < {NON_TEXT_MIN} ({color:?} vs page {page:?})",
             ));
         }
     }
@@ -216,7 +216,7 @@ fn tab_indicator_meets_non_text_floor_as_drawn() {
         );
 
         let frame = frame_pixels(&mut ui, &theme, &format!("tab-indicator-{context}"));
-        let page = colour_of(frame.modal_colour(PAGE_PATCH));
+        let page = color_of(frame.modal_color(PAGE_PATCH));
 
         record_mark(&format!("tab-underline/{context}"), &frame, indicator, page);
 
@@ -248,7 +248,7 @@ fn tab_indicator_meets_non_text_floor_as_drawn() {
             record_fill(&format!("tab-{label}-box/{context}"), &frame, box_);
         }
 
-        let drawn = colour_of(frame.modal_colour(indicator));
+        let drawn = color_of(frame.modal_color(indicator));
         let r = contrast_ratio(drawn, page);
         report(
             context,
@@ -264,7 +264,7 @@ fn tab_indicator_meets_non_text_floor_as_drawn() {
             ));
         }
 
-        let (y, colour, peak) = peak_row(&frame, indicator, page);
+        let (y, color, peak) = peak_row(&frame, indicator, page);
         report(
             context,
             "active tab underline (peak row)",
@@ -275,20 +275,20 @@ fn tab_indicator_meets_non_text_floor_as_drawn() {
         if peak < NON_TEXT_MIN {
             failures.push(format!(
                 "{context}: underline's strongest row (physical y={y}) {peak:.2} \
-                 < {NON_TEXT_MIN} ({colour:?} vs page {page:?})",
+                 < {NON_TEXT_MIN} ({color:?} vs page {page:?})",
             ));
         }
     }
     assert_no_failures(failures);
 }
 
-/// **The chrome draws the colours of the theme it is drawn under** (the 0.62 audit's B2-022; 0.68 tranche 1): the active tab's
+/// **The chrome draws the colors of the theme it is drawn under** (the 0.62 audit's B2-022; 0.68 tranche 1): the active tab's
 /// underline is the theme's `primary.strong` and the page under the bar is its `background.base`, under stock Light, under stock
 /// Moonfly and under each design preset's emitted theme. The tests above read a **ratio** on two stock themes, which a hard-coded
-/// black underline passes on a light page; this reads the **colour**, so a literal in place of the role fails on every theme it is
+/// black underline passes on a light page; this reads the **color**, so a literal in place of the role fails on every theme it is
 /// not the role of.
 #[test]
-fn the_tab_underline_and_the_page_are_the_themes_own_colours() {
+fn the_tab_underline_and_the_page_are_the_themes_own_colors() {
     let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
     #[cfg_attr(not(feature = "design"), allow(unused_mut))]
     let mut themes: Vec<(String, Theme)> = vec![
@@ -308,9 +308,9 @@ fn the_tab_underline_and_the_page_are_the_themes_own_colours() {
             INDICATOR_HEIGHT,
             "the active underline",
         );
-        let frame = frame_pixels(&mut ui, theme, &format!("tab-colours-{context}"));
+        let frame = frame_pixels(&mut ui, theme, &format!("tab-colors-{context}"));
         let ep = theme.extended_palette();
-        let page = colour_of(frame.modal_colour(PAGE_PATCH));
+        let page = color_of(frame.modal_color(PAGE_PATCH));
         if !near(bytes_of(page), bytes_of(ep.background.base.color)) {
             failures.push(format!(
                 "{context}: the page is drawn {:?}, the theme's role is {:?}",
@@ -319,7 +319,7 @@ fn the_tab_underline_and_the_page_are_the_themes_own_colours() {
             ));
         }
         // The underline is two logical pixels at a fractional offset, next to the bar's rule: its edge rows are blends. A row the
-        // renderer covered fully carries the style's own colour, so some pixel of the underline's box is exactly the role.
+        // renderer covered fully carries the style's own color, so some pixel of the underline's box is exactly the role.
         let want = bytes_of(ep.primary.strong.color);
         let drawn: Vec<[u8; 3]> = frame
             .pixels_in(indicator)
@@ -461,12 +461,12 @@ fn sidebar_active_highlight_meets_non_text_floor_against_rail_as_drawn() {
             width: RAIL_WIDTH - 4.0,
             height: RAIL_VERTICAL_PADDING - 4.0,
         };
-        let rail = colour_of(frame.modal_colour(rail_patch));
+        let rail = color_of(frame.modal_color(rail_patch));
 
         // The highlight, read from the button's own box. Its modal
-        // colour is the fill: the glyph covers a small fraction of it.
+        // color is the fill: the glyph covers a small fraction of it.
         record_fill(&format!("sidebar-active-box/{context}"), &frame, button);
-        let fill = colour_of(frame.modal_colour(button));
+        let fill = color_of(frame.modal_color(button));
         let r = contrast_ratio(fill, rail);
         report(
             context,
@@ -494,7 +494,7 @@ fn sidebar_active_highlight_meets_non_text_floor_against_rail_as_drawn() {
 const RAIL_ACTIVE_NAME: &str = "first view";
 const RAIL_RESTING_NAME: &str = "second view";
 
-/// How far in from the name's left and right edges the glyph colour is
+/// How far in from the name's left and right edges the glyph color is
 /// read.
 ///
 /// The item's corners are rounded — 6px unstyled, `radius.md` (also 6)
@@ -515,17 +515,17 @@ const LABEL_CORNER_CLEARANCE: f32 = 8.0;
 /// this file already measures. RFC-114 puts the name on the rail, where
 /// it sits on **two** different backgrounds — the rail itself for every
 /// resting item, and the active highlight for one. The highlight is a
-/// `primary` tier and the rail is a `background` tier, so a text colour
+/// `primary` tier and the rail is a `background` tier, so a text color
 /// that clears one does not thereby clear the other, and the active
 /// item's is the pairing RFC-085 F-14 already had to correct once for the
 /// icon glyph alone.
 ///
 /// # Why it reads text pixels, which this file otherwise avoids
 ///
-/// Same reason as the toast's row, and the same method: [`peak_colour`]
+/// Same reason as the toast's row, and the same method: [`peak_color`]
 /// takes the pixel furthest from the background, which for a glyph is one
 /// the renderer covered fully and which therefore carries the style's own
-/// text colour rather than a blend. The alternative is
+/// text color rather than a blend. The alternative is
 /// `sidebar_button_style`, private to `snora-widgets`.
 ///
 /// # Why the backgrounds are found by clicking
@@ -559,11 +559,11 @@ fn assert_rail_label_contrast(
     for (name, what, bounds, msg) in places {
         let item = pointer_target(context, &build, bounds.center(), |m: &RailMsg| *m == msg);
 
-        // The background: the item's modal colour. A name and an icon
+        // The background: the item's modal color. A name and an icon
         // together cover a small fraction of the item, so the mode is
         // what the name is drawn on — the highlight's fill for the
         // active item, the rail for a resting one.
-        let background = colour_of(frame.modal_colour(item));
+        let background = color_of(frame.modal_color(item));
         record_fill(&format!("sidebar-label-bg/{what}/{context}"), &frame, item);
         record_mark(
             &format!("sidebar-label/{what}/{context}"),
@@ -577,8 +577,8 @@ fn assert_rail_label_contrast(
         //
         // Measured the other way first: over the name's whole box,
         // Solarized Light reported the rail's cream background
-        // (0.99, 0.96, 0.89) as the "name colour" in `Beneath` and the
-        // real text colour in `Beside`. One style function, two
+        // (0.99, 0.96, 0.89) as the "name color" in `Beneath` and the
+        // real text color in `Beside`. One style function, two
         // answers — the cream was coming through the item's rounded
         // bottom corners, which in `Beneath` are inside the name's own
         // box. A 1px inset did not move the figure at all; a 6px corner
@@ -598,7 +598,7 @@ fn assert_rail_label_contrast(
             width: (bounds.width - 2.0 * clearance).max(1.0),
             height: (bounds.height * 0.5).max(1.0),
         };
-        let label = peak_colour(&frame, interior, background);
+        let label = peak_color(&frame, interior, background);
         let r = contrast_ratio(label, background);
         report(
             context,
@@ -629,8 +629,8 @@ fn labelled_forms() -> [(&'static str, snora::widget::SideBarLabels); 2] {
 
 /// Every theme iced ships, not only the two stock ones.
 ///
-/// The rail's resting text colour is `background.base.text` and its
-/// active text colour is `primary.strong.text`, both of which every theme
+/// The rail's resting text color is `background.base.text` and its
+/// active text color is `primary.strong.text`, both of which every theme
 /// derives for itself. A sweep of two themes would have said nothing
 /// about the other nineteen — and RFC-111's worst case was found in the
 /// nineteen.
@@ -694,8 +694,8 @@ fn assert_active_icon_contrast(
     });
     let item = item.expect("the rail's first item is a focus target");
     let frame = frame_pixels(&mut ui, theme, &format!("rail-icon-{context}"));
-    let fill = colour_of(frame.modal_colour(item));
-    let glyph = peak_colour(&frame, icon, fill);
+    let fill = color_of(frame.modal_color(item));
+    let glyph = peak_color(&frame, icon, fill);
     let r = contrast_ratio(glyph, fill);
     report(context, "active rail icon on its highlight", r, AA_TEXT, "");
     if r < AA_TEXT {
@@ -707,7 +707,7 @@ fn assert_active_icon_contrast(
 
 /// **The active rail item's icon clears AA on its own highlight, in every form** (the 0.62 audit's C1-W08; 0.68 tranche 1). The
 /// names are read on both backgrounds above; the icon is a glyph on the highlight as well, and RFC-085 F-14 already corrected its
-/// colour once. Beneath, Beside and the icon-only form, every stock theme and every preset, as drawn.
+/// color once. Beneath, Beside and the icon-only form, every stock theme and every preset, as drawn.
 #[test]
 fn the_active_rail_icon_meets_aa_on_its_highlight_in_every_form() {
     use snora::widget::SideBarLabels;
@@ -797,7 +797,7 @@ fn chrome_container_border_meets_non_text_floor_as_drawn() {
         let chrome = chrome_container(&mut ui);
 
         let frame = frame_pixels(&mut ui, &theme, &format!("chrome-{context}"));
-        let page = colour_of(frame.modal_colour(PAGE_PATCH));
+        let page = color_of(frame.modal_color(PAGE_PATCH));
 
         // The bottom border: the last logical pixel of the container,
         // away from the corners so a radius cannot be sampled.
@@ -809,7 +809,7 @@ fn chrome_container_border_meets_non_text_floor_as_drawn() {
         };
 
         record_mark(&format!("chrome-border/{context}"), &frame, border, page);
-        let drawn = colour_of(frame.modal_colour(border));
+        let drawn = color_of(frame.modal_color(border));
         let r = contrast_ratio(drawn, page);
         report(
             context,
@@ -826,7 +826,7 @@ fn chrome_container_border_meets_non_text_floor_as_drawn() {
         }
 
         // One logical pixel wide: the solid core row must clear it too.
-        let (y, colour, peak) = peak_row(&frame, border, page);
+        let (y, color, peak) = peak_row(&frame, border, page);
         report(
             context,
             "chrome container border (peak row)",
@@ -837,7 +837,7 @@ fn chrome_container_border_meets_non_text_floor_as_drawn() {
         if peak < NON_TEXT_MIN {
             failures.push(format!(
                 "{context}: chrome border's strongest row (physical y={y}) {peak:.2} \
-                 < {NON_TEXT_MIN} ({colour:?} vs page {page:?})",
+                 < {NON_TEXT_MIN} ({color:?} vs page {page:?})",
             ));
         }
     }
@@ -910,7 +910,7 @@ fn rail_frame(
 /// Asserts a hovered rail's tooltip body is outlined against the page.
 ///
 /// The body's border is its outermost logical pixel. Both the ring's
-/// modal colour and its strongest row are asserted, because the border
+/// modal color and its strongest row are asserted, because the border
 /// is one logical pixel and so is subject to the same coverage question
 /// as the tab bar's rule.
 fn assert_tooltip_border(
@@ -925,7 +925,7 @@ fn assert_tooltip_border(
 
     // The page the body floats over, read beside it from the frame that
     // has no tooltip in the way.
-    let page = colour_of(plain.modal_colour(Rectangle {
+    let page = color_of(plain.modal_color(Rectangle {
         x: body.x + 4.0,
         y: body.y + body.height + 20.0,
         width: 40.0,
@@ -959,7 +959,7 @@ fn assert_tooltip_border(
         width: body.width * 0.6,
         height: 4.0,
     };
-    let interior = colour_of(hovered.modal_colour(strip));
+    let interior = color_of(hovered.modal_color(strip));
     let centre_row = ((body.y + body.height / 2.0) * Frame::SCALE) as u32;
     let top_row = (body.y * Frame::SCALE) as u32;
     let first_col = (strip.x * Frame::SCALE) as u32;
@@ -968,7 +968,7 @@ fn assert_tooltip_border(
     for col in first_col..last_col {
         let mut top = centre_row;
         while top > top_row
-            && colour_of(hovered.pixel(col, top - 1).expect("inside the frame")) == interior
+            && color_of(hovered.pixel(col, top - 1).expect("inside the frame")) == interior
         {
             top -= 1;
         }
@@ -994,12 +994,12 @@ fn assert_tooltip_border(
     };
 
     record_mark(&format!("tooltip-border/{context}"), &hovered, top, page);
-    // **The strongest pixel in the outline's band, not its strongest row's mode** (RFC-144 step 1). A row's mode is the colour most
-    // of that row's pixels have, and a border that falls across a narrow body at a fractional offset is the colour of fewer than
+    // **The strongest pixel in the outline's band, not its strongest row's mode** (RFC-144 step 1). A row's mode is the color most
+    // of that row's pixels have, and a border that falls across a narrow body at a fractional offset is the color of fewer than
     // half the pixels on the row it is in: `soft_dark`'s, at 5:1, read as the page (1.01:1) on tiny-skia. The band holds the page,
     // the shadow's gradient (weaker than the border by construction) and the border, so the pixel furthest from the page is the
     // border where it is drawn, and a gradient where it is not.
-    let drawn = peak_colour(&hovered, top, page);
+    let drawn = peak_color(&hovered, top, page);
     let r = contrast_ratio(drawn, page);
     report(
         context,
@@ -1165,7 +1165,7 @@ fn toast_surface(ui: &mut iced_test::Simulator<'_, ToastMsg>) -> (Rectangle, Rec
 /// take a blend: it takes the row furthest from the fill, and at scale 2
 /// a 16px glyph's stems are several physical pixels wide, so that row
 /// contains pixels the renderer covered *fully* — which carry the style's
-/// own text colour, unblended. The alternative was to read the colour
+/// own text color, unblended. The alternative was to read the color
 /// from `snora::toast`'s style function, which is private to the crate
 /// and which RFC-101 Q-3 declined to make public for a test's sake.
 fn assert_toast_contrast(
@@ -1178,14 +1178,14 @@ fn assert_toast_contrast(
     let (surface, title) = toast_surface(&mut ui);
     let frame = frame_pixels(&mut ui, theme, &format!("toast-{context}"));
 
-    // The fill: the surface's modal colour. Text and the close glyph
+    // The fill: the surface's modal color. Text and the close glyph
     // cover a small fraction of a 340px-wide card.
-    let fill = colour_of(frame.modal_colour(surface));
+    let fill = color_of(frame.modal_color(surface));
 
     record_mark(&format!("toast-title/{context}"), &frame, title, fill);
     record_fill(&format!("toast-surface/{context}"), &frame, surface);
     // The text: the fully-covered core of the title's own glyphs.
-    let text = peak_colour(&frame, title, fill);
+    let text = peak_color(&frame, title, fill);
 
     let r = contrast_ratio(text, fill);
     report(
@@ -1260,7 +1260,7 @@ fn toast_text_meets_aa_on_its_drawn_fill_in_every_stock_theme() {
     assert_no_failures(failures);
 }
 
-/// A drawn colour as the 8-bit channels a frame holds, from a colour the theme or the tokens say.
+/// A drawn color as the 8-bit channels a frame holds, from a color the theme or the tokens say.
 fn bytes_of(c: Color) -> [u8; 3] {
     [
         (c.r * 255.0).round() as u8,
@@ -1278,17 +1278,17 @@ fn toast_drawn(page: Element<'static, ToastMsg>, theme: &Theme, name: &str) -> (
     let mut ui = simulator(page);
     let (surface, title) = toast_surface(&mut ui);
     let frame = frame_pixels(&mut ui, theme, name);
-    let fill = colour_of(frame.modal_colour(surface));
-    let text = peak_colour(&frame, title, fill);
+    let fill = color_of(frame.modal_color(surface));
+    let text = peak_color(&frame, title, fill);
     (pixel_bytes(fill), pixel_bytes(text))
 }
 
-/// **A toast's colours follow the theme it is drawn under** (the 0.62 audit's A1-082; 0.68 tranche 1). The same toast, built once
+/// **A toast's colors follow the theme it is drawn under** (the 0.62 audit's A1-082; 0.68 tranche 1). The same toast, built once
 /// per theme, is drawn under one theme and under another: its fill is each theme's own role (`primary.strong` for Info,
 /// `success.base`, `warning.base`, `danger.base`, `background.strong` for Debug) in the byte the frame holds (some are the same in
-/// two themes: iced's Light and Dark share their primary, success and danger). A toast that kept the first theme's colours (a cached style) draws one theme's fill under the other's.
+/// two themes: iced's Light and Dark share their primary, success and danger). A toast that kept the first theme's colors (a cached style) draws one theme's fill under the other's.
 #[test]
-fn a_toast_draws_the_colours_of_the_theme_it_is_drawn_under() {
+fn a_toast_draws_the_colors_of_the_theme_it_is_drawn_under() {
     let role = |theme: &Theme, intent: snora::ToastIntent| -> Color {
         let ep = theme.extended_palette();
         match intent {
@@ -1324,7 +1324,7 @@ fn a_toast_draws_the_colours_of_the_theme_it_is_drawn_under() {
         // warning and background, so a pair of themes must change some of the five fills or this proves nothing.
         assert!(
             changed >= 1,
-            "{a} then {b}: no intent's fill changed, so this pair cannot tell a cached colour from a followed one"
+            "{a} then {b}: no intent's fill changed, so this pair cannot tell a cached color from a followed one"
         );
     }
     assert_no_failures(failures);
@@ -1439,7 +1439,7 @@ fn chip_fill(
     let chip = chip_box(&mut ui);
     let frame = frame_pixels(&mut ui, theme, name);
     record_fill(&format!("chip-box/{name}"), &frame, chip);
-    colour_of(frame.modal_colour(Rectangle {
+    color_of(frame.modal_color(Rectangle {
         x: chip.x + 1.0,
         y: chip.y + chip.height / 2.0 - 2.0,
         width: 4.0,
@@ -1497,7 +1497,7 @@ fn chip_fills_meet_their_register_floors_as_drawn() {
     assert_no_failures(failures);
 }
 
-/// The label's colour and the fill, as drawn, for an **unselected** chip in one state.
+/// The label's color and the fill, as drawn, for an **unselected** chip in one state.
 #[cfg(feature = "design")]
 fn chip_label_and_fill(
     tokens: &snora::design::Tokens,
@@ -1513,20 +1513,20 @@ fn chip_label_and_fill(
         .visible_bounds()
         .expect("the label is visible");
     let frame = frame_pixels(&mut ui, theme, name);
-    let fill = colour_of(frame.modal_colour(Rectangle {
+    let fill = color_of(frame.modal_color(Rectangle {
         x: chip.x + 1.0,
         y: chip.y + chip.height / 2.0 - 2.0,
         width: 4.0,
         height: 4.0,
     }));
-    (peak_colour(&frame, label, fill), fill)
+    (peak_color(&frame, label, fill), fill)
 }
 
 /// **A disabled, unselected chip is drawn apart from an enabled one** (the 0.63 audit's D3-39; 0.68 tranche 1). The register's tests
 /// read the style a state *says* (`State::ChipSelectedDisabled`), and `text_floor.rs` exempts a disabled control from its text floor
 /// by design, so nothing read what a disabled chip **draws**: a disabled chip drawn with the enabled style (the state not applied to
 /// the widget) passes every one of them. Here the label and the fill of an unselected chip are read enabled and disabled, in every
-/// preset, and the label must differ by at least 2:1 (measured 3.19 to 6.03:1); and it must also stay readable as text of its own (never the fill's colour).
+/// preset, and the label must differ by at least 2:1 (measured 3.19 to 6.03:1); and it must also stay readable as text of its own (never the fill's color).
 #[cfg(feature = "design")]
 #[test]
 fn a_disabled_unselected_chip_is_drawn_apart_from_an_enabled_one() {
@@ -1595,8 +1595,8 @@ fn dim_page(dialog: bool) -> Element<'static, DimMsg> {
 /// The dim's derivation reaches the screen.
 ///
 /// `render.rs`'s own unit tests assert the rule and the ratio from the
-/// colour the style produces. This asserts the separate thing a style
-/// test cannot: that the colour is actually painted over the page. The
+/// color the style produces. This asserts the separate thing a style
+/// test cannot: that the color is actually painted over the page. The
 /// dim is translucent, so what is measured is the page with the dim on
 /// it against the same page without — which is the pairing RFC-110 is
 /// about, and the only one a user ever sees.
@@ -1613,13 +1613,13 @@ fn the_unstyled_dim_is_drawn_over_the_page() {
         };
 
         let mut plain = simulator(dim_page(false));
-        let undimmed = colour_of(
-            frame_pixels(&mut plain, &theme, &format!("dim-plain-{context}")).modal_colour(corner),
+        let undimmed = color_of(
+            frame_pixels(&mut plain, &theme, &format!("dim-plain-{context}")).modal_color(corner),
         );
 
         let mut modal = simulator(dim_page(true));
-        let dimmed = colour_of(
-            frame_pixels(&mut modal, &theme, &format!("dim-modal-{context}")).modal_colour(corner),
+        let dimmed = color_of(
+            frame_pixels(&mut modal, &theme, &format!("dim-modal-{context}")).modal_color(corner),
         );
 
         let r = contrast_ratio(dimmed, undimmed);

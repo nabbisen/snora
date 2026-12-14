@@ -152,13 +152,13 @@ cargo fmt --all --check
 mdbook build docs && mdbook test docs
 ```
 
-`render_semantics` asserts composition, not colour, so it should be unaffected.
+`render_semantics` asserts composition, not color, so it should be unaffected.
 If it fails, something structural moved and that is a finding, not a fixup.
 
 ## 10. Required evidence
 
 - The new derivation, and proof it is the **single** source — show
-  `dim_color` calling it, and grep that neither the base-colour rule nor the
+  `dim_color` calling it, and grep that neither the base-color rule nor the
   alpha appears twice.
 - **The failing run** (§6 step 2) and the passing run, both in full.
 - Measured before/after for all four presets, both signals, with margins.

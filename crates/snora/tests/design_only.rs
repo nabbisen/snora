@@ -20,7 +20,7 @@
 //!
 //! # What it would not catch
 //!
-//! That a style module draws the right colour (the style crate's own tests); and a gate on an item not named here. The premise is
+//! That a style module draws the right color (the style crate's own tests); and a gate on an item not named here. The premise is
 //! a test inside the file it guards, which cannot report its own absence: `ci.yaml`'s step reads the target list.
 #![cfg(all(feature = "design", not(feature = "widgets")))]
 

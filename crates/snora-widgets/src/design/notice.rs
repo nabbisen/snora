@@ -25,12 +25,12 @@
 //! - **A status tone carries a mark, by shape** (RFC-143, WCAG 1.4.1): at the start edge, after the
 //!   accent bar, a small mark that is a different shape for each of `Info`, `Success`, `Warning` and
 //!   `Danger` (`Danger` takes the error mark). `Neutral` and `Accent` say no status, so they have none.
-//!   It is drawn by snora in the notice's text colour on its surface, needs no font, and takes no Tab
+//!   It is drawn by snora in the notice's text color on its surface, needs no font, and takes no Tab
 //!   stop and no press. **On by default.** [`Notice::mark`](crate::design::notice::Notice::mark)`(false)`
-//!   is for an application that already supplies its own non-colour channel, and only for that.
+//!   is for an application that already supplies its own non-color channel, and only for that.
 //! - Tone colors all pass WCAG AA contrast (verified in `snora-design` tests).
 //! - The focus ring is drawn by the control, from `Tokens::focus`, in
-//!   whichever of that colour or black and white clears 3:1 against the
+//!   whichever of that color or black and white clears 3:1 against the
 //!   notice's own fill, `palette.surface`, whatever the notice is placed on.
 //! - The dismiss button shows `"×"` in every build, the same glyph as the
 //!   removable chip (RFC-100, RFC-139).
@@ -134,7 +134,7 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
         self
     }
 
-    /// Adds an action: a ghost control, with its label in the accent colour **whatever the
+    /// Adds an action: a ghost control, with its label in the accent color **whatever the
     /// notice's tone** (RFC-128). The tone shows in the bar and the border, which are not text;
     /// the label is, and the accent is a declared text pair in every preset.
     #[must_use]
@@ -167,12 +167,12 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
 
     /// Whether a status tone shows its **mark** (RFC-143). **On by default.**
     ///
-    /// `Info`, `Success`, `Warning` and `Danger` say what kind of message this is by the colour of
-    /// the bar and the border, and colour alone fails a reader who cannot tell the colours apart
+    /// `Info`, `Success`, `Warning` and `Danger` say what kind of message this is by the color of
+    /// the bar and the border, and color alone fails a reader who cannot tell the colors apart
     /// (WCAG 1.4.1, Level A). So each carries a small mark, a different shape for each tone.
     ///
     /// **This switch is for one case only:** an application that already supplies its own
-    /// non-colour channel for the tone (its own icon, say), so that it does not show two. Turning
+    /// non-color channel for the tone (its own icon, say), so that it does not show two. Turning
     /// the mark off for any other reason takes away the one thing that tells these readers what
     /// kind of message it is. It has no effect on `Neutral` and `Accent`, which have no mark.
     #[must_use]
@@ -239,7 +239,7 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
                 snora_interaction::unwarned(
                     design_control(
                         t,
-                        // No colour of its own (RFC-128): the ghost style draws the label in
+                        // No color of its own (RFC-128): the ghost style draws the label in
                         // `palette.accent`, a declared text pair. The tone shows in the bar and
                         // the border, which are not text.
                         text(act.label).size(style::text::label_size(t)),
@@ -360,14 +360,14 @@ pub(super) fn tone_mark(tone: Tone) -> Option<StatusKind> {
     }
 }
 
-/// Maps a [`Tone`] to the single colour that carries it: the left accent
+/// Maps a [`Tone`] to the single color that carries it: the left accent
 /// bar and the outer border reuse this same value. It is **not a text
-/// colour** and the action's label does not use it (RFC-128). **Colour only** — RFC-093's register for this surface;
+/// color** and the action's label does not use it (RFC-128). **Color only** — RFC-093's register for this surface;
 /// see `channel_register.rs`'s test asserting nothing else varies by
 /// tone in [`notice_accent_bar_style`] or [`notice_outer_style`].
 ///
 /// Exhaustive on purpose (RFC-063's pattern): a seventh [`Tone`] fails
-/// to compile here until it is given a colour.
+/// to compile here until it is given a color.
 pub(super) fn notice_accent_color(tokens: &Tokens, tone: Tone) -> Color {
     let p = &tokens.palette;
     style::color::to_iced_color(match tone {
@@ -392,7 +392,7 @@ pub(super) fn notice_accent_bar_style(color: Color) -> iced::widget::container::
 }
 
 /// Style of the notice's outer container. Only `border.color` varies
-/// with the caller-supplied accent colour; `background`, `border.width`,
+/// with the caller-supplied accent color; `background`, `border.width`,
 /// and `border.radius` are independent of tone (checked by
 /// `channel_register.rs`), though `radius` does vary with the token
 /// bundle's own `radius.md`, unrelated to tone.

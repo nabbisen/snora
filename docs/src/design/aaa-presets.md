@@ -83,9 +83,9 @@ the 7:1 sweep:
 ## The hierarchy is quieter at AAA
 
 Muted text at 7:1 sits close to secondary text: 7.05 against 8.12 in `light_aaa`,
-and 7.05 against 7.62 in `dark_aaa`. Colour then carries less of the hierarchy. **In
+and 7.05 against 7.62 in `dark_aaa`. Color then carries less of the hierarchy. **In
 an AAA application, let size and weight carry it** ([Typography](typography.md)),
-not colour alone. That is better for older readers anyway.
+not color alone. That is better for older readers anyway.
 
 Weight is not part of `Typography`: its roles carry size and line height only. Set it
 on the `Font` you draw with, and **prefer `Weight::Bold` over `Semibold`**. Many CJK sans

@@ -85,7 +85,7 @@ composited dim.** A 3D sweep would add 10⁶ points and no coverage.
   value is not implicated.
 - **No change to the either-signal rule.** `max(border, fill)` stands, and is in
   fact what makes the interior minimum exist at all.
-- **No 3D colour sweep.**
+- **No 3D color sweep.**
 - **No change to the unstyled path**, which draws no card.
 
 ## Open questions

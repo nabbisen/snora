@@ -254,10 +254,10 @@ mod tests {
 
     /// **`danger` paints `danger_text` on `danger`** (the 0.63 audit's B-016; 0.68 tranche 1). This replaces
     /// `danger_all_statuses_compile_and_produce_background`, which asked only that a background exist: a `danger` that drew
-    /// `text_primary` on it, or the `primary` fill, passed. Per preset, with the expected colours **read from the palette
+    /// `text_primary` on it, or the `primary` fill, passed. Per preset, with the expected colors **read from the palette
     /// roles written out here**, not from the style's own helpers: at rest the fill is exactly `palette.danger` and the label
     /// exactly `palette.danger_text`; hovered and pressed move the **fill** (it differs from rest) and keep the label exactly
-    /// `danger_text`; disabled keeps both colours and takes 0.45 of their alpha.
+    /// `danger_text`; disabled keeps both colors and takes 0.45 of their alpha.
     #[test]
     fn danger_paints_danger_text_on_danger_in_every_state_and_preset() {
         let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
@@ -265,7 +265,7 @@ mod tests {
             let (danger_fill, danger_text) = (rgba(t.palette.danger), rgba(t.palette.danger_text));
             let fill_of = |s: &button::Style| match s.background {
                 Some(iced::Background::Color(c)) => c,
-                other => panic!("{name}: danger's background is {other:?}, not a colour"),
+                other => panic!("{name}: danger's background is {other:?}, not a color"),
             };
             let active = danger(&t, button::Status::Active);
             assert_eq!(
@@ -294,12 +294,12 @@ mod tests {
             assert_eq!(
                 [f.r, f.g, f.b],
                 [danger_fill.r, danger_fill.g, danger_fill.b],
-                "{name}: a disabled danger changed the fill's colour"
+                "{name}: a disabled danger changed the fill's color"
             );
             assert_eq!(
                 [l.r, l.g, l.b],
                 [danger_text.r, danger_text.g, danger_text.b],
-                "{name}: a disabled danger changed the label's colour"
+                "{name}: a disabled danger changed the label's color"
             );
             assert!(
                 f.a < danger_fill.a && l.a < danger_text.a,
@@ -309,7 +309,7 @@ mod tests {
     }
 
     /// **Each variant at rest is drawn in the roles its doc names**, in every preset (the register's V2-083, V2-086, V2-087,
-    /// V2-088; `danger` is held by `danger_paints_danger_text_on_danger_in_every_state_and_preset`). The expected colours are
+    /// V2-088; `danger` is held by `danger_paints_danger_text_on_danger_in_every_state_and_preset`). The expected colors are
     /// **the palette roles, converted here**, not the style's own helpers:
     ///
     /// * `primary`: the fill is `accent` and the label `accent_text`, with no border;
@@ -324,7 +324,7 @@ mod tests {
         let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
         let fill_of = |name: &str, what: &str, s: &button::Style| match s.background {
             Some(iced::Background::Color(c)) => c,
-            other => panic!("{name}: {what}'s background is {other:?}, not a colour"),
+            other => panic!("{name}: {what}'s background is {other:?}, not a color"),
         };
         let mut checked = 0;
         for (name, t) in Tokens::presets() {
@@ -393,7 +393,7 @@ mod tests {
         assert!(checked >= 8, "only {checked} presets");
     }
 
-    /// **A disabled button takes 0.45 of each colour's alpha**, and keeps the colour (the register's V2-090; the chips assert
+    /// **A disabled button takes 0.45 of each color's alpha**, and keeps the color (the register's V2-090; the chips assert
     /// theirs in `chip/tests.rs`). For each of the four variants and every preset, Disabled's fill, label and border alphas are
     /// 0.45 of Active's, the figure written here; a transparent one stays transparent. `disabled_reduces_alpha` below asks only
     /// that the label's alpha goes down, which a factor of 0.5, or 0.9, passes.
@@ -402,7 +402,7 @@ mod tests {
         const FACTOR: f32 = 0.45;
         let fill = |s: &button::Style| match s.background {
             Some(iced::Background::Color(c)) => c,
-            other => panic!("a background that is not a colour: {other:?}"),
+            other => panic!("a background that is not a color: {other:?}"),
         };
         type Variant = fn(&Tokens, button::Status) -> button::Style;
         let variants: [(&str, Variant); 4] = [
@@ -430,7 +430,7 @@ mod tests {
                         assert_eq!(
                             [b.r, b.g, b.b],
                             [a.r, a.g, a.b],
-                            "{name} {variant}: the disabled {part} changed colour"
+                            "{name} {variant}: the disabled {part} changed color"
                         );
                     }
                 }

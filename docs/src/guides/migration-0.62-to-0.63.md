@@ -14,7 +14,7 @@
 | A right-to-left layout | The header, breadcrumb, toast close mark and tab and menu icons now mirror; **Tab and `Ctrl+Tab` follow reading order**; a direction change keeps focus and scroll | Retake RTL screenshot baselines; check any flow that assumed the old Tab order (§2) |
 | `light_aaa` with a tab bar | An inactive tab's label is a little darker | Retake its baselines (§3) |
 | A progress bar, a `Debug` toast, a long menu, a raised card on `light` / `light_aaa` | Each gains or firms an outline, to reach 3:1 | Retake their baselines (§3) |
-| The unstyled path with a `Debug` toast | It has an outline in the page's text colour | Retake its baselines (§3) |
+| The unstyled path with a `Debug` toast | It has an outline in the page's text color | Retake its baselines (§3) |
 | Your own tab buttons styled like snora's | New: `snora::design::style::tab::{active, inactive}` | Optional |
 | iced's checkbox, toggler, radio, pick list, combo box or slider | **Nothing changed in snora**, but the book now says the keyboard cannot reach them | §4 |
 | Anything else | Nothing | Nothing |
@@ -67,11 +67,11 @@ measured on the drawn pixels, in every preset, state and direction. What moved:
 |---|---|---|
 | An inactive tab's label, `light_aaa` | 6.10:1 on `surface`, under 7 | 7.01:1 (a 26% mix, not 30%); other presets unchanged |
 | A progress bar's track | 1.00:1, invisible on the high-contrast presets | a 1 px outline in the `border` role |
-| A `Debug` toast | 1.00 to 1.20:1 against the page | a 1 px outline (`border` role; the page's text colour on the unstyled path) |
+| A `Debug` toast | 1.00 to 1.20:1 against the page | a 1 px outline (`border` role; the page's text color on the unstyled path) |
 | A long menu's scrollbar thumb | 1.02 to 1.8:1 | 3:1 against its track and the page |
 | `card::raised`'s border, `light` and `light_aaa` | 2.75:1 against its own shadow | 3.06:1 (firmed 7%); this includes the sidebar's and a chip's tooltip bodies |
 
-**Retake the screenshot baselines** of each. Nothing else moved: tests assert every colour that
+**Retake the screenshot baselines** of each. Nothing else moved: tests assert every color that
 passed before, to the float.
 
 ## 4. Form controls
@@ -96,7 +96,7 @@ sentence, re-check:**
 | Prefer iced's checkbox, pick list and slider as "native" controls | **The keyboard cannot reach them** | Forms built on that advice (§4) |
 | High-contrast borders are 21:1 | 21:1 against the page and `surface`; **19.80:1** on `high_contrast_dark`'s raised surface | A figure you quoted |
 | The unstyled dim is black | **The pole opposite the theme:** white on a dark theme | A dim you assumed black |
-| `background.strong` is a border colour only | iced also uses it as a **pressed fill under text** (`button::background`, `button::subtle`); text on it holds AA | Nothing, unless you relied on it never carrying text |
+| `background.strong` is a border color only | iced also uses it as a **pressed fill under text** (`button::background`, `button::subtle`); text on it holds AA | Nothing, unless you relied on it never carrying text |
 | `AppLayout::direction` reaches the prefab widgets | **It does not:** pass `direction` to each one | A prefab widget you passed no direction |
 | The palette's roles are asserted "on every build" | By snora's own test suite, on **snora's** CI | Nothing, unless you counted it as your own check |
 | The frozen surface (stability, API governance) | The lists now include `light_aaa`, `dark_aaa`, `presets()`, `text_contrast`, `TextContrast`, `TargetTokens`, and `snora_style::chip` and `tab` | Nothing to do; the covenant always covered them |
@@ -104,7 +104,7 @@ sentence, re-check:**
 ## What did not change
 
 - Every left-to-right layout, to the pixel.
-- Every colour that passed, to the float.
+- Every color that passed, to the float.
 - The keyboard under left-to-right.
 
 ## Coming in 0.64.0, a breaking release

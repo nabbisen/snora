@@ -4,16 +4,16 @@ use iced::widget::scrollable;
 
 use crate::contrast::contrast_ratio;
 
-/// A thumb's contrast floor, a hair above WCAG 1.4.11's 3:1 so that rounding a colour to 8 bits cannot take it under.
+/// A thumb's contrast floor, a hair above WCAG 1.4.11's 3:1 so that rounding a color to 8 bits cannot take it under.
 const THUMB_FLOOR: f32 = 3.05;
 
 /// The scrollbar of a menu, of a select's list and of a sheet (RFC-135): iced's own scrollable style, with **the thumb held at 3:1 against its track and
-/// against the surface it sits on** (the theme's page colour: the dropdown card, the sheet).
+/// against the surface it sits on** (the theme's page color: the dropdown card, the sheet).
 ///
 /// iced's default draws the thumb in `background.strongest` on a `background.weak` track, which on the dropdown's
-/// white card reads 1.8:1 on `light`, and as little as 1.02 on `high_contrast_dark`. Here each thumb colour iced
+/// white card reads 1.8:1 on `light`, and as little as 1.02 on `high_contrast_dark`. Here each thumb color iced
 /// would draw (at rest, hovered, dragged) is **kept where it already holds the floor** and otherwise moved toward the
-/// page's text colour by the smallest step that does (2% at a time). The rest of iced's style (the track, the
+/// page's text color by the smallest step that does (2% at a time). The rest of iced's style (the track, the
 /// corners, the auto-scroll overlay) is its own.
 ///
 /// One function for both paths: the floor is WCAG's 3:1 and does not depend on a palette's text level, so it reads

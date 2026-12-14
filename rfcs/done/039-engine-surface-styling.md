@@ -28,7 +28,7 @@ dependency direction.
 
 ## Motivation
 
-RFC-038 made chrome *colours* follow the emitted theme. It deliberately did
+RFC-038 made chrome *colors* follow the emitted theme. It deliberately did
 not touch engine-rendered surfaces, and those are the ones a user notices
 first: the dialog is the most visually prominent thing snora draws, and it
 currently draws nothing.
@@ -69,7 +69,7 @@ exist in that surface:**
 
 | Needed | Available? |
 |---|---|
-| A scrim / overlay / dim colour | **No.** The 18 roles are background, surface, surface_raised, three text roles, border, focus, and five semantic pairs. None is a scrim. |
+| A scrim / overlay / dim color | **No.** The 18 roles are background, surface, surface_raised, three text roles, border, focus, and five semantic pairs. None is a scrim. |
 | An elevation or shadow scale | **No.** `Tokens` carries `palette`, `spacing`, `typography`, `radius`, `focus`, `density` — there is no shadow or elevation token. |
 
 This is the covenant working as intended: it makes the cost of extending

@@ -71,7 +71,7 @@ pub(crate) struct ChromeStyle {
     /// Card wrapper for the dialog layer (layer 5). `None` renders
     /// `dialog.content` centered with no card at all.
     pub(crate) dialog_card: Option<DialogCardStyle>,
-    /// How the toast layer (layer 7) sizes and colours itself
+    /// How the toast layer (layer 7) sizes and colors itself
     /// (RFC-104). The engine renders toasts itself, so without this the
     /// `design` path could not reach them at all: `ChromeStyle` carried
     /// only the dim and the dialog card.
@@ -97,9 +97,9 @@ pub(crate) const UNSTYLED_DIM_ALPHA: f32 = 0.44;
 /// ring offset, which a scrolling sheet keeps free around its content.
 const UNSTYLED_RING_REACH: f32 = 4.0;
 
-/// How the modal backdrop decides its colour.
+/// How the modal backdrop decides its color.
 ///
-/// The `design` path knows its colour before anything is drawn: it
+/// The `design` path knows its color before anything is drawn: it
 /// derives it from the token palette. The unstyled path cannot, because
 /// it has no tokens — only the `iced::Theme` the application supplies,
 /// which it does not see until paint time. The backdrop's style closure
@@ -108,7 +108,7 @@ const UNSTYLED_RING_REACH: f32 = 4.0;
 /// there.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum DimFill {
-    /// A colour fixed in advance, as `design` supplies from its tokens.
+    /// A color fixed in advance, as `design` supplies from its tokens.
     ///
     /// **`design`-gated, because only that path can produce one.** The
     /// sole constructor is `design::render::chrome_style`, which is
@@ -125,7 +125,7 @@ pub(crate) enum DimFill {
 }
 
 impl DimFill {
-    /// The colour to paint on `theme`.
+    /// The color to paint on `theme`.
     pub(crate) fn resolve(&self, theme: &Theme) -> Color {
         match self {
             #[cfg(feature = "design")]
@@ -165,12 +165,12 @@ impl ChromeStyle {
     /// The invariant that does still bind is **composition** — which
     /// layer the backdrop occupies, what it blocks, and what dismisses
     /// it — and that is asserted by `tests/render_semantics.rs`, not by
-    /// any particular colour.
+    /// any particular color.
     fn unstyled() -> Self {
         Self {
             dim: DimFill::FromTheme,
             dialog_card: None,
-            // Inherit the host's text size; derive colours from the theme.
+            // Inherit the host's text size; derive colors from the theme.
             toast: ToastStyle::default(),
             // The host's text size, and the unstyled controls' ring.
             sheet: snora_interaction::SheetMeasure {

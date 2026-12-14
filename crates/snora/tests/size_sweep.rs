@@ -45,7 +45,7 @@ fn px(r: Rectangle, k: f32, w: u32, h: u32) -> (usize, usize, usize, usize) {
     (x0, y0, x1.max(x0), y1.max(y0))
 }
 
-/// The ink in a run's own box: the box's most common colour is the ground, and ink is what differs from it. Returns
+/// The ink in a run's own box: the box's most common color is the ground, and ink is what differs from it. Returns
 /// (ink width, ink height, touches left/right edge) in 2x pixels, or `None` for no ink.
 fn ink(frame: &[u8], fw: u32, fh: u32, r: Rectangle) -> Option<(usize, usize, bool)> {
     let (x0, y0, x1, y1) = px(r, 2.0, fw, fh);

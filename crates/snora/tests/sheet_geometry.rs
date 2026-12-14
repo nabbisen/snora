@@ -245,7 +245,7 @@ fn the_engine_paths_sheet_has_a_fill_and_a_border_and_its_dialog_has_neither() {
         dim, fill,
         "premise: the dim is not the sheet's fill, so the two can be told apart"
     );
-    assert_ne!(dim, border, "premise: nor the border's colour");
+    assert_ne!(dim, border, "premise: nor the border's color");
     assert!(
         close(inside, fill),
         "the sheet is filled with the theme's background: {inside:?} vs {fill:?}"

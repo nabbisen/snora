@@ -83,7 +83,7 @@ Not "iced 0.14 cannot render a focus ring". Everything that follows changes:
 
 - **`FocusTokens` has a present-day audience** — any application that owns focus
   as its own state (a focus-zone enum cycled by Tab, say) can capture the
-  boolean in a `container` style closure and set border colour *and* width from
+  boolean in a `container` style closure and set border color *and* width from
   it. A `container` style closure is an arbitrary `Fn(&iced::Theme) -> Style`, so
   anything the application knows is available to it. Stop describing the tokens
   as being for "future iced versions and custom widgets" only.

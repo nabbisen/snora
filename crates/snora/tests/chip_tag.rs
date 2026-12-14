@@ -45,7 +45,7 @@ fn col(c: snora::design::Color) -> Color {
     Color::from_rgba(c.r, c.g, c.b, c.a)
 }
 
-/// The element on a page of colour `page`, 24 px in, drawn at 2x.
+/// The element on a page of color `page`, 24 px in, drawn at 2x.
 fn shoot(t: &Tokens, page: Color, el: Element<'static, Msg>) -> (Vec<u8>, Rig<Msg>) {
     let on = container(el)
         .padding(24)
@@ -88,7 +88,7 @@ fn boxed(frame: &[u8]) -> (usize, usize, usize, usize) {
     (x0, y0, x1, y1)
 }
 
-/// `(fill, ink, ink/fill)`: the fill is the commonest colour of the box's central region, the ink the pixel furthest from it.
+/// `(fill, ink, ink/fill)`: the fill is the commonest color of the box's central region, the ink the pixel furthest from it.
 fn label(frame: &[u8], b: (usize, usize, usize, usize)) -> ([u8; 3], [u8; 3], f32) {
     let (x0, y0, x1, y1) = b;
     let (cx0, cx1, cy0, cy1) = (

@@ -92,10 +92,10 @@ goes to the neighbour RFC-120 names, or to nothing where snora cannot tell.**
 
 | The book said | It is | Re-check |
 |---|---|---|
-| A toast shows its intent by its background colour *and* the text around it | **By colour alone.** Nothing else in the toast changes with the intent | Say what happened in the toast's title and message ("Could not save"), not only with a red toast |
+| A toast shows its intent by its background color *and* the text around it | **By color alone.** Nothing else in the toast changes with the intent | Say what happened in the toast's title and message ("Could not save"), not only with a red toast |
 | `lucide-icons`: Cargo includes only the icons you reference | The feature brings the whole set, as one enum and one font file | Any binary-size budget that assumed otherwise |
 | (nothing, before 0.66) whether the Lucide font must be loaded | **It must,** by the application | §1 |
-| (nothing, before 0.66) the colours of an `Icon::Svg` | **The file's own colours.** No theme or token recolours it, and no snora contrast guarantee covers it | The contrast of your SVG icons, in every theme you ship |
+| (nothing, before 0.66) the colors of an `Icon::Svg` | **The file's own colors.** No theme or token recolors it, and no snora contrast guarantee covers it | The contrast of your SVG icons, in every theme you ship |
 
 ## What did not change
 

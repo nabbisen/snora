@@ -380,22 +380,22 @@ fn responsive_render_keeps_the_design_chrome() {
 // The toast layer's style reaches the toast (RFC-104)
 // ---------------------------------------------------------------------
 
-/// `chrome_style` carries the toast's sizes and colours.
+/// `chrome_style` carries the toast's sizes and colors.
 ///
 /// **Why this is structural rather than rendered.** The sizes are
 /// covered end to end by `crates/snora/tests/host_text_sizes.rs`, which
-/// measures a rendered toast against the token role's size. The colours
+/// measures a rendered toast against the token role's size. The colors
 /// cannot be: a fill is not visible to `Simulator::find`, and a
 /// frame-hash comparison cannot separate the two sources either, because
 /// `snora_style::theme::theme` derives its `warning` tier from the same
 /// `palette.warning` / `palette.warning_text` the design path reads —
 /// change either and both paths move. What is left to assert is the
 /// wiring itself, which is what this does: without it, `ChromeStyle`
-/// could carry sizes and silently keep deriving colours from the theme,
+/// could carry sizes and silently keep deriving colors from the theme,
 /// and `design_path_intents_use_the_token_palette` would not notice,
 /// since it builds the pairs itself.
 #[test]
-fn chrome_style_carries_the_toast_sizes_and_colours() {
+fn chrome_style_carries_the_toast_sizes_and_colors() {
     for (name, tokens) in Tokens::presets() {
         let toast = chrome_style(&tokens).toast;
         assert_eq!(
@@ -411,8 +411,8 @@ fn chrome_style_carries_the_toast_sizes_and_colours() {
         assert_eq!(
             toast.intents,
             Some(toast_intent_colors(&tokens)),
-            "{name}: the token palette's intent colours do not reach the toast layer, so its \
-             toasts are still coloured from the iced theme",
+            "{name}: the token palette's intent colors do not reach the toast layer, so its \
+             toasts are still colored from the iced theme",
         );
     }
 }

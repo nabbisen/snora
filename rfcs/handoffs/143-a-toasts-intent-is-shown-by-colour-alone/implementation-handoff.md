@@ -20,10 +20,10 @@ committed.
     `on_toast_attention`;
   - `Notice::mark(bool)`, default `true`.
 
-  Each doc comment says the switch is for an application that already supplies its own non-colour channel, and only
+  Each doc comment says the switch is for an application that already supplies its own non-color channel, and only
   for that.
 - **The registers:** `crates/snora/src/toast/channel_register.rs` and
-  `crates/snora-widgets/src/design/channel_register.rs` assert that the intent changes colour **and** the mark, so the
+  `crates/snora-widgets/src/design/channel_register.rs` assert that the intent changes color **and** the mark, so the
   claim stays checked in both directions.
 
 ## Unit 0 — measured (nothing committed)
@@ -37,7 +37,7 @@ committed.
 **For each candidate, on both renderers, both directions and both paths:**
 - each mark's ink box and its contrast against the fill;
 - **a greyscale rendering of the five toasts side by side,** to judge whether the marks tell them apart without
-  colour. Include the image;
+  color. Include the image;
 - what is drawn when the font lacks a glyph (candidate a), using the missing-glyph box defined by drawing it, as RFC-139
   did.
 

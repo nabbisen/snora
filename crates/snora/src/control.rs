@@ -17,8 +17,8 @@ enum OnPress<'a, Message> {
 struct RingConfig {
     width: f32,
     offset: f32,
-    /// The colour the design path prefers (`Tokens::focus`); `None` prefers the
-    /// theme's own text colour.
+    /// The color the design path prefers (`Tokens::focus`); `None` prefers the
+    /// theme's own text color.
     preferred: Option<Color>,
     /// What the ring must be readable against: the design path's page background,
     /// or the theme's, which is what a control sits on unless the application says
@@ -27,7 +27,7 @@ struct RingConfig {
 }
 
 impl RingConfig {
-    /// The ring's colour on `theme`: the preferred one where it reads against what
+    /// The ring's color on `theme`: the preferred one where it reads against what
     /// is behind the control (4.5:1, the shared rule), and the stronger of black and
     /// white where it does not. At least 4.58:1 against an opaque `behind`, which is
     /// how it clears 3:1 against that surface on a theme snora has never seen.
@@ -116,7 +116,7 @@ impl RingConfig {
 ///
 /// The ring is at least 3:1 against the page and every neutral surface snora's tokens
 /// define; on the engine path, against the theme's background tiers except
-/// SolarizedDark's `strongest` (2.91:1). On a coloured fill of your own, check it.
+/// SolarizedDark's `strongest` (2.91:1). On a colored fill of your own, check it.
 ///
 /// On the engine path a dialog has no card of its own: put its content on a container with
 /// the theme's background. A control or text placed directly on the dim may not be legible,
@@ -139,7 +139,7 @@ impl RingConfig {
 ///
 /// [`control()`](fn@control) is the **engine path**: no tokens, iced's own default style
 /// (`button::primary`, what `iced::widget::button` draws with), a 2 px ring whose outer edge is
-/// 4 px out (the width plus a 2 px band, so it never touches the control) in the theme's text colour, and no target token. With the `design` feature,
+/// 4 px out (the width plus a 2 px band, so it never touches the control) in the theme's text color, and no target token. With the `design` feature,
 /// `snora::design::control` takes the ring and the minimum target from your
 /// `Tokens` and draws as `ghost` until you say otherwise.
 ///
@@ -453,7 +453,7 @@ impl<'a, Message: Clone + 'a> From<Control<'a, Message>> for Element<'a, Message
 #[cfg(test)]
 mod tests {
     //! What the wrapper decides on its own: the default style of each path, that
-    //! `style` replaces it, and the ring's colour, against the surfaces the rustdoc
+    //! `style` replaces it, and the ring's color, against the surfaces the rustdoc
     //! promises it for. What the control *does* (focus, keys, clicks, the floor) is
     //! `tests/every_control.rs`'s and `tests/public_control.rs`'s, through a real
     //! window loop.
@@ -538,7 +538,7 @@ mod tests {
     /// - design path, in the 8 presets: at least 3:1 against `background`, `surface`
     ///   and `surface_raised`.
     ///
-    /// Not asserted, and not promised: a coloured fill (an accent, a status colour,
+    /// Not asserted, and not promised: a colored fill (an accent, a status color,
     /// a primary button's base). The sentence says "check it"; they measure under 3:1 and
     /// are not placements snora makes (RFC-122 Unit 0).
     #[test]
@@ -547,7 +547,7 @@ mod tests {
         for theme in Theme::ALL {
             let ring = control::<Msg>(text("x")).ring.color(theme);
             let b = &theme.extended_palette().background;
-            for (tier, colour) in [
+            for (tier, color) in [
                 ("base", b.base.color),
                 ("weakest", b.weakest.color),
                 ("weaker", b.weaker.color),
@@ -557,7 +557,7 @@ mod tests {
                 ("stronger", b.stronger.color),
                 ("strongest", b.strongest.color),
             ] {
-                let ratio = contrast_ratio(ring, colour);
+                let ratio = contrast_ratio(ring, color);
                 if ratio < 3.0 {
                     misses.push((format!("{theme:?}"), tier, ratio));
                 }
@@ -579,12 +579,12 @@ mod tests {
     }
 
     /// **The fallback itself.** No stock theme or preset ever needs it (their own
-    /// text colour and `Tokens::focus` already read against the page), so the table
-    /// above cannot tell the rule from "always the preferred colour". This can: a
-    /// preferred colour that does not read against what is behind it is replaced by
+    /// text color and `Tokens::focus` already read against the page), so the table
+    /// above cannot tell the rule from "always the preferred color". This can: a
+    /// preferred color that does not read against what is behind it is replaced by
     /// a pole that does, and one that does is kept.
     #[test]
-    fn a_preferred_colour_that_does_not_read_is_replaced_by_a_pole() {
+    fn a_preferred_color_that_does_not_read_is_replaced_by_a_pole() {
         let behind = Color::from_rgb(0.5, 0.5, 0.5);
         let theme = Theme::Light;
         let weak = RingConfig {
@@ -623,12 +623,12 @@ mod tests {
             let theme = snora_style::theme::theme(&tokens);
             let ring = designed::<Msg>(&tokens, text("x")).ring.color(&theme);
             let p = &tokens.palette;
-            for (name, colour) in [
+            for (name, color) in [
                 ("background", p.background),
                 ("surface", p.surface),
                 ("surface_raised", p.surface_raised),
             ] {
-                let ratio = contrast_ratio(ring, to_iced(colour));
+                let ratio = contrast_ratio(ring, to_iced(color));
                 assert!(
                     ratio >= 3.0,
                     "{preset}: the ring is {ratio:.2}:1 against {name}; the rustdoc promises 3:1"

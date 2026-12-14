@@ -30,7 +30,7 @@ replaces. Read `.git-exclude/reviewed/iced-buttons-take-no-keyboard-input/` firs
      - **Enter or Space while focused emits the same message a click emits**;
      - a click also focuses it;
    - **`draw`:** the content, then a **focus ring** while focused. On the design
-     path the ring uses `FocusTokens`; on the unstyled path, a theme-derived colour,
+     path the ring uses `FocusTokens`; on the unstyled path, a theme-derived color,
      your proposal.
    - **`mouse_interaction`:** as iced's `button`.
 2. **`snora::keyboard::traverse(key, modifiers) -> Option<Task<Message>>`:** Tab →
@@ -65,7 +65,7 @@ Back up to named files with `cp`, break, run, restore, then `sha256sum -c`. **Ne
 | Tab reaches it | drop the `Focusable` registration in `operate` |
 | Enter presses it | ignore keyboard events in `update` |
 | it emits the same message as a click | emit a different message on Enter |
-| ring drawn at ≥ 3:1 | draw the ring in the rail's colour |
+| ring drawn at ≥ 3:1 | draw the ring in the rail's color |
 
 ## Acceptance criteria
 

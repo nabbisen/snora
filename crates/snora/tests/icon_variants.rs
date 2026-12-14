@@ -165,7 +165,7 @@ fn the_books_listings_name_every_variant() {
 /// though the control it sits in is mirrored. `Icon` has `Text`, `Lucide` and `Svg` and no raster variant, and the workspace
 /// has no `image` feature, so the SVG is the only picture snora draws.
 ///
-/// The icon is a file the test writes: a **right-angled triangle, its corner at the bottom left**, in a colour nothing else on
+/// The icon is a file the test writes: a **right-angled triangle, its corner at the bottom left**, in a color nothing else on
 /// the screen has (magenta). Its centre of mass is left of the middle of its box (a third in), so a horizontal flip puts it a
 /// third from the right. The centre of mass is what is compared, not pixels, because the icon lands on a different sub-pixel
 /// position in the mirrored scene and its anti-aliased edge moves with it; the flip it must tell is a third of the icon's width

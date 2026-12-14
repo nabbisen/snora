@@ -15,7 +15,7 @@ unstyled set.
 
 ## 2. Purpose
 
-RFC-038 made chrome *colours* follow the emitted theme. Geometry cannot
+RFC-038 made chrome *colors* follow the emitted theme. Geometry cannot
 follow — an `iced::Theme` carries no spacing or radius — so the prefab
 widgets still hardcode unrelated magic numbers, and `radius: 0.0` is a
 large part of why stock snora chrome reads as flat and dated.

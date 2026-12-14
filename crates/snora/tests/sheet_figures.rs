@@ -18,7 +18,7 @@
 //!   `background.base`, the dim 44 % black over a light page and white over a dark one (written out here, not read from
 //!   `modal_dim`); the content behind the dim is swept over the whole greyscale, as the dialog card's table is.
 //! - **own border | own fill:** the roles' ratio, and **drawn**: a sheet is opened under the emitted theme, the first pixel off the
-//!   page's colour going down its column is the border and the pixel eight below it the fill, and each is the role it should be
+//!   page's color going down its column is the border and the pixel eight below it the fill, and each is the role it should be
 //!   (within one 8-bit step).
 //!
 //! And the two claims the book builds on them: the sheet's border is **better** against the dim than the dialog's (whose minimum is

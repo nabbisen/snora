@@ -579,7 +579,7 @@ impl<M: Clone + 'static> Rig<M> {
 
     /// The frame drawn in `theme` at `scale` physical pixels per logical one (`800 * scale` wide, RGBA,
     /// rows top to bottom). The design path's widgets are styled by the theme `design::theme` builds, so
-    /// a test of their colours draws in that; and a thin stroke reaches its own colour only when it is
+    /// a test of their colors draws in that; and a thin stroke reaches its own color only when it is
     /// drawn at 2x or more (`sweep.rs` explains).
     pub fn frame_scaled(&mut self, theme: &Theme, scale: f32) -> Vec<u8> {
         use iced::theme::Base;

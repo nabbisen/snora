@@ -158,7 +158,7 @@ obviously wrong:
 - **"40 % black"** — right on the default path, wrong on the `design` path.
 
 Be precise about the dim, because half of it is still true: RFC-039 left the
-**alpha unchanged at 40%** and derived only the **colour** (`Color::WHITE` on
+**alpha unchanged at 40%** and derived only the **color** (`Color::WHITE` on
 dark presets, `Color::BLACK` on light — `crates/snora/src/design/render.rs:39–48`).
 So "40%" is correct on both paths; "black" is not.
 

@@ -10,7 +10,7 @@ committed.
 
 > **Every text a snora widget draws on the design path holds its palette's `text_contrast` level**
 > (4.5 or 7, **whatever its size**), at rest and in every state it has, on every neutral surface it
-> can sit on, in every preset. Disabled is exempt. A colour that holds today does not move.
+> can sit on, in every preset. Disabled is exempt. A color that holds today does not move.
 
 ## Order
 
@@ -25,7 +25,7 @@ committed.
 
 1. **The inventory, from frames.**
    - For each snora widget on the design path, in both directions, list every text run the
-     renderer receives: the string, its colour, the widget that drew it, and what it is drawn on.
+     renderer receives: the string, its color, the widget that drew it, and what it is drawn on.
    - Find the place in `iced_test` or the renderer path where text runs can be enumerated, and say
      which you used. **If no such place exists without public API, stop and report.**
    - **A source search does not count.** That is what missed the tab.
@@ -50,7 +50,7 @@ committed.
   - The check fails on a planted unmeasured text run.
 - **The fixes, by RFC-129's rule** (`snora_style::state`, which stays `pub(crate)`), each shown to
   hold the level.
-- **Nothing that passes moves:** a table of today's colours, as RFC-129's Q-2 test is.
+- **Nothing that passes moves:** a table of today's colors, as RFC-129's Q-2 test is.
 - **CHANGELOG `[Unreleased]`, Fixed,** with every changed cell.
 
 ## Acceptance criteria

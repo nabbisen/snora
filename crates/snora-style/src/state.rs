@@ -1,11 +1,11 @@
-//! The one rule for a hovered or pressed control's colours (RFC-129).
+//! The one rule for a hovered or pressed control's colors (RFC-129).
 //!
 //! > **A hovered or pressed control never takes its label under its palette's text level**
 //! > ([`Palette::text_contrast`]: 4.5:1 or 7:1), **on any neutral surface it is drawn on**
 //! > (`background`, `surface`, `surface_raised`). **It still draws visibly differently from rest**
 //! > (ΔE76 of at least 3.0). Disabled is exempt.
 //!
-//! Every variant's state moves **one** colour, its *knob*: the fill of `primary`, `danger` and the
+//! Every variant's state moves **one** color, its *knob*: the fill of `primary`, `danger` and the
 //! chips; the label (and the border drawn in it) of `secondary` and `ghost`. Each has a shift it
 //! has always made, its `today` (hovered lightens `primary`'s fill, pressed darkens it, and so on).
 //! [`shifted`] keeps that shift when it holds the rule, and otherwise picks another from a fixed,
@@ -18,12 +18,12 @@
 //! 3. then larger steps of 0.02, up to 0.50, `today`'s direction first, then the opposite.
 //!
 //! The first that holds the rule is taken. **The search is total.** When none holds it, which only
-//! an application's own colours can cause (every preset is swept), the state takes, in this order:
+//! an application's own colors can cause (every preset is swept), the state takes, in this order:
 //!
 //! 1. the candidate with the **highest contrast** among those still visibly different from rest;
 //! 2. the candidate **most different** from rest, if none is visibly different.
 //!
-//! It is never the resting colour, and it never panics. The same colours always give the same
+//! It is never the resting color, and it never panics. The same colors always give the same
 //! result.
 //!
 //! # Why a style function can only use the worst surface
@@ -41,7 +41,7 @@
 use iced::Color;
 use snora_design::{Palette, contrast::contrast_ratio};
 
-/// What a state moves: the one colour of a control that a shift changes.
+/// What a state moves: the one color of a control that a shift changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Knob {
     /// The fill (`primary`, `danger` and the chips).
@@ -56,7 +56,7 @@ pub enum Knob {
 /// before it is measured. The label is measured as opaque, as the contrast suites do.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pair {
-    /// The label's colour.
+    /// The label's color.
     pub label: Color,
     /// The fill behind it.
     pub fill: Color,
@@ -119,7 +119,7 @@ fn lab(c: Color) -> [f32; 3] {
     [116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)]
 }
 
-/// ΔE76: the distance between two colours in Lab.
+/// ΔE76: the distance between two colors in Lab.
 fn delta_e(a: Color, b: Color) -> f32 {
     let (p, q) = (lab(a), lab(b));
     ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
@@ -157,15 +157,15 @@ fn candidates(today: f32) -> impl Iterator<Item = f32> {
         .chain(steps)
 }
 
-/// A state's colours: `state` with its knob shifted by the first candidate that holds the rule.
+/// A state's colors: `state` with its knob shifted by the first candidate that holds the rule.
 ///
 /// * `palette` supplies the three neutral surfaces and [`Palette::text_contrast`], the level.
-/// * `knob` is the colour a state moves, and `today` the amount it has always moved it by
+/// * `knob` is the color a state moves, and `today` the amount it has always moved it by
 ///   (positive lightens).
 /// * `rest` is the control at rest, for the step. `state` is the control in this state **before**
-///   the shift: its knob is the colour the shift starts from.
+///   the shift: its knob is the color the shift starts from.
 ///
-/// Returns `state` with the knob shifted. `secondary` draws its border in the label's colour, so
+/// Returns `state` with the knob shifted. `secondary` draws its border in the label's color, so
 /// it reads the returned label.
 #[must_use]
 pub fn shifted(palette: &Palette, knob: Knob, today: f32, rest: Pair, state: Pair) -> Pair {
@@ -211,7 +211,7 @@ pub(crate) const MUTED_TODAY: f32 = 0.3;
 
 /// A **muted** label (RFC-131): `text` mixed toward `page` by the first share that holds the rule.
 ///
-/// An inactive tab's label is not a pair of declared colours but a mix of two, drawn lighter so the
+/// An inactive tab's label is not a pair of declared colors but a mix of two, drawn lighter so the
 /// active tab reads as foreground. The rule is the one that holds a hovered label (see the
 /// [module](self)): **the label never sits under the palette's text level on any neutral surface.**
 ///
@@ -219,9 +219,9 @@ pub(crate) const MUTED_TODAY: f32 = 0.3;
 ///   the level on all three surfaces, so nothing that passes moves.
 /// * Otherwise the candidates are `today` less 0.02, less 0.04, and so on down to 0, which is `text`
 ///   itself, nearer the text by a step each time. The first that holds is taken.
-/// * **The search is total.** When none holds, which only an application's own colours can cause
+/// * **The search is total.** When none holds, which only an application's own colors can cause
 ///   (every preset is swept), it returns `text`, the highest contrast any mix can have. It never
-///   panics, and the same colours always give the same result.
+///   panics, and the same colors always give the same result.
 ///
 /// The muting is a secondary cue (the active tab is told apart by its underline, held at 3:1), so
 /// it is kept only as far as the level allows: this rule does not require it to stay visible.

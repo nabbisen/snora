@@ -1,9 +1,9 @@
 //! RFC-134: **the five form controls on the engine path hold 3:1 as drawn, on every stock theme**, at
 //! rest and hovered and pressed.
 //!
-//! The engine path is coloured by whatever iced theme the application has, so its marks cannot be
+//! The engine path is colored by whatever iced theme the application has, so its marks cannot be
 //! swept over six presets: they are read here over all 22 stock themes (`Theme::ALL`). The marks'
-//! colours are derived from the theme (`ep.background.base.text` for an outline, `primary.strong`
+//! colors are derived from the theme (`ep.background.base.text` for an outline, `primary.strong`
 //! for an accent) and **held where they do not read** by the rule the focus ring uses (the stronger
 //! of black and white); this is what shows the rule does it, from pixels.
 //!
@@ -313,7 +313,7 @@ fn every_mark_of_the_five_holds_3_to_1_on_every_stock_theme_in_every_state() {
         let theme: &Theme = theme;
         let mut lines = Vec::new();
         for sub in subjects() {
-            // One direction: a colour does not depend on it (the text sweep pairs them), and what a
+            // One direction: a color does not depend on it (the text sweep pairs them), and what a
             // direction moves is read by `form_controls.rs`' mirror test.
             for dir in [Ltr] {
                 for state in [State::Rest, State::Hovered, State::Pressed] {

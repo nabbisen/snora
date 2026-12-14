@@ -50,7 +50,7 @@ before other teams each added the same edge silently.
 
 ### The dialog card's border — a correction to what we told you
 
-**No colour changed.** This is a correction to our explanation, and it matters
+**No color changed.** This is a correction to our explanation, and it matters
 only if you relied on the explanation.
 
 We previously described the dialog card's **border** as what identifies the card

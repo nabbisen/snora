@@ -28,7 +28,7 @@ neutral surface:
 | **The progress track** against what it sits on | **1.00:1** | every preset; **invisible on both high-contrast presets** (all 144 cells under 3) | the track is `surface`, with no border. The filled bar is visible (3.12 or more), the remainder is not |
 | **A `Debug` toast's fill** against the page | 1.00 to 1.20:1 | all six presets | the fill is `surface_raised`, with no border. The other four intents are at 5.02 or more |
 | **The scrollbar** of a menu taller than the window | 1.02 to 1.35:1 | all six | iced's default scrollable style; snora sets none |
-| **`card::raised`'s border** against its own drop shadow | 2.75:1 | `light`, `light_aaa` | the card's fill is the page's colour there, so the border is the only boundary, and the shadow under it darkens the page by 6% |
+| **`card::raised`'s border** against its own drop shadow | 2.75:1 | `light`, `light_aaa` | the card's fill is the page's color there, so the border is the only boundary, and the shadow under it darkens the page by 6% |
 
 **And nothing tests any of this.** Today's guards measure the focus ring and `secondary`'s border
 on pixels, and the `border` role as a token pair. No glyph and no other boundary is measured as
@@ -40,9 +40,9 @@ These are written down, so the rule is predictable and nobody "fixes" what holds
 - **The dialog's and the sheet's border against the dimmed page** (1.05 to 2.40): their **fill**
   against the dimmed page is 3.23 or more, and the fill is the boundary a reader sees.
 - **Hover and press tints:** WCAG 1.4.11 does not ask a hover tint for 3:1. RFC-129's cue carries
-  the state: the label's colour, and ΔE76 ≥ 3.
+  the state: the label's color, and ΔE76 ≥ 3.
 - **The drop shadow:** decorative.
-- **A tooltip's border over coloured content:** the tooltip floats over whatever is there, and is
+- **A tooltip's border over colored content:** the tooltip floats over whatever is there, and is
   content, not a control. Its text holds its level (RFC-131).
 - **Disabled:** exempt, as everywhere.
 
@@ -59,7 +59,7 @@ word, a boundary, a track, a mark or a scrollbar.
   1.4.11).
 
 **R-2. The four fixed, by the smallest change that reaches 3:1 and moves nothing that passes:**
-- **the progress track:** a boundary at 3:1, as a border or a track colour (Q-1);
+- **the progress track:** a boundary at 3:1, as a border or a track color (Q-1);
 - **a `Debug` toast:** a border at 3:1, as the dialog card has, with its fill unchanged;
 - **snora's own scrollables** (the menu dropdown): a scrollbar style whose thumb holds 3:1 against
   its track and the page;
@@ -74,7 +74,7 @@ word, a boundary, a track, a mark or a scrollbar.
 ## Open questions, with suggested rulings
 
 **Q-1 — the progress track: a border, or a darker track?** **Suggest: Unit 1 measures both and
-takes the one that changes the bar less.** A border keeps the track's colour and the bar's
+takes the one that changes the bar less.** A border keeps the track's color and the bar's
 contrast. A darker track may lower the filled bar's own contrast against it.
 
 **Q-2 — scrollbars.** **Suggest: snora's own scrollables only.** An application's scrollable takes

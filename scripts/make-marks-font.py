@@ -116,7 +116,7 @@ def checksum(data):
 
 def build():
     drawn = {"tick": tick(), "chevron": chevron(), "close": close(),
-             # The slash, and the wider gap drawn under it in the page's colour where it crosses a selected dot.
+             # The slash, and the wider gap drawn under it in the page's color where it crosses a selected dot.
              "slash": bar45(15.2, 2.6), "slash_gap": bar45(12.8, 5.6)}
     shapes = [outline(centred(drawn[name], ADVANCE[name])) for name in CODES]
     widths = [round(ADVANCE[name] * UPEM / SLOT) for name in CODES]

@@ -167,7 +167,7 @@ cargo fmt --all --check
 mdbook build docs && mdbook test docs
 ```
 
-`render_semantics` asserts composition, not colour, so it should be unaffected.
+`render_semantics` asserts composition, not color, so it should be unaffected.
 If it fails, something structural changed and that is a finding.
 
 ## 11. Acceptance criteria

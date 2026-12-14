@@ -87,10 +87,10 @@ focused. `FocusTokens` (`tokens.focus.*`) therefore has a present-day
 audience, not only a future one — any application that already owns focus
 as its own state (a focus-zone enum cycled by Tab, say) can read that state
 in its own `container` style closure — an arbitrary `Fn(&iced::Theme) ->
-Style` — and set border colour *and* width from it, exactly as it would for
+Style` — and set border color *and* width from it, exactly as it would for
 any other conditional style. That is not a snora capability; it is what
 `Fn` closures already let an application do, and `FocusTokens` supplies the
-colour/width/offset vocabulary for it.
+color/width/offset vocabulary for it.
 
 What remains blocked: a focus ring through the **style bridge**, on an iced
 `button` or card that lets iced own focus. In iced 0.14 such a button takes no

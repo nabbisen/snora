@@ -39,22 +39,22 @@ use snora_core::{
 };
 use snora_interaction::ToastReport;
 
-/// How a toast is sized and coloured (RFC-104).
+/// How a toast is sized and colored (RFC-104).
 ///
 /// The engine renders toasts on both paths, and before this the sizes
-/// were literals and the colours came from the `iced::Theme` alone — so
+/// were literals and the colors came from the `iced::Theme` alone — so
 /// a `design` application's toasts ignored its `Tokens` entirely, and no
 /// application's toast text followed its `default_text_size`.
 ///
 /// `None` everywhere is the default path: inherit the host's text size,
-/// and derive colours from the theme.
+/// and derive colors from the theme.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct ToastStyle {
     /// Title size, or `None` to inherit `default_text_size`.
     pub(crate) title_size: Option<f32>,
     /// Message size, or `None` to inherit `default_text_size`.
     pub(crate) message_size: Option<f32>,
-    /// Intent colours, or `None` to derive them from the theme.
+    /// Intent colors, or `None` to derive them from the theme.
     pub(crate) intents: Option<ToastIntentColors>,
     /// `Tokens::targets.min` on the design path; `0.0` (none) otherwise.
     pub(crate) min_target: f32,
@@ -65,7 +65,7 @@ pub(crate) struct ToastStyle {
 }
 
 /// The `(fill, text)` pair each intent paints with, supplied by the
-/// `design` path from the token palette's status colours.
+/// `design` path from the token palette's status colors.
 ///
 /// Exhaustive on [`ToastIntent`] in [`ToastIntentColors::pair`], so a
 /// sixth intent fails to compile here until it is given a pair
@@ -73,9 +73,9 @@ pub(crate) struct ToastStyle {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ToastIntentColors {
     pub(crate) debug: (Color, Color),
-    /// The `Debug` toast's outline (RFC-135). `Debug` is the one intent with no status colour: its
-    /// fill is a neutral surface, which is next to the page's colour, so the outline is what a
-    /// reader sees. The four status fills are colours of their own and need none.
+    /// The `Debug` toast's outline (RFC-135). `Debug` is the one intent with no status color: its
+    /// fill is a neutral surface, which is next to the page's color, so the outline is what a
+    /// reader sees. The four status fills are colors of their own and need none.
     pub(crate) debug_border: Color,
     pub(crate) info: (Color, Color),
     pub(crate) success: (Color, Color),
@@ -375,9 +375,9 @@ where
     // spare. At zero the control is 24 x 24 at the default text size, and
     // the message column is 288px against 0.50.0's 287.
     //
-    // No explicit colour: the glyph inherits the control's `text_color`
-    // from `close_button_style`, which is where a toast's intent colour is
-    // resolved. The ring is that same colour, which is the pair iced or
+    // No explicit color: the glyph inherits the control's `text_color`
+    // from `close_button_style`, which is where a toast's intent color is
+    // resolved. The ring is that same color, which is the pair iced or
     // the token palette guarantees against the toast's fill.
     let (ring_width, ring_offset) = style.ring.unwrap_or(CLOSE_RING_UNSTYLED);
     let mut close_btn = snora_interaction::Control::new(
@@ -483,7 +483,7 @@ fn mark_kind(intent: ToastIntent) -> snora_interaction::StatusKind {
     }
 }
 
-/// The mark for `intent` (RFC-143), in the intent's pair: the text colour for the shape, the fill for what is cut
+/// The mark for `intent` (RFC-143), in the intent's pair: the text color for the shape, the fill for what is cut
 /// out of it. Sized with the text it sits with: 1 em of the host's text on the unstyled path (resolved when the
 /// layout runs), the message's own size on the design path, as the close mark is (RFC-115). Level with the
 /// **title's** first line, whose size is `title_size` (the host's default when `None`).
@@ -533,10 +533,10 @@ use snora_interaction::contrast::{contrast_ratio, readable_text, stronger_pole};
 ///   the amber exactly. **RFC-104 then retired the constant**: iced
 ///   0.14's extended palette does carry a `warning` pair, so the fill and
 ///   its text now come from the theme like every other intent, and a host
-///   that themes its warning colour finally gets it.
+///   that themes its warning color finally gets it.
 ///   Chose the text swap: the identity property traded is "how Warning
 ///   reads at a glance" (white-on-color to black-on-color), not the
-///   colour itself. `Success` and `Error` both keep white text, so
+///   color itself. `Success` and `Error` both keep white text, so
 ///   `Warning`'s black text reads as *more* distinct from them, not a
 ///   collision — Q-1 named that as a risk to check, not a certainty.
 /// - `Debug` — unchanged; already the correct pairing (`13.28:1` /
@@ -605,7 +605,7 @@ fn intent_colors(
         // From the theme, not from a literal (RFC-104). iced 0.14's
         // extended palette does carry a `warning` pair — the comment
         // that said it does not predates it — so a host that themes its
-        // warning colour now gets it here, and the paired `.text` comes
+        // warning color now gets it here, and the paired `.text` comes
         // with it instead of a hardcoded black.
         ToastIntent::Warning => {
             let fill = ep.warning.base.color;
@@ -635,11 +635,11 @@ fn toast_style(
 
     // **A `Debug` toast has an outline** (RFC-135): its fill is `surface_raised` on the design path
     // and `background.strong` on the theme path, neither of which is 3:1 against the page it floats
-    // over (1.00 to 1.20 measured). The outline is the page's text colour on the theme path and the
+    // over (1.00 to 1.20 measured). The outline is the page's text color on the theme path and the
     // palette's `border` role on the design path, which holds 3:1 against every neutral surface.
-    // **Every intent has a 1 px border; only its colour differs.** The four status fills are
-    // colours of their own (5.02:1 and up), so their border is their own fill and draws nothing
-    // extra. That keeps the surface varying by intent through colour alone, which RFC-093's channel
+    // **Every intent has a 1 px border; only its color differs.** The four status fills are
+    // colors of their own (5.02:1 and up), so their border is their own fill and draws nothing
+    // extra. That keeps the surface varying by intent through color alone, which RFC-093's channel
     // register asserts (`channel_register.rs`): a border *width* that depended on the intent would
     // be a new channel, and the register would be saying something false.
     let outline = if intent == ToastIntent::Debug {
@@ -668,21 +668,21 @@ fn toast_style(
 /// Style for the toast's dismiss `×`.
 ///
 /// **Corrected (RFC-086 F-06, Q-2).** Previously hard-coded
-/// `Color::WHITE` regardless of intent — a pairing fix, not a colour
+/// `Color::WHITE` regardless of intent — a pairing fix, not a color
 /// fix, the same category error as RFC-085's F-13: the mark must use
-/// the *same* text colour [`toast_style`] uses for the body, not a
+/// the *same* text color [`toast_style`] uses for the body, not a
 /// literal that happened to work for four of five intents and measured
 /// **1.58:1** (invisible) for `Debug`, whose body text is black on a
 /// light-gray fill. Now shares [`intent_colors`] with the body, so the
 /// two can never re-diverge.
 ///
 /// The hover/rest alpha fade is **not applied to the dismiss mark's own
-/// colour** (unlike the previous version). **Correction (R-3, round 2,
+/// color** (unlike the previous version). **Correction (R-3, round 2,
 /// 2026-09-02): this is a deliberate margin simplification, not a
 /// floor fix.** The first submission claimed the fade "regressed
 /// contrast... under the 3.0 non-text floor" for four of five intents
 /// — false, and caught only because the reviewer re-measured directly
-/// rather than accepting the claim. With these corrected colours, a
+/// rather than accepting the claim. With these corrected colors, a
 /// 0.75-alpha fade composited toward each toast's own background
 /// clears the floor at every intent and both stock themes (worst case
 /// `Error` at **3.38:1**) — the cited table was the *pre-fix*
@@ -690,7 +690,7 @@ fn toast_style(
 /// one, and even that table showed two failures, not four. The real
 /// and stated reason for removing the fade: it raises the worst case
 /// from 3.38:1 to **4.83:1** and makes the mark's contrast independent
-/// of interaction state, so no future colour change can reintroduce a
+/// of interaction state, so no future color change can reintroduce a
 /// floor risk through this specific channel. The mark is fully opaque
 /// at every status; hover is signalled by underline-free color alone
 /// remaining constant, a smaller affordance than before, traded for
@@ -698,11 +698,11 @@ fn toast_style(
 /// never lacked.
 ///
 /// **If hover feedback on this mark is reintroduced later**, prefer a
-/// background tint on the button itself, or a non-colour cue (a
-/// size/scale nudge), over alpha on the mark's own colour — alpha
+/// background tint on the button itself, or a non-color cue (a
+/// size/scale nudge), over alpha on the mark's own color — alpha
 /// compositing toward the background still costs margin even where (as
 /// here) it does not cost the floor, and re-verifying that trade for
-/// every future colour choice is exactly the recurring cost this
+/// every future color choice is exactly the recurring cost this
 /// version avoids.
 fn close_button_style(
     theme: &iced::Theme,
@@ -1106,8 +1106,8 @@ mod hover_wiring {
 
 #[cfg(test)]
 mod ring_pin {
-    //! **The toast close mark's ring colour, pinned** (RFC-122 review, 3.4): the
-    //! intent's own text colour, which `readable_text` and `stronger_pole` chose before
+    //! **The toast close mark's ring color, pinned** (RFC-122 review, 3.4): the
+    //! intent's own text color, which `readable_text` and `stronger_pole` chose before
     //! they moved to `snora-interaction`. Five intents in the 22 stock themes (the
     //! engine path) and in the 8 presets (the design path).
     use super::*;
@@ -1261,7 +1261,7 @@ mod ring_pin {
         ("design", "high_contrast_dark", "Success", [0, 0, 0]),
         ("design", "high_contrast_dark", "Warning", [0, 0, 0]),
         ("design", "high_contrast_dark", "Error", [0, 0, 0]),
-        // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, there being no earlier colour to hold.
+        // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, there being no earlier color to hold.
         ("design", "soft_light", "Debug", [48, 50, 56]),
         ("design", "soft_light", "Info", [248, 246, 240]),
         ("design", "soft_light", "Success", [248, 246, 240]),
@@ -1278,12 +1278,12 @@ mod ring_pin {
         PINNED
             .iter()
             .find(|(k, n, i, _)| *k == kind && *n == name && *i == format!("{intent:?}"))
-            .unwrap_or_else(|| panic!("no pinned colour for {kind} {name} {intent:?}"))
+            .unwrap_or_else(|| panic!("no pinned color for {kind} {name} {intent:?}"))
             .3
     }
 
     #[test]
-    fn every_toast_ring_colour_is_what_it_was_before_the_rule_moved() {
+    fn every_toast_ring_color_is_what_it_was_before_the_rule_moved() {
         let intents = [
             ToastIntent::Debug,
             ToastIntent::Info,
@@ -1318,7 +1318,7 @@ mod ring_pin {
                 }
             }
         }
-        assert!(checked >= 110, "only {checked} colours checked");
-        assert!(off.is_empty(), "toast ring colours changed: {off:?}");
+        assert!(checked >= 110, "only {checked} colors checked");
+        assert!(off.is_empty(), "toast ring colors changed: {off:?}");
     }
 }

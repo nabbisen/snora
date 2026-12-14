@@ -59,7 +59,7 @@ Read the RFC's "What Unit 0 found", and **Q-4 revision 2 in full**: its points 1
 - **`usages()` binds the field** as `text_contrast: _`, with a comment saying it is not a role.
   Do not add `..`.
 - **The field's rustdoc** says it is the level snora holds every hovered and pressed label to. At
-  rest the colours are the application's, and changing `accent` on `light_aaa` leaves `Aaa`.
+  rest the colors are the application's, and changing `accent` on `light_aaa` leaves `Aaa`.
 - **No `Default`** for `Palette`, `Tokens` or `TextContrast`.
 - **The suites keep their own table** of each preset's level:
   - they assert the token equals it;
@@ -73,7 +73,7 @@ Read the RFC's "What Unit 0 found", and **Q-4 revision 2 in full**: its points 1
 - **The candidates are a fixed, finite list:** today's shift, the opposite, then larger steps up
   to a fixed maximum. The result is measured against the worst of the three neutral surfaces.
 - **It is total:** if no candidate clears the level, it takes the highest-contrast candidate that
-  is still ΔE76 ≥ 3.0 from rest. Never the resting colour, and never a panic.
+  is still ΔE76 ≥ 3.0 from rest. Never the resting color, and never a panic.
 - **`secondary`'s border moves with its label:** measure it at 3:1 (non-text).
 - **The high-contrast presets at 7:** measure their states. Any cell under 7 joins the migration
   list by the same rule. Say how many.
@@ -89,7 +89,7 @@ them. Point 3 has no row.
   on today's code** (the breakage row: the fixed shifts).
 - **A frame test** that each variant's hovered and pressed states differ from rest by Q-3's measure,
   with a breakage row (a state that equals rest).
-- **The existing state tests pass unmodified,** or say which assert today's exact colours and why
+- **The existing state tests pass unmodified,** or say which assert today's exact colors and why
   they must change.
 - **CHANGELOG `[Unreleased]`, Fixed:** a hovered or pressed label could fall under the preset's
   floor (RFC-129), with Unit 0's list of the changed cells.

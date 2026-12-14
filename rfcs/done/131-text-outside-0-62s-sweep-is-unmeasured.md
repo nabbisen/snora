@@ -13,7 +13,7 @@ verified by the architect against the code.
 ## The finding
 
 An inactive tab's label is drawn as `mix(background.base.text, background.base.color, 0.3)`
-(`crates/snora-widgets/src/tab.rs`, `tab_button_style`). That is 70% text and 30% page, a colour
+(`crates/snora-widgets/src/tab.rs`, `tab_button_style`). That is 70% text and 30% page, a color
 **no palette declares**. Against the page:
 
 | Preset | Inactive tab label | Level |
@@ -28,9 +28,9 @@ An inactive tab's label is drawn as `mix(background.base.text, background.base.c
 hand figure agrees. Unit 0 measures it as drawn.)
 
 **The cause is RFC-128's R-2, done in part:**
-- R-2 promised "a test that draws every text a design widget draws with a colour of its own".
-- Its inventory was a **source search for non-text colours**, run by the architect. A mix of two
-  text-side colours passes such a search, so the tab was missed.
+- R-2 promised "a test that draws every text a design widget draws with a color of its own".
+- Its inventory was a **source search for non-text colors**, run by the architect. A mix of two
+  text-side colors passes such a search, so the tab was missed.
 - Its sweep (`crates/snora/tests/text_floor.rs`) draws buttons, chips, links and a notice's
   action. **Tab labels, crumbs, sidebar names, menu items, tooltips, a notice's title and body,
   and toasts are not in it.**
@@ -58,7 +58,7 @@ searching.**
 - **The inventory is made from frames:** for each widget, every text run that appears is listed
   with the widget that drew it. A source search does not count. That is the method that missed
   the tab.
-- **The unstyled path is out of scope,** as for RFC-129: its colours are the application's iced
+- **The unstyled path is out of scope,** as for RFC-129: its colors are the application's iced
   theme.
 - **The inventory is mechanical, and complete by construction** (principles review). It lists
   every text run the frame contains, as the renderer receives it. **A completeness check fails
@@ -70,8 +70,8 @@ searching.**
 - **Disabled is exempt,** as in RFC-129 (WCAG 1.4.3).
 
 **R-2. Every text under its level is fixed by RFC-129's rule:**
-- keep today's colour where it holds the level;
-- otherwise take the nearest colour that does;
+- keep today's color where it holds the level;
+- otherwise take the nearest color that does;
 - keep any state cue visibly different (ΔE76 ≥ 3.0).
 
 **Nothing that passes today moves.** On Light, the inactive tab keeps its 6.58:1, which clears
@@ -91,7 +91,7 @@ takes `&Theme`, and `text_contrast` lives on the `Palette`.
     the chips' did (RFC-129 Q-5).
   - Or the design path passes the level in. Unit 0 says which, and the owner rules if either adds
     public API.
-- **No level inferred from colours** (RFC-129 Q-4's rejected B).
+- **No level inferred from colors** (RFC-129 Q-4's rejected B).
 
 **Q-2 — the inactive tab's muted cue.** It distinguishes inactive from active a little; the
 underline carries the active state at 3:1.
@@ -112,7 +112,7 @@ shares the drawing machinery with the non-text unit.
 
 Accepted, with each question as suggested:
 - **Q-1:** Unit 0 finds how a widget learns its palette's level. There is one rule (RFC-129's
-  `state`, `pub(crate)`), no level inferred from colours, and the owner rules if public API is
+  `state`, `pub(crate)`), no level inferred from colors, and the owner rules if public API is
   added.
 - **Q-2:** the inactive tab keeps a muted cue, only as far as the level allows. The underline
   carries the state.
@@ -127,7 +127,7 @@ exemption; and which cue carries the tab's state. These are in R-1 and Q-2 above
 - **Q-1's route (owner):** the tab's style moves to `snora-style` as `snora_style::tab`, re-exported
   at `snora::design::style::tab`, as the chips' did (RFC-129 Q-5). The rule (`state`) stays
   `pub(crate)`, with one copy. **Rejected:**
-  - a one-use exported colour function;
+  - a one-use exported color function;
   - a second copy of the rule in `snora-widgets`.
 - **Words and glyphs (architect, M-1; the owner told):** a word is text, held to its palette's
   level. A glyph that is not a word (an icon, the `×`, the breadcrumb's separator, a tab's icon) is
@@ -138,7 +138,7 @@ exemption; and which cue carries the tab's state. These are in R-1 and Q-2 above
 - **The completeness check** is the four tripwires: a frame run not in the table; a text primitive
   not announced to `Operation::text`; a design widget with no scene; a `fill_quad` with no finder.
   Each has a plant.
-- **The sweep runs in both directions** (Unit 0 judged colour direction-free; the test proves it).
+- **The sweep runs in both directions** (Unit 0 judged color direction-free; the test proves it).
 
 ## Review against snora's principles
 
@@ -147,7 +147,7 @@ exemption; and which cue carries the tab's state. These are in R-1 and Q-2 above
 - **Robust.** The inventory comes from frames, so a widget that adds text joins the sweep
   without anyone remembering to.
 - **Predictable.** It is RFC-129's rule, with no new one.
-- **ABDD.** Nothing directional is involved. Both directions draw the same colours; Unit 0 checks
+- **ABDD.** Nothing directional is involved. Both directions draw the same colors; Unit 0 checks
   RTL frames too.
 - **Keyboard.** Unchanged.
 

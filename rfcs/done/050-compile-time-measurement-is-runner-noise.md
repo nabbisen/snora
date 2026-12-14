@@ -144,7 +144,7 @@ check rather than more of the fit:
 - The raw columns moved **−10.9% to −21.2%** from 0.33.1 — in the *opposite*
   direction from the +36% to +55% the documentation-only 0.33.1 had produced,
   and of comparable magnitude.
-- 0.34.0 **did** change code (four preset colour values, RFC-058) where 0.33.1
+- 0.34.0 **did** change code (four preset color values, RFC-058) where 0.33.1
   changed none. The raw columns cannot tell those two releases apart: one moved
   them sharply up with no code, the other sharply down with code.
 - Through both, the ratio stayed inside 0.0419–0.0430.

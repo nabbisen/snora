@@ -323,7 +323,7 @@ fn a_squeezed_chip_keeps_its_cross_and_its_text_stays_inside_the_pill() {
 
 /// **A wrapped chip keeps the one-line pill's corner radius.** In the 10 x 10 pixels at the pill's outer top corner (the start
 /// edge's), the pixels that are not the page's are as many for the wrapped pill as for the one-line pill, give or take 3 (the
-/// anti-aliasing of an edge at another fractional position). A radius that grew with the height leaves the page's colour where the
+/// anti-aliasing of an edge at another fractional position). A radius that grew with the height leaves the page's color where the
 /// one-line pill has its border, and the count falls by tens.
 #[test]
 fn a_squeezed_chip_keeps_the_radius_of_the_unwrapped_pill() {

@@ -11,10 +11,10 @@ two across jobs.
 
 Each line is::
 
-    element <TAB> kind <TAB> renderer <TAB> core colour <TAB> x y w h
+    element <TAB> kind <TAB> renderer <TAB> core color <TAB> x y w h
 
 ``kind`` is ``mark`` or ``fill``, and it says which statistic the core
-colour is — because a thin mark and a filled box need different ones.
+color is — because a thin mark and a filled box need different ones.
 
 A **mark** is a few pixels on a background, so its core is the pixel
 the renderer covered fully; a region average would encode the
@@ -22,7 +22,7 @@ antialiasing, which is exactly where the two renderers differ by
 design (tiny-skia spreads a thin element over partial rows, wgpu does
 not), and would fail on every thin element.
 
-A **fill** is mostly its own colour with a label on top, so its core is
+A **fill** is mostly its own color with a label on top, so its core is
 the mode. Reading a fill with the mark statistic returns its *label*,
 which is how RFC-102's reintroduced defect first looked like no change
 at all: tiny-skia was filling the whole tab and wgpu was not, and the
@@ -33,9 +33,9 @@ Either way the edge pixels are excluded before the statistic is taken.
 Fails when:
 
 * the two element sets differ;
-* a ``mark`` row's core colour differs at all;
-* a ``fill`` row's core colour differs by more than one level in any
-  channel (see ``FILL_COLOUR_TOLERANCE``);
+* a ``mark`` row's core color differs at all;
+* a ``fill`` row's core color differs by more than one level in any
+  channel (see ``FILL_COLOR_TOLERANCE``);
 * any bound differs by more than that row's bounds allowance:
   ``BOUNDS_TOLERANCE`` physical pixels for a ``fill``, and
   ``MARK_BOUNDS_TOLERANCE`` for a ``mark`` (see below).
@@ -53,7 +53,7 @@ from pathlib import Path
 BOUNDS_TOLERANCE = 1
 
 # **The rule, stated: a thin element's bounds may differ by up to two
-# physical pixels; its colour may not differ at all.**
+# physical pixels; its color may not differ at all.**
 #
 # Why two rather than one. At scale 2 a one-logical-pixel element lands
 # on two physical rows when its offset is whole and spreads across three
@@ -88,14 +88,14 @@ BOUNDS_TOLERANCE = 1
 # and it is the narrowest implementation the schema allows.
 #
 # **What it still catches.** Three physical pixels on any bound, on a
-# mark or a fill, and any colour difference at all on a mark. RFC-102's
-# reintroduced defect moved an element's colour, not its edge by a row.
+# mark or a fill, and any color difference at all on a mark. RFC-102's
+# reintroduced defect moved an element's color, not its edge by a row.
 MARK_BOUNDS_TOLERANCE = 2
 
 # **A deviation from RFC-108 R-4's "exact", forced by measurement, and
 # confined to `fill` rows.**
 #
-# A mark's core is a fully covered pixel of an opaque style colour:
+# A mark's core is a fully covered pixel of an opaque style color:
 # both renderers write the same bytes, and 45 mark rows agreed exactly
 # across three CI runs. A fill's core can be a *composite* — a
 # translucent fill over the page — and the two renderers round that
@@ -116,12 +116,12 @@ MARK_BOUNDS_TOLERANCE = 2
 # (#e6e6e6 against #e5e5e5) — so a local two-file comparison may report
 # mark failures that CI does not. That is a difference between wgpu
 # implementations, not a regression.
-FILL_COLOUR_TOLERANCE = 1
+FILL_COLOR_TOLERANCE = 1
 
 
-def _channels(colour):
+def _channels(color):
     """``#rrggbb`` to three integers."""
-    return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))
+    return tuple(int(color[i : i + 2], 16) for i in (1, 3, 5))
 
 
 def load(path):
@@ -133,7 +133,7 @@ def load(path):
         parts = raw.split("\t")
         if len(parts) != 5:
             sys.exit(f"{path}:{number}: expected 5 tab-separated fields, got {len(parts)}")
-        element, kind, renderer, colour, bounds = parts
+        element, kind, renderer, color, bounds = parts
         if kind not in ("mark", "fill"):
             sys.exit(f"{path}:{number}: kind {kind!r} is neither 'mark' nor 'fill'")
         try:
@@ -144,7 +144,7 @@ def load(path):
             sys.exit(f"{path}:{number}: bounds {bounds!r} are not four integers")
         if element in rows:
             sys.exit(f"{path}:{number}: {element!r} recorded twice")
-        rows[element] = (kind, colour, box)
+        rows[element] = (kind, color, box)
         renderers.add(renderer)
     if not rows:
         sys.exit(f"{path}: no parity rows — the tests did not run, or did not record any")
@@ -176,26 +176,26 @@ def main():
         failures.append(f"{element}: drawn by {name_b} and missing from {name_a}")
 
     for element in sorted(set(a) & set(b)):
-        kind_a, colour_a, box_a = a[element]
-        kind_b, colour_b, box_b = b[element]
+        kind_a, color_a, box_a = a[element]
+        kind_b, color_b, box_b = b[element]
         if kind_a != kind_b:
             failures.append(
                 f"{element}: recorded as {kind_a} on {name_a} and {kind_b} on "
                 f"{name_b} — the two are not comparable"
             )
             continue
-        if colour_a != colour_b:
-            allowance = FILL_COLOUR_TOLERANCE if kind_a == "fill" else 0
+        if color_a != color_b:
+            allowance = FILL_COLOR_TOLERANCE if kind_a == "fill" else 0
             try:
                 drift_rgb = [
-                    abs(x - y) for x, y in zip(_channels(colour_a), _channels(colour_b))
+                    abs(x - y) for x, y in zip(_channels(color_a), _channels(color_b))
                 ]
             except ValueError:
-                sys.exit(f"{element}: {colour_a!r} or {colour_b!r} is not #rrggbb")
+                sys.exit(f"{element}: {color_a!r} or {color_b!r} is not #rrggbb")
             if max(drift_rgb) > allowance:
                 failures.append(
-                    f"{element}: {kind_a} core colour {colour_a} on {name_a} against "
-                    f"{colour_b} on {name_b}"
+                    f"{element}: {kind_a} core color {color_a} on {name_a} against "
+                    f"{color_b} on {name_b}"
                     + (f" — off by {drift_rgb}, over the {allowance}-level allowance"
                        if allowance else "")
                 )

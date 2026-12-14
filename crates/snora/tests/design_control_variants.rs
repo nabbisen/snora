@@ -155,7 +155,7 @@ fn a_control_whose_label_is_at_the_label_size_draws_the_same_frames_as_the_butto
             );
             // Pressed against rest, not against hovered: the book promises that every state differs from rest
             // (`buttons.md`, RFC-129), and on `light_aaa` (primary, danger) and `dark_aaa` (danger) the shift that holds
-            // 7:1 makes pressed the same colour as hovered.
+            // 7:1 makes pressed the same color as hovered.
             assert!(
                 differing(&want[0].1, &want[2].1) > 0,
                 "{preset} {name}: pressing draws nothing"

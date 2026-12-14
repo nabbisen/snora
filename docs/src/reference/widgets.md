@@ -59,7 +59,7 @@ The navigation rail. **Since 0.54 (RFC-114) each item shows its name,
 beneath its icon by default.** The rail is as wide as its longest name,
 capped at 240 px, and a name wraps rather than clipping. The active item
 gets a highlight, and its name and icon always clear 4.5:1 against it: the
-theme's own colour where that reaches AA, otherwise black or white,
+theme's own color where that reaches AA, otherwise black or white,
 whichever contrasts more. **A name never comes closer than half the rail's gap
 to its highlight's edge** (8 px unstyled, 6 px at the design path's default
 spacing), so the longest name does not press against it. *(Changed in 0.68:

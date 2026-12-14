@@ -1,4 +1,4 @@
-//! The rule for a hovered or pressed control's colours (RFC-129), at the function level, with
+//! The rule for a hovered or pressed control's colors (RFC-129), at the function level, with
 //! numbers computed independently of `shifted` (a plain re-statement of WCAG and CIE Lab here, so
 //! a mistake in one is not hidden by the same mistake in the other).
 
@@ -115,7 +115,7 @@ fn a_shift_that_would_fall_under_the_level_takes_another() {
 
 #[test]
 fn the_level_is_the_palettes_not_the_functions() {
-    // The same colours, held to 7 and to 4.5, take different shifts: the token is read.
+    // The same colors, held to 7 and to 4.5, take different shifts: the token is read.
     let mut t = Tokens::light_aaa();
     let rest = primary_rest(&t);
     let aaa = shifted(&t.palette, Knob::Fill, 0.06, rest, rest);
@@ -148,7 +148,7 @@ fn when_no_candidate_holds_the_level_the_state_takes_the_best_visible_one_and_do
         let got = shifted(&t.palette, Knob::Fill, today, rest, rest);
         assert_ne!(
             got.fill, rest.fill,
-            "never the resting colour (today {today})"
+            "never the resting color (today {today})"
         );
         assert!(
             de76(rest.fill, got.fill) >= 3.0,
@@ -332,7 +332,7 @@ fn a_hovered_or_pressed_button_differs_from_rest_by_a_visible_step() {
     );
 }
 
-/// `secondary` draws its border in the label's colour, so the rule moves the border too. A border
+/// `secondary` draws its border in the label's color, so the rule moves the border too. A border
 /// is non-text: 3:1 against each neutral surface, in every state.
 #[test]
 fn secondarys_border_stays_at_three_to_one_in_every_state() {
@@ -342,7 +342,7 @@ fn secondarys_border_stays_at_three_to_one_in_every_state() {
             let style = crate::button::secondary(&t, status);
             assert_eq!(
                 style.border.color, style.text_color,
-                "{preset} {status:?}: the border is drawn in the label's colour"
+                "{preset} {status:?}: the border is drawn in the label's color"
             );
             for surface in surfaces_of(&t) {
                 let r = contrast_ratio(opaque(style.border.color), opaque(surface));
@@ -359,7 +359,7 @@ fn secondarys_border_stays_at_three_to_one_in_every_state() {
 /// a table here, are the answer wherever they held the rule. The cells that did not hold it are
 /// the ones in the migration list (RFC-129 Unit 1): 17 groups.
 #[test]
-fn a_state_that_held_the_rule_before_rfc_129_has_its_old_colours() {
+fn a_state_that_held_the_rule_before_rfc_129_has_its_old_colors() {
     // (variant, state, label shift, fill shift): what each style did before.
     let old = |name: &str, status: Status, t: &Tokens| -> (Color, Color) {
         let accent = ic(t.palette.accent);
@@ -560,7 +560,7 @@ fn a_muted_label_under_the_level_takes_the_first_share_that_holds_it() {
     assert!(lowest(got, &t) >= 7.0);
 }
 
-/// Total and deterministic: text the colour of the page cannot hold anything, and the answer is the
+/// Total and deterministic: text the color of the page cannot hold anything, and the answer is the
 /// text itself, every time.
 #[test]
 fn a_muted_label_search_is_total_and_deterministic() {
@@ -591,7 +591,7 @@ fn a_hovered_primary_on_light_aaa_darkens_and_holds_7_to_1() {
     }
     let fill = |s: iced::widget::button::Style| match s.background {
         Some(iced::Background::Color(c)) => c,
-        other => panic!("primary's background is {other:?}, not a colour"),
+        other => panic!("primary's background is {other:?}, not a color"),
     };
     let t = Tokens::light_aaa();
     let rest = crate::button::primary(&t, iced::widget::button::Status::Active);

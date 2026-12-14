@@ -256,7 +256,7 @@ through inattention.
 **Added at 0.53.0:** three more unmaintained-crate advisories, `zvariant`,
 `zbus_names` and `zvariant_derive` (`RUSTSEC-2026-0370` to `-0372`). They reach the
 graph on Linux only, through iced's default `linux-theme-detection` (`iced_winit` →
-`mundy` → `zbus` 5). They are run-time D-Bus calls for the desktop colour scheme, and
+`mundy` → `zbus` 5). They are run-time D-Bus calls for the desktop color scheme, and
 absent on Windows and macOS. They are accepted on the same terms as the three above,
 each with its retirement condition in `deny.toml`. **From 0.54.0 a consumer can keep
 all three out of its own graph** by leaving `linux-theme-detection` off. That became

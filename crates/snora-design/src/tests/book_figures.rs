@@ -596,7 +596,7 @@ fn info_and_info_text_are_the_accent_pair_in_every_preset() {
 }
 
 /// **C10. The high-contrast presets' `surface` is their `background`** (V1-017): `high-contrast.md` says the two are the same
-/// colour in both, so that every card, panel and input is told apart by its border and not by a fill.
+/// color in both, so that every card, panel and input is told apart by its border and not by a fill.
 #[test]
 fn a_high_contrast_presets_surface_is_its_background() {
     for name in ["high_contrast_light", "high_contrast_dark"] {
@@ -636,7 +636,7 @@ fn pub_fields(source: &str, item: &str) -> Vec<(String, String)> {
     panic!("`{item}` has no closing brace");
 }
 
-/// The 18 colour roles, written out as the pages print them (`stability.md`: "`Palette` and its 18 role fields").
+/// The 18 color roles, written out as the pages print them (`stability.md`: "`Palette` and its 18 role fields").
 const ROLES: [&str; 18] = [
     "background",
     "surface",
@@ -658,7 +658,7 @@ const ROLES: [&str; 18] = [
     "focus",
 ];
 
-/// **P10. `Palette` is 18 colour roles and one level, and each role is one colour with no variants** (W2-S03, V1-007, C1-A16, the
+/// **P10. `Palette` is 18 color roles and one level, and each role is one color with no variants** (W2-S03, V1-007, C1-A16, the
 /// first half of V2-008): read from `palette.rs`, `pub struct Palette`'s `Color` fields are exactly the 18 roles above, in that order;
 /// `text_contrast: TextContrast` is its one other field; and `usages()` declares each role and no other (`accent` twice: once as a
 /// fill and once as text). No field and no label ends in `_weak`, `_strong`, `_hover` or `_pressed`: a state is derived by the style
@@ -669,12 +669,12 @@ const ROLES: [&str; 18] = [
 #[test]
 fn p10_palette_is_eighteen_roles_and_one_level() {
     let fields = pub_fields(include_str!("../palette.rs"), "pub struct Palette");
-    let colours: Vec<&str> = fields
+    let colors: Vec<&str> = fields
         .iter()
         .filter(|(_, ty)| ty == "Color")
         .map(|(n, _)| n.as_str())
         .collect();
-    assert_eq!(colours, ROLES, "`Palette`'s `Color` fields");
+    assert_eq!(colors, ROLES, "`Palette`'s `Color` fields");
     let others: Vec<(&str, &str)> = fields
         .iter()
         .filter(|(_, ty)| ty != "Color")

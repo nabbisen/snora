@@ -9,9 +9,9 @@
 
 ## 1. Build the suite before fixing anything
 
-**This is the one instruction that matters.** Three colour pairings are wrong;
+**This is the one instruction that matters.** Three color pairings are wrong;
 the reason they are wrong and undetected is that **no suite in this project can
-see the widget layer.** Fix the colours first and you have three patches and the
+see the widget layer.** Fix the colors first and you have three patches and the
 same blind spot.
 
 **The suite must fail on all three findings before any of them is fixed.** That
@@ -76,7 +76,7 @@ preset that exists for low-vision users must not be the worst one.
 
 - **No token value changes.** `snora-design` is correct and heavily asserted;
   `git diff -- crates/snora-design/src/presets` must be empty.
-- **No new `Palette` role.** RFC-036 freezes that surface and the right colours
+- **No new `Palette` role.** RFC-036 freezes that surface and the right colors
   already exist — every fix here is a re-pairing, not an addition.
 - **Do not extend `Palette::usages`.** It declares *role* usage; render-time
   pairings are not roles, and forcing them in would corrupt a mechanism that
@@ -108,7 +108,7 @@ preset that exists for low-vision users must not be the worst one.
 `README.md` entry point, evidence under `evidence/`.
 
 **Requested review focus: the suite's reach.** Show it failing on all three
-first. Three colour fixes are worth little; a suite that would have caught them
+first. Three color fixes are worth little; a suite that would have caught them
 in 2026-03 is worth the release.
 
 **Scope deviations are authorized by the architect, in writing, and by nobody

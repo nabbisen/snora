@@ -67,7 +67,7 @@ variants take no id: build that control with `snora::design::control` and the sa
 
 - Tab, Enter, Space, Escape and the arrows in a menu.
 - `Cycle` and `cycle_zones`.
-- Appearance, colours and presets.
+- Appearance, colors and presets.
 
 ## If you are jumping more than one minor
 

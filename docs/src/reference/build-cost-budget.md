@@ -234,7 +234,7 @@ this is runner noise and not signal:
 
 - **0.33.0 → 0.33.1 changed no code at all** (RFC-057 was documentation and
   doc comments only) and every column still moved **+36.4% to +54.8%**.
-- **0.33.1 → 0.34.0 changed code** (four preset colour values, RFC-058) and
+- **0.33.1 → 0.34.0 changed code** (four preset color values, RFC-058) and
   every column moved **−10.9% to −21.2%** — the opposite direction, of
   comparable magnitude. The absolute columns cannot tell these two releases
   apart: one shipped nothing and jumped up sharply; the other shipped a

@@ -1,7 +1,7 @@
 //! RFC-144 step 1, Q-5: **which presets each renderer runs is one list, and it is asserted.**
 //!
 //! Eight presets in every drawn test on wgpu would grow the wgpu job, which is the critical path of CI, by about 13% (measured in
-//! Unit 0); the soft pair is therefore drawn on wgpu only where a colour is read off the frame and fed to the parity check
+//! Unit 0); the soft pair is therefore drawn on wgpu only where a color is read off the frame and fed to the parity check
 //! (`drawn_contrast`, `focus_ring`) and in the three sweeps, and the six presets that existed before run everywhere. On tiny-skia
 //! all eight run everywhere. `common::par::runs` is the one place that says so, and `common::par::presets` is what every test
 //! target reads.

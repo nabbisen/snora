@@ -79,7 +79,7 @@ All RFC-020 through RFC-034 are in `rfcs/done/`.
 **Appearance milestone (RFC-037 … RFC-040) — complete.** A second design
 phase, opened after real-world use showed that an application built on
 snora looked flat and unresponsive: snora's own chrome never participated
-in the token system. v0.26.0 delivered the colour half (an emitted
+in the token system. v0.26.0 delivered the color half (an emitted
 `iced::Theme` that chrome follows transitively); v0.27.0 the surfaces and
 geometry (dialog card, derived modal dim, chrome spacing and radius).
 
@@ -246,7 +246,7 @@ everyone.** The shape:
 - **Inert until called.** Nothing changes for an application that does not call it, and no feature changes behaviour
   (RFC-139's principle).
 - **Three layers:**
-  - data and checks in `snora-design`: the colour axes (light or dark, × low glare, standard, more or high contrast;
+  - data and checks in `snora-design`: the color axes (light or dark, × low glare, standard, more or high contrast;
     eight palettes, six of which exist today), a text scale and a target size for any `Tokens`, and a report on a
     custom palette's failing pairs;
   - following the system's scheme, contrast and accent, as an opt-in subscription, measured on each OS first;
@@ -257,7 +257,7 @@ everyone.** The shape:
 - **0.67 (done):** the themes RFC written and accepted as
   [RFC-144](rfcs/accepted/144-selectable-and-customizable-appearance.md) (owner, 2026-11-28).
 - **0.68 (done, 2026-12-03):** the coverage release (see Recently shipped). No themes code.
-- **0.69 (done, 2026-12-07), step 1, colour:** the check report, the two low-glare palettes, the colour axes and the
+- **0.69 (done, 2026-12-07), step 1, color:** the check report, the two low-glare palettes, the color axes and the
   recipe. With it, [RFC-145](rfcs/done/145-snoras-own-marks-depend-on-the-machines-fonts.md) (snora's own tick,
   chevron and × from a font of its own) and [RFC-147](rfcs/done/147-tab-can-focus-a-control-scrolled-out-of-view.md)
   (focus that moves without the pointer is scrolled into view). See Recently shipped.
@@ -429,7 +429,7 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
     beside it: `OneThird` drew two thirds.
   - **F6 after a click counts from the zone clicked in,** as Tab does.
   - **Every text snora draws holds its preset's level, hovered and pressed included** (RFC-128,
-    RFC-129). A notice's action is a ghost in the accent; 17 state colours moved. Each palette
+    RFC-129). A notice's action is a ghost in the accent; 17 state colors moved. Each palette
     declares its level as `Palette::text_contrast`.
   - **`Ctrl+Enter` is the application's while a snora control has focus** (RFC-130).
   - Every normative keyboard, overlay and control claim has a test shown able to fail. The book's
@@ -523,7 +523,7 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   stack. **Every render-semantics test before this was positive-only**, which is
   why a dialog that dismissed itself passed all of them; six negative
   assertions, derived from Law 8's own table, now exist and **gate 5 is
-  reopened** (eight of ten → seven). Separately, the widget layer paired colours
+  reopened** (eight of ten → seven). Separately, the widget layer paired colors
   across token families — menu text at **1.89:1**, a sidebar icon at **1.51:1
   under `high_contrast_dark`**, the preset that exists for low-vision users, now
   9.96 and the best of the four. **The contrast suite that found them is the

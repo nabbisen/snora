@@ -106,8 +106,8 @@ that states:
 ## 7. Explicit non-change scope
 
 - **No palette value changes. No `DIM_ALPHA` change.** This repairs an
-  assertion and a page, not a colour. If a preset fails the new floor, **stop
-  and report** — that is a finding, not a licence to adjust the colour.
+  assertion and a page, not a color. If a preset fails the new floor, **stop
+  and report** — that is a finding, not a licence to adjust the color.
 - **Do not split `VISIBILITY_FLOOR`** (§4).
 - **Do not touch the 0.34.0 CHANGELOG table.** It is correct — verified against
   source this week after a consumer reported otherwise — and changelog entries

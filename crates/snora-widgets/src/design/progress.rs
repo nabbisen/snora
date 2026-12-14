@@ -76,7 +76,7 @@ fn bar<'a, Message: 'a>(
 ) -> Element<'a, Message> {
     let look = style::progress::toned(tokens, tone);
     let filled = (value.clamp(0.0, 1.0) * f32::from(STEPS)).round() as u16;
-    // **The fill keeps the track's border width and radius, with a transparent colour**, as iced's
+    // **The fill keeps the track's border width and radius, with a transparent color**, as iced's
     // bar did. A renderer that draws a border as a rim over the fill (wgpu) shows the track's own
     // border through it, one pixel in; a fill with no border would paint over that rim, and the
     // two would differ on the GPU and not on the CPU.

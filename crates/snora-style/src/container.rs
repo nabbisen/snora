@@ -213,7 +213,7 @@ mod tests {
                 assert_eq!(
                     style.border.color,
                     rgba(border),
-                    "{name}: {card}'s border colour"
+                    "{name}: {card}'s border color"
                 );
                 assert_eq!(style.border.width, width, "{name}: {card}'s border width");
                 assert_eq!(

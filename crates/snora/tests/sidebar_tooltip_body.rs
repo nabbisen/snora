@@ -23,9 +23,9 @@
 //!
 //! So this measures the property that actually distinguishes a body: **an
 //! opaque body hides what is behind it.** The sidebar is rendered beside
-//! a page carrying a small coloured patch, positioned where the tooltip
+//! a page carrying a small colored patch, positioned where the tooltip
 //! opens, and the same frame is rendered twice with the patch in two
-//! different colours. With a body the two frames are identical, because
+//! different colors. With a body the two frames are identical, because
 //! the patch is covered. Without one, the patch shows through and they
 //! differ — which is what the tooltip landing on orbok's page heading
 //! looks like, measured.
@@ -100,7 +100,7 @@ fn side_bar_named(first: &str) -> SideBar<Msg, u8> {
     }
 }
 
-/// The page beside the rail, carrying one coloured patch.
+/// The page beside the rail, carrying one colored patch.
 fn page<'a>(patch: Color) -> Element<'a, Msg> {
     let patch = container(space())
         .width(PATCH_WIDTH)
@@ -156,7 +156,7 @@ fn hovered_frame_hash(name: &str, rail: Element<'_, Msg>, theme: &Theme, patch: 
     std::fs::read_to_string(written.path()).expect("read frame hash")
 }
 
-/// Two patch colours far enough apart that no rendering of one could be
+/// Two patch colors far enough apart that no rendering of one could be
 /// mistaken for the other.
 const PATCH_A: Color = Color {
     r: 1.0,
@@ -197,13 +197,13 @@ fn assert_covers(
     assert_eq!(
         with_a, with_b,
         "{label}: the page shows through where the tooltip is drawn — two frames differing only \
-         in a patch of page colour behind the tooltip rendered differently, so the tooltip has no \
+         in a patch of page color behind the tooltip rendered differently, so the tooltip has no \
          body of its own and its legibility is whatever the page happens to provide (RFC-102 R-4)",
     );
 }
 
 /// A control for the test above: with the tooltip **not** hovered, the
-/// two patch colours must produce different frames. Without this, a
+/// two patch colors must produce different frames. Without this, a
 /// comparison that found the frames equal for some unrelated reason —
 /// the patch mispositioned, the page not rendered, hashing the wrong
 /// thing — would look like a passing body test.
@@ -242,7 +242,7 @@ fn control_the_patch_is_visible_when_no_tooltip_is_open() {
     assert_ne!(
         idle(PATCH_A),
         idle(PATCH_B),
-        "the two patch colours render identically with no tooltip open — the patch is not being \
+        "the two patch colors render identically with no tooltip open — the patch is not being \
          drawn, so the body test above would pass for the wrong reason",
     );
 }
@@ -401,7 +401,7 @@ mod icon_only {
     /// cases: the same two rails as `Beneath` draw different frames at rest (a name drawn is seen), and as `Tooltip`
     /// with the pointer on the first item they differ too (the name is there under the pointer).
     ///
-    /// **What it would not catch:** a name drawn at rest in the page's own colour (invisible, so equal), and the second
+    /// **What it would not catch:** a name drawn at rest in the page's own color (invisible, so equal), and the second
     /// item's name, which both rails share.
     #[test]
     fn the_tooltip_form_draws_no_name_at_rest() {

@@ -1,6 +1,6 @@
 # Migrating from 0.26 to 0.27
 
-v0.27 completes the appearance milestone. v0.26 made chrome **colours**
+v0.27 completes the appearance milestone. v0.26 made chrome **colors**
 follow your design tokens; v0.27 adds the **surfaces and geometry** —
 the dialog card, the modal dim, and chrome spacing and radius.
 
@@ -11,7 +11,7 @@ behind the opt-in `design` feature. If your application does not enable
 ## Read this first if you enable `design` and see no difference
 
 Enabling the feature is **not** sufficient. Unlike theme emission — where
-setting the theme makes chrome colours follow automatically — the new
+setting the theme makes chrome colors follow automatically — the new
 surfaces and geometry require you to **call different functions**:
 
 | Instead of | Call |
@@ -44,7 +44,7 @@ two of the four built-in presets `surface_raised` is *bitwise identical* to
 
 ### The modal dim is derived, and was invisible in one preset (RFC-039)
 
-The dim was a hardcoded `rgba(0, 0, 0, 0.4)`. Its colour is now chosen from
+The dim was a hardcoded `rgba(0, 0, 0, 0.4)`. Its color is now chosen from
 your background's own darkness.
 
 **If you use `high_contrast_dark`, this is a real fix.** That preset's
@@ -53,7 +53,7 @@ background is pure black, and 40% black over pure black composites to
 had no visual modality signal at all in the preset whose purpose is maximum
 legibility.
 
-The dim's strength is unchanged (still 40%); only its colour is derived.
+The dim's strength is unchanged (still 40%); only its color is derived.
 
 Note the caveat: this fix applies through `snora::design::render`. The
 unstyled `snora::render` keeps the old dim, by the compatibility promise

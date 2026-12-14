@@ -30,7 +30,7 @@ All measured by the architect in the six themes of `contrast_tests.rs`'s
 
 - Inactive labels are `mix(background.base.text, background.base.color, 0.3)`.
   They always have been, contrary to the 0.41 guide. **Do not change the label
-  colours.** They are not in scope.
+  colors.** They are not in scope.
 - iced 0.14 has **no per-side border**. Both edges must become elements.
   `iced::widget::rule::horizontal(px)` exists, and its `rule::Style` has `color`,
   `radius`, `fill_mode` and `snap`. A `container` with a background at a fixed
@@ -47,7 +47,7 @@ All measured by the architect in the six themes of `contrast_tests.rs`'s
 Record each against the current code:
 
 - **(a) Indicator contrast.** In `contrast_tests.rs`, assert the **underline's**
-  colour against `background.base.color` at `NON_TEXT_MIN`, in all six contexts,
+  color against `background.base.color` at `NON_TEXT_MIN`, in all six contexts,
   and **remove the "skipped by `assert_border_contrast`" comment**. **Today this
   fails on stock Dark (2.99).** Show it.
 - **(b) The underline is a straight element.** By rendered bounds: an element
@@ -56,7 +56,7 @@ Record each against the current code:
   because no such element exists.
 - **(c) The bar has only a bottom rule.** The bar container's border width is 0.
   A 1 px rule spans the bar's width at its bottom. Today: fails.
-- **(d) Tooltip body contrast.** Assert the tooltip text colour against the
+- **(d) Tooltip body contrast.** Assert the tooltip text color against the
   tooltip body's **own** background at 4.5:1 in all six contexts, for both the
   unstyled and styled bodies, and assert that the body's border meets
   `NON_TEXT_MIN` against the page. Today: fails to compile, because there is no
@@ -74,7 +74,7 @@ Record each against the current code:
 - **Bar:** the row of tabs above a 1 px rule in `background.base.text`, which
   keeps RFC-085 F-15's value. `tab_bar_container_style` loses its border.
   `tab_bar_container_style_border_meets_non_text_floor` becomes an assertion on
-  **the rule's colour**, so F-15's guarantee moves rather than disappears.
+  **the rule's color**, so F-15's guarantee moves rather than disappears.
 - **Where the underline sits relative to the bar's rule.** Choose adjacent or
   overlapping, so the active underline "breaks" the bottom rule as the old comment
   intended. Show the rendered result in your report; this is a visual decision
@@ -142,7 +142,7 @@ Under **Fixed**, crediting orbok for items 1–4:
 2. Straight 2 px underline element, no shadow; labels at constant y across
    active/inactive.
 3. Bar border removed; a 1 px bottom rule exists, and F-15's test asserts its
-   colour.
+   color.
 4. `bar_border_radius` removed and its tests updated, with the ~l.240 use
    explained.
 5. Square hover within the tab.

@@ -19,7 +19,7 @@ on the same branch.
 ## What exists
 
 - `crates/snora-widgets/src/design/notice.rs`:
-  - `notice_accent_color(tokens, tone)` (`:268`), the tone's colour, which serves the bar, the
+  - `notice_accent_color(tokens, tone)` (`:268`), the tone's color, which serves the bar, the
     border and, today, the action's label;
   - the action is `design_control(t, text(act.label).size(…).color(accent_color), ghost, …)` (`:185`
     onward). **The `.color(accent_color)` override is the defect.**
@@ -33,9 +33,9 @@ on the same branch.
 
 | Measure | Expected |
 |---|---|
-| on `main`, every tone × every preset, the action label's drawn colour against `surface`, against the floor of the preset's text class: 4.5, or **7 on `light_aaa` and `dark_aaa`** | fails: the four Neutral cells, and Success, Warning and Danger on `light_aaa` (6.51) and Danger on `dark_aaa` (6.54) |
+| on `main`, every tone × every preset, the action label's drawn color against `surface`, against the floor of the preset's text class: 4.5, or **7 on `light_aaa` and `dark_aaa`** | fails: the four Neutral cells, and Success, Warning and Danger on `light_aaa` (6.51) and Danger on `dark_aaa` (6.54) |
 | with the override removed (R-1): the same, **idle, hovered and pressed** (the ghost's tint is behind the label) | every cell at or above its floor |
-| **R-2's scope:** every place a design widget gives text a colour of its own (`.color(…)` on a `text`, or a style's `text_color` other than the palette's text roles) | list them. RFC-128 found only this one. Confirm or correct it |
+| **R-2's scope:** every place a design widget gives text a color of its own (`.color(…)` on a `text`, or a style's `text_color` other than the palette's text roles) | list them. RFC-128 found only this one. Confirm or correct it |
 
 **Measure contrast on drawn pixels, not only on the palette's values,** for at least one cell per
 preset, since the label is anti-aliased onto a tinted background. Say how the two compare.
@@ -43,14 +43,14 @@ preset, since the label is anti-aliased onto a tinted background. Say how the tw
 ## Unit 1
 
 - **R-1:** remove the override. Nothing else in `Notice` changes. The bar and the border keep the
-  tone colour.
-- **R-2: the sweep, in the tree.** Every text a design widget draws in a colour of its own, every
+  tone color.
+- **R-2: the sweep, in the tree.** Every text a design widget draws in a color of its own, every
   preset, against the preset's text floor. Start from Unit 2's file. **It must fail on today's
   `main`** (the breakage row: put the override back).
-- **A test that the tone still shows:** a notice's bar and border are drawn in the tone's colour,
+- **A test that the tone still shows:** a notice's bar and border are drawn in the tone's color,
   for each tone. The fix must not erase the cue it moves to.
 - **CHANGELOG `[Unreleased]`, Changed:**
-  - a notice's action is drawn as a ghost, in the accent colour, for every tone;
+  - a notice's action is drawn as a ghost, in the accent color, for every tone;
   - why: Neutral's label was 3.1:1, and the AAA presets' were under their 7:1 (RFC-128);
   - screenshot baselines of notices with actions change.
 - **The book is the architect's** (R-3).

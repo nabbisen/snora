@@ -30,7 +30,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 ### Added
 
 - **`system-appearance`: an application can follow what the person chose in their system** (RFC-144 step 3), an
-  opt-in feature that only adds an API. `snora::system::appearance_changes()` reports the colour scheme and whether
+  opt-in feature that only adds an API. `snora::system::appearance_changes()` reports the color scheme and whether
   "more contrast" is on. `SystemAppearance::resolve` turns that into an `Appearance` from your default: "more" is
   `High`, and never lowers contrast. Until the system answers, your default stands. What each platform was seen to report
   is in the [accessibility guide](docs/src/guides/accessibility.md#what-each-platform-reports). **On Linux it adds the

@@ -18,7 +18,7 @@ const THUMB_EM: f32 = 1.25;
 /// The track's thickness.
 const TRACK_EM: f32 = 0.375;
 
-/// The colours a [`SliderBar`] draws in, for the theme it is drawn on.
+/// The colors a [`SliderBar`] draws in, for the theme it is drawn on.
 ///
 /// **Not for applications:** public because `snora-widgets`' slider builds it.
 #[derive(Debug, Clone, Copy, PartialEq)]

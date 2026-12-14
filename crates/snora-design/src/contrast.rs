@@ -91,7 +91,7 @@ pub fn composite_over(fg: Color, bg: Color) -> Color {
 /// `light_aaa`, `dark_aaa` and the two high-contrast presets.
 ///
 /// There is no `Default`, on purpose: a level nobody chose would be a silent promise. Start from a
-/// preset, which sets the level of its own colours.
+/// preset, which sets the level of its own colors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TextContrast {
     /// WCAG AA, 4.5:1.

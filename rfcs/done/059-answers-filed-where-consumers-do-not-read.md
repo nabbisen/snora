@@ -67,7 +67,7 @@ move |_base_theme: &iced::Theme| container::Style {
 }
 ```
 
-Two channels, colour *and* width, because a colour-only indicator fails their
+Two channels, color *and* width, because a color-only indicator fails their
 own rule. A `container` style closure is an arbitrary `Fn(&Theme) -> Style`, so
 anything the application knows is available to it.
 

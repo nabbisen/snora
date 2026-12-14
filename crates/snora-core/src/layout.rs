@@ -388,14 +388,14 @@ where
 
     /// Whether each toast shows a mark for its intent (RFC-143). **On by default.**
     ///
-    /// A toast says its intent (Info, Success, Warning, Error, Debug) by its colours, and colour
-    /// alone fails a reader who cannot tell the colours apart (WCAG 1.4.1, Use of Colour,
+    /// A toast says its intent (Info, Success, Warning, Error, Debug) by its colors, and color
+    /// alone fails a reader who cannot tell the colors apart (WCAG 1.4.1, Use of Color,
     /// Level A). So each toast carries a small mark at its start edge, a different **shape** for
     /// each intent, drawn by snora and needing no font. A toast with a mark is 20 px wider than
     /// one without, at the default text size, so that its message keeps the room it always had.
     ///
     /// **This switch is for one case only:** an application that already supplies its own
-    /// non-colour channel for the intent (an icon of its own in the title, say), so that it
+    /// non-color channel for the intent (an icon of its own in the title, say), so that it
     /// does not show two. Turning the mark off for any other reason takes away the one thing
     /// that tells these readers what kind of message it is. Turned off, the toast is exactly
     /// the toast of 0.66: the same width, with no mark.

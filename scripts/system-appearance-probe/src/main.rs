@@ -1,4 +1,4 @@
-//! What the system says about the colour scheme and the contrast, read through snora's `system-appearance` feature
+//! What the system says about the color scheme and the contrast, read through snora's `system-appearance` feature
 //! (RFC-144 step 3): `snora::system::appearance_changes()`, the subscription an application installs, in a real window.
 //!
 //! Prints one line per item, to standard output and flushed, so that a script can wait for it:

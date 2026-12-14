@@ -12,7 +12,7 @@ use super::color::to_iced_color;
 /// with other toned surfaces (notices, chips) using the same token palette.
 ///
 /// **The track has an outline** (RFC-135): the palette's `border` role, 1 px. The track is
-/// `surface`, which is next to the page's colour (1.00 to 1.11:1 measured, and exactly 1.00 on
+/// `surface`, which is next to the page's color (1.00 to 1.11:1 measured, and exactly 1.00 on
 /// both high-contrast presets, where `surface` *is* the page), so without an outline the
 /// unfilled part of a bar was invisible. The outline holds 3:1 against every neutral surface, and
 /// leaves the bar's own contrast against the track as it was (a darker track would have taken

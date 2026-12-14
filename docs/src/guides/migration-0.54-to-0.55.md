@@ -63,7 +63,7 @@ Then:
 - **Enter and Space** press the focused one, and publish **the same message a click
   publishes**;
 - **a ring** shows focus, at ≥ 3:1 against what it sits on. It is drawn from
-  `Tokens::focus` on the design path, and in the theme's text colour on the unstyled
+  `Tokens::focus` on the design path, and in the theme's text color on the unstyled
   path;
 - **a control with no handler** (`*_maybe(.., None)`, a chip given `None`) is
   disabled, and Tab skips it;
@@ -110,7 +110,7 @@ button::link(t, "Choose another folder", Message::ChooseFolder)
 > **action** does something where they are: Cancel, Skip, Save. Use `link` for the
 > first, `ghost` for the second.
 
-- **The underline is the label's colour in every state, and under every line.** Its
+- **The underline is the label's color in every state, and under every line.** Its
   rule is in [Buttons](../design/buttons.md#link-or-action).
 - **There is no `link_maybe`.** When the destination is unavailable, show plain text.
 - **`ghost` is unchanged.**
@@ -156,7 +156,7 @@ button::link(t, "Choose another folder", Message::ChooseFolder)
 - No public signature changed. Nothing was removed or deprecated.
 - Every target's height at the default text size, and every design-path icon at the default
   tokens.
-- Colours.
+- Colors.
 
 ## If you are jumping more than one minor
 

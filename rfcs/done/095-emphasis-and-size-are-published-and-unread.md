@@ -140,7 +140,7 @@ But **absence of demand is not evidence here** — nobody asks for an enum they
 did not know was inert, which is the exact reasoning error RFC-078 made with
 apimokka's decline. **Suggest: ask the adopting teams once**, in the next letter
 that has its own reason to exist, and let the answer decide. **That letter now
-exists**: RFC-093's Q-1 obligation is waiting for the same one — the colour-alone
+exists**: RFC-093's Q-1 obligation is waiting for the same one — the color-alone
 paragraph — so a single letter carries both questions and neither costs a relay
 of its own.
 

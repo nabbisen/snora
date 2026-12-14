@@ -1,13 +1,13 @@
 //! The drawn-contrast sweep's machinery (RFC-131, and RFC-135 after it): which scenes snora draws,
-//! what each is expected to contain, and how a colour is read from the pixels.
+//! what each is expected to contain, and how a color is read from the pixels.
 //!
 //! # The inventory is made by drawing
 //!
-//! A source search for colours is what missed the inactive tab (RFC-128 R-2 searched for non-text
-//! colours, and a mix of two text colours passes such a search). So nothing here lists a colour. A
+//! A source search for colors is what missed the inactive tab (RFC-128 R-2 searched for non-text
+//! colors, and a mix of two text colors passes such a search). So nothing here lists a color. A
 //! scene is **drawn**, and every text run it holds is enumerated from the widget tree with
 //! `Operation::text`: the place `iced_selector` uses for `Candidate::Text`, and the one snora's own
-//! `Glyph` and `Underlined` announce their text to. The run's colour is then **read from the frame**.
+//! `Glyph` and `Underlined` announce their text to. The run's color is then **read from the frame**.
 //! (The renderer's own text list is private to iced; the tree is the place that needs no public API.)
 //!
 //! # Words and glyphs (RFC-131 M-1)
@@ -19,15 +19,15 @@
 //! string**, so a label cannot be waved through as a glyph, and a run the table does not name fails
 //! (tripwire 1 in `text_sweep.rs`).
 //!
-//! # Reading a colour from pixels
+//! # Reading a color from pixels
 //!
 //! A thin stroke is anti-aliased, so at the scale it is drawn at its pixels are blends that read low
 //! against any background: the `×` on a toast reads 5.89:1 at 1x against a declared 6.54, and a `›` at
 //! 10 px declared 4.51 reads 2.79. **Drawn at twice the pixel density a 1 px stroke is two solid pixels
-//! wide**, and the pixel furthest in contrast from the background beside it is the glyph's colour
-//! (RFC-131 M-2). Measured on glyphs of known colour (2.62 to 7.03:1, five shapes, 10 to 20 px) it
+//! wide**, and the pixel furthest in contrast from the background beside it is the glyph's color
+//! (RFC-131 M-2). Measured on glyphs of known color (2.62 to 7.03:1, five shapes, 10 to 20 px) it
 //! reads the declared ratio to two decimals, and on all 3,210 cells of Unit 0's sweep 2x and 4x agree
-//! to 0.00. **Its limit:** a stroke thinner than half a logical pixel would still not reach its colour
+//! to 0.00. **Its limit:** a stroke thinner than half a logical pixel would still not reach its color
 //! at 2x. None of snora's glyphs is.
 //!
 //! The renderer follows `ICED_TEST_BACKEND` (default tiny-skia). Unit 0 compared both on 4,860 cells:
@@ -538,7 +538,7 @@ pub fn scenes() -> Vec<Scene> {
             }),
         });
     }
-    // RFC-134: the five form controls. Hovered and pressed apply to each (a tint of the label's colour
+    // RFC-134: the five form controls. Hovered and pressed apply to each (a tint of the label's color
     // behind it), and both directions are drawn.
     v.push(Scene {
         name: "checkbox, checked",
@@ -708,7 +708,7 @@ pub fn design_theme(t: &'static Tokens) -> Theme {
     snora::design::theme(t)
 }
 
-fn iced_colour(c: DColor) -> iced::Color {
+fn iced_color(c: DColor) -> iced::Color {
     iced::Color {
         r: c.r,
         g: c.g,
@@ -719,7 +719,7 @@ fn iced_colour(c: DColor) -> iced::Color {
 
 pub const SURFACES: [&str; 3] = ["background", "surface", "surface_raised"];
 
-pub fn surface_colour(t: &Tokens, name: &str) -> DColor {
+pub fn surface_color(t: &Tokens, name: &str) -> DColor {
     match name {
         "background" => t.palette.background,
         "surface" => t.palette.surface,
@@ -738,7 +738,7 @@ pub fn build(
     if sc.own_page {
         return el;
     }
-    let fill = iced_colour(surface_colour(t, surface));
+    let fill = iced_color(surface_color(t, surface));
     container(el)
         .padding(20)
         .width(Length::Fill)
@@ -793,7 +793,7 @@ pub fn runs<M: Clone + 'static>(rig: &mut Rig<M>) -> Vec<(String, Rectangle)> {
     out.lock().unwrap().clone()
 }
 
-// ---- reading a colour -------------------------------------------------------------------------------------------------------------
+// ---- reading a color -------------------------------------------------------------------------------------------------------------
 
 fn lum(p: [u8; 3]) -> f32 {
     let f = |v: u8| {
@@ -818,7 +818,7 @@ pub fn hex(p: [u8; 3]) -> String {
     format!("#{:02x}{:02x}{:02x}", p[0], p[1], p[2])
 }
 
-/// What a run is drawn in, and on: the **background** is the modal colour inside the run's box, the
+/// What a run is drawn in, and on: the **background** is the modal color inside the run's box, the
 /// **ink** the pixel in the box furthest in contrast from it (RFC-131 M-2). `None` if the box holds
 /// no ink (an empty or blank run).
 pub fn read_run(frame: &[u8], b: Rectangle) -> Option<([u8; 3], [u8; 3], f32)> {

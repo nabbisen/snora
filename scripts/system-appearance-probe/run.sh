@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The choreography of the system-appearance probe (RFC-144 step 3, Unit 1): on one platform, for each of two settings (the colour
+# The choreography of the system-appearance probe (RFC-144 step 3, Unit 1): on one platform, for each of two settings (the color
 # scheme, the contrast), set the system's value, start the probe, read its first value, change the system's value while the probe
 # runs, and read whether the probe heard it. One row per setting, printed as a Markdown table and, on a runner, appended to the
 # job's summary.
@@ -357,7 +357,7 @@ echo "  probe: $bin"
 [ "$platform" = linux ] && linux_up
 run_setting scheme Dark Light
 run_setting contrast NoPreference More
-# The colour scheme a second time, in a process that is not the first this script starts (the first read of the scheme was 1.8 to 2.7 s
+# The color scheme a second time, in a process that is not the first this script starts (the first read of the scheme was 1.8 to 2.7 s
 # on a Windows runner while the contrast read, right after it, was 0.1 s): if this one is fast, the slow one was the machine starting up.
 run_setting scheme Dark Light "scheme (second run, after contrast)"
 # "More contrast" already on when the program starts: the case that matters most.

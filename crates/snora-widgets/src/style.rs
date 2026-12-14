@@ -105,7 +105,7 @@ pub(crate) fn chrome_container_style_with_radius(theme: &Theme, radius: f32) -> 
 /// **Corrected (RFC-085 F-14).** `primary.weak.color` measured 1.89:1
 /// (stock light) / 2.20:1 (stock dark) against the rail's own
 /// background — under the 3.0:1 non-text floor, and this was the
-/// *only* cue an active item had (also a WCAG 1.4.1 use-of-colour
+/// *only* cue an active item had (also a WCAG 1.4.1 use-of-color
 /// concern, addressed in `crate::sidebar::sidebar_button_style`'s own
 /// doc comment). `primary.base` came within 0.01 of the floor on stock
 /// Dark (2.99:1) — not a margin to ship on. `primary.strong` clears it
@@ -118,7 +118,7 @@ pub fn sidebar_active_color(theme: &Theme) -> Color {
 // The readable-text rule lives in `snora-interaction` (RFC-122 Unit 1)
 // ---------------------------------------------------------------------
 
-/// The rule that keeps a preferred colour where it reads and takes the stronger
+/// The rule that keeps a preferred color where it reads and takes the stronger
 /// pole where it does not. It used to be a twin of `snora::toast`'s copy; both now
 /// call the one in `snora_interaction::contrast`, which sits below them.
 pub(crate) use snora_interaction::contrast::readable_text;
@@ -144,9 +144,9 @@ pub(crate) struct ControlGeometry {
     pub(crate) ring_width: f32,
     /// How far outside the control the ring is drawn.
     pub(crate) ring_offset: f32,
-    /// The ring colour the design path prefers (`Tokens::focus`), kept
+    /// The ring color the design path prefers (`Tokens::focus`), kept
     /// only where it is readable against what is behind the control. The
-    /// unstyled path has none and uses the theme's own text colour.
+    /// unstyled path has none and uses the theme's own text color.
     pub(crate) ring_preferred: Option<Color>,
 }
 
@@ -181,11 +181,11 @@ impl ControlGeometry {
 ///
 /// The ring has to clear 3:1 against **whatever is behind it**, and
 /// `control` cannot sample that. The rule is RFC-114 Unit 3b's: keep the
-/// preferred colour where it is readable against `behind`, and fall back
+/// preferred color where it is readable against `behind`, and fall back
 /// to the stronger of black and white where it is not. That fallback is at
 /// least 4.58:1 against any opaque fill by construction, so the ring
-/// cannot fail on a theme snora has never seen. With no preferred colour
-/// the theme's own text colour is the preference.
+/// cannot fail on a theme snora has never seen. With no preferred color
+/// the theme's own text color is the preference.
 pub(crate) fn focus_ring<'a>(
     geometry: ControlGeometry,
     behind: impl Fn(&Theme) -> Color + 'a,
@@ -246,7 +246,7 @@ pub(crate) fn page_background(theme: &Theme) -> Color {
 /// The text the control carries is at `Typography::label`, which is what
 /// RFC-115's `1.5 x text` is measured against; the minimum-target token and
 /// the ring come from `tokens` too. `behind` is the palette role the control
-/// sits on, which the ring's colour is checked against. Padding is the
+/// sits on, which the ring's color is checked against. Padding is the
 /// caller's.
 #[cfg(feature = "design")]
 pub(crate) fn design_control<'a, Message>(
@@ -267,11 +267,11 @@ pub(crate) fn design_control<'a, Message>(
 
 #[cfg(test)]
 mod ring_pin {
-    //! **The ring's colour, pinned** (RFC-122 review, 3.4). The rule that picks it
+    //! **The ring's color, pinned** (RFC-122 review, 3.4). The rule that picks it
     //! (`readable_text` and `stronger_pole`) moved to `snora-interaction`, below
     //! every caller; this table is what each caller drew before it moved, in the
     //! 22 stock themes (the unstyled path) and the 6 presets that existed (the design path; the soft pair's rows are marked below), so
-    //! the move cannot change a colour.
+    //! the move cannot change a color.
     use super::*;
 
     fn rgb(c: Color) -> [u8; 3] {
@@ -311,7 +311,7 @@ mod ring_pin {
         ("design", "dark_aaa", [127, 177, 255]),
         ("design", "high_contrast_light", [0, 48, 176]),
         ("design", "high_contrast_dark", [255, 255, 255]),
-        // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, since there is no earlier colour to hold. The ring
+        // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, since there is no earlier color to hold. The ring
         // is the `focus` role (3:1 against the page is held by the contrast suite, not by this pin).
         ("design", "soft_light", [61, 92, 148]),
         ("design", "soft_dark", [168, 189, 228]),
@@ -319,7 +319,7 @@ mod ring_pin {
 
     /// **A ring never touches its control** (0.68 tranche 1, the rule after finding 2): the geometry every control reads, the
     /// side bar's included, leaves a 2 px band of the surface between the control and its ring, so the ring has one neighbour
-    /// and the colour rule above, chosen against what is behind the control, is the whole story. On the unstyled path the literal
+    /// and the color rule above, chosen against what is behind the control, is the whole story. On the unstyled path the literal
     /// is 4 out for a 2 px ring; on the design path each preset's offset is its width plus 2. The side bar had its own exception
     /// (`rail_ring`, a ring's width further out than the token): it is gone, and the rail's ring is the control's.
     #[test]
@@ -351,7 +351,7 @@ mod ring_pin {
     }
 
     #[test]
-    fn every_ring_colour_is_what_it_was_before_the_rule_moved() {
+    fn every_ring_color_is_what_it_was_before_the_rule_moved() {
         let mut off = Vec::new();
         let mut checked = 0;
         for theme in Theme::ALL {
@@ -361,7 +361,7 @@ mod ring_pin {
             let want = PINNED
                 .iter()
                 .find(|(k, n, _)| *k == "unstyled" && *n == name)
-                .unwrap_or_else(|| panic!("no pinned colour for {name}"))
+                .unwrap_or_else(|| panic!("no pinned color for {name}"))
                 .2;
             checked += 1;
             if got != want {
@@ -377,14 +377,14 @@ mod ring_pin {
             let want = PINNED
                 .iter()
                 .find(|(k, n, _)| *k == "design" && *n == name)
-                .unwrap_or_else(|| panic!("no pinned colour for {name}"))
+                .unwrap_or_else(|| panic!("no pinned color for {name}"))
                 .2;
             checked += 1;
             if got != want {
                 off.push(format!("design {name}: {got:?}, was {want:?}"));
             }
         }
-        assert!(checked >= 22, "only {checked} colours checked");
-        assert!(off.is_empty(), "ring colours changed: {off:?}");
+        assert!(checked >= 22, "only {checked} colors checked");
+        assert!(off.is_empty(), "ring colors changed: {off:?}");
     }
 }

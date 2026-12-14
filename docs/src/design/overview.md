@@ -14,7 +14,7 @@ application owns and may replace. Applications still own their domain
 behavior, complex widgets, validation, data presentation, navigation, and
 final brand identity.
 
-Surface coverage arrives incrementally. As of v0.26.0, chrome colours
+Surface coverage arrives incrementally. As of v0.26.0, chrome colors
 follow the emitted theme automatically — the prefab widgets already read
 iced's palette. As of v0.27.0, the dialog card, the modal dim
 (`snora::design::render`, RFC-039), and chrome spacing/radius
@@ -31,13 +31,13 @@ call it. Without it, snora's **composition** is unchanged: layer order,
 which surfaces materialise, how they dismiss, and how they mirror. That is
 asserted by `render_semantics.rs`, which must pass unmodified. Default-path
 **appearance** does change, but only by an accepted RFC that the minor's
-migration guide names (0.42's toast colours and 0.52's label sizes, for
+migration guide names (0.42's toast colors and 0.52's label sizes, for
 example). The skeleton remains the default; the coherent appearance above is
 what activating the feature buys.
 
 *(Corrected 2026-10-19, RFC-110. This said snora's rendered output is "unchanged
 from v0.25" with `design` inactive, as "a guarantee, not an aspiration". It has
-not been true since at least 0.42.0, when the toast colours changed on the default
+not been true since at least 0.42.0, when the toast colors changed on the default
 path, and no release amended it until this correction.)*
 
 Enabled via the `design` feature (opt-in; the default is `["widgets", "iced-default"]`).

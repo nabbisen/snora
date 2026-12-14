@@ -89,7 +89,7 @@ promise a guarantee on an axis we cannot measure.
 > the tested background before the contrast ratio is computed.
 
 That guidance is **correct and stays**. What is missing is that **no built-in
-preset role is translucent** — verified: every colour across all four presets is
+preset role is translucent** — verified: every color across all four presets is
 `Color::rgb(...)`, and there is not one `rgba`. So the compositing path is not
 exercised by anything snora ships.
 

@@ -14,10 +14,10 @@ the architect's. **Not** `snora-design` / `snora-style`.
 ## Already established
 
 - RFC-093's register, `crates/snora-widgets/src/design/channel_register.rs`,
-  covers **variants** (notice, progress) and uses `assert_colour_only`. The
+  covers **variants** (notice, progress) and uses `assert_color_only`. The
   toast has its own register, `crates/snora/src/toast/channel_register.rs`. Model
   the new module on RFC-093's shape, not on its assertion: states assert that a
-  cue **exists**, where variants assert that only colour varies.
+  cue **exists**, where variants assert that only color varies.
 - **Measured:** the chip's selected fill (`palette.accent`) against its
   unselected fill (`palette.surface`) is **6.19 / 6.24 / 10.25 / 11.75:1**
   (light / dark / hc_light / hc_dark). The chip's styles are
@@ -29,7 +29,7 @@ the architect's. **Not** `snora-design` / `snora-style`.
   |---|---|---|
   | Active tab | `Shape` (2 px underline) | `crates/snora/tests/tab_bar_edges.rs`; indicator contrast in `contrast_tests.rs` (RFC-102) |
   | Sidebar active | Fill, `Luminance(3.0)` against the rail | `contrast_tests.rs` (RFC-085) |
-  | Chip selected | colour only today → `Luminance(3.0)` | **nothing** — this RFC adds it |
+  | Chip selected | color only today → `Luminance(3.0)` | **nothing** — this RFC adds it |
   | Chip / remove disabled | alpha 0.5 | **nothing** — this RFC adds it |
   | Menu open | `Shape` (dropdown rendered) | `render_semantics.rs` |
   | Breadcrumb leaf | `Position` (last, plain text) | documentation only |
@@ -53,7 +53,7 @@ the architect's. **Not** `snora-design` / `snora-style`.
 
 - **Chip selected:** selected fill against unselected fill ≥ 3.0:1, all four
   presets, `Status::Active`. **Show it failing** with the selected fill set to
-  the unselected colour in a scratch edit (it drops to 1.00:1).
+  the unselected color in a scratch edit (it drops to 1.00:1).
 - **Disabled (chip, remove):** composite the disabled fill over the page
   (`contrast::composite_over`) and compare it with the enabled fill. **Measure
   first**, then assert a floor at the measured minimum rounded **down** to one

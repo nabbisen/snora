@@ -313,12 +313,12 @@ fn a_notices_controls_keep_their_tab_order_and_move_to_the_end_edge() {
 
 // ---- the fill ---------------------------------------------------------------------------------------------------------------
 
-/// How far the exactly-`bar`-coloured run may fall short of the fill, in logical pixels: the fill's
+/// How far the exactly-`bar`-colored run may fall short of the fill, in logical pixels: the fill's
 /// transparent border is a one-pixel rim that shows the track's own border through it on a GPU, and its
 /// corners are anti-aliased. (That the fill *is* the bar iced draws is exact, in the test below.)
 const RIM: f32 = 4.0;
 
-/// The columns (in frame pixels) the colour `bar` fills on the row `y`, as `(first, last)`.
+/// The columns (in frame pixels) the color `bar` fills on the row `y`, as `(first, last)`.
 fn run_of(frame: &[u8], y: usize, bar: [u8; 3]) -> Option<(usize, usize)> {
     let at = |x: usize| {
         let i = (y * (W as usize) * SCALE + x) * 4;
@@ -330,10 +330,10 @@ fn run_of(frame: &[u8], y: usize, bar: [u8; 3]) -> Option<(usize, usize)> {
     Some((*hits.first()?, *hits.last()?))
 }
 
-fn bar_colour(t: &Tokens, tone: Tone) -> [u8; 3] {
+fn bar_color(t: &Tokens, tone: Tone) -> [u8; 3] {
     let c = match snora::design::style::progress::toned(t, tone).bar {
         iced::Background::Color(c) => c,
-        other => panic!("the bar is not a flat colour: {other:?}"),
+        other => panic!("the bar is not a flat color: {other:?}"),
     };
     [
         (c.r * 255.0).round() as u8,
@@ -360,7 +360,7 @@ fn bar_row(rig: &mut Rig<Msg>) -> (usize, Rectangle) {
 fn the_fill_starts_at_the_start_edge_and_is_the_value_wide() {
     let t = leak(Tokens::light());
     let theme = design_theme(t);
-    let bar = bar_colour(t, Tone::Accent);
+    let bar = bar_color(t, Tone::Accent);
     for value in [0.1_f32, 0.3, 0.5, 0.9] {
         let mut spans = Vec::new();
         for dir in [Ltr, Rtl] {
@@ -417,7 +417,7 @@ fn zero_percent_draws_no_fill_and_one_hundred_fills_the_track_under_both_directi
     // test that a bar asked for 0% does not draw full, and one asked for 100% draws no gap.
     let t = leak(Tokens::light());
     let theme = design_theme(t);
-    let bar = bar_colour(t, Tone::Success);
+    let bar = bar_color(t, Tone::Success);
     for dir in [Ltr, Rtl] {
         for (value, label) in [(Some(0.0), "0%"), (None, "indeterminate")] {
             let mut rig = Rig::new(page(progress::row(t, "Label", value, Tone::Success, dir)));

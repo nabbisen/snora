@@ -21,7 +21,7 @@
 /// when the user navigates back. The leaf step (the current page)
 /// typically has `is_leaf: true` and the engine renders it as plain
 /// text: it cannot be pressed, and it has no rule under it, which each
-/// ancestor has (RFC-109). Its colour is not what tells them apart.
+/// ancestor has (RFC-109). Its color is not what tells them apart.
 ///
 /// # Example
 ///

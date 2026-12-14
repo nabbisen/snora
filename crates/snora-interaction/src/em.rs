@@ -21,7 +21,7 @@
 //! removable chip were characters in the machine's fonts, so they differed from
 //! machine to machine, and where no font had the character nothing was drawn.
 //! [`MarkGlyph`] draws them from a font that travels with the program. It is a
-//! [`Glyph`] in that font: the same sizes and colour rules, and it announces the
+//! [`Glyph`] in that font: the same sizes and color rules, and it announces the
 //! character that used to be drawn.
 //!
 //! The font is `fonts/snora-marks.ttf`, five outlines made by
@@ -50,7 +50,7 @@ type Paragraph = paragraph::Plain<<iced::Renderer as text::Renderer>::Paragraph>
 ///
 /// For a pictogram (`em` = 1.0) or a close mark (1.125) that has to
 /// follow the text it sits beside on a path that has no tokens. It draws
-/// exactly as `text` does: the same shaping, the same inherited colour,
+/// exactly as `text` does: the same shaping, the same inherited color,
 /// and it announces its content to operations the way `text` does, so a
 /// selector that finds text finds it.
 ///
@@ -88,7 +88,7 @@ impl Glyph {
         self
     }
 
-    /// A colour of its own. Unset, the glyph takes the colour it
+    /// A color of its own. Unset, the glyph takes the color it
     /// inherits, which is what a mark inside a control wants: the
     /// control's own `text_color`.
     #[must_use]
@@ -196,9 +196,9 @@ pub enum MarkGlyph {
     /// marks**, since a glyph's line is 1.3 times its size.
     Slash,
     /// The gap under [`Slash`](Self::Slash) where it crosses a selected dot:
-    /// the same bar, wider and shorter, drawn in the page's colour first, so a
+    /// the same bar, wider and shorter, drawn in the page's color first, so a
     /// dot that is both selected and unavailable shows both. **On a hovered or pressed group the gap stays the
-    /// page's colour, not the tint's**, so two thin page-coloured lines show beside the slash; the gap still
+    /// page's color, not the tint's**, so two thin page-colored lines show beside the slash; the gap still
     /// separates the slash from the dot, and nothing becomes harder to read.
     SlashGap,
 }

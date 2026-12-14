@@ -4,10 +4,10 @@
 //!
 //! The floor is 4.5, or 7 on `light_aaa` and `dark_aaa` (`aaa-presets.md`: every declared text pair
 //! at 7:1). The label's ink is the pixel furthest in contrast from the control's own background
-//! inside its box; the solid core of a 14 px glyph reaches the label's colour, so on a correct
-//! widget it equals the palette's number (RFC-128 Unit 0: to two decimals). **A drawn colour that
+//! inside its box; the solid core of a 14 px glyph reaches the label's color, so on a correct
+//! widget it equals the palette's number (RFC-128 Unit 0: to two decimals). **A drawn color that
 //! no suite declared is the defect this finds**: `Notice::action` drew its label in the tone
-//! colour, `palette.border` for `Neutral`, 3.12:1 on `light`.
+//! color, `palette.border` for `Neutral`, 3.12:1 on `light`.
 //!
 //! **Every state** (RFC-129): the same sweep at hovered and pressed, with the pointer on the
 //! control and the button down, and a frame test that each state differs from rest by a visible
@@ -149,7 +149,7 @@ fn look(element: Element<'static, Msg>, state: State) -> Look {
     }
 }
 
-/// CIE ΔE76 between two 8-bit colours: written out here, independent of the one the style code
+/// CIE ΔE76 between two 8-bit colors: written out here, independent of the one the style code
 /// uses (a mistake in one must not be hidden by the same mistake in the other).
 fn delta_e(a: [u8; 3], b: [u8; 3]) -> f32 {
     fn lab(c: [u8; 3]) -> [f64; 3] {
@@ -310,11 +310,11 @@ fn every_button_and_chip_label_clears_the_floor_in_every_state_on_every_neutral_
     let mut cells = 0;
     for (preset, t) in common::par::presets() {
         let t = leak(t);
-        for (surface, colour) in neutral_surfaces(t) {
+        for (surface, color) in neutral_surfaces(t) {
             for (name, make) in controls() {
                 for state in STATES {
                     cells += 1;
-                    let r = look(on(colour, make(t)), state).ratio;
+                    let r = look(on(color, make(t)), state).ratio;
                     if r < floor(preset) - TOLERANCE {
                         failures.push(format!(
                             "{preset} / {name} {state:?} on {surface}: {r:.2}:1, floor {}",
@@ -355,11 +355,11 @@ fn hovered_and_pressed_each_differ_from_rest_by_a_visible_step() {
     };
     for (preset, t) in common::par::presets() {
         let t = leak(t);
-        for (surface, colour) in neutral_surfaces(t) {
+        for (surface, color) in neutral_surfaces(t) {
             for (name, make) in controls() {
-                let rest = look(on(colour, make(t)), State::Rest);
+                let rest = look(on(color, make(t)), State::Rest);
                 for state in MOVING {
-                    let now = look(on(colour, make(t)), state);
+                    let now = look(on(color, make(t)), state);
                     check(
                         format!("{preset} / {name} {state:?} on {surface}"),
                         rest,
@@ -392,8 +392,8 @@ fn hovered_and_pressed_each_differ_from_rest_by_a_visible_step() {
 }
 
 /// R-1 moves the action's label to the accent; **the tone must not lose its cue.** In every tone of
-/// every preset, with and without an action, the notice's bar is the tone's colour and its border is
-/// the tone's colour, and the bar differs from the surface (so the check could tell).
+/// every preset, with and without an action, the notice's bar is the tone's color and its border is
+/// the tone's color, and the bar differs from the surface (so the check could tell).
 #[test]
 fn the_tone_still_shows_in_a_notices_bar_and_border() {
     let rgb8 = |c: DColor| {
@@ -430,10 +430,10 @@ fn the_tone_still_shows_in_a_notices_bar_and_border() {
                     failures.push(format!("{preset} {tone:?}: premise, the bar pixel is the surface's (not measuring the bar)"));
                 }
                 if bar != want {
-                    failures.push(format!("{preset} {tone:?} action={with_action}: bar {bar:?}, the tone's colour is {want:?}"));
+                    failures.push(format!("{preset} {tone:?} action={with_action}: bar {bar:?}, the tone's color is {want:?}"));
                 }
                 if border != want {
-                    failures.push(format!("{preset} {tone:?} action={with_action}: border {border:?}, the tone's colour is {want:?}"));
+                    failures.push(format!("{preset} {tone:?} action={with_action}: border {border:?}, the tone's color is {want:?}"));
                 }
             }
         }
@@ -510,13 +510,13 @@ fn a_disabled_control_differs_from_rest_as_drawn() {
     let mut cells = 0;
     for (preset, t) in common::par::presets() {
         let t = leak(t);
-        for (surface, colour) in neutral_surfaces(t) {
+        for (surface, color) in neutral_surfaces(t) {
             for ((name, make), (dname, make_off)) in enabled.iter().zip(disabled.iter()) {
                 assert_eq!(name, dname, "the two lists are in the same order");
-                let mut on_rig = Rig::new(on(colour, make(t)));
+                let mut on_rig = Rig::new(on(color, make(t)));
                 let b = on_rig.targets()[0].bounds;
                 let rest = on_rig.frame();
-                let mut off_rig = Rig::new(on(colour, make_off(t)));
+                let mut off_rig = Rig::new(on(color, make_off(t)));
                 assert!(
                     off_rig.targets().is_empty(),
                     "{preset} / {name}: the disabled twin is built with no handler and is no focus target"
@@ -562,7 +562,7 @@ fn read_box(frame: &[u8], b: iced::Rectangle) -> Look {
     }
 }
 
-/// **`secondary`'s border is drawn in its label's colour, and moves with it** (the 0.63 audit's V2-072; 0.68 tranche 1).
+/// **`secondary`'s border is drawn in its label's color, and moves with it** (the 0.63 audit's V2-072; 0.68 tranche 1).
 /// `state/tests.rs::secondarys_border_stays_at_three_to_one_in_every_state` reads the style (`border.color == text_color`);
 /// no test read the border as pixels. The pixel on the top edge, at the middle, is the border; it equals the strongest ink
 /// pixel of the label (within 2 of 255 a channel) at rest, hovered and pressed, in every preset.

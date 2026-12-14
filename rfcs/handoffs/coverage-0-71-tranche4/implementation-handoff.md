@@ -20,13 +20,13 @@
 
 **The outcome is ruled:**
 - no value in `Tokens` panics a draw, on either renderer;
-- a colour out of range is reported by `Palette::check` (every role, not only the declared pairs), not silently
+- a color out of range is reported by `Palette::check` (every role, not only the declared pairs), not silently
   repaired;
 - what snora does to an unusable value is stated on `Tokens`' page.
 
 **What I need, in order to rule the mechanism:**
 1. **Every place snora reads a numeric token:**
-   - colours (`to_iced_color` and anything else that converts);
+   - colors (`to_iced_color` and anything else that converts);
    - `spacing`, `typography` sizes and line heights;
    - `radius`, `elevation`, `focus` and `targets`.
    - Give file and line, grouped by crate.

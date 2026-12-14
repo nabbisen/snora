@@ -1,6 +1,6 @@
 //! Token-derived chrome geometry for Snora Design (RFC-040).
 //!
-//! RFC-038 made chrome *colours* follow the emitted theme, because the
+//! RFC-038 made chrome *colors* follow the emitted theme, because the
 //! prefab widgets already read `theme.extended_palette()`. Geometry does
 //! not follow, and cannot — an `iced::Theme` carries no spacing or
 //! radius. This module adds a styled variant of each chrome widget that
@@ -345,13 +345,13 @@ fn breadcrumb_geometry(tokens: &Tokens) -> CrumbGeometry {
     }
 }
 
-/// **The share of the text colour the breadcrumb's separator takes** (RFC-144 step 1): the smallest, from 0.5 up in steps of 0.01,
+/// **The share of the text color the breadcrumb's separator takes** (RFC-144 step 1): the smallest, from 0.5 up in steps of 0.01,
 /// that holds 3:1 against each of the three neutral surfaces. A deterministic function of the palette, not a token.
 ///
 /// The separator has always been half text, half page, and in every preset but `soft_light` that holds 3:1 (the lowest is `light`,
 /// at 3.12:1), so **0.5 is what is returned and no pixel moves**. `soft_light`'s text is soft enough that half of it is 2.52:1 on
 /// `surface`; it takes the share it needs. A palette that cannot reach 3:1 at any share (the text itself is under 3:1) gets 1.0,
-/// the text colour, the highest any share can have: the search is total.
+/// the text color, the highest any share can have: the search is total.
 pub(crate) fn separator_share(palette: &Palette) -> f32 {
     use snora_design::contrast::contrast_ratio;
     let surfaces = [palette.background, palette.surface, palette.surface_raised];

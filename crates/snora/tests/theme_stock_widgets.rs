@@ -1,8 +1,8 @@
-//! **iced's own stock widgets, drawn under `design::theme`, take the colours the theme's palette says** (the 0.63 audit's V1-002
+//! **iced's own stock widgets, drawn under `design::theme`, take the colors the theme's palette says** (the 0.63 audit's V1-002
 //! and V1-040; 0.68 tranche 1).
 //!
 //! `design::theme(&tokens)` emits an `iced::Theme` whose extended palette is built from the tokens (never `Pair::new`, so iced's
-//! own colour "correction" does not run). An application that mixes snora's design widgets with a stock `text_input`,
+//! own color "correction" does not run). An application that mixes snora's design widgets with a stock `text_input`,
 //! `pick_list`, `scrollable` or `button::secondary` relies on that: the stock widgets read `extended_palette()` roles. The
 //! register tests read the palette; nothing drew a stock widget under the emitted theme and read its pixels, so a `theme()` that
 //! returned a stock theme (or shifted a tier) could not fail anything.
@@ -32,7 +32,7 @@
 #![cfg(all(feature = "widgets", feature = "design"))]
 mod common;
 
-use common::{Frame, colour_of, frame_pixels, peak_colour, simulator};
+use common::{Frame, color_of, frame_pixels, peak_color, simulator};
 use iced::widget::{button, column, container, pick_list, scrollable, text, text_input};
 use iced::{Color, Element, Length, Rectangle, Theme};
 
@@ -133,7 +133,7 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                 fill,
                 token(tokens.palette.accent),
             );
-            let core = peak_colour(&frame, word, colour_of([fill[0], fill[1], fill[2], 255]));
+            let core = peak_color(&frame, word, color_of([fill[0], fill[1], fill[2], 255]));
             check(
                 &mut failures,
                 preset,
@@ -187,7 +187,7 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                 width: word.width - 4.0,
                 height: word.height - 4.0,
             };
-            let core = peak_colour(&frame, inside, colour_of([fill[0], fill[1], fill[2], 255]));
+            let core = peak_color(&frame, inside, color_of([fill[0], fill[1], fill[2], 255]));
             check(
                 &mut failures,
                 preset,
@@ -230,7 +230,7 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                 bottom += step;
             }
             // `top` and `bottom` are the border's pixels: the inside is between them, a pixel in from each.
-            let core = peak_colour(
+            let core = peak_color(
                 &frame,
                 Rectangle {
                     x: 24.0,
@@ -239,7 +239,7 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                     width: 120.0,
                     height: (bottom - top - 4.0 * step).max(step),
                 },
-                colour_of([fill[0], fill[1], fill[2], 255]),
+                color_of([fill[0], fill[1], fill[2], 255]),
             );
             check(
                 &mut failures,
@@ -298,7 +298,7 @@ fn stock_widgets_draw_the_emitted_themes_palette_roles_in_every_preset() {
                 fill,
                 ep.secondary.base.color,
             );
-            let core = peak_colour(&frame, word, colour_of([fill[0], fill[1], fill[2], 255]));
+            let core = peak_color(&frame, word, color_of([fill[0], fill[1], fill[2], 255]));
             check(
                 &mut failures,
                 preset,

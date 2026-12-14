@@ -35,7 +35,7 @@ review, and the rule is ruled there.
 
 After the rule is ruled:
 - built on `control`, so it is focusable, Enter presses it, and the ring draws;
-- the ghost style's colours, with the underline drawn in the label's colour, in every
+- the ghost style's colors, with the underline drawn in the label's color, in every
   state;
 - **no `link_maybe`.** There is no disabled link (RFC-117 R-2), and the rustdoc says
   what to do instead;

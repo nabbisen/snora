@@ -3,7 +3,7 @@ name = "snora-system-appearance-probe"
 version = "0.0.0"
 edition = "2024"
 publish = false
-description = "What a runner's system says about the colour scheme and the contrast, read through snora's `system-appearance` feature (`snora::system`). Run by hand: see .github/workflows/system-appearance-probe.yaml."
+description = "What a runner's system says about the color scheme and the contrast, read through snora's `system-appearance` feature (`snora::system`). Run by hand: see .github/workflows/system-appearance-probe.yaml."
 
 # **Not a member of the snora workspace, on purpose.** This empty `[workspace]` table makes it its own root: its lock file is its
 # own, the workspace's `Cargo.lock` does not move, no `cargo ... --workspace` command builds it, `cargo deny` and the

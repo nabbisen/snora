@@ -42,7 +42,7 @@ fn contrast_ratio(a: Color, b: Color) -> f32 {
 
 /// Alpha-composites `fg` over an opaque `bg`. The dim is translucent by
 /// definition, so every measurement here goes through this first:
-/// reading its contrast directly would measure a colour that is never
+/// reading its contrast directly would measure a color that is never
 /// on screen.
 fn composite_over(fg: Color, bg: Color) -> Color {
     Color {
@@ -198,7 +198,7 @@ fn every_shortcut_binding_has_a_modifier_on_both_platforms() {
 /// dim, equals `UNSTYLED_DIM_ALPHA`, the engine path's, both written out here as 0.44. `design/render.rs` says "the two paths agree";
 /// this crate is the one place that sees both constants, so the test lives here, under `design`.
 ///
-/// **What it would not catch:** the colour of the dim (each path picks its pole; the tests above hold the engine's, and
+/// **What it would not catch:** the color of the dim (each path picks its pole; the tests above hold the engine's, and
 /// `snora-design`'s hold `modal_dim`).
 #[cfg(feature = "design")]
 #[test]

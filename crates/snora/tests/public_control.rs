@@ -4,7 +4,7 @@
 //! The cases are also subjects of `every_control.rs` (the keyboard probe, the ring in
 //! the 22 stock themes and the 6 presets, the target floor, a control under an open
 //! dialog) and of `pointer_and_keys.rs` (a click presses once, draws no ring and
-//! focuses nothing; a held key presses once). The default style and the ring's colour
+//! focuses nothing; a held key presses once). The default style and the ring's color
 //! are unit tests in `src/control.rs`. **This file adds what those cannot say**: where
 //! a `width(Fill)` row keeps its content, that data text wraps inside its target, and
 //! the target sizes as a table.
@@ -577,7 +577,7 @@ mod audit {
     }
 
     /// The same, on a page painted with the preset's own `background`, which is what the design
-    /// path's ring colour is chosen against (a dark preset's ring would vanish on the rig's white).
+    /// path's ring color is chosen against (a dark preset's ring would vanish on the rig's white).
     fn page_on(tokens: &Tokens, control: snora::Control<'static, Msg>) -> Element<'static, Msg> {
         let bg = tokens.palette.background;
         let fill = iced::Color::from_rgb(bg.r, bg.g, bg.b);
@@ -761,10 +761,10 @@ mod audit {
     }
 
     /// A focused control's ring, in frames drawn at 2x in `theme` (800 wide logical, 1600 physical): the unfocused frame and the
-    /// focused one, the control's bounds, and what changed. Returns the ring's colour on the left (the middle of the run of changed
+    /// focused one, the control's bounds, and what changed. Returns the ring's color on the left (the middle of the run of changed
     /// pixels on the row through the control's middle) and whether **all four sides** have ring pixels (the middle row left and
     /// right, the middle column above and below, up to 12 logical px out).
-    fn ring_colour_and_sides(
+    fn ring_color_and_sides(
         build: impl Fn() -> Element<'static, Msg>,
         theme: &Theme,
     ) -> ([u8; 3], bool) {
@@ -831,21 +831,21 @@ mod audit {
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 
-    /// **The ring's colour is the token where it reads, a pole where it does not, and the theme's own text on the engine path**
+    /// **The ring's color is the token where it reads, a pole where it does not, and the theme's own text on the engine path**
     /// (the 0.62 audit's B-008, B-010, B-012 and the 0.63's B3-034; 0.68 tranche 1). The sweeps read that a ring is there and clears
-    /// 3:1; none read **which colour**, so a ring that ignored `ring_color` (always black) or took the wrong pole passes them on a
+    /// 3:1; none read **which color**, so a ring that ignored `ring_color` (always black) or took the wrong pole passes them on a
     /// page where black happens to read. Read from the drawn ring, in every preset:
     ///
-    /// - a distinct `ring_color` that reads against the page (4.5:1) is **the ring**, and a second distinct colour is followed;
+    /// - a distinct `ring_color` that reads against the page (4.5:1) is **the ring**, and a second distinct color is followed;
     /// - a `ring_color` equal to the page is not readable, so the ring is **black on a light page and white on a dark one**;
-    /// - **the engine path** over the 22 stock themes: the theme's own text colour where it reads against the page, else a pole.
+    /// - **the engine path** over the 22 stock themes: the theme's own text color where it reads against the page, else a pole.
     ///
     /// And, for every ring drawn here, **all four sides are present** (the rule that a ring never leaves a side bare).
     #[test]
-    fn the_rings_colour_is_the_token_where_it_reads_a_pole_where_it_does_not() {
-        let tokens_ring = |tokens: &Tokens, colour: snora::design::Color| {
+    fn the_rings_color_is_the_token_where_it_reads_a_pole_where_it_does_not() {
+        let tokens_ring = |tokens: &Tokens, color: snora::design::Color| {
             let mut t = tokens.clone();
-            t.focus.ring_color = colour;
+            t.focus.ring_color = color;
             leak(t)
         };
         let mut failures = Vec::new();
@@ -853,7 +853,7 @@ mod audit {
             let bg = base.palette.background;
             let page = iced::Color::from_rgb(bg.r, bg.g, bg.b);
             let light_page = ratio(page, iced::Color::BLACK) > ratio(page, iced::Color::WHITE);
-            // Two distinct colours that read on this page: a dark red and green on a light page, a light red and green on a dark one.
+            // Two distinct colors that read on this page: a dark red and green on a light page, a light red and green on a dark one.
             let (c1, c2) = if light_page {
                 ((0.45, 0.0, 0.0), (0.0, 0.35, 0.0))
             } else {
@@ -864,29 +864,27 @@ mod audit {
             } else {
                 [255, 255, 255]
             };
-            for (what, colour, want) in [
+            for (what, color, want) in [
                 (
-                    "a distinct colour that reads",
+                    "a distinct color that reads",
                     c1,
                     bytes(iced::Color::from_rgb(c1.0, c1.1, c1.2)),
                 ),
                 (
-                    "a second distinct colour",
+                    "a second distinct color",
                     c2,
                     bytes(iced::Color::from_rgb(c2.0, c2.1, c2.2)),
                 ),
                 (
-                    "the page's own colour (not readable)",
+                    "the page's own color (not readable)",
                     (bg.r, bg.g, bg.b),
                     pole,
                 ),
             ] {
-                let tokens = tokens_ring(
-                    &base,
-                    snora::design::Color::rgb(colour.0, colour.1, colour.2),
-                );
+                let tokens =
+                    tokens_ring(&base, snora::design::Color::rgb(color.0, color.1, color.2));
                 let theme = snora::design::theme(tokens);
-                let (got, sides) = ring_colour_and_sides(
+                let (got, sides) = ring_color_and_sides(
                     || {
                         page_on(
                             tokens,
@@ -905,14 +903,14 @@ mod audit {
                 }
             }
         }
-        // The engine path: no token, the theme's own text colour where it reads, else the stronger pole.
+        // The engine path: no token, the theme's own text color where it reads, else the stronger pole.
         let (mut kept, mut fell_back) = (0, 0);
         for theme in Theme::ALL {
             let ep = theme.extended_palette();
-            let (bg, text_colour) = (ep.background.base.color, ep.background.base.text);
-            let want = if ratio(text_colour, bg) >= 4.5 {
+            let (bg, text_color) = (ep.background.base.color, ep.background.base.text);
+            let want = if ratio(text_color, bg) >= 4.5 {
                 kept += 1;
-                bytes(text_colour)
+                bytes(text_color)
             } else {
                 fell_back += 1;
                 if ratio(iced::Color::BLACK, bg) >= ratio(iced::Color::WHITE, bg) {
@@ -921,7 +919,7 @@ mod audit {
                     [255, 255, 255]
                 }
             };
-            let (got, sides) = ring_colour_and_sides(
+            let (got, sides) = ring_color_and_sides(
                 || page(snora::control(text("Ring")).on_press(Msg("r"))),
                 theme,
             );
@@ -941,7 +939,7 @@ mod audit {
         );
         assert!(
             kept > 0,
-            "premise: no theme keeps its own text colour, so the engine path's preference is untested"
+            "premise: no theme keeps its own text color, so the engine path's preference is untested"
         );
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
@@ -961,7 +959,7 @@ mod audit {
 
     /// **R-118: the ring is not part of the style.** A style with a red fill and a 3 px green border:
     /// the ring is still drawn, on all four sides, at 3:1 against the page it sits on (the ring's own
-    /// colour is the strongest changed pixel on a side; blended edge pixels are weaker), on both
+    /// color is the strongest changed pixel on a side; blended edge pixels are weaker), on both
     /// paths, and at the same distance as under the default style.
     #[test]
     fn a_loud_style_does_not_remove_or_change_the_ring() {

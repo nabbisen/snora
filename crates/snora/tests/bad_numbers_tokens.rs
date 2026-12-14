@@ -2,7 +2,7 @@
 //! application builds its own, so a NaN, an infinity, a negative or `f32::MAX` can reach any of them from a settings file. **None of
 //! them may panic or hang a draw**, on either renderer. Snora converts a token in three places, and each is made safe there:
 //!
-//! * a colour, in the one bridge (`snora_style::color::to_iced_color`): each channel is held to `0.0..=1.0`, and NaN is `0.0`;
+//! * a color, in the one bridge (`snora_style::color::to_iced_color`): each channel is held to `0.0..=1.0`, and NaN is `0.0`;
 //! * a text size or line height, in the twelve `snora_style::text` functions: one that is not a finite number above 0 is the default
 //!   (16 px, 1.3 times the size), at any text scale;
 //! * a length or an alpha, at each read, through the reading crate's private `sound` module: NaN is 0, a length is held to a million
@@ -15,8 +15,8 @@
 //! test holds the others to account: every field the tests set changes some frame of those steps, so that "it draws" never means "it
 //! was never read".
 //!
-//! **Renderers.** All on tiny-skia, where iced's colour conversion and geometry panic; the text test also on wgpu, where a size of 0
-//! panics and a negative one hangs exactly as on tiny-skia. The others return at once on wgpu: wgpu draws every bad colour and length
+//! **Renderers.** All on tiny-skia, where iced's color conversion and geometry panic; the text test also on wgpu, where a size of 0
+//! panics and a negative one hangs exactly as on tiny-skia. The others return at once on wgpu: wgpu draws every bad color and length
 //! without panicking (the inventory's wgpu column), and the drawing there is slow.
 #![cfg(all(feature = "widgets", feature = "design"))]
 mod common;
@@ -98,10 +98,10 @@ fn text_roles() -> Vec<Field> {
     v
 }
 
-/// The colours: each channel of every palette role and of the focus ring.
-fn colour_channels() -> Vec<Field> {
+/// The colors: each channel of every palette role and of the focus ring.
+fn color_channels() -> Vec<Field> {
     let mut v: Vec<Field> = Vec::new();
-    macro_rules! colour {
+    macro_rules! color {
         ($($path:ident).+) => {
             let name = stringify!($($path).+).replace(' ', "");
             let get: fn(&mut Tokens) -> &mut Color = |t| &mut t.$($path).+;
@@ -115,29 +115,29 @@ fn colour_channels() -> Vec<Field> {
             }
         };
     }
-    colour!(palette.background);
-    colour!(palette.surface);
-    colour!(palette.surface_raised);
-    colour!(palette.text_primary);
-    colour!(palette.text_secondary);
-    colour!(palette.text_muted);
-    colour!(palette.border);
-    colour!(palette.accent);
-    colour!(palette.accent_text);
-    colour!(palette.success);
-    colour!(palette.success_text);
-    colour!(palette.warning);
-    colour!(palette.warning_text);
-    colour!(palette.danger);
-    colour!(palette.danger_text);
-    colour!(palette.info);
-    colour!(palette.info_text);
-    colour!(palette.focus);
-    colour!(focus.ring_color);
+    color!(palette.background);
+    color!(palette.surface);
+    color!(palette.surface_raised);
+    color!(palette.text_primary);
+    color!(palette.text_secondary);
+    color!(palette.text_muted);
+    color!(palette.border);
+    color!(palette.accent);
+    color!(palette.accent_text);
+    color!(palette.success);
+    color!(palette.success_text);
+    color!(palette.warning);
+    color!(palette.warning_text);
+    color!(palette.danger);
+    color!(palette.danger_text);
+    color!(palette.info);
+    color!(palette.info_text);
+    color!(palette.focus);
+    color!(focus.ring_color);
     v
 }
 
-/// The bad values for a colour channel, a length and an alpha: NaN, both infinities, a negative, and the largest `f32`. 0 is not
+/// The bad values for a color channel, a length and an alpha: NaN, both infinities, a negative, and the largest `f32`. 0 is not
 /// among them: it is a valid channel and a valid length, so drawing it would claim nothing.
 const BAD: [(&str, f32); 5] = [
     ("NaN", f32::NAN),
@@ -413,20 +413,20 @@ fn on_wgpu() -> bool {
 
 // ---- the tests ---------------------------------------------------------------------------------------------------------------------
 
-/// Every channel of every colour in `Tokens` (the seventeen palette roles and the focus ring), set to each bad value, draws. Before
-/// the change, tiny-skia panicked converting the colour (`engine.rs:652`), and a debug build first at iced's own assertion.
+/// Every channel of every color in `Tokens` (the seventeen palette roles and the focus ring), set to each bad value, draws. Before
+/// the change, tiny-skia panicked converting the color (`engine.rs:652`), and a debug build first at iced's own assertion.
 #[test]
-fn every_colour_channel_that_is_not_a_colour_draws() {
+fn every_color_channel_that_is_not_a_color_draws() {
     if on_wgpu() {
         return;
     }
-    assert_none("a bad colour channel", &failures(&colour_channels(), &BAD));
+    assert_none("a bad color channel", &failures(&color_channels(), &BAD));
 }
 
-/// The colour bridge hands iced a colour it can draw: every channel in `0.0..=1.0`, and NaN as 0. Before the change it handed the
+/// The color bridge hands iced a color it can draw: every channel in `0.0..=1.0`, and NaN as 0. Before the change it handed the
 /// channels on unchanged, and `iced::Color::from_rgba` asserts the range in a debug build.
 #[test]
-fn the_colour_bridge_hands_iced_a_colour_in_range() {
+fn the_color_bridge_hands_iced_a_color_in_range() {
     use snora::design::style::color::to_iced_color;
     let mut failed = Vec::new();
     for (name, value) in BAD {
@@ -452,7 +452,7 @@ fn the_colour_bridge_hands_iced_a_colour_in_range() {
             }
         }
     }
-    assert_none("the colour bridge", &failed);
+    assert_none("the color bridge", &failed);
 }
 
 /// Every length in `Tokens` (spacing, radius, the focus ring's width and offset, the target's minimum), set to each bad value,
@@ -466,7 +466,7 @@ fn every_length_that_is_not_a_length_draws() {
 }
 
 /// The shadow's alpha, set to each bad value, draws. Before the change an infinite or huge alpha panicked converting the shadow's
-/// colour on tiny-skia.
+/// color on tiny-skia.
 #[test]
 fn a_shadow_alpha_that_is_not_an_alpha_draws() {
     if on_wgpu() {
@@ -495,7 +495,7 @@ fn every_field_the_tests_set_changes_a_frame() {
     let good: &'static Tokens = leak(Tokens::light());
     let before: Vec<Vec<u8>> = STEPS.iter().map(|&s| draw(s, good)).collect();
     let mut unread = Vec::new();
-    let fields: Vec<Field> = [lengths(), alphas(), text_roles(), colour_channels()]
+    let fields: Vec<Field> = [lengths(), alphas(), text_roles(), color_channels()]
         .into_iter()
         .flatten()
         .collect();

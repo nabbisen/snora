@@ -113,7 +113,7 @@ Snora Design does not and cannot guarantee:
 [ ] If the primitive uses an alpha/translucent color, it is composited over
     the tested background before the contrast ratio is computed.
     **This rule is correct and stays armed, but untested by anything
-    snora ships (RFC-061, tekstide Q3): every colour across all four
+    snora ships (RFC-061, tekstide Q3): every color across all four
     built-in presets is `Color::rgb(...)`, not one `rgba` — verified by
     `grep -rn "rgba" crates/snora-design/src/presets/` returning
     nothing. The compositing path applies to applications introducing
@@ -140,7 +140,7 @@ Snora Design does not and cannot guarantee:
 ```text
 [ ] A snora control is built on `control` (snora-interaction, RFC-116), which
     draws its own focus ring: Tokens::focus on the design path, the 2/2
-    literals and the theme's text colour on the unstyled path.
+    literals and the theme's text color on the unstyled path.
 [ ] The ring clears 3:1 against what it sits on, in every stock theme and
     every preset (crates/snora/tests/every_control.rs adds the control as
     a subject).

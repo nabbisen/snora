@@ -435,7 +435,7 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 .render()
             },
         ),
-        // The same notice in the two tones that draw a different icon and colours (0.68 F4): its two controls are reached and pressed
+        // The same notice in the two tones that draw a different icon and colors (0.68 F4): its two controls are reached and pressed
         // in every tone, not only Info.
         subject(
             "notice action and dismiss, Danger",

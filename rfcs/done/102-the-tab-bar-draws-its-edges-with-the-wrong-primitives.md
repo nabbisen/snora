@@ -56,7 +56,7 @@ Measured in all six themes the widget contrast suite covers:
 **The underline is the active tab's state indicator, and on stock `Theme::Dark` it
 is 0.01 under snora's 3.0:1 non-text floor** (WCAG 1.4.11: *"visual information
 required to identify … states"*). The label difference cannot stand in for it: it
-is below 3:1 everywhere, and it is a colour difference anyway.
+is below 3:1 everywhere, and it is a color difference anyway.
 
 ### How it got there
 
@@ -65,7 +65,7 @@ is below 3:1 everywhere, and it is a colour difference anyway.
   text, under 4.5. RFC-085 moved the label to `background.base.text`. The 0.40 →
   0.41 migration guide then told consumers that *"the underline (unchanged, still
   the theme's primary color) is the state indicator."*
-- **So the indicator stayed on the colour just measured at 2.99:1**, now judged
+- **So the indicator stayed on the color just measured at 2.99:1**, now judged
   against the 3.0 non-text floor instead of 4.5. It misses by 0.01, and nobody
   measured it that way.
 - **The widget suite cannot see it.** `tab_button_style_text_meets_aa` states that
@@ -88,7 +88,7 @@ inactive one"*, and `tab_button_style`'s docstring says `background.base.text` i
 *"the same value inactive tabs already use"*. **Both are false and were false when
 published.** Inactive labels have used `mix(background.base.text,
 background.base.color, 0.3)` since at least 0.10.0. The error is in the harmless
-direction: a small colour distinction was never removed. But it is a false
+direction: a small color distinction was never removed. But it is a false
 statement in a published guide, in the one section written to explain a visual
 trade-off.
 
@@ -97,20 +97,20 @@ trade-off.
 **R-1 — draw the underline as its own element.** A 2 px rule beneath the active
 label, spanning the tab, with square corners. This fixes item 1 structurally,
 because an element has no inherited radius to curl. It also makes the indicator a
-real element whose colour the widget suite can assert.
+real element whose color the widget suite can assert.
 
 **R-2 — draw the bar's bottom edge as its own element.** A 1 px rule under the
 bar, kept at `background.base.text` (RFC-085 F-15's measured value). Drop the
 container's border. This fixes item 2, and makes item 3 impossible by
 construction, since no tab's fill can extend over a rule outside the tab.
-`tab_bar_container_style_border_meets_non_text_floor` moves to the rule's colour,
+`tab_bar_container_style_border_meets_non_text_floor` moves to the rule's color,
 so F-15's guarantee is kept rather than dropped.
 
-**R-3 — the indicator's colour is `primary.strong`.** Measured at **3.70:1 on
+**R-3 — the indicator's color is `primary.strong`.** Measured at **3.70:1 on
 stock Dark and 3.73:1 on stock Light** (the worst cases), and 10.00–17.70:1 on the
-design presets. It clears the floor everywhere. It is also the colour the
+design presets. It clears the floor everywhere. It is also the color the
 sidebar's active highlight already moved to in RFC-085, so the two navigation
-widgets would share one indicator colour. **Assert it**: the suite checks the
+widgets would share one indicator color. **Assert it**: the suite checks the
 indicator against the page background in all six themes, and the skip comment is
 removed. Stock Light drops from 4.61 to 3.73, which still clears the floor, and
 the migration guide must state that change.
@@ -132,14 +132,14 @@ RFC-067's rule for withdrawn claims.
 - **Not a covenant change.** `tab.rs`, `sidebar.rs` and `style.rs` are in
   `snora-widgets`, outside RFC-036's frozen surface. `Spacing`, `Palette` and
   `snora_style` do not change; the proposal only chooses different existing theme
-  colours. D-3/D-4 stand. Quote the empty diff.
+  colors. D-3/D-4 stand. Quote the empty diff.
 - **Not a tab-bar redesign.** Geometry, gaps and label sizes are unchanged.
 
 ## Appearance
 
 Every application rendering `app_tab_bar` sees the bar lose its top, left and
 right outline and gain a straight underline, and on stock themes a different
-underline colour. Every application with a sidebar sees tooltips gain a body.
+underline color. Every application with a sidebar sees tooltips gain a body.
 **Visual baselines with either are invalidated.** Q-3 exists because of this.
 
 ## Open questions
@@ -149,7 +149,7 @@ underline colour. Every application with a sidebar sees tooltips gain a body.
 | Option | Shape | Consequence |
 |---|---|---|
 | **(a) Square fill within the tab** | `background.weak`, radius 0, above the bar's rule | Keeps today's hover affordance. With R-2 it can no longer cover an edge |
-| (b) Label-colour only | Muted label → full text colour | Reads almost exactly like the active state minus its underline, blurring the one distinction R-3 makes reliable |
+| (b) Label-color only | Muted label → full text color | Reads almost exactly like the active state minus its underline, blurring the one distinction R-3 makes reliable |
 | (c) Keep today's rounded fill | Unchanged | After R-2 it no longer overlaps an edge, but a rounded pill above a straight rule is the look orbok reported |
 
 **Suggest (a).** It changes the least and it cannot collide with R-2's rule.
@@ -175,7 +175,7 @@ cost is a larger 0.51.0 for review.
 1. The underline is its own element with square corners, spanning the active tab,
    by rendered bounds. There is no shadow in `tab_button_style`.
 2. The bar has no container border, and a 1 px bottom rule exists by rendered
-   bounds. F-15's contrast test now asserts the rule's colour.
+   bounds. F-15's contrast test now asserts the rule's color.
 3. **The indicator's contrast is asserted in all six themes, and shown failing
    against today's `primary.base` on stock Dark (2.99:1).** The "skipped"
    comment is removed.
@@ -233,7 +233,7 @@ dev team each confirmed this in the iced 0.14 sources:
 | wgpu | default with a working GPU | curled underline | on the page |
 | tiny-skia | iced's fallback when wgpu cannot start, or `ICED_BACKEND` | solid `primary.base` | **under AA in 5 of 6 themes** |
 
-**The indicator finding (item 5) holds on both renderers**, since it is a colour
+**The indicator finding (item 5) holds on both renderers**, since it is a color
 pairing and 2.99:1 on stock Dark whether drawn as a band or a block. **The label
 finding holds on tiny-skia only.** The root cause lies one level below both:
 snora relied on a primitive the two renderers draw differently. The fix removes

@@ -10,13 +10,13 @@ separately", and it was never filed. Found while listing open themes.
 
 ## The finding
 
-**At rest, an ancestor crumb and the leaf are drawn in the same colour.**
+**At rest, an ancestor crumb and the leaf are drawn in the same color.**
 - The ancestor is a `button` whose resting arm in `crumb_button_style` (`crumb.rs`)
   sets **no background** and `text_color: palette.background.base.text`.
-- The leaf is plain `text` that inherits the theme's base text colour. That is also
+- The leaf is plain `text` that inherits the theme's base text color. That is also
   `palette.background.base.text` (`iced_core` `theme.rs:334`).
 
-So the colours are equal by construction, on both paths: the design variant passes
+So the colors are equal by construction, on both paths: the design variant passes
 only geometry (`breadcrumb_geometry`) and shares the style function.
 
 **What tells them apart today:** position (the leaf is last), the separators, and a
@@ -32,14 +32,14 @@ The state register records `BreadcrumbLeaf => Cue::Position` and has **no entry 
 the ancestors' "pressable" state**, which is why nothing failed.
 
 This is not a WCAG 1.4.1 failure in the strict sense, since no information is
-carried by colour alone: there is no distinction at all. But it is the affordance
+carried by color alone: there is no distinction at all. But it is the affordance
 breadcrumbs exist to give, and every web and desktop convention gives it at rest.
 
 ## Proposal
 
-**R-1 — ancestors carry a resting cue that is not colour alone.** The suggested cue
-is an **underline**, a 1 px rule under the label in the label's own colour (Q-1). It
-is a shape, so it survives greyscale, colour-blindness and high-contrast themes,
+**R-1 — ancestors carry a resting cue that is not color alone.** The suggested cue
+is an **underline**, a 1 px rule under the label in the label's own color (Q-1). It
+is a shape, so it survives greyscale, color-blindness and high-contrast themes,
 and it is the convention users already read as "link". Hover keeps the
 `background.weak` fill. The leaf stays plain.
 
@@ -56,8 +56,8 @@ position.
 ## Open questions
 
 **Q-1 — which cue?** **Suggest the underline.**
-- A different colour for ancestors (`primary`) would be a colour-only cue, needing
-  3:1 against the leaf plus a non-colour cue on focus, and iced 0.14 cannot style
+- A different color for ancestors (`primary`) would be a color-only cue, needing
+  3:1 against the leaf plus a non-color cue on focus, and iced 0.14 cannot style
   focus.
 - Emboldening the leaf marks where you are, which `Position` already does, not
   what is pressable.
@@ -77,7 +77,7 @@ path: a migration-guide item, and a baseline change for orbok, which renders cru
 
 ## What this is not
 
-- Not a colour change; the label colour is untouched.
+- Not a color change; the label color is untouched.
 - Not a focus ring; that remains blocked on iced (RFC-060 Q-2).
 
 ## Acceptance criteria
@@ -85,7 +85,7 @@ path: a migration-guide item, and a baseline change for orbok, which renders cru
 1. The register's new entry, **shown failing** with the rule removed (no shape under
    an ancestor), then passing. It also fails if a rule appears under the leaf.
 2. Measured on both paths and all four design presets: rule bounds, the rule's
-   colour against the page (≥ 3.0:1, WCAG 1.4.11 for a UI cue), and the crumb row
+   color against the page (≥ 3.0:1, WCAG 1.4.11 for a UI cue), and the crumb row
    height before and after.
 3. The pointer target is unchanged or larger, checked with `pointer_target`.
 4. CHANGELOG under Changed, and the migration guide notes the appearance change.
@@ -103,9 +103,9 @@ snapped to whole pixels. **Q-3:** no opt-out. **Q-4:** 0.53.0.
   The rule's offset includes the label height, `default_text_size × 1.3`, which the
   host owns (RFC-104), so no padding can make it whole in advance. Snapping happens
   at draw time instead, where the physical grid is known. Measured drawn, the rule
-  reaches its exact style colour in a fully covered row in all six contexts
+  reaches its exact style color in a fully covered row in all six contexts
   (11.05–21.00:1).
-- **The rule keeps its resting colour on hover.** A container's style closure sees
+- **The rule keeps its resting color on hover.** A container's style closure sees
   only the theme, so it cannot follow the button's status in iced 0.14. The handoff's
   "matches the label in both states" was not achievable. On hover the rule
   (`background.base.text`) is drawn over the hover fill (`background.weak.color`).

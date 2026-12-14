@@ -1,6 +1,6 @@
 # Token-derived chrome geometry
 
-RFC-038 made chrome *colours* follow the emitted theme, because the
+RFC-038 made chrome *colors* follow the emitted theme, because the
 prefab widgets already read `theme.extended_palette()`. Geometry does
 not follow, and cannot — an `iced::Theme` carries no spacing or radius.
 `snora::design::widget::*` (RFC-040) adds a styled variant of each

@@ -12,7 +12,7 @@ time, because it must quote the register you build.
 
 ## Rulings
 
-**Q-1 — register and document now. The non-colour cue is not in this RFC.**
+**Q-1 — register and document now. The non-color cue is not in this RFC.**
 
 And the deferral gets a firing condition, because this project has learned what
 happens without one (RFC-087, F-39): **a team asking for the cue *after* the
@@ -40,16 +40,16 @@ two):
 
 | Surface | Varies by | Channels today |
 |---|---|---|
-| `snora::toast` | `ToastIntent` (5), via `intent_colors` | colour only |
-| `snora_widgets::design::notice` | `Tone` (6), `notice.rs:115-120` | colour only |
-| `snora_widgets::design::progress` | `Tone`, via `snora-style` | colour only |
+| `snora::toast` | `ToastIntent` (5), via `intent_colors` | color only |
+| `snora_widgets::design::notice` | `Tone` (6), `notice.rs:115-120` | color only |
+| `snora_widgets::design::progress` | `Tone`, via `snora-style` | color only |
 
 **Exhaustive over the variant enums**, RFC-063's pattern — the same one
 `toast/contrast_tests.rs` already uses. A sixth `ToastIntent` or a seventh `Tone`
 must fail to compile until it has an entry.
 
-The assertion is that **nothing but colour differs between variants of the same
-surface**. Concretely: for each pair of variants, the non-colour properties of
+The assertion is that **nothing but color differs between variants of the same
+surface**. Concretely: for each pair of variants, the non-color properties of
 the produced style are equal.
 
 **What this test is for, since it is easy to build the wrong thing.** It does not
@@ -60,17 +60,17 @@ or removes one that the documentation promises.
 
 ## Unit 2 — `accessibility.md` states the division of labour
 
-The guide currently implies the prefabs carry a non-colour channel. It must say
+The guide currently implies the prefabs carry a non-color channel. It must say
 what is true:
 
-> snora's prefab surfaces distinguish semantic variants **by colour alone**. A
-> consumer relying on them for WCAG 1.4.1 must supply a non-colour channel —
+> snora's prefab surfaces distinguish semantic variants **by color alone**. A
+> consumer relying on them for WCAG 1.4.1 must supply a non-color channel —
 > typically per-variant text, which most applications already do.
 
 **Name the worked examples**, because they exist and they are better than
 invented ones. Every adopting team that checked came back safe for the same
 reason: each passes its own per-variant title and body, so the outcome is carried
-by words whatever colour it arrives in. Describe the pattern; do not name the
+by words whatever color it arrives in. Describe the pattern; do not name the
 teams in published documentation.
 
 Do **not** restate the withdrawal itself — `CHANGELOG.md` and the 0.41.1 entry
@@ -89,9 +89,9 @@ five times. This one guards a claim we have already published wrong once.
 
 1. The register exists, exhaustive over `ToastIntent` and `Tone`, failing to
    compile on a new variant with no entry.
-2. The test asserts nothing but colour differs between variants, and is
-   **demonstrated failing** on a deliberately added non-colour channel.
+2. The test asserts nothing but color differs between variants, and is
+   **demonstrated failing** on a deliberately added non-color channel.
 3. `accessibility.md` states the division of labour and stops implying the
-   prefabs carry a non-colour channel.
+   prefabs carry a non-color channel.
 4. CHANGELOG entry, or one line saying why not — **this one probably warrants
    one**, since it corrects what a consumer can rely on, but say which and why.

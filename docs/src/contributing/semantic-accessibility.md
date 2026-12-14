@@ -14,13 +14,13 @@ and from the CI acceptance criteria.
 
 > **snora will integrate an accessibility tree when iced exposes one.**
 > Until then, ABDD means layout-direction correctness and visual
-> accessibility — contrast, logical edges, and an asserted non-colour cue
+> accessibility — contrast, logical edges, and an asserted non-color cue
 > for every state snora draws itself — and snora states that boundary
 > plainly rather than implying more.
 >
-> *(Corrected at 0.52.0, RFC-103. This line used to say "non-colour status
+> *(Corrected at 0.52.0, RFC-103. This line used to say "non-color status
 > encoding". That overstated it: for semantic **variants** (toast intent,
-> notice and progress tone) snora contributes colour and the caller supplies
+> notice and progress tone) snora contributes color and the caller supplies
 > the words, by ruling (RFC-093). What snora guarantees is a cue for the
 > **states** it draws — see [the accessibility guide](../guides/accessibility.md#what-snora-does-not-provide).)*
 >
@@ -141,11 +141,11 @@ the distance to the ring's **outer** edge, with the stroke drawn inward from the
 as snora's own controls draw it; it is not a gap. Every preset's offset is the width
 plus 2, so the ring never touches the control. If you build your own `FocusTokens`,
 keep `ring_offset >= ring_width + 2`: a ring that touches a filled control has two
-neighbours, and no one colour clears 3:1 against both.)
+neighbours, and no one color clears 3:1 against both.)
 
 - any application that already owns focus as its own state — a
   focus-zone enum cycled by Tab, say — can read that boolean inside its own
-  `container` style closure and set border colour *and* width from it. This
+  `container` style closure and set border color *and* width from it. This
   is not a snora capability; it is ordinary use of an `Fn` closure, and
   `FocusTokens` is the vocabulary for what to set it to.
 - future iced versions that expose focus state to `button`/`container`

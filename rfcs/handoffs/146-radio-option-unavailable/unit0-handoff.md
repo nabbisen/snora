@@ -23,7 +23,7 @@ rules the look from your crops (Q-3), and the owner rules amendment A's "one loo
 
 **Each candidate must meet both of R-3's conditions:**
 - **the label is at the preset's muted text level**, at least 4.5:1 against what it sits on;
-- **the mark differs in shape, not only in colour** (WCAG 1.4.1).
+- **the mark differs in shape, not only in color** (WCAG 1.4.1).
 
 **And the owner's universal-design rule:**
 - **the mark keeps at least the ink of the available one.** A mark's ink never shrinks in any dimension to look
@@ -77,5 +77,5 @@ it with the group: before it, or after it.
 ## Before you send
 
 - Probes are throwaway, and none of their code lands.
-- **Validate the contrast reader first:** a planted label at a known colour must read back as its known ratio.
+- **Validate the contrast reader first:** a planted label at a known color must read back as its known ratio.
 - Measure on CI's fonts (`scripts/ci-fonts.sh` and `FONTCONFIG_FILE`). On this machine, wgpu runs on one thread.

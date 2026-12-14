@@ -279,7 +279,7 @@ fn each_setter_sets_its_own_field_and_leaves_the_other() {
 }
 
 #[test]
-fn mundys_colour_scheme_becomes_a_scheme_or_no_preference() {
+fn mundys_color_scheme_becomes_a_scheme_or_no_preference() {
     assert_eq!(scheme_from(mundy::ColorScheme::Light), Some(Scheme::Light));
     assert_eq!(scheme_from(mundy::ColorScheme::Dark), Some(Scheme::Dark));
     assert_eq!(scheme_from(mundy::ColorScheme::NoPreference), None);

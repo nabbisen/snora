@@ -13,7 +13,7 @@
 | A `Sheet` on the **right** (`SheetEdge::End` left-to-right, `Start` right-to-left) | **It now has the width you asked for.** Since 0.4 it had the width of the space beside it | If you chose the opposite size to get the look you wanted, change it back (§1) |
 | F6 after a click | F6 counts from the zone you clicked in, as Tab does | Nothing (§2) |
 | A notice with an action | The action's label is the accent, in every tone | Retake screenshot baselines (§3) |
-| Buttons, chips or links, hovered or pressed, on `light_aaa`, `dark_aaa`, and a few on `light`, `dark` and `high_contrast_dark` | Some state colours change so the label keeps its contrast | Retake screenshot baselines (§4) |
+| Buttons, chips or links, hovered or pressed, on `light_aaa`, `dark_aaa`, and a few on `light`, `dark` and `high_contrast_dark` | Some state colors change so the label keeps its contrast | Retake screenshot baselines (§4) |
 | An application shortcut on `Ctrl+Enter`, `Alt+Enter`, `Ctrl+Space`… | It now fires while a snora control has focus; the control no longer presses | If you relied on `Ctrl+Enter` pressing a focused control, bind plain Enter (§5) |
 | Your own iced `button` styled as a snora chip | New: `snora::design::style::chip::{selected, unselected}` | Optional (§6) |
 | Anything else | Nothing | Nothing |
@@ -41,9 +41,9 @@ that is not a control, or a move of focus by F6, ends that starting point, as it
 
 ## 3. A notice's action is a ghost in the accent (RFC-128)
 
-Its label used to take the tone's colour, which is not a text colour. On `Neutral` that read
+Its label used to take the tone's color, which is not a text color. On `Neutral` that read
 3.12:1 on `light` and 3.50:1 on `dark`, under the 4.5:1 text needs. On the AAA presets
-`Success`, `Warning` and `Danger` fell under 7:1. The tone still colours the bar and the border.
+`Success`, `Warning` and `Danger` fell under 7:1. The tone still colors the bar and the border.
 No API changes. **Retake screenshot baselines of notices with an action.**
 
 ## 4. Hovered and pressed labels keep their contrast (RFC-129)
@@ -60,14 +60,14 @@ that, nothing moved. **These 17 changed:**
 | `dark_aaa` | `secondary`, `ghost` and `danger` pressed; `ghost` hovered; the selected chip pressed |
 | `high_contrast_dark` | the unselected chip, hovered and pressed: it drew **exactly** like rest |
 
-- `button::link` is drawn with `ghost`'s colours, so a hovered link on `light_aaa` changes too.
-- `secondary`'s border is drawn in its label's colour, so it moves with the label and stays above
+- `button::link` is drawn with `ghost`'s colors, so a hovered link on `light_aaa` changes too.
+- `secondary`'s border is drawn in its label's color, so it moves with the label and stays above
   3:1.
 - **Retake screenshot baselines of hovered or pressed buttons, chips and links on these presets.**
 
 **New: `Palette::text_contrast`** (`TextContrast::Aa` or `TextContrast::Aaa`) is the level snora
 holds those states to. See [Design tokens](../design/tokens.md#the-palettes-text-level-062).
-- Nothing to do unless you build a palette from a preset and change its colours. The field keeps
+- Nothing to do unless you build a palette from a preset and change its colors. The field keeps
   the preset's level: `light_aaa` with your own `accent` still says `Aaa`, and the states still aim
   at 7:1.
 - Lower it yourself if you mean to.
@@ -111,7 +111,7 @@ something on the old sentence, re-check it:**
 | Every ancestor crumb keeps focus in the breadcrumb bar | **Every one but the root.** Pressing the root leaves nothing focused | A test or flow that expects focus after pressing the root |
 | A menu opens inline below its button | **It is an overlay below its trigger, and takes no room** (0.59) | Layout that left room for the open menu |
 | "Every other key is the application's" | **snora answers:** Enter and Space on its controls, the arrows, Home and End in its menus, Escape, and Tab and F6 when you route them | Shortcuts on those keys, besides the chords above |
-| Notices' colours "all pass AA" | **Each declared pair passes at its class,** and from 0.62 every text a notice draws, measured as drawn | Nothing, unless you quoted the old sentence |
+| Notices' colors "all pass AA" | **Each declared pair passes at its class,** and from 0.62 every text a notice draws, measured as drawn | Nothing, unless you quoted the old sentence |
 | `FocusTokens::ring_offset` is the gap between the control and the ring | **It is the distance to the ring's outer edge.** The stroke is drawn inward, so a ring wider than its offset overlaps the control (1 px on the high-contrast presets) | A ring of your own drawn from the token: draw it the same way, or it sits a ring's width further out than snora's |
 | The dim is 40% through `snora::render` and 44% through `design::render` | **44% on both paths**, pinned to a pixel | A contrast check of your own that assumed 40% |
 
@@ -129,7 +129,7 @@ snora's lockfile moves to 1.1.6. A library's lockfile does not reach you, so run
 ## What did not change
 
 - Tab, F6, Escape and the arrow keys, except §2 and §5.
-- Every resting colour, every preset's palette apart from the new field, and the layout of
+- Every resting color, every preset's palette apart from the new field, and the layout of
   anything but a right-hand sheet.
 
 ## If you are jumping more than one minor

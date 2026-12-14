@@ -227,7 +227,7 @@ jobs:
             args: "--no-default-features --features design,iced-default"
             surface_tests: design_only
           # ---- system-appearance (RFC-144 step 3) ----
-          # Follows the system's colour scheme and contrast. It needs `design` and nothing else: one row alone and one with
+          # Follows the system's color scheme and contrast. It needs `design` and nothing else: one row alone and one with
           # `widgets`, the two ways an application asks for it, each compiled under `-D warnings`. What it adds to the graph, and
           # that an application without it has neither mundy nor zbus when iced's defaults are off, is
           # `scripts/check-dependency-edges.sh`'s (the "Snora crate dependency edges" step); its reader is run against a portal

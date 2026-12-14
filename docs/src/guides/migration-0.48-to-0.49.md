@@ -105,7 +105,7 @@ effectively than our own tooling did.
 
 ## If you are jumping more than one minor
 
-**0.48** ruled the non-colour cue question closed rather than deferred — if you
+**0.48** ruled the non-color cue question closed rather than deferred — if you
 were waiting on an icon or text prefix for toast intents, supply your own.
 **0.47** enforced `#![forbid(unsafe_code)]` across all five crates and adopted
 the advisory scanning this release repairs. **0.45** removed

@@ -43,7 +43,7 @@ paraphrase, soften, or expand it:
 
 > **snora will integrate an accessibility tree when iced exposes one.**
 > Until then, ABDD means layout-direction correctness and visual
-> accessibility — contrast, logical edges, non-colour status encoding — and
+> accessibility — contrast, logical edges, non-color status encoding — and
 > snora states that boundary plainly rather than implying more.
 >
 > snora will **not** build a parallel accessibility abstraction of its own
@@ -114,7 +114,7 @@ changing snora" rather than "for people depending on it."
 Add a consumer-facing accessibility page under `docs/src/guides/` that:
 
 - says what snora does provide (layout direction, contrast-tested presets,
-  non-colour status);
+  non-color status);
 - says what it does not (assistive technology, focus rings on stock
   controls — with the iced constraint named);
 - **links** the two `contributing/` documents rather than restating them.

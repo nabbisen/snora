@@ -117,12 +117,12 @@ If your application supplies its own elements for all of these slots
 
 ## What changed, and why
 
-**The widget layer paired colours from different token families, and no
+**The widget layer paired colors from different token families, and no
 contrast suite in this project could see it.** Every contrast assertion
 before this release lived in `snora-design` and tested tokens against
 roles (`Palette::usages`) — a different, and already-correct, layer.
 `snora-widgets` invents its own pairings at render time (a background-tier
-colour used as a button's text, for instance), which a role-based suite
+color used as a button's text, for instance), which a role-based suite
 has no way to know exist. A new suite in `snora-widgets` itself now
 measures every style this crate produces, against the background it is
 actually painted over, on both theme paths.
@@ -133,13 +133,13 @@ actually painted over, on both theme paths.
 | Sidebar active highlight vs. rail | `primary.weak.color` | 1.89:1 (stock light); **1.51:1 under `high_contrast_dark`** | `primary.strong.color` — clears the 3.0:1 floor in every preset |
 | Sidebar active item's icon/text | `background.base.text` — calibrated for the page background, not the highlight | 1.51–2.13:1 across presets | `primary.strong.text` — iced's own calibrated pairing for the new highlight |
 | Chrome border (header/footer/tab bar) | `background.weak.color` | 1.02–1.48:1, every preset and both stock themes | `background.base.text` — clears the 3.0:1 floor everywhere |
-| Active tab label | `primary.base.color` | 2.99:1 (stock dark) | `background.base.text` — the active/inactive underline (unchanged) now carries the state distinction instead of label colour |
+| Active tab label | `primary.base.color` | 2.99:1 (stock dark) | `background.base.text` — the active/inactive underline (unchanged) now carries the state distinction instead of label color |
 
 > **Corrected at 0.51.0 (RFC-102).** Two things this row and the trade-off
 > section below got wrong, left standing and annotated rather than rewritten:
 >
 > - **The underline that became the state indicator was itself under the
->   floor.** It stayed on `primary.base`, the colour this row measured at
+>   floor.** It stayed on `primary.base`, the color this row measured at
 >   2.99:1 on stock Dark, and as a *non-text* indicator it needs 3.0:1. Nobody
 >   measured it as one, because the widget contrast suite skipped it: it was
 >   drawn as a shadow. All four design presets cleared (6.70–11.75:1). Fixed
@@ -168,7 +168,7 @@ presets on every corrected pairing (worst case 9.96:1, versus 6.58:1 for
 - No `snora-design` token value changed — `git diff -- crates/snora-design`
   for this release is empty. Every fix is a different choice of *which*
   existing, already-correct token the widget layer reads, not a new
-  colour.
+  color.
 - No new `Palette` role — `RFC-036`'s frozen token surface is untouched.
 - `Palette::usages`'s own contract is untouched; it declares role usage
   and continues to do that well. This release adds a *different*
@@ -189,10 +189,10 @@ against the actual background on **both** theme paths at once:
   the underline (unchanged, still the theme's primary color) is the
   state indicator.
   *(Corrected at 0.51.0: **this was never true.** Inactive labels were, and
-  are, a muted mix of the text colour toward the page, measured at 1.77–2.71:1
-  apart from the active label. That residual difference is a colour cue and
+  are, a muted mix of the text color toward the page, measured at 1.77–2.71:1
+  apart from the active label. That residual difference is a color cue and
   too faint to rely on, so the conclusion stands: the underline is the state
-  indicator. The sentence describing the colours was wrong when published.)*
+  indicator. The sentence describing the colors was wrong when published.)*
 
 Both are candidates for a follow-up that reintroduces the distinction
 via a **background** change on hover/press (the pattern the sidebar and
@@ -202,7 +202,7 @@ to keep this release a contrast repair rather than a visual redesign.
 ## What is still a known, un-addressed concern
 
 The sidebar's active-item highlight remains the **only** cue that an
-item is active on the stock theme path (a WCAG 1.4.1 use-of-colour
+item is active on the stock theme path (a WCAG 1.4.1 use-of-color
 consideration, separate from the contrast fix here) — it is far more
 visible now than before, but a non-color cue (a border, an icon change)
 would still be a more complete fix. Not added in this release, to keep

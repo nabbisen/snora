@@ -17,7 +17,7 @@ iced's default renderer, so the rendered suite has never run on what most users 
 RFC-102's tab-bar fill, drawn by tiny-skia and not by wgpu, showed the gap is real.
 
 **Contrast is asserted on style functions, never on drawn pixels.** That holds only
-while the renderer draws the specified colour at full coverage. Measured on the
+while the renderer draws the specified color at full coverage. Measured on the
 shipped tab bar at 0.52.0 (scratch probe, both renderers, same build, one machine):
 
 | Element | wgpu | tiny-skia |
@@ -35,7 +35,7 @@ across the boundary.
 **At scale 2, which is all the simulator renders, each element keeps a solid core
 row, so its asserted contrast survives.** At scale 1, the common desktop default, a
 1 px element at a fractional position has **no** solid row under tiny-skia. Its peak
-coverage is below 100%, so a colour asserted at, say, 3.0:1 is drawn below it.
+coverage is below 100%, so a color asserted at, say, 3.0:1 is drawn below it.
 `iced_test`'s `Simulator::snapshot` hard-codes `scale_factor = 2.0`
 (`simulator.rs:221`), so no test has ever rendered at scale 1.
 
@@ -49,7 +49,7 @@ assertions at scale 2 remain, as R-2 specifies.)*
 `Snapshot::matches_image(path)` writes the frame as a lossless RGBA PNG when the
 file does not exist, named `<stem>-<renderer>.png` from `renderer.name()`. Verified:
 a probe wrote `frame-tiny-skia.png` and `frame-wgpu.png`, and a filled box decoded to
-exactly the colour specified, `(51, 102, 153)`, on both. Three places say otherwise:
+exactly the color specified, `(51, 102, 153)`, on both. Three places say otherwise:
 
 - `crates/snora/tests/common/mod.rs` (`frame_hash`'s comment): "the only way to
   read rendered pixels";
@@ -90,8 +90,8 @@ failure. Correct the three statements above when it lands.
 
 **R-2 — contrast read from pixels, for the elements whose contrast is asserted.**
 For each style-function contrast assertion that has a rendered surface (tab rule and
-underline, sidebar active fill, chip states, toast fills), take the **drawn** colour:
-the most common colour in the element's region, not one sampled pixel. Assert it
+underline, sidebar active fill, chip states, toast fills), take the **drawn** color:
+the most common color in the element's region, not one sampled pixel. Assert it
 against the same floor. Where an element is thinner than 2 px, also assert its
 **peak** coverage, so the scale-1 case is covered (Q-3).
 
@@ -101,7 +101,7 @@ renderer through R-1.
 
 **R-4 — a parity check, deliberately loose.** The two renderers will not match pixel
 for pixel; antialiasing differs by design. Per element, assert that both drew the
-**same core colour** and the same rounded bounds. Edge rows are allowed to differ.
+**same core color** and the same rounded bounds. Edge rows are allowed to differ.
 That is what RFC-102's defect would have failed: one renderer drew a fill the other
 did not.
 
@@ -131,9 +131,9 @@ the release after Unit 0 rules, so 0.53.0 is not held for a CI experiment.
 
 ## What this is not
 
-- **Not a change to any colour or covenant.** Measurement and tests only, unless
+- **Not a change to any color or covenant.** Measurement and tests only, unless
   Q-4 finds a defect; that would get its own ruling.
-- **Not a pixel-diff gate.** No golden images; R-4 compares core colours and bounds.
+- **Not a pixel-diff gate.** No golden images; R-4 compares core colors and bounds.
 
 ## Acceptance criteria
 
@@ -141,7 +141,7 @@ the release after Unit 0 rules, so 0.53.0 is not held for a CI experiment.
 2. R-1 fails when its renderer is not the requested one, shown by requesting `wgpu`
    where it cannot start. The three wrong statements are corrected.
 3. Each R-2 assertion is **shown failing**, by drawing the element 1 px thinner or
-   at a colour below the floor, and restored from named backups with `sha256sum -c`.
+   at a color below the floor, and restored from named backups with `sha256sum -c`.
 4. If R-3 lands: the wgpu job's log shows the renderer assertion passing, not just
    tests passing.
 5. R-4 is shown failing on a reintroduced RFC-102 fill (one renderer only).
@@ -183,14 +183,14 @@ measured effect at the scale tests render.)*
 
 ## Note, 2026-11-04: the box around an element is not the element (found in RFC-114's review)
 
-Measuring a sidebar name's colour over the **name's whole box**, the dev team found
-that in Solarized Light the "name colour" came out as the **rail's background**. The
+Measuring a sidebar name's color over the **name's whole box**, the dev team found
+that in Solarized Light the "name color" came out as the **rail's background**. The
 item's rounded corner, radius 6 px, falls inside the name's box in the `Beneath` form.
 - **A 1 px inset changed nothing.** A 6 px corner needs 6 px of clearance.
 - **A probe without that clearance clamped** reported **1.00:1 in all 21 themes** for
   a 9 px icon glyph.
 
-**The rule for any drawn-pixel contrast row:** sample an element's colour from a
+**The rule for any drawn-pixel contrast row:** sample an element's color from a
 region clear of every rounded corner and edge that can overlap it, by at least the
 radius. Then **check that the instrument returns a plausible value** before trusting
 a floor against it. A ratio of 1.00 means the probe sampled the background, not the

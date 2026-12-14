@@ -103,8 +103,8 @@ struct State {
     content: String,
 }
 
-/// A wrapping label, underlined line by line, in the colour it inherits
-/// unless one is given (the underline is always the text's colour).
+/// A wrapping label, underlined line by line, in the color it inherits
+/// unless one is given (the underline is always the text's color).
 ///
 /// **Not for applications:** public because `snora-widgets`' link button builds it.
 pub struct Underlined {
@@ -134,7 +134,7 @@ impl Underlined {
         self
     }
 
-    /// A colour of its own, used for the text **and** the underline.
+    /// A color of its own, used for the text **and** the underline.
     #[must_use]
     pub fn color(mut self, color: Color) -> Self {
         self.color = Some(color);

@@ -16,12 +16,12 @@ for older users, and small.
 
 **snora has no link control.** orbok uses `design::button::ghost` as an inline link
 ("Choose another folder"). The ghost style (`snora-style/src/button.rs:138`) is
-accent-coloured text with no fill or border at rest, and **no underline**. Checked.
+accent-colored text with no fill or border at rest, and **no underline**. Checked.
 
-**Older users do not read coloured text as clickable.** An underline is the
-convention for "this is a link". Without it, the only cue is colour, which is the
+**Older users do not read colored text as clickable.** An underline is the
+convention for "this is a link". Without it, the only cue is color, which is the
 cue that fails first as eyesight changes. WCAG 1.4.1 (Use of Color) asks for a cue
-besides colour when colour marks a link within text.
+besides color when color marks a link within text.
 
 **The accent is drawn as text, but declared as non-text.** `style::button::ghost`
 sets the label's `text_color` to `palette.accent`. That is text, which carries the
@@ -33,7 +33,7 @@ edit that took the accent to 4.0:1 would pass the gate while every ghost label f
 AA. A link would inherit the same gap.
 
 **snora already draws one underline, and knows how.** RFC-109 gave ancestor
-breadcrumbs a 1 px rule inside the button, in the label's colour, snapped and
+breadcrumbs a 1 px rule inside the button, in the label's color, snapped and
 measured on both renderers. It chose a rule element over `rich_text`'s underlined
 spans because a span's underline takes its thickness and offset from the font,
 unmeasured on either renderer (RFC-109 Q-2).
@@ -42,7 +42,7 @@ unmeasured on either renderer (RFC-109 Q-2).
 
 **R-1 — `design::button::link(tokens, label, on_press)`.** The ghost style
 (`style::button::ghost`, so no `snora-style` change) **plus an underline in the
-label's colour, present in every state:** rest, hover and pressed.
+label's color, present in every state:** rest, hover and pressed.
 - **The underline follows the text, line by line,** when a label wraps (RFC-105:
   caller text wraps and never clips). How it is drawn is Unit 0's question (Q-5).
 - **Contrast:** the underline is non-text, at ≥ 3:1 against the background; the label
@@ -119,7 +119,7 @@ release after. orbok adopts it on release, and said there was no hurry.
   - no link that looks live and is not (R-2);
   - one written rule for link versus action (R-3);
   - `ghost` keeps meaning "action".
-- **ABDD:** a non-colour cue for the one control whose meaning was carried by colour
+- **ABDD:** a non-color cue for the one control whose meaning was carried by color
   alone.
 - **Keyboard (owner's ruling):** covered by RFC-116's R-1 (R-6).
 - **Verify claims:** checked that `ghost` draws no underline, which led to R-5.

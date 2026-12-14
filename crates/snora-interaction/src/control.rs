@@ -79,7 +79,7 @@ pub type StyleFn<'a> = Box<dyn Fn(&Theme, button::Status) -> button::Style + 'a>
 /// **Not for applications:** public because `snora` (`snora::control` and the toast) and `snora-widgets` pass it to
 /// [`Control`].
 pub struct Ring<'a> {
-    /// Colour, given the theme. The caller supplies it because only the
+    /// Color, given the theme. The caller supplies it because only the
     /// caller knows what the ring will sit on — the rail, or the active
     /// item's own highlight.
     pub color: Box<dyn Fn(&Theme) -> Color + 'a>,
@@ -326,7 +326,7 @@ impl Focusable for State {
 /// - **a focus ring** is drawn while it is focused;
 /// - **it tells the runtime when its look changes** — `button`'s own
 ///   mechanism, recorded status compared on each event — so a hover
-///   colour appears when the pointer arrives and not when something
+///   color appears when the pointer arrives and not when something
 ///   else next redraws the window;
 /// - **a control with no handler is disabled, and is not a focus
 ///   target**: reaching a control that does nothing is the confusion
@@ -995,7 +995,7 @@ where
         // **Tell the runtime when the look has changed.** `button`'s own
         // mechanism: a frame about to be drawn records what the control
         // looks like, and any other event compares against that. Without
-        // it a hover colour does not appear until something else
+        // it a hover color does not appear until something else
         // happens to redraw the window — and a headless snapshot cannot
         // see the difference, because it draws on demand.
         let current = self.status_now(tree.state.downcast_ref::<State>(), cursor, bounds);

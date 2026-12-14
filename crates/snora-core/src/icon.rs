@@ -97,7 +97,7 @@ pub enum Icon {
     /// come from somewhere you do not control (a plugin, a user-installed
     /// theme, a download), validate it before constructing the `Icon`.
     ///
-    /// **It keeps the file's own colours.** No theme or token recolours it,
+    /// **It keeps the file's own colors.** No theme or token recolors it,
     /// so its contrast is yours to check, in every theme you ship.
     #[cfg(feature = "svg-icons")]
     Svg(std::path::PathBuf),

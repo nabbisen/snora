@@ -533,7 +533,7 @@ fn ink_width(el: Element<'static, Msg>, text: &str, theme: &iced::Theme) -> (ice
 /// Sans (`scripts/ci-fonts.sh`); the request's `evidence/` has both.
 ///
 /// **What it would not catch:** a weight between regular and bold (semibold may be under 5 %, or over); a font
-/// whose bold face is missing, where the system synthesises one (that would pass); the title's colour.
+/// whose bold face is missing, where the system synthesises one (that would pass); the title's color.
 #[test]
 fn the_headers_title_is_drawn_bold() {
     use iced::widget::text;

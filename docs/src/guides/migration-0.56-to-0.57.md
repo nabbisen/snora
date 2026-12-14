@@ -102,7 +102,7 @@ Beside `snora-widgets`, "control" read as another word for widget.
 
 ## What did not change
 
-- Appearance, sizes, colours and presets.
+- Appearance, sizes, colors and presets.
 - Tab, Enter, Space, the overlays, and focus after a removal behave as in 0.56.
 
 ## If you are jumping more than one minor

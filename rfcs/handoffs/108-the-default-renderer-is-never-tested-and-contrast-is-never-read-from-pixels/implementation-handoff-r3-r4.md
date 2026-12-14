@@ -17,7 +17,7 @@ lavapipe.**
 - `scripts/README.md`;
 - `CHANGELOG.md` (`[Unreleased]`).
 
-**Not** any style function or colour.
+**Not** any style function or color.
 
 ## R-3 — a `rendered-wgpu` job
 
@@ -46,14 +46,14 @@ fixed per process by `ICED_TEST_BACKEND`. Do not work around that with
 
 1. **Each rendered job writes** a line per R-2 element when
    `SNORA_PARITY_OUT` is set:
-   `element <TAB> renderer <TAB> core colour <TAB> rounded physical bounds`.
-   The core colour is the modal colour of the element's **interior**, excluding the
+   `element <TAB> renderer <TAB> core color <TAB> rounded physical bounds`.
+   The core color is the modal color of the element's **interior**, excluding the
    edge rows. The bounds are rounded to whole physical pixels. Write it to a file
    named after the renderer, and upload it as an artifact.
 2. **A `renderer-parity` job** has `needs:` both rendered jobs, downloads both files
    and runs `scripts/check-renderer-parity.py`. That fails if:
    - the two element sets differ;
-   - any element's core colour differs (exact; Unit 0 measured identical cores for
+   - any element's core color differs (exact; Unit 0 measured identical cores for
      the rule and the underline);
    - any bounds differ by more than 1 physical px on any edge.
 
@@ -67,7 +67,7 @@ Back up to named files with `cp`, break, run, restore, then `sha256sum -c`.
 | Assertion | Breakage |
 |---|---|
 | the wgpu job really is wgpu | in a branch run, remove `mesa-vulkan-drivers`: the job must **fail** on `frame_pixels`'s renderer assertion, not pass on a fallback |
-| parity: core colour | **reintroduce RFC-102's defect**: copy the pre-RFC-102 active-tab style (shadow behind a transparent quad) from history with `git show <commit>:<path>` into place, with a named backup. tiny-skia filled the tab and wgpu did not |
+| parity: core color | **reintroduce RFC-102's defect**: copy the pre-RFC-102 active-tab style (shadow behind a transparent quad) from history with `git show <commit>:<path>` into place, with a named backup. tiny-skia filled the tab and wgpu did not |
 | parity: element sets | drop one element from one renderer's output |
 | parity: bounds | shift one element's bounds by 2 px in one file |
 

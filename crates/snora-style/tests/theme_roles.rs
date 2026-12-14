@@ -10,12 +10,12 @@ use snora_style::theme::theme;
 /// **The module doc names the roles `theme()` does not read, and it is right about each of the 18** (audit D's T-5, F-8:
 /// the doc said "all 18" in one place and "four unread" in another, where seven are). The doc's list is **read from this
 /// crate's source**, the sentence "Seven roles are not represented in the emitted theme at all:", and its count from "from
-/// **11 of the 18 roles**". Then, for every preset and every one of the 18 colour roles of `Palette`, the role is set to a
-/// colour no role has, and **`theme()` changes (its base palette or its extended palette) if and only if the role is not on
+/// **11 of the 18 roles**". Then, for every preset and every one of the 18 color roles of `Palette`, the role is set to a
+/// color no role has, and **`theme()` changes (its base palette or its extended palette) if and only if the role is not on
 /// the doc's list.** A role `theme()` starts reading, or one the doc drops or gains, fails it.
 ///
 /// **What it does not hold:** *how* a read role is used (the fidelity and transform tests above hold that), nor
-/// `text_contrast`, which is not a colour.
+/// `text_contrast`, which is not a color.
 #[test]
 fn the_doc_names_exactly_the_roles_theme_does_not_read() {
     let source = include_str!("../src/theme.rs");

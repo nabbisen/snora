@@ -75,7 +75,7 @@ carries the re-check line, so a team we never wrote to still gets it.
   exist for that release. **That nearly happened at 0.41.1**: the first draft of
   the WCAG 1.4.1 withdrawal recorded the correction alone, and a review round
   added *"if you recorded that snora's prefab toasts distinguish intent by more
-  than colour, that came from us and is wrong — re-check any 1.4.1 claim that
+  than color, that came from us and is wrong — re-check any 1.4.1 claim that
   relied on it."* Three downstream teams maintain accessibility suites and at
   least one cites our documentation in a conformance record.
 

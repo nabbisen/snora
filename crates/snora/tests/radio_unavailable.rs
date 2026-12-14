@@ -3,7 +3,7 @@
 //!
 //! - **The label** is at least 4.5:1 on everything it is drawn on: the page, and the tints a hovered and a pressed group put
 //!   behind it.
-//! - **The mark** is the ring with a slash across it; a selected one keeps its dot, with a gap in the page's colour under the
+//! - **The mark** is the ring with a slash across it; a selected one keeps its dot, with a gap in the page's color under the
 //!   slash, so it reads as both.
 //! - **The ink:** every unavailable mark has at least the ink of the available ring, at window scales 1.0 and 1.5.
 //! - **Nothing moves** when an option becomes unavailable.
@@ -11,13 +11,13 @@
 //!   draws nothing.
 //!
 //! Every expected value is written out here: 4.5:1, the slash's place as fractions of the mark's square, and "at least the
-//! ring's ink". Nothing is computed the way the code computes it; the colours are read from the frame. Behaviour (keys,
+//! ring's ink". Nothing is computed the way the code computes it; the colors are read from the frame. Behaviour (keys,
 //! clicks, Tab) is in `form_controls.rs`, and the pointer in `focus_only_pointer.rs`.
 //!
 //! **Where the mark is:** the square of 1.25 label ems at the label's start edge, `gap` from it (the label's size and the gap
 //! are the path's: the tokens' label size and `spacing.sm`, or the host's text and 8 px). The test
 //! `the_mark_square_is_where_this_file_reads_it` checks that place against the frame first, so a moved mark fails there and not
-//! as a wrong colour.
+//! as a wrong color.
 //!
 //! The presets are `common::par::presets()`, so a target that skips the soft pair on wgpu skips it here too; the engine path is
 //! read in iced's Light and Dark.
@@ -25,7 +25,7 @@
 mod common;
 
 use common::removal::Rig;
-use common::{colour_of, contrast_ratio};
+use common::{color_of, contrast_ratio};
 use iced::widget::container;
 use iced::{Color, Element, Length, Point, Rectangle, Size, Theme};
 use snora::LayoutDirection::{self, Ltr, Rtl};
@@ -241,26 +241,26 @@ impl Img {
     fn at(&self, r: Rectangle, (fx, fy): (f32, f32), scale: f32) -> Color {
         let x = ((r.x + fx * r.width) * scale) as usize;
         let y = ((r.y + fy * r.height) * scale) as usize;
-        colour_of(self.px(x, y))
+        color_of(self.px(x, y))
     }
 }
 
-/// The colour in `pixels` that contrasts most with `against`.
+/// The color in `pixels` that contrasts most with `against`.
 fn peak(pixels: &[[u8; 4]], against: Color) -> Color {
     pixels
         .iter()
-        .map(|p| colour_of(*p))
+        .map(|p| color_of(*p))
         .max_by(|a, b| contrast_ratio(*a, against).total_cmp(&contrast_ratio(*b, against)))
         .unwrap()
 }
 
-/// The commonest colour in `pixels`: what text or a mark is drawn on.
+/// The commonest color in `pixels`: what text or a mark is drawn on.
 fn modal(pixels: &[[u8; 4]]) -> Color {
     let mut n = std::collections::HashMap::new();
     for p in pixels {
         *n.entry(*p).or_insert(0usize) += 1;
     }
-    colour_of(n.into_iter().max_by_key(|(p, k)| (*k, *p)).unwrap().0)
+    color_of(n.into_iter().max_by_key(|(p, k)| (*k, *p)).unwrap().0)
 }
 
 fn dist(a: Color, b: Color) -> f32 {
@@ -273,7 +273,7 @@ fn ink(pixels: &[[u8; 4]], page: Color) -> f32 {
     let full = dist(peak(pixels, page), page).max(0.001);
     pixels
         .iter()
-        .map(|p| (dist(colour_of(*p), page) / full).min(1.0))
+        .map(|p| (dist(color_of(*p), page) / full).min(1.0))
         .sum()
 }
 
@@ -282,10 +282,10 @@ fn hex(c: Color) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
-/// **The reader reads colours it is shown** (the premise of every contrast here): text in a known grey on white, at the size
+/// **The reader reads colors it is shown** (the premise of every contrast here): text in a known grey on white, at the size
 /// and scale the label test reads, comes back at its known ratio.
 #[test]
-fn the_contrast_reader_reads_planted_colours() {
+fn the_contrast_reader_reads_planted_colors() {
     for (c, want) in [
         (Color::from_rgb8(0x76, 0x76, 0x76), 4.54),
         (Color::from_rgb8(0x94, 0x94, 0x94), 3.03),
@@ -304,7 +304,7 @@ fn the_contrast_reader_reads_planted_colours() {
         let read = contrast_ratio(peak(&px, page), page);
         assert!(
             (read - want).abs() < 0.06,
-            "the reader reads {read:.2}:1 for a colour of {want:.2}:1"
+            "the reader reads {read:.2}:1 for a color of {want:.2}:1"
         );
     }
 }
@@ -326,7 +326,7 @@ fn the_mark_square_is_where_this_file_reads_it() {
                 let mut rig = rig(&s, b);
                 let theme = s.theme();
                 let img = Img::shoot(&mut rig, &theme, s.window_tall(), 2.0);
-                let page = colour_of(img.px(1, 1));
+                let page = color_of(img.px(1, 1));
                 let (em, gap) = s.em_and_gap();
                 for (i, l) in labels(&mut rig).into_iter().enumerate() {
                     let m = mark_box(l, em, gap, dir);
@@ -344,7 +344,7 @@ fn the_mark_square_is_where_this_file_reads_it() {
                     let (px0, py0) = ((around.x * 2.0) as usize, (around.y * 2.0) as usize);
                     for y in py0..((around.y + around.height) * 2.0) as usize {
                         for x in px0..((around.x + around.width) * 2.0) as usize {
-                            if dist(colour_of(img.px(x, y)), page) > 0.1 {
+                            if dist(color_of(img.px(x, y)), page) > 0.1 {
                                 let (lx, ly) = (x as f32 / 2.0, y as f32 / 2.0);
                                 (x0, y0, x1, y1) =
                                     (x0.min(lx), y0.min(ly), x1.max(lx + 0.5), y1.max(ly + 0.5));
@@ -372,7 +372,7 @@ fn the_mark_square_is_where_this_file_reads_it() {
 
 /// **An unavailable label is at least 4.5:1 on everything it is drawn on** (RFC-146 R-3; Unit 0's review, ruling 2): at rest
 /// on the page, and on the tints a hovered and a pressed group put behind it, on every preset and in iced's Light and Dark,
-/// at 100 % and 200 % text. Read from the frame at scale 2: the label's strongest pixel against the commonest colour of its
+/// at 100 % and 200 % text. Read from the frame at scale 2: the label's strongest pixel against the commonest color of its
 /// box (what it is drawn on).
 ///
 /// **And in a disabled group,** at rest (it takes no pointer): every label, since every option is drawn as unavailable.
@@ -476,12 +476,12 @@ mod slash {
 ///
 /// - **unavailable:** the points on the slash are ink (far from the page), and the points on the other diagonal are not;
 /// - **selected and unavailable:** the points on the other diagonal are the dot (far from the page), the middle of the slash is
-///   ink, and the points beside the slash are the page's colour, which a selected option without a slash draws as dot;
+///   ink, and the points beside the slash are the page's color, which a selected option without a slash draws as dot;
 /// - **available:** no slash; the points on the slash are the page.
 ///
 /// Every preset and both stock themes, 100 % and 200 % text, scale 2.
 ///
-/// **What it would not catch:** the slash's exact width and length (its ink is the next test's), and its colour, beyond "far
+/// **What it would not catch:** the slash's exact width and length (its ink is the next test's), and its color, beyond "far
 /// from the page".
 #[test]
 fn an_unavailable_mark_is_a_slash_and_a_selected_one_keeps_its_dot() {
@@ -497,7 +497,7 @@ fn an_unavailable_mark_is_a_slash_and_a_selected_one_keeps_its_dot() {
             let mut rig = rig(&s, SCENE);
             let boxes = labels(&mut rig);
             let img = Img::shoot(&mut rig, &theme, s.window(), 2.0);
-            let page = colour_of(img.px(1, 1));
+            let page = color_of(img.px(1, 1));
             let mark = |i: usize| mark_box(boxes[i], em, gap, Ltr);
             let far = |c: Color| dist(c, page);
             for f in slash::ON {
@@ -607,7 +607,7 @@ fn every_unavailable_mark_has_at_least_the_ink_of_the_available_ring() {
                 let boxes = labels(&mut r);
                 for scale in [1.0_f32, 1.5] {
                     let rimg = Img::shoot(&mut ring, &theme, s.window(), scale);
-                    let page = colour_of(rimg.px(1, 1));
+                    let page = color_of(rimg.px(1, 1));
                     let base = ink(
                         &rimg.region(mark_box(ring_boxes[AVAILABLE], em, gap, Ltr), scale),
                         page,

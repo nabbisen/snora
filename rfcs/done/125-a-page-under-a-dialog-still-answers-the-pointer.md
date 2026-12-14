@@ -132,7 +132,7 @@ None of the rules changed.
 
 - **Not a change to touch.** A finger that lands on the dim is a press, and closes the
   dialog (Law 7), as before.
-- **Not a change to what is drawn.** The dim, its colour, and the page beneath look the
+- **Not a change to what is drawn.** The dim, its color, and the page beneath look the
   same, except that no hover shows.
 - **Not RFC-123.** Arrow keys in menus follow this RFC.
 

@@ -210,7 +210,7 @@ fn derived_semantic_tiers_match_expected_transform() {
 fn background_derived_tiers_match_expected_transform() {
     // strong is excluded — computed by `background_strong_color`'s search,
     // not a fixed amount; see `background_strong_tier_clears_border_floor`
-    // and `background_strong_is_the_stated_colour_in_every_preset`.
+    // and `background_strong_is_the_stated_color_in_every_preset`.
     const FIXED_AMOUNTS: [f32; 6] = [0.03, 0.07, 0.10, 0.125, 0.175, 0.20];
 
     for (name, t) in named_presets() {
@@ -248,12 +248,12 @@ fn background_derived_tiers_match_expected_transform() {
 }
 
 /// **`background.strong`, stated (0.63 audit).** This used to compare `theme()`'s value with
-/// `background_strong_color(seed)`, the function that produced it: it could not fail. The expected colours are
+/// `background_strong_color(seed)`, the function that produced it: it could not fail. The expected colors are
 /// written here, six decimals as printed, one per preset (recorded from the code at the 0.63 audit, so they are
 /// goldens and not an independent derivation: a change to the search, its start amount or its floor fails here
 /// and points at `theme.md`). `.text` stays `text_primary`.
 #[test]
-fn background_strong_is_the_stated_colour_in_every_preset() {
+fn background_strong_is_the_stated_color_in_every_preset() {
     let want: [(&str, [f32; 3]); 8] = [
         ("light", [0.806045, 0.806046, 0.806045]),
         ("dark", [0.176565, 0.213017, 0.261495]),
@@ -296,7 +296,7 @@ fn background_strong_is_the_stated_colour_in_every_preset() {
 /// `strong` of the five sets, as recorded at the audit, to 2e-6. A change to an amount, the direction rule or the
 /// fallback fails here, and `theme.md` is where it must be said.
 #[test]
-fn derived_semantic_tiers_are_the_stated_colours() {
+fn derived_semantic_tiers_are_the_stated_colors() {
     // (preset, set, weak, strong)
     #[rustfmt::skip]
     let want: [(&str, &str, [f32; 3], [f32; 3]); 15] = [
@@ -680,10 +680,10 @@ fn engine_surfaces_md_sheet_table() {
 
 // ---------------------------------------------------------------------------
 // 0.68 tranche 1 (the 0.63 audit's V1-011, V1-046, V1-050, V1-029, V1-021): what the emitted theme guarantees, stated
-// with colour arithmetic written out here and not read from the code it guards.
+// with color arithmetic written out here and not read from the code it guards.
 // ---------------------------------------------------------------------------
 
-/// WCAG 2.x contrast of two opaque colours, **written out here** (relative luminance with the sRGB transfer, in `f64`), not
+/// WCAG 2.x contrast of two opaque colors, **written out here** (relative luminance with the sRGB transfer, in `f64`), not
 /// `snora_design::contrast`: these tests guard `snora-style`'s transforms and must not trust the arithmetic beside them.
 fn wcag(a: iced::Color, b: iced::Color) -> f64 {
     let lin = |v: f32| {
@@ -787,7 +787,7 @@ fn every_emitted_pair_of_an_aaa_preset_holds_seven_where_its_base_does() {
 }
 
 /// **No derived tier is stronger against the page than the body text** (RFC-144 step 1), stated here and not read from the code:
-/// a tier whose shift stays within the ceiling is the shift **exactly**; one that would pass it is the colour on the line from the
+/// a tier whose shift stays within the ceiling is the shift **exactly**; one that would pass it is the color on the line from the
 /// base to the shift that sits at the ceiling (within a hundredth of a ratio point), further from the shift than the base is.
 /// Returns what is wrong, if anything.
 fn tier_against_the_ceiling(
@@ -823,13 +823,13 @@ fn tier_against_the_ceiling(
 /// crate), and everything snora decides is stated in the test: a semantic set's `weak` and `strong` are the base moved by
 /// 0.06 and 0.15 away from its **text's** tone (the other way if that is a no-op); the six fixed background tiers are the seed
 /// moved by 0.03, 0.07, 0.10, 0.125, 0.175 and 0.20 away from **its own** tone; `strong` starts at 0.15 and grows by 0.01 until
-/// it clears 1.5:1 against the seed (stopping at 1.0). Compared with the emitted colours, **exactly**, in all six presets.
+/// it clears 1.5:1 against the seed (stopping at 1.0). Compared with the emitted colors, **exactly**, in all six presets.
 /// The base tiers are the tokens (checked by `base_tiers_match_token_roles_exactly`).
 #[test]
 fn the_derived_tiers_are_the_rule_written_out_in_every_preset() {
     use iced::theme::palette::{darken, is_dark, lighten};
     type Shift = fn(iced::Color, f32) -> iced::Color;
-    // Shifted away from `reference`'s tone; where that is a no-op (a colour at an extreme), the other way.
+    // Shifted away from `reference`'s tone; where that is a no-op (a color at an extreme), the other way.
     let away = |color: iced::Color, reference: iced::Color, amount: f32| {
         let (first, second): (Shift, Shift) = if is_dark(reference) {
             (lighten, darken)
@@ -1096,11 +1096,11 @@ fn the_steps_are_tried_in_order() {
 }
 
 /// **B2, nothing moves where the floor was met:** a seed whose step-1 search clears the floor, at whatever amount (up to the cap),
-/// keeps step 1's colour exactly. The search is written out here (amounts 0.15, 0.16, ... added as the code adds them, the cap
+/// keeps step 1's color exactly. The search is written out here (amounts 0.15, 0.16, ... added as the code adds them, the cap
 /// at 1.0, this test's own 1.5 and its own `wcag`), and the premise is that a good many seeds clear *late*, above 0.9: a cap
 /// moved down to 0.9 sends them to step 2 and changes their border.
 #[test]
-fn a_seed_that_clears_in_step_one_keeps_its_step_one_colour_even_late_in_the_search() {
+fn a_seed_that_clears_in_step_one_keeps_its_step_one_color_even_late_in_the_search() {
     let (mut cleared, mut late) = (0, 0);
     for (label, seed) in border_seeds() {
         let mut amount = 0.15_f32;
@@ -1120,7 +1120,7 @@ fn a_seed_that_clears_in_step_one_keeps_its_step_one_colour_even_late_in_the_sea
             assert_eq!(
                 background_strong_color(seed),
                 candidate,
-                "{label}: step 1 clears at {amount:.2} and the border is not its colour"
+                "{label}: step 1 clears at {amount:.2} and the border is not its color"
             );
         }
     }

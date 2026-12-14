@@ -76,7 +76,7 @@ when the first two exist, so it is never a stopgap to deprecate later.
   No public signature changes.
 - **A visible focus ring, drawn by snora.** snora owns the focus state, so it can
   finally draw the ring that `accessibility.md` lists as impossible on iced-owned
-  widgets. It uses `FocusTokens` on the design path, and a theme-derived colour on
+  widgets. It uses `FocusTokens` on the design path, and a theme-derived color on
   the unstyled path, with the 3:1 non-text floor asserted on drawn pixels.
 - **Traversal:** `snora::keyboard::traverse(key, modifiers)` → `Option<Task>`, with
   Tab → `focus_next`, Shift+Tab → `focus_previous`. It is the one line an application

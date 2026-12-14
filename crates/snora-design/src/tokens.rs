@@ -21,7 +21,7 @@ use crate::{
 /// `Copy` is intentionally not derived (future fields may be non-`Copy`);
 /// `Tokens` is cheap to `Clone`.
 ///
-/// **A bad number in `Tokens` never panics or hangs a draw.** A colour channel outside `0.0..=1.0`, or NaN, is drawn
+/// **A bad number in `Tokens` never panics or hangs a draw.** A color channel outside `0.0..=1.0`, or NaN, is drawn
 /// clamped (NaN as `0.0`), and [`Palette::check`] reports it. A length (a spacing, a radius, the focus ring's width or offset,
 /// `targets.min`) that is NaN is drawn as 0, and one past a million pixels is held there; an alpha (`elevation.shadow_alpha`)
 /// that is NaN is drawn as 0, and the rest is held to `0.0..=1.0`. A text size that is not a finite number above 0 is drawn at

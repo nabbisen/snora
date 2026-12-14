@@ -181,7 +181,7 @@ renderers.
 
   > The ring is at least 3:1 against the page and every neutral surface snora's tokens
   > define; on the engine path, against the theme's background tiers except
-  > SolarizedDark's `strongest` (2.91:1). On a coloured fill of your own, check it.
+  > SolarizedDark's `strongest` (2.91:1). On a colored fill of your own, check it.
 
   It also holds for `design::button` and `link`, which choose their ring the same way. No
   API was added.

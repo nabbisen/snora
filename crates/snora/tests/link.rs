@@ -277,7 +277,7 @@ impl Shot {
     }
 }
 
-/// One underline: physical rows, with the colour of its strongest pixel.
+/// One underline: physical rows, with the color of its strongest pixel.
 #[derive(Debug, Clone, Copy)]
 struct Underline {
     top: u32,
@@ -603,7 +603,7 @@ fn an_underline_clears_the_next_lines_ink() {
 /// from the ink, which both draw, in three fonts, at 12, 16, 24 and 32 px, on `TALL_STARTS` (four lines):
 ///
 /// * **one underline per line**;
-/// * **thickness:** the underline's ink, summed down one column (each row's coverage, from the page's colour to the label's),
+/// * **thickness:** the underline's ink, summed down one column (each row's coverage, from the page's color to the label's),
 ///   is within **`[floor(u × 1.5), ceil(u × 1.5)]` rows** (±0.1);
 /// * **the top edge** (its first row, less that row's uncovered part), in logical pixels, is **at least `u` below the text's
 ///   own box, and less than `u + 1 + 1/1.5`**: `u` as ruled, the logical grid's snap down (up to 1), and the renderer's own
@@ -650,7 +650,7 @@ fn at_scale_one_and_a_half_the_rule_holds() {
                 ));
                 continue;
             }
-            // How much of the label's colour a pixel carries: 0 on the page, 1 on full ink, on the channel that moves most.
+            // How much of the label's color a pixel carries: 0 on the page, 1 on full ink, on the channel that moves most.
             let coverage = |c: Color| {
                 [(c.r, ink.r, bg.r), (c.g, ink.g, bg.g), (c.b, ink.b, bg.b)]
                     .into_iter()
@@ -800,7 +800,7 @@ fn ink_runs(shot: &Shot, bg: Color, y0: u32, y1: u32) -> Vec<(u32, u32)> {
 /// "underline" rows): it is plain text placed by hand. On every preset this target runs (`par::presets()`), at 14 and 24 px,
 /// at scale 1 and 2.
 ///
-/// **What it would not catch:** a line more than two lines down (two lines are drawn), and a wrong colour (P25).
+/// **What it would not catch:** a line more than two lines down (two lines are drawn), and a wrong color (P25).
 #[test]
 fn a_links_lines_are_four_units_apart_with_the_text_centred() {
     let mut failures = Vec::new();
@@ -828,7 +828,7 @@ fn a_links_lines_are_four_units_apart_with_the_text_centred() {
                         label.height
                     ));
                 }
-                let colour = snora::design::style::button::ghost(
+                let color = snora::design::style::button::ghost(
                     &tokens,
                     iced::widget::button::Status::Active,
                 )
@@ -836,7 +836,7 @@ fn a_links_lines_are_four_units_apart_with_the_text_centred() {
                 let plain = iced::widget::text("HEEL\nHEEL")
                     .size(size)
                     .shaping(iced::widget::text::Shaping::Advanced)
-                    .color(colour);
+                    .color(color);
                 let reference = shoot(
                     window_of(
                         &tokens,
@@ -894,14 +894,14 @@ fn a_links_lines_are_four_units_apart_with_the_text_centred() {
 }
 
 /// **P25 (V2-048, V2-049): a link is its ghost, but for the underline, in every state; and the underline is the label's drawn
-/// colour.** On every preset this target runs, at rest, hovered and pressed, at 14 and 24 px (scale 2, where a glyph's stem
-/// covers whole pixels and so reaches its own colour):
+/// color.** On every preset this target runs, at rest, hovered and pressed, at 14 and 24 px (scale 2, where a glyph's stem
+/// covers whole pixels and so reaches its own color):
 ///
 /// * the link's frame and the ghost's **differ on the underline's rows and nowhere else**: one run, `u × 2` rows;
 /// * the label's strongest ink (furthest from the control's own fill in that state) **is the ghost style's `text_color`**;
 /// * the underline's own first row, mid-label, **is that same drawn ink**.
 ///
-/// **What it would not catch:** a colour within 1.5/255 of the right one, and a label so thin that no pixel of it is fully
+/// **What it would not catch:** a color within 1.5/255 of the right one, and a label so thin that no pixel of it is fully
 /// covered (the label is at least 28 physical px here).
 #[test]
 fn a_link_is_its_ghost_but_for_the_underline_in_every_state() {
@@ -958,7 +958,7 @@ fn a_link_is_its_ghost_but_for_the_underline_in_every_state() {
                 };
                 if !close(peak, want) {
                     failures.push(format!(
-                        "{what}: the label's strongest ink is {peak:?}, the ghost's text colour is {want:?}"
+                        "{what}: the label's strongest ink is {peak:?}, the ghost's text color is {want:?}"
                     ));
                 }
                 let under = link.pixel(((label.x + label.width / 2.0) * 2.0) as u32, rows[0]);
@@ -1016,10 +1016,10 @@ fn an_underlines_top_edge_is_u_below_the_text_box() {
     assert_clean("top-edge", failures);
 }
 
-/// **The underline is the label's colour, in every state** — and the label's
-/// colour is the ghost style's, in that state.
+/// **The underline is the label's color, in every state** — and the label's
+/// color is the ghost style's, in that state.
 #[test]
-fn the_underline_is_the_labels_colour_at_rest_hover_and_pressed() {
+fn the_underline_is_the_labels_color_at_rest_hover_and_pressed() {
     let mut failures = Vec::new();
     for (preset, mut tokens) in common::par::presets() {
         tokens.typography.label.size = 24.0;
@@ -1094,12 +1094,12 @@ fn the_underline_is_the_labels_colour_at_rest_hover_and_pressed() {
             let close = |a: f32, b: f32| (a - b).abs() <= 1.5 / 255.0;
             if !(close(got.r, want.r) && close(got.g, want.g) && close(got.b, want.b)) {
                 failures.push(format!(
-                    "{preset} {state}: the underline is {got:?}, the label's colour is {want:?}"
+                    "{preset} {state}: the underline is {got:?}, the label's color is {want:?}"
                 ));
             }
         }
     }
-    assert_clean("state-colour", failures);
+    assert_clean("state-color", failures);
 }
 
 /// **Contrast on every preset**: the underline at 3:1 (non-text) and the label
@@ -1276,7 +1276,7 @@ fn a_link_is_the_size_of_the_ghost_it_replaces() {
 }
 
 /// **The focus ring never cuts the underline.** A focused link's underline is
-/// whole: every row it has unfocused is still its colour with the ring drawn.
+/// whole: every row it has unfocused is still its color with the ring drawn.
 ///
 /// The high-contrast presets' ring is 3 px wide at a 2 px offset, so its inner
 /// edge lies 1 px **inside** the control, where the underline's bottom row is
@@ -1310,8 +1310,8 @@ fn a_focused_links_ring_does_not_cover_its_underline() {
             };
             // Focused, so the ring is drawn; the pointer is over the control (`shoot` puts it
             // there for everything but `Away`), so the label, and the underline with it, are the
-            // ghost's **hovered** colour. That equalled the resting colour until RFC-129, which
-            // shifts a hovered ghost label where its resting colour would fall under the
+            // ghost's **hovered** color. That equalled the resting color until RFC-129, which
+            // shifts a hovered ghost label where its resting color would fall under the
             // preset's level (`light_aaa`, 6.21:1 against 7). (Pressing used to focus the
             // control, and this was drawn from a press; it no longer does.)
             let down = shoot(

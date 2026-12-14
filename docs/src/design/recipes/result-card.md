@@ -77,14 +77,14 @@ primary action.
   you want elevation rather than a heavier border.
 - Add a secondary `button::ghost` ("Open", "Archive") to the bottom of the
   content column for explicit actions.
-- Distinguish tag categories by their words, not by colour alone. `chip::tag` takes
-  no tone (RFC-141 Q-2), and a coloured tag would carry its meaning by colour.
+- Distinguish tag categories by their words, not by color alone. `chip::tag` takes
+  no tone (RFC-141 Q-2), and a colored tag would carry its meaning by color.
 
 ## 9. Promotion status
 
 *(Corrected 2026-11-28, from the 0.67 audit: this recipe made read-only tags from
 `chip::filter` with no handler, which draws them disabled, at under 2:1; it named an
-outer `button`, which is `snora::design::control`; and it suggested tone-coloured chips,
+outer `button`, which is `snora::design::control`; and it suggested tone-colored chips,
 which `chip::filter` cannot draw.)*
 
 **Recipe.** The control-wrapping-a-card pattern is app-specific enough

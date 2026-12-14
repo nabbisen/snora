@@ -68,16 +68,16 @@ pub struct Palette {
     pub focus: Color,
 
     /// The contrast level snora holds **every hovered and pressed label** to (RFC-129): `Aa` is
-    /// 4.5:1, `Aaa` is 7:1. It is not a colour role. `light`, `dark`, `soft_light` and `soft_dark`
+    /// 4.5:1, `Aaa` is 7:1. It is not a color role. `light`, `dark`, `soft_light` and `soft_dark`
     /// set `Aa`; `light_aaa`, `dark_aaa` and both high-contrast presets set `Aaa`.
     ///
-    /// **It is a level snora aims the states at, and the level [`Palette::check`] holds the resting colours to.** At rest the
-    /// colours are the application's, and snora cannot hold them. Changing `accent` on `light_aaa` leaves `Aaa`: the hovered and
+    /// **It is a level snora aims the states at, and the level [`Palette::check`] holds the resting colors to.** At rest the
+    /// colors are the application's, and snora cannot hold them. Changing `accent` on `light_aaa` leaves `Aaa`: the hovered and
     /// pressed states still aim at 7:1 against the new accent, and the resting accent is what the application chose. What
     /// `check()` does is **tell it**: it measures every declared pair, at this level, and names each that falls short.
     ///
-    /// The level lives here, and not on [`crate::Tokens`], because it describes these colours and
-    /// must be copied with them: `tokens.palette = Tokens::light_aaa().palette` brings AAA colours
+    /// The level lives here, and not on [`crate::Tokens`], because it describes these colors and
+    /// must be copied with them: `tokens.palette = Tokens::light_aaa().palette` brings AAA colors
     /// and the AAA level together.
     ///
     /// Lowering it is an explicit act: `palette.text_contrast = TextContrast::Aa`. There is no
@@ -121,11 +121,11 @@ pub enum ThresholdClass {
 pub struct RoleUsage {
     /// The usage's name: `"text_muted"`, `"accent (as text)"`, `"danger_text"`. Used in [`PaletteFailure`]'s messages.
     pub label: &'static str,
-    /// The role's own colour.
+    /// The role's own color.
     pub fg: Color,
     /// `None` for a role with no measurable foreground usage.
     pub class: Option<ThresholdClass>,
-    /// `(surface label, surface colour)` pairs this role is *intended* to render on, not the cross-product of every surface it
+    /// `(surface label, surface color)` pairs this role is *intended* to render on, not the cross-product of every surface it
     /// could technically sit on. `accent_text` declares only `accent`, because `accent_text` exists to sit on `accent`; asserting
     /// it against surfaces it never renders on would be noise in an accessibility gate, which is how gates get ignored.
     pub surfaces: Vec<(&'static str, Color)>,
@@ -270,7 +270,7 @@ impl Palette {
             // The obligation is nonetheless **redundant-signal**, not
             // sole-identifier: unlike accent/danger's borderless filled
             // buttons, the tone is also carried in text, which is snora's own
-            // non-colour-status-encoding principle. So if a future edit ever
+            // non-color-status-encoding principle. So if a future edit ever
             // trips one of these, that is a prompt for a judgement call, not
             // an automatic defect — the opposite of the accent/danger case
             // above. Current worst case 4.63:1 (`success`/`surface`, light),
@@ -382,10 +382,10 @@ const FOCUS_FLOOR: f32 = 3.0;
 pub enum PaletteProblem {
     /// The pair's contrast is under its floor.
     BelowFloor,
-    /// One of the two colours is translucent (`a` is not `1.0`): a contrast ratio cannot be read without knowing what lies under
+    /// One of the two colors is translucent (`a` is not `1.0`): a contrast ratio cannot be read without knowing what lies under
     /// it, so none is. A role the application means to draw translucent is not measured by `check`.
     NotOpaque,
-    /// One of the two colours has a channel that is not finite, or not within `0.0..=1.0`.
+    /// One of the two colors has a channel that is not finite, or not within `0.0..=1.0`.
     OutOfRange,
 }
 
@@ -438,7 +438,7 @@ impl std::fmt::Display for PaletteFailure {
 
 /// What [`Palette::check`] found (RFC-144 R-3): every declared pair the palette fails, and how many it measured.
 ///
-/// **A report never changes a colour.** snora reports, and the application decides whether to warn, refuse or accept: a user's
+/// **A report never changes a color.** snora reports, and the application decides whether to warn, refuse or accept: a user's
 /// explicit choice still wins.
 ///
 /// `#[non_exhaustive]`: it can carry more without a breaking change.
@@ -495,9 +495,9 @@ impl Palette {
     /// (RFC-144 R-3).
     ///
     /// The floors are WCAG's: text at **the palette's own [`TextContrast`]** (4.5:1 at `Aa`, 7:1 at `Aaa`), a non-text boundary
-    /// and a focus ring at 3:1. A pair that cannot be measured (a translucent or out-of-range colour) is a failure too, not a skip.
+    /// and a focus ring at 3:1. A pair that cannot be measured (a translucent or out-of-range color) is a failure too, not a skip.
     ///
-    /// **It never changes a colour.** A user's explicit choice still wins: the application decides what to do with the report
+    /// **It never changes a color.** A user's explicit choice still wins: the application decides what to do with the report
     /// (warn, refuse, or accept), and snora has no "adjust to pass".
     ///
     /// ```
@@ -506,7 +506,7 @@ impl Palette {
     /// // A preset passes its own check.
     /// assert!(Tokens::light().palette.check().is_ok());
     ///
-    /// // A custom colour that fails is named, with its ratio and what it needs.
+    /// // A custom color that fails is named, with its ratio and what it needs.
     /// let mut palette = Tokens::light().palette;
     /// palette.text_muted = snora_design::Color::rgb(0.75, 0.75, 0.75);
     /// let report = palette.check();

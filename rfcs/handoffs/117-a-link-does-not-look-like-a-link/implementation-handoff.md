@@ -23,7 +23,7 @@ CHANGELOG. RFC-118 depends on R-5.
   `neutral_surfaces()`, with a comment naming the ghost and link labels.
 - **Keep the existing `NonText` entry,** which covers the filled primary button.
 
-**Show failing:** set the Light accent temporarily to a colour at about 4.0:1 on
+**Show failing:** set the Light accent temporarily to a color at about 4.0:1 on
 `surface`. The suite must fail **on the new text entry**, and not only pass the
 non-text entry. Then restore it.
 

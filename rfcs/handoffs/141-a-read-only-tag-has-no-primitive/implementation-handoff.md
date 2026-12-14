@@ -17,8 +17,8 @@ output beside it.
   - **Not built on `design_control`.** A tag is not a control: it registers no focus target, takes no press, and has
     no hover or pressed state. A `container` with the label at `label_size`.
   - **The same padding as `filter`** (`[spacing.xs, spacing.sm]`), so a row of tags and filter chips lines up.
-- **`crates/snora-style/src/chip.rs`:** the tag's style, as a container style. **Its colours are an unselected chip's
-  resting colours** (`unselected(tokens, Status::Active)`'s fill, border and text). Derive them from that function, so
+- **`crates/snora-style/src/chip.rs`:** the tag's style, as a container style. **Its colors are an unselected chip's
+  resting colors** (`unselected(tokens, Status::Active)`'s fill, border and text). Derive them from that function, so
   the tag and the resting chip cannot drift apart, and so that the tag never looks selected.
 - **The module doc** of `design/chip.rs` gains the third variant. Its "every control on a chip is focusable" sentence
   says that a tag is not a control.
@@ -37,7 +37,7 @@ A prototype, in all six presets, on both renderers, read from pixels:
 - the tag's height beside a filter chip with the same label;
 - that a click on it publishes nothing, and that Tab passes over it (`every_control.rs`'s probe).
 
-**Report** anything R-1 does not fit, in particular any preset where the resting chip's colours do not hold the
+**Report** anything R-1 does not fit, in particular any preset where the resting chip's colors do not hold the
 label's level as a tag. A tag has no hover state to fall back on.
 
 ## Unit 1

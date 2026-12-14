@@ -1,4 +1,4 @@
-# RFC-104 — Chrome label sizes and toast colours ignore the host
+# RFC-104 — Chrome label sizes and toast colors ignore the host
 
 **Status.** Done — shipped v0.52.0. Every open question ruled as suggested.
 **Raised.** 2026-09-26, architect. Source: REQ-002 (tekstide: *"the single item
@@ -28,7 +28,7 @@ raises its `Typography`, for an accessibility setting for example, does not
 move snora's chrome labels.** orbok offers "Text size: Default / Large /
 Larger", and its tabs, menus, crumbs and header stay put.
 
-**Colours from outside the theme:**
+**Colors from outside the theme:**
 
 - the toast's Warning fill is a literal `WARNING_COLOR`, although iced 0.14's
   `Palette` has `warning`;
@@ -61,7 +61,7 @@ one table like the existing geometry mappings. Exact roles: Q-2.
 title and message take `TextRole`s. On both paths, Warning's fill comes from
 the theme (`palette.warning` / the design palette). **The fill's contrast with
 its text must be re-measured and asserted before the literal is dropped**:
-RFC-085 chose the literal for contrast, and the theme's colour may not clear
+RFC-085 chose the literal for contrast, and the theme's color may not clear
 it. If it does not, keep the literal and record why (Q-3).
 
 **R-4 — a build-failing scan for literal sizes.** This is tekstide's
@@ -90,9 +90,9 @@ menu items, `Title`/`Heading` for the header title and the toast title, and
 `Body` for the toast message. The handoff lists the exact variants that exist,
 and the table records any that do not map cleanly.
 
-**Q-3 — the toast's Warning colour** if the theme's warning fails contrast
+**Q-3 — the toast's Warning color** if the theme's warning fails contrast
 against the toast's text: keep the literal with a recorded reason, or pair the
-theme colour with a text colour chosen for it. Decided by measurement in the
+theme color with a text color chosen for it. Decided by measurement in the
 handoff, with the owner ruling if neither is clean.
 
 **Q-4 — the scan's allow-list.** Suggest: only named `const`s with a comment
@@ -135,6 +135,6 @@ against `warning_text` measures **5.43–14.85:1** across the four presets. The
 literal `WARNING_COLOR` can go.
 
 **Found before the handoff:** the engine's design path (`design::render`) passes
-a `ChromeStyle` that carries only the dim colour and the dialog card, and
+a `ChromeStyle` that carries only the dim color and the dialog card, and
 `render_toasts` receives no style at all. R-3 therefore extends `ChromeStyle` to
 reach the toast.

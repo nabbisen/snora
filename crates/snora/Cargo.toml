@@ -74,7 +74,7 @@ widgets = ["dep:snora-widgets"]
 # the RFC-054/RFC-055 review packages).
 design = ["dep:snora-design", "dep:snora-style", "snora-widgets?/design"]
 
-# Follow the system's colour scheme and contrast (RFC-144 step 3): `snora::system::appearance_changes()`, one subscription the
+# Follow the system's color scheme and contrast (RFC-144 step 3): `snora::system::appearance_changes()`, one subscription the
 # application installs, and `SystemAppearance::resolve`, which turns what the system said into an `Appearance`. It needs `design`
 # (an `Appearance` is what it resolves to) and adds one dependency, mundy, with only the features the two preferences need and
 # the runtime iced's own reader uses.

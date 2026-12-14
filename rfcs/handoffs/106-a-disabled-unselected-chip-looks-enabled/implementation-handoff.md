@@ -36,7 +36,7 @@ does not change, so 1.00:1). Record it.
 - `const CHIP_DISABLED_ALPHA: f32 = 0.45;` in `chip.rs`, with a comment naming
   `snora_style::button::disabled_alpha` as the value it matches and why it is not
   shared (private, in a frozen crate).
-- **Both** disabled arms dim `text_color` and the border colour by it.
+- **Both** disabled arms dim `text_color` and the border color by it.
 - **The fill's own alpha stays at 0.5.** It is the existing cue for the selected
   chip, and changing it is not ruled. If measurement shows a reason to change it,
   say so rather than changing it.
@@ -62,7 +62,7 @@ Scratch discipline: bash script files that copy named backups and end with
 ## Appearance, for the migration guide
 
 A disabled chip, in either state, now shows a dimmed label and border. Report
-the before and after colours for one preset.
+the before and after colors for one preset.
 
 ## CHANGELOG
 

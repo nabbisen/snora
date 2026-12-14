@@ -1,4 +1,4 @@
-# RFC 086 — The engine's toast colours fail their own thresholds
+# RFC 086 — The engine's toast colors fail their own thresholds
 
 **Status.** Done — shipped in v0.42.0 (2026-09-02).
 [Handoff](../handoffs/086-engine-toast-contrast/implementation-handoff.md).
@@ -25,7 +25,7 @@ defend, and the last audit's arithmetic differed from ours once already.
 
 RFC-085 is the **widget** layer (`snora-widgets`) and its unreachable-by-tests
 problem. This is the **engine** (`snora`), whose toasts are on the default path
-with no features at all. Different crate, different cause — a hard-coded colour
+with no features at all. Different crate, different cause — a hard-coded color
 and a same-tier pairing, not a cross-family one — and a different fix.
 
 Grouping them would produce one RFC whose acceptance criteria could be half-met.
@@ -46,7 +46,7 @@ changes it and may collide with `Success`/`Danger` at a glance. **Suggest
 measuring both and choosing on the number**, stating which identity property was
 traded.
 
-**Q-2 — is `Debug`'s `×` a colour fix or a pairing fix?** `background.strong`
+**Q-2 — is `Debug`'s `×` a color fix or a pairing fix?** `background.strong`
 for fill and mark is the same category error F-13 is. **Suggest the pairing
 fix** — `background.strong.text` — since the tier already carries its own
 foreground.

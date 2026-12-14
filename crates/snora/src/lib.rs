@@ -55,7 +55,7 @@
 //!   which stays optional so engine-only builds stay small.
 //!   Behind the opt-in `system-appearance` feature (which needs `design`)
 //!   it also owns `system`: the subscription that reads the system's
-//!   colour scheme and contrast, and the one extra dependency it brings
+//!   color scheme and contrast, and the one extra dependency it brings
 //!   (mundy).
 //!
 //! Applications normally only depend on `snora` and use it as the single
@@ -215,7 +215,7 @@ pub use snora_widgets::style;
 #[cfg(feature = "widgets")]
 pub mod widget;
 
-/// The five form controls the keyboard can reach (RFC-134), on the engine path: coloured by the
+/// The five form controls the keyboard can reach (RFC-134), on the engine path: colored by the
 /// host's iced theme. `snora::design::{checkbox, toggler, radio_group, select, slider}` are the
 /// same, drawn from the tokens.
 ///

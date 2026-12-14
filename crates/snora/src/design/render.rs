@@ -184,12 +184,12 @@ fn chrome_style(tokens: &Tokens) -> ChromeStyle {
     }
 }
 
-/// The toast layer's sizes and colours, from the tokens (RFC-104).
+/// The toast layer's sizes and colors, from the tokens (RFC-104).
 ///
 /// **Before this, the `design` path could not reach toasts at all.**
 /// `ChromeStyle` carried the dim and the dialog card, and `render_toasts`
 /// took no style, so a design application's toasts used literal text
-/// sizes and colours derived from the `iced::Theme` — not from its own
+/// sizes and colors derived from the `iced::Theme` — not from its own
 /// `Tokens`.
 ///
 /// Sizes map to the roles the equivalent text uses elsewhere: the title
@@ -210,7 +210,7 @@ fn toast_style(tokens: &Tokens) -> ToastStyle {
 }
 
 /// Each toast intent's `(fill, text)` pair, from the token palette's own
-/// status colours (RFC-104).
+/// status colors (RFC-104).
 ///
 /// Four of the five are direct: `info`, `success`, `warning` and
 /// `danger`, each with the `*_text` the palette pairs it with and
@@ -224,9 +224,9 @@ fn toast_style(tokens: &Tokens) -> ToastStyle {
 /// That keeps it reading as "not a status" while staying legible, which
 /// is what the theme path's `background.strong` did.
 ///
-/// **It is outlined** (RFC-135), in the palette's `border` role: its fill is next to the page's colour
+/// **It is outlined** (RFC-135), in the palette's `border` role: its fill is next to the page's color
 /// (1.00 to 1.20:1 measured), so the outline is the boundary a reader sees. The four status fills are
-/// colours of their own (5.02:1 and up) and have none.
+/// colors of their own (5.02:1 and up) and have none.
 pub(crate) fn toast_intent_colors(tokens: &Tokens) -> ToastIntentColors {
     let p = &tokens.palette;
     let pair = |fill, text| (to_iced_color(fill), to_iced_color(text));

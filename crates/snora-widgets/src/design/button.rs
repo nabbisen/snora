@@ -146,7 +146,7 @@ pub fn primary_maybe<'a, Message: Clone + 'a>(
 
 /// Outlined accent button (secondary action).
 ///
-/// Uses a transparent background with an `accent`-coloured border and text.
+/// Uses a transparent background with an `accent`-colored border and text.
 /// Use alongside a [`primary`] button for secondary actions.
 ///
 /// To disable, use [`secondary_maybe`] with `None`.
@@ -172,7 +172,7 @@ pub fn secondary_maybe<'a, Message: Clone + 'a>(
 /// **A ghost button is an action: it does something where the reader already
 /// is** (Cancel, Skip, Save). If pressing it takes the reader *somewhere* — a
 /// view, a document, a chooser — use [`link`], which is underlined so that
-/// "this goes somewhere" is not carried by colour alone. It has no underline
+/// "this goes somewhere" is not carried by color alone. It has no underline
 /// and never will: underlining it would make every tertiary action read as a
 /// link.
 ///
@@ -194,7 +194,7 @@ pub fn ghost_maybe<'a, Message: Clone + 'a>(
     make_button(tokens, label, on_press, style::button::ghost)
 }
 
-/// A link: the ghost button's colours, **underlined**, for something that
+/// A link: the ghost button's colors, **underlined**, for something that
 /// takes the reader somewhere.
 ///
 /// # Link or action
@@ -207,9 +207,9 @@ pub fn ghost_maybe<'a, Message: Clone + 'a>(
 ///
 /// # Why underlined
 ///
-/// Older readers do not read coloured text as clickable, and colour is the
+/// Older readers do not read colored text as clickable, and color is the
 /// cue that fails first as eyesight changes (WCAG 1.4.1, Use of Color). The
-/// underline is drawn **in the label's colour, in every state** (rest, hover,
+/// underline is drawn **in the label's color, in every state** (rest, hover,
 /// pressed), and **under every line** if the label wraps (RFC-105: caller text
 /// wraps and is never clipped).
 ///

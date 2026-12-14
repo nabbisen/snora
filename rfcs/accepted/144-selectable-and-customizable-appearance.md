@@ -7,7 +7,7 @@ customizable, for elder people and the visually impaired as well as others?" Stu
 `study-accessible-themes-2026-11-27-q1.md` (the shape).
 **Ruled.** The owner, 2026-11-27, on the shape and the schedule ("Authorized"): standard in snora, opt-in for each
 application, outside the core components, inert until called; three layers. Recorded in `ROADMAP.md`, "After 0.67".
-**Release target.** Built in three steps: **0.69** (colour, shipped), **0.71** (size), **0.72** (following the system).
+**Release target.** Built in three steps: **0.69** (color, shipped), **0.71** (size), **0.72** (following the system).
 Written in 0.67. *(Moved 2026-12-07 by the owner's 0.70 scope, `.git-exclude/tasks/architect/scope-0-70.md`: 0.70 ships RFC-148 and RFC-149 part 1
 alone, so the book and crates.io agree within days. Step 2's date is not later, only its number.)*
 
@@ -20,10 +20,10 @@ alone, so the book and crates.io agree within days. Step 2's date is not later, 
   - People with glare conditions often need light text on dark.
   - Some people need *less* contrast (migraine, some dyslexia).
   - Older eyes lose contrast sensitivity, most for small text and thin strokes.
-- **EN 301 549 §11.7** (and US Section 508 §503.2) requires software to follow the platform's colour, contrast and
+- **EN 301 549 §11.7** (and US Section 508 §503.2) requires software to follow the platform's color, contrast and
   text-size settings, in at least one mode. snora follows only the light or dark scheme today, through iced.
-- **Mature platforms** follow the system by default and let the user override it. They keep the colour scheme and the
-  contrast as separate settings, treat high contrast as geometry as well as colour, and check a user's colours by
+- **Mature platforms** follow the system by default and let the user override it. They keep the color scheme and the
+  contrast as separate settings, treat high contrast as geometry as well as color, and check a user's colors by
   pairing rather than by policing.
 
 ## What snora has
@@ -36,7 +36,7 @@ alone, so the book and crates.io agree within days. Step 2's date is not later, 
 - `snora::design::theme(&Tokens)`, which derives an iced `Theme` from the tokens. snora never calls it on the
   application's behalf.
 - Since 0.67: a shape mark on every toast intent and status notice (RFC-143). It follows whatever palette is active,
-  because it takes the intent's own colour pair.
+  because it takes the intent's own color pair.
 
 ## Proposal
 
@@ -47,7 +47,7 @@ learns what an appearance is.** Every snora widget already draws from that one v
 application that does not call any of this, and **no Cargo feature changes behaviour** (RFC-139): a feature may only
 make an API available.
 
-### Step 1 (0.69): colour
+### Step 1 (0.69): color
 
 **R-1. `Appearance`, a value with independent axes,** in `snora-design`:
 
@@ -62,7 +62,7 @@ let theme = snora::design::theme(&tokens); // for iced's own widgets
   beside the module `contrast` and the type `TextContrast`):
   - `Standard` is today's `light` and `dark` (AA);
   - `Enhanced` is `light_aaa` and `dark_aaa` (WCAG's own word for 1.4.6, AAA);
-  - `High` is the high-contrast presets, colour *and* geometry (R-4);
+  - `High` is the high-contrast presets, color *and* geometry (R-4);
   - `Soft` is new (R-2).
 - **The six presets are six of these eight points, unchanged.** `Tokens::presets()` gains the two new ones. No
   application's look changes unless it chooses.
@@ -74,7 +74,7 @@ let theme = snora::design::theme(&tokens); // for iced's own widgets
 - an upper bound on body-text contrast: **`text_primary` at most 13:1 against each surface** (Unit 0). No standard
   sets a ceiling; it is snora's convention, so that Soft is clearly softer than Standard (16.9 to 17.8:1). It is
   asserted for the soft palettes only, not in `palette.check()`.
-- The breadcrumb's separator takes the smallest share of the text colour, from 0.5 up, that clears 3:1 on every
+- The breadcrumb's separator takes the smallest share of the text color, from 0.5 up, that clears 3:1 on every
   surface. Every existing preset keeps today's 0.5, so no preset's look changes.
 
 They are held by the same contrast suite and drawn sweeps as every preset.
@@ -90,10 +90,10 @@ for failure in report.failures() {
 
 - It is built on `Palette::usages()`, made public in a stable shape: each role's name, the surfaces it is declared for,
   and its class.
-- It names every failing declared pair, with its ratio and what it needs. It never changes a colour.
+- It names every failing declared pair, with its ratio and what it needs. It never changes a color.
 - **A user's explicit choice still wins.** snora reports, and the application decides whether to warn or refuse.
 
-**R-4. High contrast is geometry as well as colour.**
+**R-4. High contrast is geometry as well as color.**
 - The high-contrast presets draw **no shadows**: a raised card's shadow is hard-coded today, and `Tokens` has no
   elevation (audit request B, row B2-024). Step 1 adds a token group, `Elevation { shadow_alpha }`, 0.12 in the six
   presets and 0.0 in both high-contrast ones (Unit 0).
@@ -124,7 +124,7 @@ let tokens = appearance.tokens()
   it; it records the scale privately (`Tokens::text_scale()`) and rescales the focus ring's width with the text, not its
   offset. A sheet becomes at least its `SheetSize`, growing to its content up to one target short of the window (Q-3).
   The handoff is `rfcs/handoffs/144-step2-size/unit1-handoff.md`.
-- **It works on an application's own palette too.** Size never replaces colours.
+- **It works on an application's own palette too.** Size never replaces colors.
 - **Layouts measured at 150 % and 200 %** for clipping, on both paths, both renderers and both directions. A clip found
   there is a defect today for any host with large text, and is fixed in this step.
 - **Carried in:**
@@ -169,8 +169,8 @@ fn subscription(&self) -> Subscription<Message> {
 - **No motion axis.** A search finds no animation in snora. **Unit 0 confirms it by drawing,** and if snora ever
   animates, it follows the system's setting from the start.
 - **No APCA gate.** WCAG 3's contrast method is undecided, and standards cite WCAG 2.
-- **No silent correction** of a colour a user chose.
-- **No hue pre-correction** for the ageing lens: the study found colour appearance is largely compensated.
+- **No silent correction** of a color a user chose.
+- **No hue pre-correction** for the ageing lens: the study found color appearance is largely compensated.
 
 ## Open questions, with suggested rulings
 
@@ -184,9 +184,9 @@ fn subscription(&self) -> Subscription<Message> {
 tests can draw and measure. A continuous factor has infinitely many states, and the ones between steps would never be
 tested.
 
-**Q-3. "Adjust to pass"** (move a failing colour's lightness until it passes, keeping its hue)? **Suggest: not in step
+**Q-3. "Adjust to pass"** (move a failing color's lightness until it passes, keeping its hue)? **Suggest: not in step
 1.** The report (R-3) is what makes customization honest. An adjuster is a second algorithm with its own failure modes
-(a hue that cannot reach 7:1 at any lightness, for one). It follows only if an adopter building a colour editor asks.
+(a hue that cannot reach 7:1 at any lightness, for one). It follows only if an adopter building a color editor asks.
 
 **Q-4. Shadows removed under `High` in step 1?** **Suggest yes** (R-4). It is part of what "high contrast" must mean,
 and a name that promises more than it delivers misleads exactly these users (KDE deleted its high-contrast theme for

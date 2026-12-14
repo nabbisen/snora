@@ -185,7 +185,7 @@ fn toast_background(theme: &Theme, intent: ToastIntent) -> Color {
 ///
 /// It used to be `WARNING_COLOR`, a private constant, under a comment
 /// saying iced's extended palette had no `warning` pair. iced 0.14's
-/// does. A host that themes its warning colour now gets it, and the
+/// does. A host that themes its warning color now gets it, and the
 /// text is the `.text` iced pairs with that fill rather than a
 /// hardcoded black.
 #[test]
@@ -196,7 +196,7 @@ fn warning_fill_and_text_come_from_the_theme() {
         assert_eq!(
             toast_background(&theme, ToastIntent::Warning),
             ep.warning.base.color,
-            "{theme_name}: the Warning toast's fill is not the theme's warning colour",
+            "{theme_name}: the Warning toast's fill is not the theme's warning color",
         );
         assert_eq!(
             style.text_color,
@@ -249,10 +249,10 @@ fn design_path_toast_text_meets_aa_all_intents_all_presets() {
 }
 
 /// The `design` path's fills are the token palette's own status
-/// colours, not the theme's (RFC-104).
+/// colors, not the theme's (RFC-104).
 ///
 /// Without this, the path could carry sizes and silently keep deriving
-/// its colours from the `iced::Theme`, which is the defect.
+/// its colors from the `iced::Theme`, which is the defect.
 #[cfg(feature = "design")]
 #[test]
 fn design_path_intents_use_the_token_palette() {
@@ -350,19 +350,19 @@ fn toast_body_text_meets_aa_every_intent_every_unstyled_theme() {
     );
 }
 
-/// The dismiss `×`'s own text colour against the toast's actual
+/// The dismiss `×`'s own text color against the toast's actual
 /// background — the assertion F-06 exists for. Checked against
 /// [`NON_TEXT_MIN`] rather than [`AA_TEXT`] per the Handoff's own
 /// acceptance criterion ("`Debug`'s `×` clears the non-text floor").
 /// [`close_button_style`] shares [`super::intent_colors`] with the
 /// body, so in practice this floor is always cleared with the body
 /// text's own margin — kept as its own assertion, not folded into the
-/// body-text one, so a future change to the mark's own colour is still
+/// body-text one, so a future change to the mark's own color is still
 /// checked independently against the floor named for it.
 ///
 /// **Reviewer-required (R-1, 2026-09-02): sweeps all four
 /// [`button::Status`] variants, not just [`button::Status::Active`].**
-/// The mark's own colour no longer varies by status (the hover/rest
+/// The mark's own color no longer varies by status (the hover/rest
 /// alpha fade was removed for the reason `close_button_style`'s own doc
 /// comment gives), and today that makes every status equivalent — but
 /// that equivalence is exactly the property a future change could
@@ -578,7 +578,7 @@ mod rule {
 /// rule, or wraps it in something that decides differently.
 ///
 /// Each row is `(label, fill, paired, keep_the_theme's_pair)`. The
-/// theme rows read their colours out of `iced::Theme` rather than
+/// theme rows read their colors out of `iced::Theme` rather than
 /// hardcoding them, so a change in iced moves both crates together
 /// instead of stranding a literal.
 fn readable_text_cases() -> Vec<(String, Color, Color, bool)> {

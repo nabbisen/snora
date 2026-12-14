@@ -83,13 +83,13 @@ snora's elements is unmeasured.** In 0.53.0, snora's own explicit `snap` changed
 pixels at scale 2. It is kept by the rule below, because it changes drawing and every
 snora measurement was taken with it on, not because a known floor depends on it.
 
-**snora never asks the OS for its colour scheme.** Nothing in `crates/*/src` reads
+**snora never asks the OS for its color scheme.** Nothing in `crates/*/src` reads
 the system theme, so `linux-theme-detection` was only ever on snora's behalf by
 accident.
 
 ## Proposal
 
-**The rule, stated once:** *an iced feature that changes how a colour or an edge is
+**The rule, stated once:** *an iced feature that changes how a color or an edge is
 drawn is snora's, and always on. A feature that chooses what draws it, or where it
 runs, is the application's.* The first group is `web-colors` and `crisp`. The second
 is `wgpu`, `tiny-skia`, `thread-pool`, `linux-theme-detection`, `x11` and `wayland`.
@@ -246,7 +246,7 @@ The other rules hold as drafted:
 
 ## What this is not
 
-- Not a change to any style function, colour, token or rendered output under default
+- Not a change to any style function, color, token or rendered output under default
   features.
 - Not a new dependency.
 

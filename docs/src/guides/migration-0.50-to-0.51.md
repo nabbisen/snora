@@ -9,7 +9,7 @@
 
 | You render… | What changes | Re-check |
 |---|---|---|
-| `app_tab_bar` (either variant) | Edges redrawn; indicator colour on stock themes | Visual baselines with a tab bar |
+| `app_tab_bar` (either variant) | Edges redrawn; indicator color on stock themes | Visual baselines with a tab bar |
 | `app_side_bar` | Tooltips gain a body | Baselines that capture a sidebar tooltip |
 | Toasts | The close button's target grows to 24 × 24 | Baselines with a toast |
 | `design` + `lucide-icons` | Notice dismiss and chip remove draw lucide `X` | Baselines with either control |
@@ -32,7 +32,7 @@ Reported by orbok. Every item has been present since at least 0.10.0.
 - **Hover** is a square fill within the tab; it can no longer paint over the
   bar's edge.
 - **Height: +1 px**, 32.90 → 33.90, from the new rule. Labels do not move.
-- **The indicator colour is now `primary.strong`** (§4). On stock Light that
+- **The indicator color is now `primary.strong`** (§4). On stock Light that
   means a slightly lighter blue (4.61:1 → 3.73:1, still above the 3.0 floor).
 
 ## 2. The sidebar tooltip has a body (RFC-102)
@@ -69,7 +69,7 @@ remote desktops, missing GPU drivers), or when `ICED_BACKEND` selects it.
 
 | Defect, fixed in 0.51 | wgpu (default) | tiny-skia (fallback) | Criterion |
 |---|---|---|---|
-| Active-tab indicator colour | **2.99:1 on stock Dark** (under 3.0); all four design presets clear | same | 1.4.11 |
+| Active-tab indicator color | **2.99:1 on stock Dark** (under 3.0); all four design presets clear | same | 1.4.11 |
 | Active-tab label | on the page (fine) | **on a filled `primary.base` block: under 4.5:1 in five of six themes** — 3.67 stock Dark, 2.66 / 2.49 / 2.05 / 1.79 on the four design presets | 1.4.3 |
 | Toast close target | 25.00 × 23.40, under snora's 24 × 24 | same | 2.5.8 |
 | Sidebar tooltip text | contrast depended on your page | same | 1.4.3 |

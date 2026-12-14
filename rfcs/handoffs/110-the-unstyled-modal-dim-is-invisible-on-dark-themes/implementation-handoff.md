@@ -26,7 +26,7 @@ engine-surfaces, the 0.25→0.26 guide); see the RFC's Rulings.
     theme** (`render.rs:~277`, `move |_theme| …`). So the theme-derived dim needs
     **no new parameter**: derive it in that closure when the chrome style is
     unstyled.
-- **The design path** passes a fixed colour from `snora_design::surfaces::modal_dim`,
+- **The design path** passes a fixed color from `snora_design::surfaces::modal_dim`,
   with the opposite pole by OKLCH lightness at `DIM_ALPHA = 0.44`. Leave it exactly
   as is.
 - **No test pins the unstyled 0.4** (checked: the dim tests are all in
@@ -63,7 +63,7 @@ In `render.rs`'s tests, add these two:
   RFC-106's `CHIP_DISABLED_ALPHA` pattern.
 - The unstyled chrome style **derives** the dim from the theme, as a variant or an
   `Option`, whichever reads best. The design path keeps passing its fixed token
-  colour. **Do not change the design path's value or rule.**
+  color. **Do not change the design path's value or rule.**
 - **Rewrite the false comment** to say what is true:
   - the unstyled dim follows the theme by the same rule as the design path (RFC-110);
   - the invariant that still binds is composition, asserted by

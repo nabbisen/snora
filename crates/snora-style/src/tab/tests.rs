@@ -115,13 +115,13 @@ fn same(a: Color, want: [f32; 4]) -> bool {
     near(a.r, want[0]) && near(a.g, want[1]) && near(a.b, want[2]) && near(a.a, want[3])
 }
 
-/// **Nothing that passes moves** (RFC-131 R-2): today's colours, recorded from the code before this
+/// **Nothing that passes moves** (RFC-131 R-2): today's colors, recorded from the code before this
 /// change (`tab_button_style` over `design::theme`, every preset, every state), asserted to the float.
 /// The one row that moved is `light_aaa`'s inactive label at rest and pressed, which read 6.58:1
 /// against the page and 6.10:1 on `surface`, under its 7; it is the same 30% mix on `light`, which
 /// holds its 4.5, so `light` keeps it.
 #[test]
-fn the_table_of_todays_colours_holds_except_the_one_cell_that_was_under() {
+fn the_table_of_todays_colors_holds_except_the_one_cell_that_was_under() {
     // preset, active text, inactive muted text (rest and pressed), inactive hovered fill
     type Row = (&'static str, [f32; 4], [f32; 4], Option<[f32; 4]>);
     let table: [Row; 8] = [
@@ -162,7 +162,7 @@ fn the_table_of_todays_colours_holds_except_the_one_cell_that_was_under() {
             [0.7, 0.7, 0.7, 1.0],
             Some([0.012920003, 0.012920001, 0.012920001, 1.0]),
         ),
-        // Recorded from the code at RFC-144 step 1 (the soft pair is new: no earlier colour to hold). The muted label is
+        // Recorded from the code at RFC-144 step 1 (the soft pair is new: no earlier color to hold). The muted label is
         // `state::muted`: 30% of the page, kept where it holds the level (4.5) on all three surfaces, else nearer the text.
         (
             "soft_light",
@@ -224,7 +224,7 @@ fn the_table_of_todays_colours_holds_except_the_one_cell_that_was_under() {
 #[test]
 fn a_palette_that_cannot_hold_the_level_gets_the_text_itself() {
     let mut t = Tokens::light();
-    t.palette.text_primary = t.palette.background; // text the colour of the page: nothing holds
+    t.palette.text_primary = t.palette.background; // text the color of the page: nothing holds
     let s = inactive(&t, Status::Active);
     assert!(same(
         s.text_color,

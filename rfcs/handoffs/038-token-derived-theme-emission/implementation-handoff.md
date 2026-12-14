@@ -45,7 +45,7 @@ Conventions (the owner's rules document is not in the repository):
 **Do not use `iced::theme::palette::Pair::new`.**
 
 `Pair::new(color, text)` calls `readable(color, text)`, which lightens or
-darkens the text colour in 0.1 steps until it clears a
+darkens the text color in 0.1 steps until it clears a
 `relative_contrast >= 6.0` bar — carrying an upstream
 `TODO: Compute factor from relative contrast value`. Routing snora-design's
 contrast-tested roles through it means iced silently replaces them with

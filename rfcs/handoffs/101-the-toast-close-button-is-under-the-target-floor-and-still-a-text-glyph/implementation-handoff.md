@@ -91,13 +91,13 @@ e.g. the engine's `.font(..)` removed.
   Otherwise use today's `text("×").size(18)`. Add a comment at this site pointing
   at `snora_widgets::icon::icon_element_sized`, and one there pointing back here:
   **two sites that must agree**, guarded by Unit 1(d).
-- **Colour:** leave it to `close_button_style`, through the button's text colour,
-  and **add no explicit glyph colour**. Unlike RFC-100's notice there is none to
+- **Color:** leave it to `close_button_style`, through the button's text color,
+  and **add no explicit glyph color**. Unlike RFC-100's notice there is none to
   preserve. **Verify the inheritance rather than assume it**, as evidence, not as
   a permanent test. Under `lucide-icons`, render the close button as built, then
-  again with the glyph explicitly coloured to `close_button_style(..)`'s
+  again with the glyph explicitly colored to `close_button_style(..)`'s
   `text_color` for the same intent and status. **The idle frame hashes must be
-  equal**, which shows the lucide glyph takes the button's text colour exactly as
+  equal**, which shows the lucide glyph takes the button's text color exactly as
   "×" did. Confirm RFC-093's channel register still passes.
 
 ## Unit 3 — the two `render_semantics` tests (Q-3)

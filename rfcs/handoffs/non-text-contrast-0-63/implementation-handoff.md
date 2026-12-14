@@ -45,13 +45,13 @@ pixel ≥ 3:1" passes a glyph a reader cannot see.
 **Prototype at least two measures, and propose one:**
 - **A. The stroke's core:** the pixels whose coverage is at or above a fixed fraction, against the
   background beside the glyph.
-- **B. The glyph's colour as declared** (the fill the SVG or the style function asks for), against
-  the background. Then show that the drawn core matches the declared colour within a stated
-  tolerance, so the declared colour is what a reader sees.
+- **B. The glyph's color as declared** (the fill the SVG or the style function asks for), against
+  the background. Then show that the drawn core matches the declared color within a stated
+  tolerance, so the declared color is what a reader sees.
 
 **For each measure, report:**
 1. what it says about every subject;
-2. **a plant it catches:** a glyph's colour lowered under 3:1;
+2. **a plant it catches:** a glyph's color lowered under 3:1;
 3. **a plant it must not fail:** a correct thin icon at its smallest size;
 4. its cost per frame.
 

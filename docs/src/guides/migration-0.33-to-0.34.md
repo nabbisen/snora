@@ -1,7 +1,7 @@
 # Migration 0.33 → 0.34
 
-> `light` and `dark`'s `border` colour changed, and `light`'s `text_muted`
-> colour shifted slightly — both WCAG accessibility repairs, not a restyle.
+> `light` and `dark`'s `border` color changed, and `light`'s `text_muted`
+> color shifted slightly — both WCAG accessibility repairs, not a restyle.
 > Borders become more visible; nothing becomes harder to see.
 
 ## Who is affected
@@ -89,7 +89,7 @@ None — these are value changes, not API changes.
 
 ## Examples before/after
 
-No repository example hardcodes a border or `text_muted` colour; all
+No repository example hardcodes a border or `text_muted` color; all
 examples read `tokens.palette.{border,text_muted}` through the built-in
 presets and pick up the new values automatically. No example changes were
 required.

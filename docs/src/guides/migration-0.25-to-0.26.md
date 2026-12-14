@@ -47,14 +47,14 @@ calls it on your behalf.
 #### Why the emitted theme is not iced's default generator
 
 The function deliberately does **not** use `Theme::custom`. iced's default
-palette generator routes every colour pair through `Pair::new`, which
-adjusts foreground colours heuristically until they clear an internal
+palette generator routes every color pair through `Pair::new`, which
+adjusts foreground colors heuristically until they clear an internal
 contrast bar. Passing Snora Design's contrast-tested roles through that
 would replace them with approximations, and the WCAG guarantees would not
 transfer.
 
 Instead the emitted palette is constructed directly from the token roles,
-so the colours you selected are the colours you get. Base tiers match
+so the colors you selected are the colors you get. Base tiers match
 their token role exactly; `weak`/`strong` tiers and the background
 gradient are derived deterministically and are independently
 contrast-tested.
@@ -62,7 +62,10 @@ contrast-tested.
 See [`design/theme.md`](../design/theme.md) for the full 18→6 mapping,
 including the two roles with no direct iced counterpart.
 
-### Chrome colours now follow — geometry does not yet
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="chrome-colours-now-follow--geometry-does-not-yet"></a>
+
+### Chrome colors now follow — geometry does not yet
 
 Because snora's prefab widgets already read iced's palette, adopting the
 emitted theme means the header, sidebar, footer and menus pick up your
@@ -75,7 +78,7 @@ What is *not* yet token-derived, and is planned for v0.27:
 - spacing rhythm, corner radius, and elevation across chrome
 
 If you were expecting a fully coherent visual default, v0.26 delivers the
-colour half. The geometry half follows.
+color half. The geometry half follows.
 
 ### Design-system positioning amended
 

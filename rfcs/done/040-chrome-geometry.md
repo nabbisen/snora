@@ -9,7 +9,7 @@ variant module), `crates/snora/src/design.rs`, `docs/src/design/`.
 
 ## Summary
 
-RFC-038 made chrome *colours* follow the emitted theme, because
+RFC-038 made chrome *colors* follow the emitted theme, because
 `snora-widgets` already reads `theme.extended_palette()`. **Geometry does
 not follow, and cannot** — an `iced::Theme` carries no spacing or radius.
 The prefab widgets hardcode both:
@@ -30,8 +30,8 @@ unstyled set exactly as it is.
 
 ## Motivation
 
-Colour harmony without geometric harmony is half a design system. An
-application can now select a preset and get consistent colours across
+Color harmony without geometric harmony is half a design system. An
+application can now select a preset and get consistent colors across
 chrome, primitives and stock iced widgets — while the header pads by 8/16,
 the sidebar by 16, and corners are square in one place and 6px in another.
 

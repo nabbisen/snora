@@ -3,7 +3,7 @@
 > **One compile-time break, one visible change, and a book corrected by an audit.**
 > - **The break:** `Icon` is `#[non_exhaustive]` (RFC-142). A `match` on it needs a `_` arm.
 > - **The visible change:** every toast, and every status notice, carries a mark that says its kind by shape, not
->   only by colour (RFC-143).
+>   only by color (RFC-143).
 > - **Additions:** `chip::tag`, a read-only tag (RFC-141), and three types you can now name through `snora`.
 > - **A fix:** a form control's label is no longer cut at the window's edge.
 > - **The audit:** the third audit of the book read 37 pages and corrected 125 false claims. §6 says what to re-check.
@@ -34,7 +34,7 @@ match icon {
 
 ## 2. A mark on every toast and status notice
 
-A toast's intent and a notice's tone were shown by colour alone, so a reader who cannot tell the colours apart could
+A toast's intent and a notice's tone were shown by color alone, so a reader who cannot tell the colors apart could
 not tell an error from a success (WCAG 1.4.1). From 0.67 each carries a mark, drawn by snora from shapes, never from a
 font:
 
@@ -50,10 +50,10 @@ font:
 
 - **A toast is 360 px wide** with its mark (it was 340), so its message keeps the room it had. **A notice's text has
   less room** by the mark and its gap. **Re-check screenshot or layout tests** that cover a toast or a status notice.
-- **If you already show your own non-colour cue,** turn the mark off so you do not show two:
+- **If you already show your own non-color cue,** turn the mark off so you do not show two:
   `AppLayout::new(body).toast_marks(false)` and `Notice::new(..).mark(false)`. A toast without its mark stays 340 px.
 
-See [Accessibility § Intent and status](accessibility.md#intent-and-status-by-shape-as-well-as-colour-067).
+See [Accessibility § Intent and status](accessibility.md#intent-and-status-by-shape-as-well-as-color-067).
 
 ## 3. `chip::tag`: a read-only tag
 

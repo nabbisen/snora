@@ -77,7 +77,7 @@ toast now also waits while the keyboard is on its ×.
 ## What did not change
 
 - Context menus, `render_menu` on its own, and every other control.
-- Colours and presets.
+- Colors and presets.
 
 ## If you are jumping more than one minor
 

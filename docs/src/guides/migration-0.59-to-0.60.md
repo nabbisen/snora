@@ -93,7 +93,7 @@ wheel on purpose,** that close is gone. Give the dialog a visible close control.
 - A click or a tap on the dim or a backdrop, and Escape (Law 7).
 - Tab, Enter and Space, everywhere.
 - Toasts: reachable by pointer and keyboard under every cover (Law 6).
-- Colours and presets.
+- Colors and presets.
 
 ## If you are jumping more than one minor
 

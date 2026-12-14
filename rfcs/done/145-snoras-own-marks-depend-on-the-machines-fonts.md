@@ -54,7 +54,7 @@ that turned out best). The code lives in `snora-interaction`, below every caller
 **R-2. Each keeps its meaning and its place:**
 - the same size rule as today (the tick and the chevron at the size of the text beside them; the × in its 24 px target
   or larger);
-- the same colour rule (RFC-135, held at 3:1, swept);
+- the same color rule (RFC-135, held at 3:1, swept);
 - mirrored under RTL only where the shape has a direction. The tick, the × and a down-pointing chevron have none, so
   they are drawn the same in both directions.
 

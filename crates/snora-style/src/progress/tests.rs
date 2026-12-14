@@ -130,7 +130,7 @@ fn the_track_has_a_one_pixel_outline_that_holds_3_to_1_on_every_neutral_surface(
 }
 
 /// **The decision, recorded** (RFC-135 Q-1): a darker track was the other way to give the track a boundary. It takes the
-/// colour between `surface` and the text that holds 3:1 on all three neutral surfaces, and the bar then sits on it.
+/// color between `surface` and the text that holds 3:1 on all three neutral surfaces, and the bar then sits on it.
 /// On the two ordinary light and dark presets that takes **every tone's bar under 3:1 against its track** (it was 3.12
 /// and up), so the outline, which leaves the bar's contrast as it was, is the one that changes the bar less.
 #[test]

@@ -27,7 +27,7 @@ Tab does not stop on it, a click does nothing, and it has no hover or pressed st
 {{#include ../../../examples/book_snippets/src/design_pages.rs:chips_tag}}
 ```
 
-- **It looks like a resting `filter` chip, never a selected one,** in the same colours
+- **It looks like a resting `filter` chip, never a selected one,** in the same colors
   and padding, so a row that mixes tags and filter chips lines up.
 - **Its label is held at the preset's text level** (4.5:1, or 7:1 on the AAA and
   high-contrast presets) and its outline at 3:1, measured as drawn in every preset.

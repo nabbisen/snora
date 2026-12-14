@@ -1,24 +1,24 @@
 //! RFC-093's channel register for `snora-widgets`' prefab surfaces, **as RFC-143 corrected it.**
 //!
-//! **A status tone's channel is no longer colour alone.** RFC-093 recorded that a notice's
-//! tone changed colour and nothing else, and ruled that no cue would be added. RFC-143
+//! **A status tone's channel is no longer color alone.** RFC-093 recorded that a notice's
+//! tone changed color and nothing else, and ruled that no cue would be added. RFC-143
 //! (2026-11-28, the owner) reversed that for WCAG 1.4.1: the four status tones (`Info`,
-//! `Success`, `Warning`, `Danger`) now change their colours **and a mark**, a different shape
+//! `Success`, `Warning`, `Danger`) now change their colors **and a mark**, a different shape
 //! for each; `Neutral` and `Accent` say no status and have none. This register asserts both:
 //!
-//! - **colour:** the notice's accent bar, outer container and the progress bar still vary
-//!   by tone only through colour-bearing fields (the three tests that were here before);
+//! - **color:** the notice's accent bar, outer container and the progress bar still vary
+//!   by tone only through color-bearing fields (the three tests that were here before);
 //! - **the mark:** [`tone_mark`] gives each status tone a mark of its own, `Danger` takes
 //!   `Error`'s, and the two tones with no status have none
 //!   (`every_status_tone_takes_a_mark_of_its_own`). What each looks like is
 //!   `snora`'s `tests/status_marks.rs`, which reads the drawn pixels.
 //!
 //! **What this proves and what it does not.** WCAG 1.4.1 (Use of
-//! Colour) is a property of everything rendered on a surface, not of
-//! any one colour pair — no test that only inspects style structs can
+//! Color) is a property of everything rendered on a surface, not of
+//! any one color pair — no test that only inspects style structs can
 //! observe it. What *is* mechanically checkable is narrower and is all
 //! this module claims: for each surface below, [`Tone`] changes the
-//! style output **only** through colour-bearing fields, never through
+//! style output **only** through color-bearing fields, never through
 //! layout, border width, radius, or any other shape. That is the
 //! register RFC-093 asks for — a claim about what `snora-widgets`
 //! contributes, pinned against the code, not a conformance check.
@@ -45,14 +45,14 @@
 //! # Canonicalization is unconditional, on purpose
 //!
 //! **Reviewer-required (R-1, 2026-09-02).** The first version of this
-//! module canonicalized only whichever colour-bearing field happened to
+//! module canonicalized only whichever color-bearing field happened to
 //! vary *today* per function — `canonical_outer_style` reset
 //! `border.color` because that's the field `notice_outer_style` varies,
 //! but left `background`/`text_color`/`shadow.color` untouched, and the
 //! other four canonicalizers each normalized a different, disjoint
 //! subset. The reviewer perturbed `toast_style` to vary **border
-//! colour** by intent (width, radius, everything else held constant —
-//! a colour-only change) and the register reported it as a non-colour
+//! color** by intent (width, radius, everything else held constant —
+//! a color-only change) and the register reported it as a non-color
 //! channel: the un-normalized `border.color` field differed and nothing
 //! else did, but `border.color` wasn't in that function's canonicalized
 //! set. `PLACEHOLDER`'s doc comment claimed universal normalization
@@ -61,7 +61,7 @@
 //! fix.
 //!
 //! [`canonicalize_container`] and [`canonicalize_progress`] below
-//! normalize **every** colour-bearing field on their struct,
+//! normalize **every** color-bearing field on their struct,
 //! unconditionally, whether or not it varies today — `background`,
 //! `text_color`, `border.color`, `shadow.color` for `container::Style`;
 //! `background`, `bar`, `border.color` for `progress_bar::Style`. Every
@@ -96,15 +96,15 @@ fn tone_label(tone: Tone) -> &'static str {
     }
 }
 
-/// A placeholder colour distinct from any real palette colour, swapped
-/// in for every colour-bearing field before comparing styles. What
+/// A placeholder color distinct from any real palette color, swapped
+/// in for every color-bearing field before comparing styles. What
 /// matters is that every tone's style canonicalizes to the *same*
-/// struct once colour is normalized away — not what the placeholder is.
+/// struct once color is normalized away — not what the placeholder is.
 const PLACEHOLDER: Color = Color::WHITE;
 
 /// A `Background::Color` becomes the placeholder; any other variant
 /// (e.g. a future `Background::Gradient`) passes through unchanged —
-/// that shape difference is exactly the kind of "more than colour"
+/// that shape difference is exactly the kind of "more than color"
 /// finding this register exists to catch, not something to normalize
 /// away.
 fn canonicalize_background(bg: Background) -> Background {
@@ -114,7 +114,7 @@ fn canonicalize_background(bg: Background) -> Background {
     }
 }
 
-/// Normalizes every colour-bearing field of a [`container::Style`]:
+/// Normalizes every color-bearing field of a [`container::Style`]:
 /// `background`, `text_color`, `border.color`, `shadow.color`. See the
 /// module's "Canonicalization is unconditional" section for why partial
 /// normalization is exactly the defect this exists to close.
@@ -134,7 +134,7 @@ fn canonicalize_container(style: container::Style) -> container::Style {
     }
 }
 
-/// Normalizes every colour-bearing field of a [`progress_bar::Style`]:
+/// Normalizes every color-bearing field of a [`progress_bar::Style`]:
 /// `background`, `bar`, `border.color`.
 fn canonicalize_progress(style: progress_bar::Style) -> progress_bar::Style {
     progress_bar::Style {
@@ -169,7 +169,7 @@ fn canonical_progress_style(tokens: &Tokens, tone: Tone) -> progress_bar::Style 
 /// struct for every [`Tone`], collecting every mismatch before failing
 /// so a regression states every affected variant at once — mirrors
 /// `toast/contrast_tests.rs`'s failure-collection style.
-fn assert_colour_only<T: PartialEq + std::fmt::Debug>(
+fn assert_color_only<T: PartialEq + std::fmt::Debug>(
     surface: &str,
     canonicalize: impl Fn(&Tokens, Tone) -> T,
 ) {
@@ -180,7 +180,7 @@ fn assert_colour_only<T: PartialEq + std::fmt::Debug>(
         let actual = canonicalize(&tokens, tone);
         if actual != reference {
             failures.push(format!(
-                "{surface} / {}: varies by more than colour\n  {actual:?}\n  != reference {reference:?}",
+                "{surface} / {}: varies by more than color\n  {actual:?}\n  != reference {reference:?}",
                 tone_label(tone),
             ));
         }
@@ -194,23 +194,23 @@ fn assert_colour_only<T: PartialEq + std::fmt::Debug>(
 }
 
 #[test]
-fn notice_accent_bar_varies_by_colour_only() {
-    assert_colour_only("notice accent bar", canonical_bar_style);
+fn notice_accent_bar_varies_by_color_only() {
+    assert_color_only("notice accent bar", canonical_bar_style);
 }
 
 #[test]
-fn notice_outer_container_varies_by_colour_only() {
-    assert_colour_only("notice outer container", canonical_outer_style);
+fn notice_outer_container_varies_by_color_only() {
+    assert_color_only("notice outer container", canonical_outer_style);
 }
 
 #[test]
-fn progress_bar_varies_by_colour_only() {
-    assert_colour_only("progress bar", canonical_progress_style);
+fn progress_bar_varies_by_color_only() {
+    assert_color_only("progress bar", canonical_progress_style);
 }
 
 /// **The mark is the second channel** (RFC-143): each of the four status tones takes a mark that no other tone takes,
 /// except `Danger`, which takes `Error`'s (its own), and `Neutral` and `Accent` take none. Were it one mark for all, a
-/// status tone would again say what it is by colour alone.
+/// status tone would again say what it is by color alone.
 #[test]
 fn every_status_tone_takes_a_mark_of_its_own() {
     let marks: Vec<_> = ALL_TONES
@@ -242,7 +242,7 @@ fn every_status_tone_takes_a_mark_of_its_own() {
     }
     assert!(
         failures.is_empty(),
-        "{} channel-register failure(s): the tone is colour alone again\n  {}",
+        "{} channel-register failure(s): the tone is color alone again\n  {}",
         failures.len(),
         failures.join("\n  "),
     );

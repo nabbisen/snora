@@ -12,7 +12,7 @@ text, and one cell is under AA on the default Dark preset.
 ## The finding
 
 Every `design::button` variant, and the ghost a notice's action becomes under RFC-128, changes
-colour when hovered and when pressed (`crates/snora-style/src/button.rs`):
+color when hovered and when pressed (`crates/snora-style/src/button.rs`):
 
 | Variant | Hovered | Pressed |
 |---|---|---|
@@ -69,7 +69,7 @@ Unit 0 measures this rule, and any simpler one that also holds, and proposes one
 **Q-2 — what does this change for the four presets that pass today?** **Suggest: nothing that
 passes is moved.**
 - On Light, Dark and the two high-contrast presets, every state already passes on the page. They
-  keep their current colours, because the rule only changes a shift that would cross the floor.
+  keep their current colors, because the rule only changes a shift that would cross the floor.
 - The one exception is Dark's pressed ghost on `surface`, which fails.
 
 So the visible change is confined to the cells that fail, and the migration guide lists them.
@@ -88,16 +88,16 @@ non-text floor between the two fills is too much, while a visible step is enough
 - **Robust.** The states are declared and swept, so a new variant or preset cannot reintroduce it
   silently.
 - **The initial cost is not the deciding factor.** The cheap fix, raising the AAA presets'
-  colours, would move every resting colour to fix a transient state. The state is where the
+  colors, would move every resting color to fix a transient state. The state is where the
   defect is.
 - **ABDD.** No direction is involved.
 - **Keyboard.** Unchanged. The focus ring has its own guarantee.
 
 ## What this is not
 
-- Not a change to resting colours or to any preset's palette.
+- Not a change to resting colors or to any preset's palette.
 - Not the focus ring (RFC-116's guarantee) or the disabled state (exempt).
-- Not the unstyled path: its colours are the application's iced `Theme`.
+- Not the unstyled path: its colors are the application's iced `Theme`.
 
 ## Acceptance criteria
 
@@ -143,7 +143,7 @@ The RFC is accepted as written:
 - **Q-4 (ruled later the same day, on revision 2):** each preset declares its text level as
   `Palette::text_contrast`, `TextContrast::Aa` or `TextContrast::Aaa`. The suites keep their own
   table and check the token against it. No `Default` is added. The rustdoc says what the level means
-  after an application changes a colour. The search is bounded, deterministic and total. Revision 1
+  after an application changes a color. The search is bounded, deterministic and total. Revision 1
   (`Tokens::text_contrast`) was accepted only in part.
 - **Q-5 (raised at Unit 1's review, ruled the same day):** the buttons and the chips share one
   rule, but they live in different crates.
@@ -167,11 +167,11 @@ things changed, and one rule was added:
 
 | | Revision 1 | Revision 2 | Why |
 |---|---|---|---|
-| Where it lives | `Tokens::text_contrast` | **`Palette::text_contrast`** | The level describes the colours, so it must travel with them |
+| Where it lives | `Tokens::text_contrast` | **`Palette::text_contrast`** | The level describes the colors, so it must travel with them |
 | What the suites read | the token | **their own table**, checked against the token | A guard must not read the value it guards |
 | A `Tokens` built "field by field" | defaults to `Aa` | **removed: no such `Tokens` exists** | The sentence was false |
-| After an application changes a colour | not said | **stated in the rustdoc** | Nobody should read the token as a claim snora cannot keep |
-| When no shift clears the floor | not said | **the rule is total** | Application colours reach the search |
+| After an application changes a color | not said | **stated in the rustdoc** | Nobody should read the token as a claim snora cannot keep |
+| When no shift clears the floor | not said | **the rule is total** | Application colors reach the search |
 
 ### The proposal
 
@@ -187,13 +187,13 @@ things changed, and one rule was added:
 - **It is an addition to the frozen design surface (RFC-036),** as `targets` was in 0.55. `Palette`
   is `#[non_exhaustive]`, and every preset sets it.
 
-**1. It lives on `Palette`, not `Tokens`.** The level is a fact about the colours, so it must be
+**1. It lives on `Palette`, not `Tokens`.** The level is a fact about the colors, so it must be
 copied with them. `Palette` is `Copy`, and `tokens.palette = Tokens::light_aaa().palette` is a
-natural line: AAA colours with an application's own spacing.
-- **On `Tokens`,** that line would carry the colours but not their level. The states would be held
-  to 4.5 under AAA colours, a silent break of the AAA promise in exactly the states this RFC fixes.
-- **On `Palette`,** the level and the colours it describes are one value.
-- **The cost:** `Palette`'s rustdoc says "semantic color roles", and this field is not a colour.
+natural line: AAA colors with an application's own spacing.
+- **On `Tokens`,** that line would carry the colors but not their level. The states would be held
+  to 4.5 under AAA colors, a silent break of the AAA promise in exactly the states this RFC fixes.
+- **On `Palette`,** the level and the colors it describes are one value.
+- **The cost:** `Palette`'s rustdoc says "semantic color roles", and this field is not a color.
   The rustdoc gains one sentence: "and the contrast level its text is held to". `usages()`'s
   exhaustive destructuring forces the field to be bound, as `text_contrast: _` with a comment saying
   it is not a role. That is the destructuring doing its job.
@@ -211,22 +211,22 @@ is the default". That is not possible. `Tokens` and `Palette` are `#[non_exhaust
 `Default`, so every palette starts from a preset and inherits that preset's level. No `Default` is
 added, because it would be a silent choice nobody made.
 
-**4. What the token means once an application changes a colour, stated in the rustdoc.** The token
-is **the level snora holds every hovered and pressed label to.** At rest the colours are the
+**4. What the token means once an application changes a color, stated in the rustdoc.** The token
+is **the level snora holds every hovered and pressed label to.** At rest the colors are the
 application's, and snora cannot hold them.
 - **Changing `accent` on `light_aaa` leaves `Aaa`:** the states still aim at 7:1, and the resting
   accent is what the application chose.
 - **Lowering the level is an explicit act:** `palette.text_contrast = TextContrast::Aa`.
-- **The rustdoc says this,** so nobody reads the token as a certificate of the resting colours.
+- **The rustdoc says this,** so nobody reads the token as a certificate of the resting colors.
 
 **5. The rule is total, with a bounded and deterministic search.** The candidates are a fixed,
 finite list: today's shift, then the opposite one, then larger steps up to a fixed maximum. The
-cost is bounded, and the same palette always gives the same colour. If no candidate clears the
-floor (this can only happen with an application's colours, because every preset is swept):
+cost is bounded, and the same palette always gives the same color. If no candidate clears the
+floor (this can only happen with an application's colors, because every preset is swept):
 - the state takes the candidate with the **highest contrast that is still visibly different**
   (Q-3's step);
-- it is **never the resting colour, and it never panics.**
-- The cue survives, and the label is as readable as the colours allow.
+- it is **never the resting color, and it never panics.**
+- The cue survives, and the label is as readable as the colors allow.
 
 ### Rejected
 

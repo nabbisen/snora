@@ -1,4 +1,4 @@
-# Implementation handoff — RFC-104: chrome label sizes and toast colours ignore the host
+# Implementation handoff — RFC-104: chrome label sizes and toast colors ignore the host
 
 **RFC.** `rfcs/accepted/104-chrome-label-sizes-and-toast-colours-ignore-the-host.md`
 — read its Rulings: Q-3 was settled by measurement, and the `ChromeStyle` gap
@@ -46,7 +46,7 @@ only.
   that the rendered label size follows. **Today: fails.**
 - **(c) Toast on both paths.** Title and message follow `default_text_size`
   (default path) and the mapped roles (design path).
-- **(d) Warning colour.** The toast's Warning fill equals the theme's warning
+- **(d) Warning color.** The toast's Warning fill equals the theme's warning
   (default path) and the tokens' warning (design path), and the text on it clears
   AA. **Today: the equality fails** against the literal.
 
@@ -66,7 +66,7 @@ text-only elements, and say which you used.
   (`None` = inherit the default on the default path; the tokens' `title` and
   `body` roles on the design path), and pass it into `render_toasts`.
 
-## Unit 3 — toast colours
+## Unit 3 — toast colors
 
 - **Default path:** Warning uses `extended_palette().warning.base.color` with its
   `.text`. Leave the other intents' existing pairings alone unless your
@@ -76,7 +76,7 @@ text-only elements, and say which you used.
   `ChromeStyle`.
 - **Contrast asserted** for every intent on both paths, in the toast's contrast
   suite. **RFC-093's toast channel register must still pass**: intents still
-  vary by colour only. **RFC-101's colour-inheritance check** for the close glyph
+  vary by color only. **RFC-101's color-inheritance check** for the close glyph
   must still hold.
 
 ## Unit 4 — the scan (R-4, Q-4)
@@ -119,9 +119,9 @@ and after on both stock themes.
 1. (a)–(d) exist and are **shown failing** against today's code.
 2. No literal text size remains outside the allow-list, and the scan enforces
    it in CI, **shown failing** three ways.
-3. Toast colours come from the theme or tokens, with contrast asserted for every
-   intent on both paths; RFC-093's register and RFC-101's colour check still pass.
-4. `ChromeStyle` carries the toast's sizes and colours; no new public API unless
+3. Toast colors come from the theme or tokens, with contrast asserted for every
+   intent on both paths; RFC-093's register and RFC-101's color check still pass.
+4. `ChromeStyle` carries the toast's sizes and colors; no new public API unless
    stated and justified.
 5. Appearance measured and reported; the covenant diff is quoted and empty;
    nothing under `docs/`.

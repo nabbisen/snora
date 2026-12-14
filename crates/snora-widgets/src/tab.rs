@@ -298,7 +298,7 @@ pub(crate) fn tab_bar_container_style(theme: &Theme) -> container::Style {
 
 /// The bar's bottom edge: a 1 px rule spanning the bar's full width.
 ///
-/// Keeps RFC-085 F-15's measured colour, `background.base.text` — the
+/// Keeps RFC-085 F-15's measured color, `background.base.text` — the
 /// only value derivable from `Theme::extended_palette()` alone that iced
 /// itself guarantees against `background.base.color`, which is what this
 /// rule is drawn over. F-15's contrast guarantee moved here with it, and
@@ -342,7 +342,7 @@ pub(crate) fn tab_bar_rule_style(theme: &Theme) -> container::Style {
 /// 3.70:1 there and 3.73:1 on stock Light, its two worst cases, and
 /// 10.00–17.70:1 across the four design presets. It is also the shade
 /// `crate::style::sidebar_active_color` moved to in RFC-085, so snora's
-/// two navigation widgets now share one indicator colour.
+/// two navigation widgets now share one indicator color.
 ///
 /// Asserted in all six theme contexts by
 /// `contrast_tests::tab_indicator_meets_non_text_floor`.
@@ -373,7 +373,7 @@ pub(crate) fn tab_indicator_style(theme: &Theme) -> container::Style {
 /// within the tab (Q-1 (a)) rather than a rounded pill sitting on a
 /// straight rule.
 ///
-/// **Label colours (RFC-085).** The active label had been
+/// **Label colors (RFC-085).** The active label had been
 /// `primary.base.color`, measured 2.99:1 on stock Dark as text, under AA.
 /// Trying `primary.strong.color` was better on the `design` path but
 /// still short on both stock themes (3.73:1 light, 3.70:1 dark): no shade
@@ -388,7 +388,7 @@ pub(crate) fn tab_indicator_style(theme: &Theme) -> container::Style {
 /// docstring here said they were, and the 0.40 -> 0.41 migration guide
 /// repeated it; both were wrong when written (RFC-102 names this, and
 /// the guide's correction is the architect's R-6). The error is in the
-/// harmless direction: a small colour distinction was described as
+/// harmless direction: a small color distinction was described as
 /// removed, and was not. The reliable distinction is the underline,
 /// which RFC-102 put above the non-text floor in every theme.
 ///

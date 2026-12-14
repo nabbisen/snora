@@ -110,7 +110,7 @@ accurately, and the two claims fail in **opposite** directions:
 That symmetry is why neither has ever looked obviously wrong.
 
 **Be precise about the dim.** RFC-039 left the **alpha unchanged at 40%** and
-derived only the **colour** (`Color::WHITE` on dark presets, `Color::BLACK` on
+derived only the **color** (`Color::WHITE` on dark presets, `Color::BLACK` on
 light — `crates/snora/src/design/render.rs:39–48`). So `40%` is correct on
 both paths and must not be "corrected"; `black` is what is path-specific.
 

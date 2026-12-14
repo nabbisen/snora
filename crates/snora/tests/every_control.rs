@@ -63,7 +63,7 @@ use common::subjects::{
     toast_layout, unstyled,
 };
 use common::tab_router::tab_router;
-use common::{Frame, NON_TEXT_MIN, colour_of, contrast_ratio, frame_pixels, simulator};
+use common::{Frame, NON_TEXT_MIN, color_of, contrast_ratio, frame_pixels, simulator};
 
 // ---- the runtime's own interface ------------------------------------------
 
@@ -1141,8 +1141,8 @@ fn ring_contrast(
             };
             if a[..3] != b[..3] {
                 changed_any = true;
-                let ratio = contrast_ratio(colour_of(b), colour_of(a));
-                // The ring's own colour is the strongest pixel on this
+                let ratio = contrast_ratio(color_of(b), color_of(a));
+                // The ring's own color is the strongest pixel on this
                 // side; blended edge pixels are weaker by construction.
                 best = Some(best.map_or(ratio, |r| r.max(ratio)));
             }
@@ -1164,8 +1164,8 @@ const RING_GAP: f32 = 2.0;
 /// finds the nearest changed pixel on a side, and
 ///
 /// - `Err` if it is nearer the control than [`RING_GAP`] less one physical pixel: **the ring touches the control**, so it has
-///   two neighbours and no one colour is promised against both;
-/// - otherwise the weakest, over the four sides, contrast between the ring's colour (the strongest changed pixel on that side)
+///   two neighbours and no one color is promised against both;
+/// - otherwise the weakest, over the four sides, contrast between the ring's color (the strongest changed pixel on that side)
 ///   and the pixel its inner edge touches (the unchanged pixel just inside the first changed one).
 fn ring_gap_contrast(plain: &Frame, focused: &Frame, bounds: Rectangle) -> Result<f32, String> {
     let s = Frame::SCALE;
@@ -1203,9 +1203,9 @@ fn ring_gap_contrast(plain: &Frame, focused: &Frame, bounds: Rectangle) -> Resul
                 && p[..3] != f[..3]
             {
                 first.get_or_insert(d);
-                let q = contrast_ratio(colour_of(f), colour_of(p));
+                let q = contrast_ratio(color_of(f), color_of(p));
                 if !matches!(ring, Some((best, _)) if best >= q) {
-                    ring = Some((q, colour_of(f)));
+                    ring = Some((q, color_of(f)));
                 }
             }
             d += step;
@@ -1222,7 +1222,7 @@ fn ring_gap_contrast(plain: &Frame, focused: &Frame, bounds: Rectangle) -> Resul
         // blended edge). The review's section 4 read this pixel, and it is where a ring flush with a fill read 1.00:1.
         let (x, y) = point(first - step);
         if let Some(p) = at(plain, x, y) {
-            weakest = weakest.min(contrast_ratio(ring, colour_of(p)));
+            weakest = weakest.min(contrast_ratio(ring, color_of(p)));
         }
     }
     Ok(weakest)
@@ -1362,9 +1362,9 @@ fn the_focus_ring_of_every_design_control_clears_the_non_text_floor() {
 /// themes** (the 0.62 audit's O-050, O-051; the finding of RFC-122's first unit; 0.68 tranche 1). The book says so
 /// (`overlays.md`: "may be illegible", "18 of the 22"): a control on the dim is the application's to place on a card of the
 /// theme's own `weak` tier, as the subject above does. Nothing held the figure, and nothing would notice the dim, the ring
-/// colour rule or a theme change moving it.
+/// color rule or a theme change moving it.
 ///
-/// **When this fails: iced added or changed a theme, or the dim or the ring colour changed. Re-measure** (the set printed
+/// **When this fails: iced added or changed a theme, or the dim or the ring color changed. Re-measure** (the set printed
 /// below is the new one), then update `UNDER_3_ON_THE_BARE_DIM` here **and the book's figure in the same commit**: the
 /// number "18 of the 22" in `docs/src/guides/overlays.md`, and the RFC-122 sentences that repeat it.
 #[test]

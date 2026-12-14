@@ -16,7 +16,7 @@ alternatives. See "What the check changed" at the end.
 
 ## The finding
 
-**snora dims a disabled control until many people cannot read it.** Each colour is multiplied by 0.45
+**snora dims a disabled control until many people cannot read it.** Each color is multiplied by 0.45
 (`snora-widgets/src/form.rs`, `Colors::dimmed`; `snora-style/src/button.rs`, `disabled_alpha`).
 
 | Measured (RFC-146 Unit 0, ten themes) | Contrast |
@@ -39,7 +39,7 @@ alternatives. See "What the check changed" at the end.
 **R-1. One rule: a disabled form control is faded only as far as it stays legible, and carries a slash.** Two cues, so
 that neither carries the state alone:
 - **The fade that everyone already knows:** the accent is gone. The label is drawn at the preset's muted text level, at
-  least 4.5:1. The marks are drawn in a neutral colour, at least 3:1, as an enabled mark's outline is.
+  least 4.5:1. The marks are drawn in a neutral color, at least 3:1, as an enabled mark's outline is.
 - **A shape:** the slash, snora's own glyph (RFC-145), **at one size on every control,** the radio's (1.25 em),
   **on the control's mark, where the value is not; where it crosses a fill, it is cut out of the fill** (amended
   2026-12-14; it was "centred on the control's mark"). A slash never shrinks to fit a smaller part, and never covers
@@ -56,7 +56,7 @@ that neither carries the state alone:
 
 In right-to-left layouts, the toggle's ends swap with the knob's, and the slash stays in the end the knob is not at.
 
-**R-2. The value is readable while disabled,** by shape and not only by colour: the fill of the ring, the box and the
+**R-2. The value is readable while disabled,** by shape and not only by color: the fill of the ring, the box and the
 track, and the knob's end. These hold 3:1, and the slash cut out of a fill holds 3:1 against it.
 
 **R-3. Nothing moves.** The size, the pointer target and the layout are the same enabled and disabled. The slash is
@@ -93,8 +93,8 @@ to mean "yes". If a reader takes it for "checked", the look says something false
 | | What it is | Where it fails |
 |---|---|---|
 | **A. R-1: a legible fade with a slash** (recommended) | Faded as far as legibility allows, and a slash | It is new: snora's own. Its risk is the checkbox, above |
-| **B. Full strength with a slash** (revision 1) | Enabled colours, accent included, with the slash as the only cue | **In a disabled panel, every control looks enabled** but for a slash. A reader with low vision who misses the slash clicks, and nothing happens. One cue carries the state alone |
-| **C. A legible fade only, no slash** | The same fade as A, with no shape | **The state is told by lightness alone,** which RFC-146 R-3 ruled out for the radio ("more than colour"). It would also change the 0.71 radio back |
+| **B. Full strength with a slash** (revision 1) | Enabled colors, accent included, with the slash as the only cue | **In a disabled panel, every control looks enabled** but for a slash. A reader with low vision who misses the slash clicks, and nothing happens. One cue carries the state alone |
+| **C. A legible fade only, no slash** | The same fade as A, with no shape | **The state is told by lightness alone,** which RFC-146 R-3 ruled out for the radio ("more than color"). It would also change the 0.71 radio back |
 | **D. Do nothing** (WCAG allows it) | The 0.45 alpha | The text stays unreadable for the people snora puts first, and the mixed panel stays |
 
 **A is the only one that every principle passes,** with the checkbox risk left open for Unit 0's crops.
@@ -126,7 +126,7 @@ So these need an RFC of their own, which weighs the look and the guidance togeth
 2. **The mixed panel:** all five controls and a button, disabled together as a settings page shows them, and the same
    panel enabled. **This is the picture that decides.**
 3. **The same crops in grey, and blurred,** as reduced acuity sees them. The question is whether the state and the value
-   survive without colour and without sharp sight.
+   survive without color and without sharp sight.
 4. **Contrast of every part,** on both renderers.
 5. **Right to left,** for the toggle, the select and the slider.
 6. **Today's numbers for a disabled button (each variant), chip and `text_input`,** for Q-3's RFC.
@@ -227,7 +227,7 @@ Q-3 now does the same, with 0.74. Revision 1 left the button's date open, which 
 
 | Item | Revision 1 | Revision 2, and the principle that changed it |
 |---|---|---|
-| R-1, the look | Full strength, enabled colours, slash only | **A legible fade with a slash.** Against the commonest case, a disabled panel, full strength made every control look enabled, with one small cue (*nobody can misunderstand*; *kind to low vision*: one cue missed is a failed click) |
+| R-1, the look | Full strength, enabled colors, slash only | **A legible fade with a slash.** Against the commonest case, a disabled panel, full strength made every control look enabled, with one small cue (*nobody can misunderstand*; *kind to low vision*: one cue missed is a failed click) |
 | The slash's size | "Across the part you would operate", which a toggle's thumb or a chevron makes small | **One size, the radio's, on every control** (*a mark's ink never shrinks*; *predictable*: "the part you would operate" read two ways for a toggle and a select) |
 | The radio | Unchanged | **Follows the same rule** (R-5), so 0.71's look is not a second one (*no two ways*) |
 | R-6's argument | "There is nothing to reach" | **The rule of every control; iced has no screen reader; a trigger for revisiting.** The old argument did not hold for a reader who cannot see the screen |

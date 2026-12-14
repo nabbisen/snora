@@ -8,9 +8,9 @@
 ///
 /// Both types represent normalized sRGB, so a channel in `0.0..=1.0` is copied unchanged.
 ///
-/// **A channel outside `0.0..=1.0` is drawn clamped to it, and a NaN channel as `0.0`**, so that a bad colour in
+/// **A channel outside `0.0..=1.0` is drawn clamped to it, and a NaN channel as `0.0`**, so that a bad color in
 /// `Tokens` never panics a draw. It is not repaired silently: for a palette role, [`snora_design::Palette::check`] reports
-/// it, and `Color::is_valid` tells for any colour.
+/// it, and `Color::is_valid` tells for any color.
 ///
 /// ```
 /// use snora_design::Color;
@@ -52,11 +52,11 @@ mod tests {
         assert_eq!(ic, iced::Color::WHITE);
     }
 
-    /// **This function is the only place a token colour crosses into iced** (the book's style-bridge page says so; register row
+    /// **This function is the only place a token color crosses into iced** (the book's style-bridge page says so; register row
     /// B2-002), so that the guard it carries against a bad channel covers every crossing. Read from the source: no other file of
-    /// this crate builds an `iced::Color` with `from_rgb`/`from_rgba` from another colour's channels, outside its tests.
+    /// this crate builds an `iced::Color` with `from_rgb`/`from_rgba` from another color's channels, outside its tests.
     #[test]
-    fn a_token_colour_crosses_into_iced_only_here() {
+    fn a_token_color_crosses_into_iced_only_here() {
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let (mut crossings, mut files) = (Vec::new(), 0);
         let mut dirs = vec![src];
@@ -101,7 +101,7 @@ mod tests {
         assert!(files > 10, "only {files} files read: the walk stopped");
         assert!(
             crossings.is_empty(),
-            "a colour crosses into iced by hand; use `to_iced_color`:\n{}",
+            "a color crosses into iced by hand; use `to_iced_color`:\n{}",
             crossings.join("\n")
         );
     }

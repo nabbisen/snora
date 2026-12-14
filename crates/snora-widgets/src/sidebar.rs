@@ -228,7 +228,7 @@ impl TooltipBody {
     }
 
     /// The unstyled variant's body: the theme's own page background, the
-    /// chrome border, and the text colour iced guarantees against that
+    /// chrome border, and the text color iced guarantees against that
     /// background (RFC-102 Q-2 (a)).
     pub(crate) fn unstyled() -> Self {
         Self::new(
@@ -493,8 +493,8 @@ where
 ///
 /// **A rail item's ring is every control's ring.** The token holds it off the item by a band of the rail (`ring_offset` is the
 /// ring's width plus 2 px, `FocusTokens::ring_offset`), so its one neighbour on each side is the rail, active or not, and its
-/// colour is chosen against the rail ([`crate::style::page_background`]) by [`crate::style::focus_ring`]'s rule, whose fallback
-/// is at least 4.58:1 against any opaque fill. A ring that touched its own highlight had two neighbours and one colour: chosen
+/// color is chosen against the rail ([`crate::style::page_background`]) by [`crate::style::focus_ring`]'s rule, whose fallback
+/// is at least 4.58:1 against any opaque fill. A ring that touched its own highlight had two neighbours and one color: chosen
 /// against the highlight it vanished on a dark rail (a black ring on a near-black one, 1.05:1 in Moonfly, none at all in the
 /// light preset), and chosen against the rail it merged with the highlight. The band is why neither is needed, and it is the
 /// same band every other control has.

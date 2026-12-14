@@ -52,7 +52,7 @@ pub(crate) struct CrumbGeometry {
     pub(crate) label_size: Option<f32>,
     /// The minimum-target token and the focus ring (RFC-116).
     pub(crate) control: ControlGeometry,
-    /// **The share of the page's text colour the separator takes**, mixed with the page's background (the rest). `0.5` is the
+    /// **The share of the page's text color the separator takes**, mixed with the page's background (the rest). `0.5` is the
     /// share it has always had, and what the unstyled path keeps (iced's stock themes, each swept). The styled path takes the
     /// smallest share from 0.5 up that holds 3:1 on every surface (RFC-144 step 1), which is 0.5 itself in every preset but
     /// `soft_light`, so no other preset's pixels move.
@@ -76,7 +76,7 @@ impl CrumbGeometry {
     }
 }
 
-/// The share of the text colour the separator has always been drawn with: half text, half page.
+/// The share of the text color the separator has always been drawn with: half text, half page.
 pub(crate) const SEPARATOR_SHARE: f32 = 0.5;
 
 /// Build a breadcrumb trail.
@@ -222,12 +222,12 @@ pub(crate) const RULE_HEIGHT: f32 = 1.0;
 /// documented instruction for aligning a quad to the grid, and because
 /// only scale 2 has been measured.
 ///
-/// **The colour is the resting label colour, `background.base.text`,
+/// **The color is the resting label color, `background.base.text`,
 /// in every status.** A container's style closure receives the theme
 /// and nothing else — it cannot see whether the button above it is
 /// hovered — so the rule cannot follow `crumb_button_style`'s hovered
 /// arm (`background.weak.text`). On the four design presets and on 14
-/// of iced's 22 stock themes those two colours are the same value, so
+/// of iced's 22 stock themes those two colors are the same value, so
 /// the rule matches the label exactly; on the other 8 the hovered
 /// label shifts by one tier while the rule holds.
 ///
@@ -352,7 +352,7 @@ pub(crate) fn crumb_button_style(
 /// Subtle gray for the separator glyph — not the same color as
 /// clickable ancestor labels, so the eye reads "punctuation".
 ///
-/// `share` of the page's text colour, the rest the page's background: [`SEPARATOR_SHARE`] unless a styled breadcrumb found that a
+/// `share` of the page's text color, the rest the page's background: [`SEPARATOR_SHARE`] unless a styled breadcrumb found that a
 /// palette needs more to hold 3:1 (RFC-144 step 1).
 fn separator_color(theme: &Theme, share: f32) -> Color {
     let p = theme.extended_palette();

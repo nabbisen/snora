@@ -2,8 +2,8 @@
 
 **Status.** Done — shipped v0.53.0. Every open question ruled as suggested (see Rulings).
 **Raised.** 2026-10-19, architect. Source: the rest of REQ-002 (tekstide: "every
-theme colour comes from the host"), whose 0.52.0 status names this dim as the last
-literal colour on the default path. Measuring it found a defect, and a published
+theme color comes from the host"), whose 0.52.0 status names this dim as the last
+literal color on the default path. Measuring it found a defect, and a published
 claim it collides with.
 **Release target.** 0.53.0 (Q-3). **Priority.** Small fix, with a correction that
 must not be skipped.
@@ -53,7 +53,7 @@ published as a guarantee in three places:
 
 **It has not been true since at least 0.42.0.** That release's guide opens with
 "Rendered appearance change on the default path — no feature needed" (the toast
-colours). Later releases did the same:
+colors). Later releases did the same:
 - 0.50 sidebar buttons;
 - 0.51 tab bar edges and toast close target;
 - 0.52 host-derived label sizes, the theme's Warning fill, and wrapping.

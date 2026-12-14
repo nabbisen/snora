@@ -21,9 +21,9 @@
 //! * the dialog's and the sheet's **border** against the dimmed page: their **fill** against it is the
 //!   boundary a reader sees, and holds 3:1 (the rule above takes the stronger of the two);
 //! * a **hover or press tint**: WCAG 1.4.11 does not ask a hover tint for 3:1; RFC-129's cue (the label's
-//!   colour and a ΔE76 of 3, `text_floor.rs`) carries the state;
+//!   color and a ΔE76 of 3, `text_floor.rs`) carries the state;
 //! * the **drop shadow**: decorative;
-//! * a **tooltip's border over coloured content**: the tooltip floats over whatever is there and is
+//! * a **tooltip's border over colored content**: the tooltip floats over whatever is there and is
 //!   content, not a control; its text holds its level (`text_sweep.rs`). Over the three neutral surfaces
 //!   it is held to 3:1;
 //! * **disabled**: exempt, as everywhere.
@@ -45,7 +45,7 @@ use common::par;
 use common::removal::Rig;
 use common::sweep::{
     Kind, Msg, NON_TEXT, ON_MENU, SURFACES, Scene, State, apply_state, build, design_theme, hex,
-    leak, menu, page, ratio, scenes, surface_colour, sweep_of,
+    leak, menu, page, ratio, scenes, surface_color, sweep_of,
 };
 use iced::widget::text;
 use iced::{Element, Length, Rectangle};
@@ -53,7 +53,7 @@ use iced_runtime::core::widget::{Id, Operation};
 use snora::design::{Tokens, Tone, button, chip, notice::Notice, widget as dw};
 use snora::{AppLayout, LayoutDirection};
 
-/// The slack a 3:1 floor gets for 8-bit rounding of two colours (a ratio moves by about 0.02). Smaller than the
+/// The slack a 3:1 floor gets for 8-bit rounding of two colors (a ratio moves by about 0.02). Smaller than the
 /// text sweep's 0.05: a boundary at 2.97 is under.
 const TOLERANCE: f32 = 0.02;
 
@@ -992,7 +992,7 @@ fn under(cells: &[Cell]) -> Vec<String> {
 // ---- the subjects that are not one container's edge -------------------------------------------------------------------------------
 
 fn on(t: &'static Tokens, surface: &str, el: Element<'static, Msg>) -> Element<'static, Msg> {
-    let c = surface_colour(t, surface);
+    let c = surface_color(t, surface);
     let fill = iced::Color {
         r: c.r,
         g: c.g,
@@ -1152,8 +1152,8 @@ fn scene_surface(scene: &str, surface: &'static str) -> &'static str {
     }
 }
 
-/// **The link's underline** (row 6): the label's colour, a rule under it, against the page; read as a run (ink against the
-/// modal colour) in the band under the label, at rest, hovered and pressed.
+/// **The link's underline** (row 6): the label's color, a rule under it, against the page; read as a run (ink against the
+/// modal color) in the band under the label, at rest, hovered and pressed.
 fn link_cells(out: &mut Vec<Cell>) {
     let parts = par::by_preset(|preset, tokens| {
         let mut part = Vec::new();
@@ -1302,7 +1302,7 @@ fn ring_cells(out: &mut Vec<Cell>) {
 
 /// **A tooltip's body border** (rows 26 to 28) against what it covers: found by what changes on hover. The sidebar's
 /// tooltip floats over the page (a neutral surface), and is held to 3:1 there; the chip's and the notice's float over
-/// their own, coloured, content, and are an exception (RFC-135: the tooltip is content, not a control).
+/// their own, colored, content, and are an exception (RFC-135: the tooltip is content, not a control).
 ///
 /// **Left as it is, on purpose (0.68 audit, item 4).** The border is read at the first fill pixel less two on the tooltip's
 /// middle row, and `covered` is the pixel under it in the rest frame. What lies there is the page's text only if the tooltip's
@@ -1450,18 +1450,18 @@ fn scrollbar_cells(out: &mut Vec<Cell>) {
             .find(|r| r.width < 400.0 && r.height > 300.0 && r.y > 30.0)
             .expect("the scroll area of a menu taller than the window");
         let s = EDGE as f32;
-        let page_colour = px(
+        let page_color = px(
             &frame,
             ((card.x + 6.0) * s) as usize,
             ((card.y + 100.0) * s) as usize,
         );
         let strip = |y: f32| -> [u8; 3] {
-            let mut best = (1.0f32, page_colour);
+            let mut best = (1.0f32, page_color);
             for x in (((card.x + card.width - 9.5) * s) as usize)
                 ..(((card.x + card.width - 0.5) * s) as usize)
             {
                 let c = px(&frame, x, (y * s) as usize);
-                let r = ratio(c, page_colour);
+                let r = ratio(c, page_color);
                 if r > best.0 {
                     best = (r, c);
                 }
@@ -1476,12 +1476,12 @@ fn scrollbar_cells(out: &mut Vec<Cell>) {
             "32",
             "(own page)",
             "rest",
-            ratio(thumb, page_colour),
+            ratio(thumb, page_color),
             thumb,
-            page_colour,
+            page_color,
         ));
-        let against_track = if track == page_colour {
-            page_colour
+        let against_track = if track == page_color {
+            page_color
         } else {
             track
         };
@@ -1510,10 +1510,10 @@ fn scrollbar_cells(out: &mut Vec<Cell>) {
 /// - a **sheet of 80 rows** (its own surface).
 ///
 /// The scroll area is found from the tree (the select's is the one under 400 px wide; the sheet's the one over 400 px
-/// tall). The surface is the colour most of the area is drawn in (its items are short words on it); the thumb is read
+/// tall). The surface is the color most of the area is drawn in (its items are short words on it); the thumb is read
 /// at the top of the rail (the area's top + 15, at rest the thumb is there), the track at its bottom (the area's
 /// bottom - 15, where the thumb is not), each as the pixel of the rail's 9 px strip furthest in contrast from the
-/// surface. A track drawn in the surface's own colour is read as the surface, as the menu's cells do.
+/// surface. A track drawn in the surface's own color is read as the surface, as the menu's cells do.
 ///
 /// **What it would not catch:** the hovered and dragged thumb (at rest only; `contrast_tests.rs` reads all three
 /// states from the style, for the function the three share); a horizontal bar (none of the three scrolls sideways);
@@ -1840,7 +1840,7 @@ const EXCEPTIONS: [(&str, &str); 6] = [
     ),
     (
         "hover tint",
-        "WCAG 1.4.11 does not ask a hover tint for 3:1; RFC-129's cue (the label's colour, a ΔE76 of 3) carries the state (text_floor.rs)",
+        "WCAG 1.4.11 does not ask a hover tint for 3:1; RFC-129's cue (the label's color, a ΔE76 of 3) carries the state (text_floor.rs)",
     ),
     (
         "drop shadow",
@@ -2037,10 +2037,10 @@ fn tripwire_4_a_file_that_draws_a_quad_the_sweep_has_no_finder_for_fails() {
 
 // ---- nothing that passes moves ---------------------------------------------------------------------------------------------------
 
-/// The subjects RFC-135 changes **on purpose**, which the table of today's colours therefore leaves out: the four fixes
+/// The subjects RFC-135 changes **on purpose**, which the table of today's colors therefore leaves out: the four fixes
 /// (the progress track, a `Debug` toast's border, the menu's scrollbar, `card::raised`'s border) and the tooltip bodies
 /// that are `card_raised` too (the same defect: their border sits against the same shadow). Every other subject must draw
-/// the colours it drew.
+/// the colors it drew.
 const CHANGED_ON_PURPOSE: [&str; 5] = [
     "toast fill vs the page (Debug)",
     "progress track",
@@ -2062,7 +2062,7 @@ fn key(c: &Cell) -> String {
 /// Writes the table (run once, on the code before the change):
 /// `SNORA_NONTEXT_TABLE=path cargo test -p snora --all-features --test nontext_sweep record_the_table -- --ignored`.
 #[test]
-#[ignore = "records the table of today's colours; run by hand, on purpose"]
+#[ignore = "records the table of today's colors; run by hand, on purpose"]
 fn record_the_table() {
     let path = std::env::var("SNORA_NONTEXT_TABLE").expect("SNORA_NONTEXT_TABLE=path");
     let mut out = String::new();
@@ -2077,7 +2077,7 @@ fn unhex(s: &str) -> [u8; 3] {
     [(v >> 16) as u8, (v >> 8) as u8, v as u8]
 }
 
-/// **Nothing that passes moves** (RFC-135 R-2): the colours every passing subject drew **before** this RFC (recorded by
+/// **Nothing that passes moves** (RFC-135 R-2): the colors every passing subject drew **before** this RFC (recorded by
 /// `record_the_table`, in `data/nontext_before_rfc135.tsv`), asserted again. The renderers round a blended edge pixel by
 /// up to a unit, so a channel may differ by 3 of 255 and no more.
 #[test]
@@ -2132,7 +2132,7 @@ fn nothing_that_passes_moves() {
 // ---- the selected card's border, as drawn (0.68 tranche 1, A13) ----------------------------------------------------------
 
 /// The border of a card, read along its left edge at its middle: the number of physical pixels, over the three logical pixels
-/// across the edge, that are the border's own colour (to within one 8-bit step).
+/// across the edge, that are the border's own color (to within one 8-bit step).
 fn border_run(selected: bool, tokens: &Tokens, want: [u8; 3]) -> usize {
     let theme = snora::design::theme(tokens);
     let card: Element<'static, ()> = if selected {
@@ -2164,9 +2164,9 @@ fn border_run(selected: bool, tokens: &Tokens, want: [u8; 3]) -> usize {
 
 /// **The selected card's border is the accent and twice the width of an unselected card's, as drawn** (the 0.62 audit's B1-006 and
 /// B1-014, the 0.63's B3-044; 0.68 tranche 1). The sweep above holds the border against the page at 3:1, which a selected card
-/// drawn with the plain `border` colour, or with a 1 px border, still passes: neither said **which** colour or how wide. Here the
+/// drawn with the plain `border` color, or with a 1 px border, still passes: neither said **which** color or how wide. Here the
 /// two cards are read side by side in every preset: the selected card's edge has exactly the accent for its 2 px (4 physical pixels
-/// at the frame's scale) and the unselected card's has the border colour for its 1 px (2 physical pixels).
+/// at the frame's scale) and the unselected card's has the border color for its 1 px (2 physical pixels).
 #[test]
 fn the_selected_card_border_is_the_accent_and_twice_as_wide() {
     let byte = |c: snora::design::Color| {
@@ -2183,7 +2183,7 @@ fn the_selected_card_border_is_the_accent_and_twice_as_wide() {
         let scale = common::Frame::SCALE as usize;
         if surface != scale {
             failures.push(format!(
-                "{preset}: the surface card's edge has {surface} border-coloured pixels, expected {scale} (1 logical px)"
+                "{preset}: the surface card's edge has {surface} border-colored pixels, expected {scale} (1 logical px)"
             ));
         }
         if selected != 2 * scale {

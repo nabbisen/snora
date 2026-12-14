@@ -66,7 +66,7 @@ Both renderers.
 **Q-2. Tones (a success, warning or danger tag)?** **Suggest: not now.**
 - One neutral tag first. The palette's status pairs (`success`/`success_text`, and the rest) are tested, so a toned
   tag is a small later addition, and an additive one (RFC-036).
-- A tone on its own would also be meaning carried by colour alone, the same question the 0.67 audit raised for the
+- A tone on its own would also be meaning carried by color alone, the same question the 0.67 audit raised for the
   toast (WCAG 1.4.1). It should be ruled together with that question, not before it.
 
 **Q-3. The engine path?** **Suggest: no.** Chips exist only on the design path today. A tag on the engine path would
@@ -79,7 +79,7 @@ be the first chip there, which is a separate question.
 "Authorized." The owner first asked for the purpose and the reasoning, and accepted them. Every question is ruled as
 suggested:
 - **Q-1:** the name is `tag`.
-- **Q-2:** no tones now. Ruled together with the toast's colour-only intent, in 0.67.
+- **Q-2:** no tones now. Ruled together with the toast's color-only intent, in 0.67.
 - **Q-3:** the design path only.
 - **Q-4:** 0.67.0, as an addition.
 

@@ -72,7 +72,7 @@ the statement from RFC-037 §"Amended boundary statement" verbatim.
 **Add one scoping sentence RFC-037 does not yet contain**, because the
 claim outruns what v0.26.0 delivers:
 
-> Surface coverage arrives incrementally. As of v0.26.0, chrome colours
+> Surface coverage arrives incrementally. As of v0.26.0, chrome colors
 > follow the emitted theme because snora's prefab widgets already read
 > iced's palette; overlay styling and layout geometry (dialog card, modal
 > dim, spacing rhythm, elevation) are not yet token-derived.

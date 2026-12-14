@@ -13,7 +13,7 @@
 //! * Tab bar for simple view switching.
 //! * Keyboard access: Tab and Shift+Tab move focus between controls, routed
 //!   with `snora::keyboard::traverse` (iced binds no Tab of its own).
-//! * **Appearance** (Settings tab): the reader chooses a colour scheme and a contrast level, each a
+//! * **Appearance** (Settings tab): the reader chooses a color scheme and a contrast level, each a
 //!   `snora::design::radio_group` (one Tab stop for the group; the arrow keys choose). The choice is
 //!   resolved into `Tokens`, and `.theme(..)` hands iced the theme derived from them, so every surface
 //!   and every stock widget follows. **This section is yours to copy and own**: its labels are the
@@ -472,7 +472,7 @@ impl App {
             View::Settings => scrollable(
                 column![
                     text("Appearance").size(title),
-                    text("Colour scheme").size(body_text),
+                    text("Color scheme").size(body_text),
                     snora::design::radio_group(
                         &self.tokens,
                         [SchemeChoice(Scheme::Light), SchemeChoice(Scheme::Dark)],
@@ -794,7 +794,7 @@ mod tests {
             let clear = body.x + body.width - 16.0 - 10.0;
             for label in [
                 "Appearance",
-                "Colour scheme",
+                "Color scheme",
                 "Light",
                 "Dark",
                 "Contrast",

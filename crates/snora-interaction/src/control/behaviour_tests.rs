@@ -265,7 +265,7 @@ fn focused(rig: &mut Rig) -> Vec<bool> {
 
 /// Hovering changes how the control draws, so the runtime must be
 /// told. `button` caches its status and asks for a redraw when it
-/// differs; without that a hover colour does not appear until
+/// differs; without that a hover color does not appear until
 /// something else happens to redraw the window.
 #[test]
 fn hovering_asks_the_runtime_for_a_redraw() {
@@ -281,7 +281,7 @@ fn hovering_asks_the_runtime_for_a_redraw() {
         rig.move_to(A.0, A.1),
         RedrawRequest::NextFrame,
         "the cursor entered the control and the runtime was not asked to redraw, so a \\
-         hover colour would not appear until something else redrew the window",
+         hover color would not appear until something else redrew the window",
     );
 }
 

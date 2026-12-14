@@ -12,8 +12,8 @@
 | Dialogs or sheets, unstyled path, dark theme | The modal dim is now a light veil; before, it barely changed the page | Baselines with a modal open |
 | The same, light theme | The dim is slightly darker (alpha 0.40 → 0.44) | Baselines with a modal open |
 | Breadcrumbs | Ancestors are underlined; the row is 1 px taller (32.80 → 33.80 at the default text size) | Baselines and layouts around the breadcrumb row |
-| Toasts on a non-stock iced theme | On six built-in themes, one intent's text colour changes to clear AA | Baselines on those themes |
-| Toasts on stock Light or Dark | **Nothing**: all ten text colours are unchanged, and pinned by a test | — |
+| Toasts on a non-stock iced theme | On six built-in themes, one intent's text color changes to clear AA | Baselines on those themes |
+| Toasts on stock Light or Dark | **Nothing**: all ten text colors are unchanged, and pinned by a test | — |
 
 **For code: nobody needs to change anything.**
 
@@ -34,13 +34,13 @@ figure. WCAG does not require it of dims as such.
 
 ## 2. Ancestor breadcrumbs are underlined (RFC-109)
 
-At rest, an ancestor crumb and the current page were drawn in the same colour, by
+At rest, an ancestor crumb and the current page were drawn in the same color, by
 construction. Hover gave a fill, but nothing marked an ancestor as clickable for a
 reader who was not already pointing at it, and nothing at all for a keyboard user.
 
 Ancestors now carry a 1 px rule under the label, inside the button. The leaf has none,
-and that absence is its cue. It is a shape, so it does not depend on colour. On hover
-the rule keeps its resting colour; measured against the hover fill, it is ≥ 4.51:1 on
+and that absence is its cue. It is a shape, so it does not depend on color. On hover
+the rule keeps its resting color; measured against the hover fill, it is ≥ 4.51:1 on
 all 22 themes and the 4 presets.
 
 **There is no opt-out.** It is a cue snora draws for a state snora draws (RFC-103's
@@ -63,7 +63,7 @@ pairs missed 4.5:1:
 **If you call `snora::render` under a theme from `snora::design::theme(&tokens)`**,
 Info measured 1.40–1.66:1; it is now 12.64–15.03.
 
-The rule: keep the theme's own text colour wherever it clears AA, and otherwise use
+The rule: keep the theme's own text color wherever it clears AA, and otherwise use
 black or white, whichever contrasts more. That fallback cannot fail. For any opaque
 fill, the better of black and white reaches at least √(1.05 / 0.05) ≈ 4.58:1. So
 toasts clear AA on themes that don't exist yet, too.
@@ -72,7 +72,7 @@ toasts clear AA on themes that don't exist yet, too.
 
 snora's docs said that with `design` inactive, its rendered output "is unchanged from
 v0.25 — a guarantee, not an aspiration". **That has not been true since at least
-0.42.0**, when the toast colours changed on the default path. Several releases since
+0.42.0**, when the toast colors changed on the default path. Several releases since
 have changed default-path appearance (0.50's sidebar buttons, 0.51's tab bar, 0.52's
 label sizes, and this release). Each was named in its migration guide, but none
 amended the guarantee.
@@ -92,7 +92,7 @@ compatibility record of yours cites the old sentence, it should cite this one.
 `RUSTSEC-2026-0370`, `-0371` and `-0372` mark `zvariant`, `zbus_names` and
 `zvariant_derive` as unmaintained. They were merged into `zbus` 6. They reach the
 graph **on Linux only**, through iced's default `linux-theme-detection` feature,
-which reads the desktop colour scheme over D-Bus. They are not vulnerabilities, and
+which reads the desktop color scheme over D-Bus. They are not vulnerabilities, and
 no upgrade clears them while iced uses `zbus` 5. snora accepts them in `deny.toml`
 with the condition that retires them.
 
@@ -112,7 +112,7 @@ off a feature that another crate in the graph turns on. Reported by aaai.
   it, so each test also asserts which renderer that was.
 - **CI tests both renderers.** The rendered suite runs on wgpu (on lavapipe, a
   software Vulkan driver) as well as tiny-skia. A third job compares what the two
-  drew across 92 elements: core colours and bounds, with antialiased edge pixels
+  drew across 92 elements: core colors and bounds, with antialiased edge pixels
   excluded.
 - **The release history is filed by series of ten minors** (`changelog/0.Nx.md`), and
   each version from 0.53.0 gets a GitHub Release built from its changelog entry
@@ -122,7 +122,7 @@ off a feature that another crate in the graph turns on. Reported by aaai.
 
 - No public API removed, renamed or added. No MSRV change (still `1.88`).
 - `snora-design` and `snora-style` are unchanged. The design path's dim and toast
-  colours are unchanged.
+  colors are unchanged.
 
 ## If you are jumping more than one minor
 

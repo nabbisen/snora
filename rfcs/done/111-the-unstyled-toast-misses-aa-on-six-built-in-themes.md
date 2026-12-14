@@ -12,7 +12,7 @@ application that uses a theme other than iced's stock Light and Dark.
 
 ## The finding
 
-`intent_colors` (`crates/snora/src/toast.rs`) pairs each fill with a text colour:
+`intent_colors` (`crates/snora/src/toast.rs`) pairs each fill with a text color:
 
 | Intent | Fill | Text |
 |---|---|---|
@@ -46,7 +46,7 @@ free to use `snora::design::theme` with the unstyled renderer.
 - The 0.52.0 CHANGELOG: "every intent's text clears AA against its own fill on both
   paths". It gets a `*Corrected*` line under RFC-107's rule (R-3).
 
-The Info literal is also the last fixed colour in the toast, which is REQ-002 again.
+The Info literal is also the last fixed color in the toast, which is REQ-002 again.
 
 **Why iced's pairs are not enough on their own.** `Pair.text` is iced's "readable"
 choice for that background. It does not guarantee 4.5:1, as Nord's Error shows at
@@ -58,7 +58,7 @@ stock themes. That fixed two themes and left the other twenty unmeasured.
 **R-1 — keep the pair where it clears AA, and fall back to the stronger pole where
 it does not.** For each intent, use today's text when it measures ≥ 4.5:1 against its
 fill. Otherwise use black or white, whichever contrasts more with the fill. **The
-fallback always clears AA:** for any opaque colour, the better of black and white
+fallback always clears AA:** for any opaque color, the better of black and white
 reaches at least √(1.05 / 0.05) ≈ **4.58:1**, the point where they contrast equally.
 So the rule holds for every theme, including ones that do not exist yet.
 
@@ -97,7 +97,7 @@ four presets. **Suggest no change**, but include it in R-2's sweep so the two pa
 are asserted the same way.
 
 **Q-3 — release.** **Suggest 0.53.0.** A few toasts on six non-stock themes change
-text colour. It is a migration-guide line, and no stock-theme baseline changes.
+text color. It is a migration-guide line, and no stock-theme baseline changes.
 
 ## What this is not
 

@@ -11,9 +11,9 @@ If one has to wait, the list build goes first: 0.72 ships with it, and this only
 Two looks, side by side, and one more for the checkbox:
 - **A (the candidate):**
   - a fade only as far as it stays legible: no accent, the label at the preset's muted text level (at least 4.5:1), the
-    marks in a neutral colour (at least 3:1);
+    marks in a neutral color (at least 3:1);
   - **a slash at one size, the radio's (1.25 em), centred on the control's mark** (RFC-150 R-1's table).
-- **B:** the enabled colours, accent included, with the same slash.
+- **B:** the enabled colors, accent included, with the same slash.
 - **For the checkbox, in A:** one alternative whose mark cannot be taken for a tick, beside the slash. Choose it, and say
   why.
 
@@ -31,7 +31,7 @@ Two looks, side by side, and one more for the checkbox:
    (R-7). Show the same panel enabled, in A and in B, on four presets: `light`, `dark`, `high_contrast_light` and
    `soft_dark`.
 3. **The same crops in grey, and blurred,** as reduced acuity sees them. Say how you blurred, and why that amount.
-   - The question is whether the state (enabled or not) and the value (on or off, which choice) survive without colour
+   - The question is whether the state (enabled or not) and the value (on or off, which choice) survive without color
      and without sharp sight.
    - Mark each cell where they do not.
 4. **Contrast of every part,** on tiny-skia and wgpu. Every label at least 4.5:1, and every mark and value part at

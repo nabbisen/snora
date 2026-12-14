@@ -2,7 +2,7 @@
 
 use crate::Tokens;
 
-/// The colour scheme: light or dark. One axis of an [`Appearance`], independent of [`ContrastLevel`].
+/// The color scheme: light or dark. One axis of an [`Appearance`], independent of [`ContrastLevel`].
 ///
 /// Exhaustive: it has two values, as WCAG's [`crate::TextContrast`] has two levels. "No preference" is not a scheme, it is the
 /// *absence* of one, and an application that follows the system holds an `Option<Scheme>` (the later opt-in `system-appearance`
@@ -36,11 +36,11 @@ pub enum ContrastLevel {
     Standard,
     /// AAA (WCAG 1.4.6): `light_aaa` and `dark_aaa`.
     Enhanced,
-    /// High contrast, colour *and* geometry: `high_contrast_light` and `high_contrast_dark`.
+    /// High contrast, color *and* geometry: `high_contrast_light` and `high_contrast_dark`.
     High,
 }
 
-/// A colour scheme and a contrast level: the two independent choices a reader makes, resolved into the [`Tokens`] every snora
+/// A color scheme and a contrast level: the two independent choices a reader makes, resolved into the [`Tokens`] every snora
 /// widget already reads (RFC-144 R-1).
 ///
 /// **No widget learns what an appearance is.** `tokens()` is a `match` onto the preset constructors, so the eight cells are the
@@ -62,7 +62,7 @@ pub enum ContrastLevel {
 /// included, with [`Tokens::with_text_scale`](crate::Tokens::with_text_scale) and `targets.min`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Appearance {
-    /// The colour scheme.
+    /// The color scheme.
     pub scheme: Scheme,
     /// The contrast level.
     pub contrast: ContrastLevel,

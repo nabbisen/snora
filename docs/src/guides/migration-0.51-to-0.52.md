@@ -45,13 +45,16 @@ setting (orbok, for example, offers Default / Large / Larger). They now follow
 it. A new CI scan, `scripts/check-literal-sizes.sh`, fails snora's build on any
 literal text size, so this cannot quietly return.
 
-## 2. Toast colours come from the theme (RFC-104)
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="2-toast-colours-come-from-the-theme-rfc-104"></a>
+
+## 2. Toast colors come from the theme (RFC-104)
 
 - **Warning** was a private constant. It is now the theme's warning pair: stock
   Light `rgb(0.718, 0.494, 0.200)` and stock Dark `rgb(1.000, 0.757, 0.306)`,
   each with the theme's paired text.
 - **On `design`, toasts now follow the tokens** for every intent. Before, the
-  design path did not reach toasts at all. `Debug`, which has no status colour,
+  design path did not reach toasts at all. `Debug`, which has no status color,
   uses the neutral raised surface.
 - Contrast is asserted for every intent on both paths.
 
@@ -77,11 +80,11 @@ against an enabled one. The fill is unchanged.
 
 ## 5. For conformance records — one claim narrowed
 
-**snora's assistive-technology position said ABDD includes "non-colour status
+**snora's assistive-technology position said ABDD includes "non-color status
 encoding".** That overstated what snora provides:
 
 - **Variants** (toast intent, notice tone, progress tone): snora contributes
-  colour, and **you** supply the words. This was already ruled (RFC-093); the
+  color, and **you** supply the words. This was already ruled (RFC-093); the
   phrase implied otherwise.
 - **States snora draws itself** now each carry an **asserted** cue: the tab
   underline, the sidebar fill, chip selected and disabled, disabled buttons, the
@@ -90,7 +93,7 @@ encoding".** That overstated what snora provides:
 - **Qualification:** a selected chip's cue is luminance (≥ 3.0:1), not a word or
   shape. If your record needs a word or shape, put a mark in the chip's label.
 
-**What to re-check:** any record statement that cites snora for non-colour status
+**What to re-check:** any record statement that cites snora for non-color status
 encoding. Also any that cites the disabled chip, which was indistinguishable
 before this release.
 

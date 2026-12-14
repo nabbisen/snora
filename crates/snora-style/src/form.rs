@@ -4,7 +4,7 @@
 //! Each of the five is one `snora_interaction::Control` whose content is its mark and its
 //! label. This is the style of that control: **nothing at rest** (the page shows through, so the
 //! control sits on `background`, `surface` or `surface_raised` alike), and **a tint of the label's
-//! own colour** when hovered or pressed. The marks (the box, the switch, the dots, the bar and the
+//! own color** when hovered or pressed. The marks (the box, the switch, the dots, the bar and the
 //! thumb) are drawn by the widgets from the palette's `border`, `accent` and their pairs.
 //!
 //! # Hovered and pressed (RFC-129)
@@ -122,7 +122,7 @@ mod tests {
     /// CIE76** from the surface alone, which is what the row at rest (transparent) shows. The ΔE76 is written out here (CIE
     /// Lab, D65), not called from `state`.
     ///
-    /// **What it does not hold:** the tint's colour (the label's) and its exact alpha. The label's own shift, which RFC-129's
+    /// **What it does not hold:** the tint's color (the label's) and its exact alpha. The label's own shift, which RFC-129's
     /// rule may make as well, does not count toward the 3.0: the fill alone must differ.
     #[test]
     fn a_hovered_or_pressed_row_draws_a_tint_visibly_different_from_rest() {

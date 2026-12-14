@@ -140,7 +140,7 @@ a statement of where we stand, not a second assertion.
 > the tested background before the contrast ratio is computed.
 
 **Keep the rule.** Add a note that **no built-in preset role is translucent** —
-verified, every colour across all four presets is `Color::rgb(...)`, not one
+verified, every color across all four presets is `Color::rgb(...)`, not one
 `rgba` — so the rule applies to applications introducing their own translucent
 tokens rather than to snora's own primitives.
 

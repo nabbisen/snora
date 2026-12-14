@@ -17,7 +17,7 @@
 //!
 //! # Two paths
 //!
-//! The functions here are the **engine path**: coloured by the host's iced theme, sized in ems of
+//! The functions here are the **engine path**: colored by the host's iced theme, sized in ems of
 //! the host's text, ringed as [`snora::control`](https://docs.rs/snora) is. With the `design`
 //! feature the same five exist as `snora::design::{checkbox, toggler, radio_group, select,
 //! slider}`, which take the tokens. They are the same types.
@@ -66,7 +66,7 @@ enum Look {
     Designed(Rc<snora_design::Tokens>),
 }
 
-/// The colours of a control's parts, for one theme.
+/// The colors of a control's parts, for one theme.
 #[derive(Clone, Copy)]
 struct Colors {
     /// The box's, switch's, dot's and track's outline: held at 3:1 against the page **and against a
@@ -156,7 +156,7 @@ impl Skin {
                 // What a mark is drawn against: the page, and the tints a hovered and a pressed row
                 // put behind it (the theme's own `weak` and `strong` tiers, as `unstyled_row` draws).
                 let behind = [page, ep.background.weak.color, ep.background.strong.color];
-                // Each held against **all three** by the rule the ring uses: the theme's own colour
+                // Each held against **all three** by the rule the ring uses: the theme's own color
                 // where it reads, and the stronger of black and white where it does not.
                 let border = held_against(&behind, ep.background.base.text);
                 let accent = held_against(&behind, ep.primary.strong.color);
@@ -188,7 +188,7 @@ impl Skin {
         if enabled { colors } else { colors.dimmed() }
     }
 
-    /// The control's row style: nothing at rest, a tint of the label's own colour hovered and pressed.
+    /// The control's row style: nothing at rest, a tint of the label's own color hovered and pressed.
     fn row_style(&self) -> RowStyle {
         match &self.look {
             Look::Unstyled => Box::new(unstyled_row),
@@ -284,7 +284,7 @@ impl Skin {
             b: from.b + (to.b - from.b) * k,
             a: 1.0,
         };
-        // A colour as it is drawn on the page: one with an alpha is measured, and mixed, as the opaque colour it shows.
+        // A color as it is drawn on the page: one with an alpha is measured, and mixed, as the opaque color it shows.
         let on = |page: Color, c: Color| Color {
             r: c.r * c.a + page.r * (1.0 - c.a),
             g: c.g * c.a + page.g * (1.0 - c.a),
@@ -350,7 +350,7 @@ impl Skin {
         }
     }
 
-    /// A label in the colour [`unavailable_label`](Self::unavailable_label) gives.
+    /// A label in the color [`unavailable_label`](Self::unavailable_label) gives.
     fn unavailable_label_text<'a, Message: 'a>(&self, label: String) -> Element<'a, Message> {
         let skin = self.clone();
         let t = text(label)
@@ -390,7 +390,7 @@ impl Skin {
     }
 }
 
-/// The colour a mark is drawn in: `preferred` where it holds 3:1 against **every** colour in `behind` (the
+/// The color a mark is drawn in: `preferred` where it holds 3:1 against **every** color in `behind` (the
 /// page and the tints a pointer state puts behind it), and otherwise the stronger of black and white against the
 /// weakest of them (at least 4.58:1 against an opaque fill, so a theme snora has never seen cannot fail).
 fn held_against(behind: &[Color], preferred: Color) -> Color {
@@ -966,7 +966,7 @@ where
             )
             .padding(4);
             // **An option that cannot be chosen: a slash across the ring** (RFC-146, Unit 0's review, ruling 1), in the
-            // available ring's own colour. Across a selected dot it has a gap in the page's colour under it, so the
+            // available ring's own color. Across a selected dot it has a gap in the page's color under it, so the
             // option reads as both. It is drawn over the ring in the same square: nothing moves.
             let ring: Element<'a, Message> = if is_available {
                 ring.into()

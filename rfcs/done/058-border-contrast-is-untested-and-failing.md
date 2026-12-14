@@ -143,7 +143,7 @@ extending the palette.
 
 ## This changes appearance, and who sees it
 
-Preset border colours change, so **every `design`-path consumer's borders
+Preset border colors change, so **every `design`-path consumer's borders
 change** — cards, the dialog card, chrome. Both known design-path consumers are
 affected.
 

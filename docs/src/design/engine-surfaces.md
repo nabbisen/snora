@@ -1,6 +1,6 @@
 # Token-derived engine surfaces
 
-RFC-038 made chrome *colours* follow the emitted theme. Two surfaces the
+RFC-038 made chrome *colors* follow the emitted theme. Two surfaces the
 **engine** renders itself — not an application-built primitive — did not
 participate at all: the dialog had no card (bare content on a fixed grey
 wash), and the modal dim was a hardcoded `rgba(0, 0, 0, 0.4)`, independent
@@ -20,7 +20,7 @@ migration guide.
 
 *(Corrected 2026-10-19, RFC-110. This said `snora::render`'s output was "byte-for-byte
 unchanged" with `design` inactive (RFC-037's gating invariant). It has
-not been true since at least 0.42.0, when the toast colours changed on the default
+not been true since at least 0.42.0, when the toast colors changed on the default
 path, and no release amended it until this correction.)*
 
 ## Why a sibling function, not a field on `AppLayout`
@@ -34,7 +34,7 @@ crate-dependency direction. `snora` already depends on both
 function lives there instead, sharing one z-stack implementation with
 `snora::render` — the layer composition (order, conditions, backdrop
 wiring) is written exactly once; only the dim color, the dialog's card
-style and the toast's sizes and colours (RFC-104) differ between the two
+style and the toast's sizes and colors (RFC-104) differ between the two
 entry points. *(Corrected 2026-11-30, from the 0.68 coverage triage: this left out the toast.)*
 
 ## Working within the frozen token surface
@@ -289,5 +289,5 @@ design-*inactive* path too, so changing them there would break the
 gating invariant.
 
 *(Superseded at 0.52.0: RFC-104 removed `WARNING_COLOR`, and toasts now take
-their colours from the theme, or from the tokens on the design path. The
+their colors from the theme, or from the tokens on the design path. The
 invariant this paragraph relied on is restated above; see RFC-110.)*

@@ -222,7 +222,7 @@ impl SheetSize {
 /// ```
 ///
 /// **On the engine path a sheet has a surface of its own**: the engine wraps `content` in a
-/// panel filled with the theme's background and edged with its weak border colour, so content
+/// panel filled with the theme's background and edged with its weak border color, so content
 /// placed directly in a sheet sits on the theme's background. (A [`Dialog`] has none: see its
 /// documentation.) On the design path the surface is the tokens' card.
 ///

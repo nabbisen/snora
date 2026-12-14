@@ -42,7 +42,7 @@ why, using `radio_group` and its `disabled_options` (RFC-146).
   place. A reason above the group that goes away when the option becomes available
   moves the group, and the group loses its focus.
 - The mark is a slash across the ring, so the state is told by shape and not only by
-  colour. The label is at least 4.5:1 on everything it is drawn on.
+  color. The label is at least 4.5:1 on everything it is drawn on.
 - The arrow keys skip an unavailable option, a click on it does nothing, and the
   pointer over it is not the hand.
 - **A screen reader is told none of this.** iced 0.14 has no accessibility tree, so no

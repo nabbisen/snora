@@ -642,14 +642,14 @@ fn a_labelled_rail_draws_each_name_once() {
 ///   **1**, no background;
 /// - `menu_button_style`: no background (`None`) for **every** `button::Status` (active, hovered, pressed, disabled);
 /// - `sidebar_active_color`: "highlight for the currently-active sidebar item": the fill the unstyled rail draws behind
-///   its active item is that colour, within 1 of 255 per channel. The fill is the commonest colour in the active
-///   item's box; premise: an inactive item's box is another colour.
+///   its active item is that color, within 1 of 255 per channel. The fill is the commonest color in the active
+///   item's box; premise: an inactive item's box is another color.
 ///
 /// The wrapper's identity with the radius form is `snora-widgets`' `chrome_container_style_is_the_radius_form_at_zero`
 /// (that form is crate-private).
 ///
-/// **What it would not catch:** the border's colour (the contrast tests hold that it reads against the page), and the
-/// active fill on the design path, which takes its colour from the tokens and not from this function.
+/// **What it would not catch:** the border's color (the contrast tests hold that it reads against the page), and the
+/// active fill on the design path, which takes its color from the tokens and not from this function.
 #[test]
 fn the_public_style_functions_do_what_they_say() {
     use iced::widget::button;
@@ -709,7 +709,7 @@ fn the_public_style_functions_do_what_they_say() {
         assert_ne!(
             active,
             commonest(targets[1]),
-            "{theme}: the premise: the active item's box is another colour than an inactive one's"
+            "{theme}: the premise: the active item's box is another color than an inactive one's"
         );
         let want = sidebar_active_color(theme).into_rgba8();
         assert!(

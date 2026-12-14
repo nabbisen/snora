@@ -595,7 +595,7 @@ fn aaa_presets_hold_every_declared_text_pair_to_aaa() {
 /// role moves by under 0.7°, and most by nothing.
 ///
 /// 6 leaves the derivation a little room without admitting a shift a
-/// reader would call a different colour. **The owner rules on it**; this
+/// reader would call a different color. **The owner rules on it**; this
 /// is the figure the values support.
 const AAA_MAX_HUE_SHIFT_DEG: f32 = 6.0;
 
@@ -621,11 +621,11 @@ fn aaa_parents() -> Vec<(&'static str, Tokens, Tokens)> {
         .collect()
 }
 
-/// OKLCh hue of a colour, in degrees, or `None` for a colour with no
+/// OKLCh hue of a color, in degrees, or `None` for a color with no
 /// meaningful hue.
 ///
 /// A near-neutral has a hue that is numerically defined but visually
-/// arbitrary: at chroma 0.001 the angle swings freely while the colour
+/// arbitrary: at chroma 0.001 the angle swings freely while the color
 /// stays grey, so comparing it to a parent's would fail on noise rather
 /// than on anything a reader could see. Those roles are skipped, and
 /// the test says how many it skipped so the number cannot quietly grow.
@@ -977,7 +977,7 @@ fn light_aaa_focus_is_its_own_accent() {
     let light = Tokens::light();
     assert_eq!(
         light.palette.focus, light.palette.accent,
-        "the premise: in Light the focus ring and the accent are one colour"
+        "the premise: in Light the focus ring and the accent are one color"
     );
 
     let aaa = Tokens::light_aaa();
@@ -1015,12 +1015,12 @@ fn dark_aaa_keeps_darks_focus() {
 #[test]
 fn light_aaa_focus_clears_its_floor() {
     let p = Tokens::light_aaa().palette;
-    for (surface, colour) in [
+    for (surface, color) in [
         ("background", p.background),
         ("surface", p.surface),
         ("surface_raised", p.surface_raised),
     ] {
-        let r = contrast_ratio(p.focus, colour);
+        let r = contrast_ratio(p.focus, color);
         assert!(
             r >= FOCUS_MIN,
             "light_aaa focus on {surface}: {r:.2} < {FOCUS_MIN}"
@@ -1066,7 +1066,7 @@ fn level_floor(level: crate::TextContrast) -> f32 {
 /// `high_contrast_light` and `high_contrast_dark`.
 ///
 /// **What it would not catch:** a sentence elsewhere that names presets (the book's pages are their own tests'), and a rewording
-/// that drops the anchor phrase (`Each preset sets it`, `It is not a colour role`): that fails here too, with the anchor named.
+/// that drops the anchor phrase (`Each preset sets it`, `It is not a color role`): that fails here too, with the anchor named.
 #[test]
 fn the_text_level_table_names_every_preset_and_only_them() {
     let presets: Vec<&str> = all_presets().into_iter().map(|(n, _)| n).collect();
@@ -1087,7 +1087,7 @@ fn the_text_level_table_names_every_preset_and_only_them() {
         (
             "palette.rs",
             include_str!("palette.rs"),
-            "It is not a colour role",
+            "It is not a color role",
         ),
     ] {
         let mut got = presets_named_beside_a_level(source, anchor)
@@ -1190,8 +1190,8 @@ fn every_declared_text_pair_meets_its_presets_table_level() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// **The level is copied with the colours it describes** (Q-4 point 1): AAA colours with an
-/// application's own spacing keep AAA, and changing one colour leaves the level.
+/// **The level is copied with the colors it describes** (Q-4 point 1): AAA colors with an
+/// application's own spacing keep AAA, and changing one color leaves the level.
 #[test]
 fn a_palette_swapped_from_light_aaa_keeps_aaa() {
     let mut t = Tokens::light();
@@ -1208,7 +1208,7 @@ fn a_palette_swapped_from_light_aaa_keeps_aaa() {
     assert_eq!(
         aaa.palette.text_contrast,
         crate::TextContrast::Aaa,
-        "changing a colour does not lower the level"
+        "changing a color does not lower the level"
     );
 }
 
@@ -1231,9 +1231,9 @@ fn the_text_contrast_rustdoc_says_what_the_level_means() {
         "and the contrast level its text is held to",
         "holds every hovered and pressed label to",
         // RFC-144 R-3 changed this paragraph: the level was "a level snora aims the states at, not a certificate of the resting
-        // colours", and `Palette::check` now holds the resting colours to it. The test says the new sentence, not the old.
-        "a level snora aims the states at, and the level [`Palette::check`] holds the resting colours to",
-        "At rest the colours are the application's, and snora cannot hold them",
+        // colors", and `Palette::check` now holds the resting colors to it. The test says the new sentence, not the old.
+        "a level snora aims the states at, and the level [`Palette::check`] holds the resting colors to",
+        "At rest the colors are the application's, and snora cannot hold them",
         "Changing `accent` on `light_aaa` leaves `Aaa`",
         "the resting accent is what the application chose",
         "Lowering it is an explicit act: `palette.text_contrast = TextContrast::Aa`",
@@ -1285,7 +1285,7 @@ fn text_muted_is_the_lowest_text_role_in_every_preset() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// OKLCh chroma of a colour (the same conversion as [`oklch_hue`], which returns only the angle).
+/// OKLCh chroma of a color (the same conversion as [`oklch_hue`], which returns only the angle).
 fn oklch_chroma(c: crate::Color) -> f32 {
     let lin = |v: f32| {
         if v <= 0.04045 {
@@ -1413,7 +1413,7 @@ fn the_aaa_derivation_holds_chroma_moves_fills_only_when_needed_and_has_the_docu
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// OKLab lightness of a colour: the quantity `is_dark` thresholds (0.6), written out here for C9.
+/// OKLab lightness of a color: the quantity `is_dark` thresholds (0.6), written out here for C9.
 fn oklab_lightness(c: crate::Color) -> f32 {
     let lin = |v: f32| {
         if v <= 0.04045 {
@@ -1590,7 +1590,7 @@ fn a_ratio_just_under_the_floor_does_not_print_as_the_floor() {
     assert_eq!(line, "text_muted on background: 4.49:1, needs 4.5:1");
 }
 
-/// **A palette is checked at its own level.** `light`'s text roles are AA and fail AAA: the same colours with `Aaa` fail, and
+/// **A palette is checked at its own level.** `light`'s text roles are AA and fail AAA: the same colors with `Aaa` fail, and
 /// need 7.
 #[test]
 fn the_text_floor_is_the_palettes_own_level() {
@@ -1614,7 +1614,7 @@ fn the_text_floor_is_the_palettes_own_level() {
 
 /// **A pair that cannot be measured is a failure, not a skip.**
 #[test]
-fn a_translucent_or_out_of_range_colour_is_a_failure() {
+fn a_translucent_or_out_of_range_color_is_a_failure() {
     use crate::palette::PaletteProblem;
     let mut translucent = Tokens::light().palette;
     translucent.accent = crate::Color::rgba(0.1, 0.3, 0.8, 0.5);
@@ -1648,7 +1648,7 @@ fn a_translucent_or_out_of_range_colour_is_a_failure() {
 }
 
 /// **`check` reads the pairs `usages()` declares, so a role added there is checked at once.** The `on-status` text is measured on
-/// its own fill: a `success_text` that is the `success` colour itself fails.
+/// its own fill: a `success_text` that is the `success` color itself fails.
 #[test]
 fn an_on_status_text_is_measured_on_its_own_fill() {
     let mut palette = Tokens::light().palette;

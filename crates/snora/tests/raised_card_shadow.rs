@@ -122,7 +122,7 @@ fn a_raised_card_draws_its_shadow_below_it_in_every_standard_preset() {
         bad.join("\n")
     );
 
-    // **The high-contrast presets draw no shadow** (RFC-144 R-4: geometry as well as colour). Not "less than the standard ones": **the
+    // **The high-contrast presets draw no shadow** (RFC-144 R-4: geometry as well as color). Not "less than the standard ones": **the
     // page under the card is the page, at 1 px, 2 px and 10 px, on every surface**, so a shadow of any strength fails this. (On
     // `high_contrast_dark` a black shadow on a black page was invisible, which is why this reads all three surfaces and the sum of
     // three channels, and not just the one that showed it.)

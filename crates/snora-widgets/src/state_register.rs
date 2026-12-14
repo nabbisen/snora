@@ -1,10 +1,10 @@
 //! RFC-103's **state** register for `snora-widgets`' own surfaces.
 //!
 //! RFC-093's register (`design::channel_register`) covers **variants** —
-//! that a `Tone` changes a style only through colour. This one covers
+//! that a `Tone` changes a style only through color. This one covers
 //! **states**: active, selected, open, disabled, leaf. The difference is
-//! in what each asserts. A variant register asserts that *only colour*
-//! varies. A state register asserts that *something other than colour*
+//! in what each asserts. A variant register asserts that *only color*
+//! varies. A state register asserts that *something other than color*
 //! does, because a state a user must identify cannot be carried by hue
 //! alone (WCAG 1.4.1).
 //!
@@ -49,7 +49,7 @@
 //! - **A disabled *unselected* chip has no cue at all.** Measured below:
 //!   its fill differs from the enabled one by **1.00–1.05:1**, because
 //!   `surface` at half alpha over a page that is nearly `surface` is
-//!   nearly `surface`. Its text colour and border do not change either.
+//!   nearly `surface`. Its text color and border do not change either.
 //!   A disabled unselected chip is indistinguishable from an enabled one.
 //!   Closing that is a change to `snora_style::chip::unselected`, which is a
 //!   design decision rather than a test one.
@@ -210,7 +210,7 @@ pub(crate) const fn cue(state: State) -> Cue {
         // earlier meant "you can go there", and nothing was drawn
         // either way. Position alone is not a cue a user can read
         // without already knowing the convention, and the two were the
-        // same colour by construction — an ancestor's resting
+        // same color by construction — an ancestor's resting
         // `text_color` is `background.base.text`, and the leaf's plain
         // text inherits the same value. The ancestor now carries an
         // underline, so the difference is something drawn.
@@ -251,8 +251,8 @@ fn fill(style: &button::Style) -> Color {
     }
 }
 
-/// A colour as it reaches the eye: composited over the page, because a
-/// half-alpha fill is not a colour until something is behind it.
+/// A color as it reaches the eye: composited over the page, because a
+/// half-alpha fill is not a color until something is behind it.
 fn over_page(color: Color, tokens: &Tokens) -> snora_design::Color {
     contrast::composite_over(sn(color), sn(to_iced_color(tokens.palette.background)))
 }

@@ -8,7 +8,7 @@ use crate::Color;
 /// application that already owns focus as its own state (a focus-zone enum
 /// cycled by Tab, say) can read that state inside its own `container` style
 /// closure — an arbitrary `Fn(&iced::Theme) -> Style` — and set border
-/// colour and width from these tokens. That is not blocked by iced 0.14.
+/// color and width from these tokens. That is not blocked by iced 0.14.
 ///
 /// **Two of the three fields map directly; [`FocusTokens::ring_offset`] does
 /// not.** `iced::Border` carries exactly `color`, `width` and `radius` — there
@@ -42,15 +42,15 @@ pub struct FocusTokens {
     /// high-contrast presets) at 100 % text, and [`Tokens::with_text_scale`](crate::Tokens::with_text_scale) moves this by as
     /// much as it widens the ring, so the 2 px band holds at every scale. An application building its own tokens should keep
     /// `ring_offset >= ring_width + 2`. The band is what gives the ring **one neighbour**: the surface
-    /// the control stands on, which is what the ring's colour is chosen against. A ring that touches its
-    /// control has two (the surface and the control's own fill), and no one colour clears 3:1 against
+    /// the control stands on, which is what the ring's color is chosen against. A ring that touches its
+    /// control has two (the surface and the control's own fill), and no one color clears 3:1 against
     /// both for a fill the library has not seen: a focused primary button whose ring is the same blue
     /// as its fill is the same button, a little larger. Measured in a frame, on both paths,
     /// by snora's own tests.
     pub ring_offset: f32,
     /// Focus-ring color.
     ///
-    /// [`Palette::check`](crate::Palette::check) does not cover this colour; `ring_color.is_valid()` does
+    /// [`Palette::check`](crate::Palette::check) does not cover this color; `ring_color.is_valid()` does
     /// ([`Color::is_valid`]). A channel outside `0.0..=1.0`, or NaN, is drawn clamped (NaN as `0.0`).
     pub ring_color: Color,
 }

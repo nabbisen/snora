@@ -28,7 +28,10 @@ let tokens = appearance.tokens(); // soft_dark
 `#[non_exhaustive]`. The starter's Settings tab is the whole recipe: two `design::radio_group`s (one Tab stop each;
 the arrow keys choose) and `.theme(|app| snora::design::theme(&app.tokens))`. Its labels are the application's own.
 
-## What the soft pair changes beyond colour
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="what-the-soft-pair-changes-beyond-colour"></a>
+
+## What the soft pair changes beyond color
 
 - The breadcrumb separator is held at 3:1 on every surface: `soft_light` takes a share of 0.57 (the earlier presets keep 0.5).
 - `design::theme` holds every derived tier to the body text's contrast, so that iced's own marks (a radio dot) are not

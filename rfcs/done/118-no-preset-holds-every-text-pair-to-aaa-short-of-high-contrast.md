@@ -29,7 +29,7 @@ surface_raised:
 | **`warning`** | **5.43 / 5.01 / 5.43** | 11.31 / 10.41 / 9.40 |
 | **`danger`** | **6.54 / 6.03 / 6.54** | **6.77 / 6.23 / 5.62** |
 
-Each fill's own text colour on that fill is also under 7:1 in Light (accent 6.70,
+Each fill's own text color on that fill is also under 7:1 in Light (accent 6.70,
 success 5.02, warning 5.43, danger 6.54, info 6.70). In Dark, accent, danger and info
 are (6.82, 6.71, 6.82).
 
@@ -43,7 +43,7 @@ the rest.
 an application may want Light's or Dark's character at AAA, without the starkness.
 
 **What the covenant allows.** New preset functions are additive. Changing a preset's
-colour *values* is allowed, as 0.34's border repair did, under RFC-036's
+color *values* is allowed, as 0.34's border repair did, under RFC-036's
 accessibility carve-out. Changing a token's
 *meaning*, or adding a `Palette` role, is forbidden without reopening the gate.
 
@@ -124,9 +124,9 @@ would have to fail at run time or quietly break its guarantee. Hand-designed pre
 meet it by construction, and a test proves it.
 
 **Q-7 — the hierarchy is quieter at AAA.** With `text_muted` raised to 7:1, it sits
-close to `text_secondary`, about 8.8:1 in Light. Colour then carries less of the
+close to `text_secondary`, about 8.8:1 in Light. Color then carries less of the
 hierarchy. **Suggest:** say so in the docs. An AAA application should let size and
-weight (`Typography`) carry hierarchy, rather than colour alone. That is better for
+weight (`Typography`) carry hierarchy, rather than color alone. That is better for
 older readers anyway.
 
 ## Review against snora's principles

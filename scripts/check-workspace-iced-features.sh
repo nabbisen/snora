@@ -32,7 +32,7 @@ cd "$(git rev-parse --show-toplevel)"
 # RFC-112 states it as a rule rather than a case: **a feature that
 # decides how snora draws is snora's; a feature that decides what
 # draws, or where it runs, is the application's.** These two are the
-# first kind — snora's colour space and its pixel alignment, which
+# first kind — snora's color space and its pixel alignment, which
 # every measured contrast figure in the test suite assumes — so they
 # are named on the workspace line and stay on for every consumer.
 # Neither appears as `iced::widget::<name>` at a call site, because

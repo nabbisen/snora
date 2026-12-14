@@ -63,7 +63,7 @@ For each, measure:
   A `width(Fill)` row keeps its content at the start, as `control`'s layout does for a
   menu item;
 - **no pointer regression:** a click presses it once, draws no ring, and focuses nothing;
-- **the default style:** `ghost`'s colours on every preset, and `.style(…)` replacing them.
+- **the default style:** `ghost`'s colors on every preset, and `.style(…)` replacing them.
 
 **Report** anything in R-1 to R-3 that does not fit these cases. One example: if a
 file-tree row needs something the builder lacks, say what, and do not add it. It returns

@@ -5,7 +5,7 @@
 > - **A dropdown with no room below opens above** instead of opening an empty list.
 > - **A select's chevron and a removable chip's × keep their width** when the label is long.
 > - **The labelled side bar's names, the radio group's options and the icon-only rail** reach the sizes the book promised.
-> - **A saturated page colour's control border** clears 1.5:1.
+> - **A saturated page color's control border** clears 1.5:1.
 > - **The coverage work:** every keyboard, focus and overlay claim in the book now has a test, and the tests corrected
 >   more than twenty sentences. §8 says what to re-check.
 
@@ -19,15 +19,15 @@
 | A labelled side bar (the default) | A name keeps an inset from its highlight; a rail with a long name is wider | Re-check side bar screenshots (§4) |
 | `radio_group` with `targets.min` above 24 | Each option reaches the floor | Re-check form layouts (§5) |
 | The icon-only side bar with `targets.min` above 48 | Its items and rail grow with the token | Nothing (§5) |
-| A theme from a custom, saturated page colour | `Background.strong` may change | Nothing (§6) |
+| A theme from a custom, saturated page color | `Background.strong` may change | Nothing (§6) |
 | Anything else | Nothing | Read §8 if you acted on the book |
 
 ## 1. The focus ring sits 2 px off every control
 
-The ring was drawn flush with its control. On a filled control it then touched two colours, the page and the fill,
-and no one colour clears 3:1 against both: in the light preset a focused primary button's ring was the button's own
+The ring was drawn flush with its control. On a filled control it then touched two colors, the page and the fill,
+and no one color clears 3:1 against both: in the light preset a focused primary button's ring was the button's own
 blue. **From 0.68 a 2 px band of the surface separates the ring from its control,** so the ring is chosen against
-one colour and is seen in every preset and stock theme.
+one color and is seen in every preset and stock theme.
 
 - **Token values:** every preset's `FocusTokens::ring_offset` is its `ring_width` plus 2: **4** in `light`, `dark`,
   `light_aaa` and `dark_aaa`, **5** in the two high-contrast presets (all were 2). The engine path's rings are 4 out.
@@ -70,11 +70,14 @@ default spacing.
 - **The icon-only side bar** (`SideBarLabels::Tooltip`) follows a `targets.min` above 48: its items grow in both
   directions, and the rail with them. At 48 or below nothing moves.
 
-## 6. `Background.strong` clears 1.5:1 for every page colour
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="6-backgroundstrong-clears-151-for-every-page-colour"></a>
+
+## 6. `Background.strong` clears 1.5:1 for every page color
 
 The border iced draws between a control and its page fell under 1.5:1 when a custom palette's page was a saturated
-red, magenta, violet or blue (198 of 28,800 sampled colours). No built-in preset or grey is affected. If your page is
-one of those colours, the border changes to one that reads.
+red, magenta, violet or blue (198 of 28,800 sampled colors). No built-in preset or grey is affected. If your page is
+one of those colors, the border changes to one that reads.
 
 ## 7. Three new items in `snora-interaction`, for snora's own crates
 
@@ -91,7 +94,7 @@ carries a *Corrected* line where it changed.
 | A modal or menu leaves a text input's cursor where it was | Focus, text and scroll survive; the cursor comes back at the end of the text, because iced cannot report where it was | Flows where a reader edits mid-text and opens a menu |
 | With `on_close_menus` unset, a menu's backdrop still renders | The backdrop is omitted, so the page beside the menu stays live | Menus you open without `on_close_menus` |
 | `snora::control` follows "every rule above" | Tab, Enter and Space, the ring, the floor and covering all apply; the shortcuts still work while it has focus. Rule 1 is about snora's own shortcut targets | Nothing, unless you relied on rule 1 |
-| The two render paths differ only in the dim and the dialog's card | The toast's sizes and colours differ too | Screenshot tests comparing the two paths |
+| The two render paths differ only in the dim and the dialog's card | The toast's sizes and colors differ too | Screenshot tests comparing the two paths |
 | `paste` is absent from the Linux graph | It is absent from **snora's** graph; another crate can bring it into yours | Your own `cargo-deny` or `cargo audit` reasoning |
 | `targets.min` raises every design-path control | Now true of the form controls and every radio option too (§5) | Nothing |
 | Escape closes an overlay | With or without modifiers, as it always did | Nothing |

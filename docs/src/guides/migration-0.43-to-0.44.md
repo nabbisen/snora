@@ -35,15 +35,15 @@ say about it, which is the point.
 Unchanged from 0.43.0 and repeated because it is the one thing in these
 two releases that can affect your own conformance record:
 
-**snora's prefab surfaces distinguish semantic variants by colour
+**snora's prefab surfaces distinguish semantic variants by color
 alone.** `snora::toast`, `snora_widgets::design::notice` and
-`snora_widgets::design::progress` vary colour and nothing else across
+`snora_widgets::design::progress` vary color and nothing else across
 their intents and tones. A consumer relying on them for WCAG 2.1 SC
-1.4.1 (Use of Colour) must supply a non-colour channel — typically
+1.4.1 (Use of Color) must supply a non-color channel — typically
 per-variant text, which most applications already do.
 
 If a toast or notice of yours differs between variants *only* by the
-tone you pass, colour is the only channel at that call site. Adding a
+tone you pass, color is the only channel at that call site. Adding a
 word is usually the whole fix.
 
 **We would rather add the channel ourselves than have you work around
@@ -60,5 +60,5 @@ the documentation claimed the channel already existed.
 ## If you are jumping more than one minor
 
 Read the guides in between — **0.41** (overlay pointer containment) and
-**0.42** (toast colours, and the `iced` feature removal) both carry real
+**0.42** (toast colors, and the `iced` feature removal) both carry real
 breaking changes. The [migration index](migrations.md) lists them.

@@ -42,7 +42,7 @@
 //!
 //! `tab_bar_container_style` is the one name on that list with nothing
 //! to assert here since RFC-102: it paints no border and no background
-//! at all, so it has no colour pairing. That it stays that way — an
+//! at all, so it has no color pairing. That it stays that way — an
 //! all-sided border is what outlined the whole bar — is asserted by
 //! `crate::tab::tests::tab_bar_container_style_paints_no_border`.
 //!
@@ -174,8 +174,8 @@ fn text_contrast_failure(
 /// Skips borders with `width == 0.0` — an invisible border has no
 /// contrast requirement because it renders nothing (`crumb_button_style`'s
 /// border is `width: 0.0`; so is `tab_button_style`'s, which since
-/// RFC-102 carries no colour either, the underline being its own element
-/// with its own asserted colour — see
+/// RFC-102 carries no color either, the underline being its own element
+/// with its own asserted color — see
 /// [`tab_indicator_meets_non_text_floor`]).
 fn border_contrast_failure(
     context: &str,
@@ -330,12 +330,12 @@ fn sidebar_button_style_text_meets_aa() {
     assert_no_failures(failures);
 }
 
-/// The solid colour a container style paints, or a panic naming the
+/// The solid color a container style paints, or a panic naming the
 /// style that stopped painting one.
 fn background_color(style: &iced::widget::container::Style, what: &str) -> Color {
     match style.background {
         Some(iced::Background::Color(color)) => color,
-        other => panic!("{what}: expected a solid background colour, found {other:?}"),
+        other => panic!("{what}: expected a solid background color, found {other:?}"),
     }
 }
 
@@ -345,7 +345,7 @@ fn background_color(style: &iced::widget::container::Style, what: &str) -> Color
 // This was `tab_bar_container_style_border_meets_non_text_floor`: the
 // same assertion against the bar container's 1 px border. RFC-102
 // replaced that border with a rule element, because iced 0.14 borders
-// are all-sided and the bar was never meant to be outlined. The colour
+// are all-sided and the bar was never meant to be outlined. The color
 // is unchanged (`background.base.text`), so F-15's guarantee moves here
 // rather than disappearing — and the container is asserted to paint no
 // border at all in `crate::tab::tests`.
@@ -383,7 +383,7 @@ fn unstyled_tooltip_body_text_meets_aa_and_its_border_meets_non_text_floor() {
         let body = background_color(&style, "unstyled_tooltip_body_style");
         let text = style
             .text_color
-            .expect("the tooltip body sets its own text colour");
+            .expect("the tooltip body sets its own text color");
 
         let r = contrast_ratio(to_sn(text), to_sn(body));
         if r < AA_TEXT {
@@ -420,7 +420,7 @@ fn styled_tooltip_body_text_meets_aa_and_its_border_meets_non_text_floor() {
         let body = background_color(&style, "card_raised");
         let text = style
             .text_color
-            .expect("card_raised sets its own text colour");
+            .expect("card_raised sets its own text color");
         let page = snora_style::color::to_iced_color(tokens.palette.background);
 
         let r = contrast_ratio(to_sn(text), to_sn(body));
@@ -449,11 +449,11 @@ fn styled_tooltip_body_text_meets_aa_and_its_border_meets_non_text_floor() {
 // element with its own style function, and asserted here.
 // ---------------------------------------------------------------------
 
-/// The colour the active tab's indicator is drawn in.
+/// The color the active tab's indicator is drawn in.
 ///
 /// RFC-102 moved this from `tab_button_style`'s shadow to
 /// [`tab_indicator_style`]'s background. Asserted against today's
-/// shadow colour before that change, it failed on stock Dark at 2.99 —
+/// shadow color before that change, it failed on stock Dark at 2.99 —
 /// which is the defect the RFC was raised for.
 fn indicator_color(theme: &Theme) -> Color {
     background_color(&tab_indicator_style(theme), "tab_indicator_style")
@@ -486,7 +486,7 @@ fn tab_indicator_meets_non_text_floor() {
 //
 // This is the label's test. The active tab's *indicator* is no longer
 // part of this style at all: RFC-102 made it an element, and
-// `tab_indicator_meets_non_text_floor` above asserts its colour. The
+// `tab_indicator_meets_non_text_floor` above asserts its color. The
 // comment that used to stand here said the underline was "drawn via
 // `shadow` instead — skipped by `assert_border_contrast`", which is how
 // an indicator sat 0.01 under the non-text floor on stock Dark through
@@ -625,7 +625,7 @@ mod rule {
 /// rule, or wraps it in something that decides differently.
 ///
 /// Each row is `(label, fill, paired, keep_the_theme's_pair)`. The
-/// theme rows read their colours out of `iced::Theme` rather than
+/// theme rows read their colors out of `iced::Theme` rather than
 /// hardcoding them, so a change in iced moves both crates together
 /// instead of stranding a literal.
 fn readable_text_cases() -> Vec<(String, Color, Color, bool)> {
@@ -739,7 +739,7 @@ fn readable_text_table() {
 // The menu's scrollbar — RFC-135. iced's own style drew the thumb in
 // `background.strongest` on `background.weak`, which on the dropdown's
 // white card reads 1.8:1 (1.02 on `high_contrast_dark`). Now each thumb
-// colour iced would draw — at rest, hovered, dragged — holds 3:1 against
+// color iced would draw — at rest, hovered, dragged — holds 3:1 against
 // its track and against the page it sits on (the dropdown card), in all
 // 24 contexts below (stock and design). The page is `page_background`.
 // ---------------------------------------------------------------------
@@ -784,7 +784,7 @@ fn the_menus_scrollbar_thumb_meets_the_non_text_floor_against_its_track_and_the_
             ] {
                 let iced::Background::Color(thumb) = rail.scroller.background else {
                     failures.push(format!(
-                        "{context} {label} {which}: the thumb is not a colour"
+                        "{context} {label} {which}: the thumb is not a color"
                     ));
                     continue;
                 };

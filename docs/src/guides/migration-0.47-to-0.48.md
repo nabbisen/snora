@@ -16,11 +16,14 @@ otherwise have to ask us.
 
 ## What changed
 
-### The non-colour cue decision is final, not pending
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="the-non-colour-cue-decision-is-final-not-pending"></a>
+
+### The non-color cue decision is final, not pending
 
 snora's prefab toasts and notices distinguish their semantic variants **by
-colour alone**. A consumer relying on them for WCAG 1.4.1 supplies the
-non-colour channel themselves — typically per-variant text, which most
+color alone**. A consumer relying on them for WCAG 1.4.1 supplies the
+non-color channel themselves — typically per-variant text, which most
 applications already write.
 
 That was already true and already documented. What changed is that
@@ -31,7 +34,7 @@ own channel: **stop waiting, and supply your own.** Adding a cue later
 stays additive if a requirement ever arrives, so nothing is foreclosed —
 but nothing is coming that you should plan around.
 
-**If you expected the prefabs to carry a non-colour channel, tell us.**
+**If you expected the prefabs to carry a non-color channel, tell us.**
 That is the one report that reopens the decision, and it would mean our
 documentation reached you too late.
 

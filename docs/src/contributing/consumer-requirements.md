@@ -73,39 +73,39 @@ Space, with a ring (RFC-116, 1.0 gate 11), and the five form controls joined the
 
 *Proposed as **RFC-104** (2026-09-26).*
 
-> *"Font size, font family and every theme colour come from the host."*
+> *"Font size, font family and every theme color come from the host."*
 
-**Status at 0.66.0: met, with one colour still fixed.** Every chrome label size comes
+**Status at 0.66.0: met, with one color still fixed.** Every chrome label size comes
 from the host (`default_text_size` on the engine path, `Typography` on the design path),
 and so do the five form controls' labels (0.65). `scripts/check-literal-sizes.sh` fails
 the build on a literal text size in non-test source; its allow-list has been empty since
 RFC-116 Unit 3. Font family: snora sets none for its own text, and since 0.66 (RFC-139) none
-for its own marks either. Colours come from the theme or the tokens. **The limit:** on the
+for its own marks either. Colors come from the theme or the tokens. **The limit:** on the
 design path, a raised card's shadow is black at 12 % alpha (`snora-style`'s
 `container.rs`), not chosen against the theme. Contrast is asserted partly on style
 functions and partly from the drawn frame (the drawn sweeps, RFC-131 and RFC-135).
 
 - **Satisfied by:** every chrome label size taken from the host (tokens on the
   styled path; an explicit input or an accepted default on the unstyled path,
-  since iced 0.14 sizes are absolute), and the toast's colours from the theme.
+  since iced 0.14 sizes are absolute), and the toast's colors from the theme.
   *(Theme A.)*
 - **tekstide, second letter:** this is *"the single item that would keep us out
   regardless of the others"*. The shape that worked for them: *"no component reads
-  a size or a colour directly — every one takes them from a theme value the host
+  a size or a color directly — every one takes them from a theme value the host
   supplies"*, plus **a scan that fails the build on a literal size in a surface
   file**, which is *"what keeps the rule true a year later"*. That fits snora's
   existing `scripts/check-*.sh` family.
 
 **Earlier statuses, newest first:**
 
-- **Status at 0.53.0: met (RFC-104, RFC-110, RFC-111).** The last host-independent colours are gone. The unstyled modal dim takes the pole opposite the theme's page (RFC-110), and the toast's Info text, a literal `Color::BLACK`, now follows the theme with a fallback (RFC-111). The only colour literals left in non-test source are black and white chosen *against* the theme's own colour (the dim's pole and the toast's fallback), and `TRANSPARENT`. Toast text is asserted ≥ 4.5:1 for every intent over all 22 built-in iced themes and the four presets' themes on the unstyled path, not only the stock two. *(Dated 2026-11-28: "the only colour literals left" was not an inventory. A raised
+- **Status at 0.53.0: met (RFC-104, RFC-110, RFC-111).** The last host-independent colors are gone. The unstyled modal dim takes the pole opposite the theme's page (RFC-110), and the toast's Info text, a literal `Color::BLACK`, now follows the theme with a fallback (RFC-111). The only color literals left in non-test source are black and white chosen *against* the theme's own color (the dim's pole and the toast's fallback), and `TRANSPARENT`. Toast text is asserted ≥ 4.5:1 for every intent over all 22 built-in iced themes and the four presets' themes on the unstyled path, not only the stock two. *(Dated 2026-11-28: "the only color literals left" was not an inventory. A raised
   card's shadow, black at 12 % alpha, was not in it.)*
-- **Status at 0.52.0: met for sizes and toast colours, with one colour left (RFC-104).** Every chrome label size comes from the host: `default_text_size` on the unstyled path, and `Typography` roles on the styled path (tab, crumb and menu labels → `label`; header and toast title → `title`; toast message → `body`). The toast's Warning fill comes from the theme or tokens, with contrast asserted for every intent on both paths. *(Corrected 2026-10-19: asserted on the two stock themes and the four presets only. Measured over all 22 built-in iced themes, the unstyled toast misses AA on six of them, at worst Info on Kanagawa Dragon, 2.42:1, whose text is a literal `Color::BLACK`. See RFC-111.)* **`scripts/check-literal-sizes.sh` fails the build on a literal text size** in any non-test source file. It allow-lists one named constant, `CLOSE_GLYPH_SIZE`, with its reason, and rejects path-qualified wrappers such as `iced::Pixels(13.0)`. This is the scan tekstide described. **Not met: the unstyled modal dim** is still a literal 40 % black (`crates/snora/src/render.rs`); the design path derives it from tokens. RFC-104 listed it in its finding but its proposal did not cover it, and the 0.52.0 status line first said "met" without it (corrected the same day). *(Dated 2026-11-28: the allow-list's one entry, `CLOSE_GLYPH_SIZE`, was removed by
+- **Status at 0.52.0: met for sizes and toast colors, with one color left (RFC-104).** Every chrome label size comes from the host: `default_text_size` on the unstyled path, and `Typography` roles on the styled path (tab, crumb and menu labels → `label`; header and toast title → `title`; toast message → `body`). The toast's Warning fill comes from the theme or tokens, with contrast asserted for every intent on both paths. *(Corrected 2026-10-19: asserted on the two stock themes and the four presets only. Measured over all 22 built-in iced themes, the unstyled toast misses AA on six of them, at worst Info on Kanagawa Dragon, 2.42:1, whose text is a literal `Color::BLACK`. See RFC-111.)* **`scripts/check-literal-sizes.sh` fails the build on a literal text size** in any non-test source file. It allow-lists one named constant, `CLOSE_GLYPH_SIZE`, with its reason, and rejects path-qualified wrappers such as `iced::Pixels(13.0)`. This is the scan tekstide described. **Not met: the unstyled modal dim** is still a literal 40 % black (`crates/snora/src/render.rs`); the design path derives it from tokens. RFC-104 listed it in its finding but its proposal did not cover it, and the 0.52.0 status line first said "met" without it (corrected the same day). *(Dated 2026-11-28: the allow-list's one entry, `CLOSE_GLYPH_SIZE`, was removed by
   RFC-116 Unit 3; the list is empty today.)*
 - **Status at 0.51.0 (the first assessment): not met.** Chrome label sizes are literals **in both the unstyled and
   the styled variants**: tab 13, crumb 13, menu 14, header 16 (bold), and toast
   title and message 16 / 14. The styled variants pass no text size, so a host's
-  `Typography` does not reach them. Colour exceptions: the toast's Warning fill
+  `Typography` does not reach them. Color exceptions: the toast's Warning fill
   (`WARNING_COLOR`), the fixed black/white text on toast fills, and the
   default-path modal dim. Font family is met; snora sets none except for lucide
   glyphs.
@@ -148,14 +148,17 @@ glyphs drawn for those characters are iced's and cosmic-text's, and are not asse
   the cut. File names, paths, URLs and hashes are the usual cases. *(Dated 2026-11-28: the
   cut-off was fixed by RFC-105 in 0.52.0.)*
 
-### REQ-004 — Never colour alone
+<!-- The heading said "colour" until 0.72; the old anchor still works. -->
+<a id="req-004--never-colour-alone"></a>
+
+### REQ-004 — Never color alone
 
 *Proposed as **RFC-103** (2026-09-26).*
 
 > *"Every state that matters also carries a word or shape."*
 
 **Status at 0.66.0: partly.** By snora's own rule (every state snora draws carries an
-asserted non-colour cue) it is met; by tekstide's bar (a word or a shape) it is not, in one
+asserted non-color cue) it is met; by tekstide's bar (a word or a shape) it is not, in one
 place and one register:
 - **The chrome's states** (an active tab, the sidebar's active item, an open menu, the
   breadcrumb's leaf and ancestors, a chip's selected and disabled states, a disabled design
@@ -169,12 +172,12 @@ place and one register:
   the state register.
 - **A selected chip's cue is luminance** (at least 3.0:1), not a word or a shape. tekstide's
   bar is met for chips by the caller putting a mark in the label, which is documented.
-- **Variants:** at 0.66.0 a toast's intent and a notice's tone are colour alone, by RFC-093's
+- **Variants:** at 0.66.0 a toast's intent and a notice's tone are color alone, by RFC-093's
   ruling. **On main, for 0.67** (RFC-143): each intent and status tone carries a mark that
-  differs by shape, on by default. A progress bar's tone stays colour, with its value printed
+  differs by shape, on by default. A progress bar's tone stays color, with its value printed
   as a percentage.
 
-- **Satisfied by:** every snora-drawn state carrying an asserted non-colour cue,
+- **Satisfied by:** every snora-drawn state carrying an asserted non-color cue,
   or a documented, asserted division of labour for it. *(Theme B.)*
 
 **Earlier statuses, newest first:**
@@ -184,9 +187,9 @@ place and one register:
   only for the states listed in it. The form controls of 0.65 are not.)*
 - **Status at 0.51.0 (the first assessment): partly.** The active tab carries a shape (the underline). The sidebar
   active item is a fill, asserted at 3.0:1 or more against the rail. **A chip's
-  selected state differs from unselected in colour only.** Its luminance
+  selected state differs from unselected in color only.** Its luminance
   difference measures 6.19–11.75:1, but it has no word or shape, and no test
-  asserts it. Toast intent, notice tone and progress tone are colour alone by
+  asserts it. Toast intent, notice tone and progress tone are color alone by
   ruling (RFC-093: the caller supplies the words). That division of labour is
   documented for variants, **not for states**. *(Dated 2026-11-28:
   the chip's luminance cue has been asserted since RFC-103 and RFC-106.)*
@@ -217,7 +220,7 @@ never which one moved.
   - **Contrast from pixels:** eight element groups are measured from the drawn frame
     against the floors their style tests use.
   - **A guard against divergent primitives:** a third job compares 92 elements across
-    the two renderers (core colour and bounds, edge pixels excluded). It was shown to
+    the two renderers (core color and bounds, edge pixels excluded). It was shown to
     fail on a reintroduced RFC-102 defect. **It answers "do the two renderers draw
     this the same?", never "which one changed?".** A parity failure says they
     differ, not which one moved or why. A before-and-after claim needs one renderer
@@ -226,7 +229,7 @@ never which one moved.
     corrected (RFC-108).
   - **Not covered:** hardware GPU drivers, where three stock-dark marks differ by one
     level from lavapipe; scale factors other than 2, since the simulator renders only
-    that; and text glyphs, whose floors are asserted on the style colour.
+    that; and text glyphs, whose floors are asserted on the style color.
     *(Dated 2026-11-28: the counts in this status, "eight element groups" and "92 elements", were 0.53.0's; the drawn
     sweeps of 0.62 and 0.63 measure far more, and no test pins either number. Text is measured as drawn too, since
     RFC-131.)*

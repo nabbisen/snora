@@ -123,7 +123,7 @@ demos are in the
   "design"]`) for an iced-free token vocabulary — four built-in presets,
   WCAG AA–tested palettes, a six-role typography scale (size **and**
   line-height) for your own text — that also supplies, incrementally
-  (chrome colours as of v0.26), a coherent default for snora's own
+  (chrome colors as of v0.26), a coherent default for snora's own
   rendered surfaces, not only the primitives you build.
 
 ## Crates

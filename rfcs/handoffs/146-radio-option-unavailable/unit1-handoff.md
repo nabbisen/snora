@@ -60,11 +60,11 @@ start here. **0.71 is cut once this lands.**
 
 ## 5. The look (Unit 0 rulings 1 and 2)
 
-- **The mark is A, the slash.** Two glyphs go in snora's marks font: the bar, and its page-coloured gap for "selected
+- **The mark is A, the slash.** Two glyphs go in snora's marks font: the bar, and its page-colored gap for "selected
   and unavailable".
   - **Draw the glyph at 1/1.3 of the mark's square,** with its outlines scaled to match (Unit 0, §2: a glyph the size
     of the square sits low).
-  - The slash is drawn in the **available ring's own colour**.
+  - The slash is drawn in the **available ring's own color**.
 - **The label is at least 4.5:1 on everything it is drawn on:** the page, and the hovered and pressed tints.
   - **Design path:** the preset's `text_muted`, moved toward `text_primary` only as far as that needs. On today's
     presets, that moves `light`, `dark` and `soft_dark`.
@@ -72,7 +72,7 @@ start here. **0.71 is cut once this lands.**
   - **The doc states the floor, not the method:** "an unavailable label is at least 4.5:1 on everything it is drawn
     on".
   - **The test reads it from pixels** on every preset and both stock themes, at rest, hovered and pressed. **It must
-    not compute the expected colour the way the code does.**
+    not compute the expected color the way the code does.**
 - **The ink:** keep Unit 0's measure. Every unavailable mark has at least the ink of the available ring, at window
   scales 1.0 and 1.5.
 - **Frames that must not change:** a group with no unavailable option and not disabled draws exactly as today, on

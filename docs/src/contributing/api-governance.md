@@ -214,7 +214,7 @@ was bought: a thirteen-minor jump that cost its consumer nothing structural.
 ### Permitted without reopening the gate
 
 - Adding new items to `snora-design` (new token types, new fields on
-  `#[non_exhaustive]` types **other than a `Palette` colour role**, new presets, new contrast helpers).
+  `#[non_exhaustive]` types **other than a `Palette` color role**, new presets, new contrast helpers).
 - Adding new functions to the style bridge.
 - Adding new modules, entry points, and primitives elsewhere in the design
   layer.
@@ -230,11 +230,11 @@ later.** The bullet above is the reason: the only preset value change
 this covenant permits is one a contrast test proves fixes a defect —
 raising a ratio that was failing — so the only direction a value can
 move under this covenant is up. **We will not commit to keeping any
-snora colour insufficiently contrasty**, because a design system that
+snora color insufficiently contrasty**, because a design system that
 promises accessibility repairs cannot also promise a ceiling those
 repairs might cross.
 
-**The practical consequence: do not assert that a snora colour stays
+**The practical consequence: do not assert that a snora color stays
 below a threshold.** A repair can raise a ratio you were relying on
 staying low, at any time. What it carries when it does: **at minimum, a
 CHANGELOG entry under Fixed** — every permitted preset-value change
@@ -244,14 +244,14 @@ guide**, as 0.34.0's `border` repair carried — its CHANGELOG entry
 states plainly *"**This is an appearance change**, not a silent fix"*
 (`changelog/0.3x.md`), and [the paired migration
 guide](../guides/migration-0.33-to-0.34.md) names the affected
-rendering regions and tells readers what to re-check. 0.62.0's repair of 17 hovered and pressed colours is the
+rendering regions and tells readers what to re-check. 0.62.0's repair of 17 hovered and pressed colors is the
 second precedent (its lead says "Appearance: changed", and the 0.61 → 0.62 guide says what to re-check). That is
 the bar future repairs are held to, not a best-effort courtesy. *(Corrected 2026-11-28, from the 0.67 audit: this
 cited `CHANGELOG.md` and called 0.34.0 the only precedent.)* None of that makes it
 a breaking change by this covenant's own definition, because nothing
 frozen changed shape or meaning — but it is not a silent one either. If
-a decision in your own application depends on a colour being illegible
-against something, assert that against **your own** colour, which you
+a decision in your own application depends on a color being illegible
+against something, assert that against **your own** color, which you
 control, not against ours.
 
 **And the limit of this guarantee, stated as plainly as the guarantee
@@ -275,7 +275,7 @@ found twice (`border`, `text_muted`: values existed, contrast was never
 asserted, because nothing forced anyone to add them to the old
 hand-written pair list). The declaration is crate-private and
 `#[cfg(test)]`: the enforcement is about *measuring* a new role, not about permission to add one. **Permission is
-the rule below: a new colour role is not a breaking change (`Palette` is `#[non_exhaustive]`), but it reopens D-3
+the rule below: a new color role is not a breaking change (`Palette` is `#[non_exhaustive]`), but it reopens D-3
 and D-4.** *(Corrected 2026-11-28, from the 0.67 audit: the page said a new field on a `#[non_exhaustive]` type was
 permitted, that role additions were "otherwise unconstrained", and that adding a role was forbidden without
 reopening. The record kept the last: the role count has been 18 since 0.25.)*

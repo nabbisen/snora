@@ -27,6 +27,6 @@ pub(crate) fn palette() -> Palette {
 }
 
 pub(crate) fn tokens() -> Tokens {
-    // High contrast is geometry as well as colour (RFC-144 R-4): no shadow, the border alone separates a surface.
+    // High contrast is geometry as well as color (RFC-144 R-4): no shadow, the border alone separates a surface.
     super::assemble(palette(), 3.0, 0.0)
 }

@@ -65,7 +65,7 @@ enum Msg {
     Dismiss(u64),
 }
 
-/// Two intents, because `close_button_style` resolves its colour per
+/// Two intents, because `close_button_style` resolves its color per
 /// intent and the button's geometry must not follow it.
 fn intents() -> [(&'static str, ToastIntent); 2] {
     [

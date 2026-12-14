@@ -106,9 +106,9 @@ neighbors, and the correct reference color differs accordingly.
 
 The full derivation lives in `crates/snora-style/src/theme.rs`.
 `crates/snora-style/src/theme/tests.rs` checks every derived tier: two
-goldens state the expected colours outright, one preset per family
-(`background_strong_is_the_stated_colour_in_every_preset` and
-`derived_semantic_tiers_are_the_stated_colours`), and the other tier
+goldens state the expected colors outright, one preset per family
+(`background_strong_is_the_stated_color_in_every_preset` and
+`derived_semantic_tiers_are_the_stated_colors`), and the other tier
 tests compare each tier with the production transform `shift_away_from`,
 so they catch a change to the mapping but not to the transform itself.
 A fidelity/contrast/distinctness suite, described below, comes on top.
@@ -283,12 +283,12 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
 - **Not held, and named:**
   - **`text::secondary`: 1.00 to 1.10:1** (1.00:1, so invisible, in the two high-contrast presets, where `surface` is the page). It reads `secondary.base.color`, which is also the fill of every
     `secondary` control (`button::secondary`, a progress track). `theme()` keeps that the neutral chrome fill
-    (`surface`), so the text drawn in it is nearly the page. For secondary text, colour it from the
+    (`surface`), so the text drawn in it is nearly the page. For secondary text, color it from the
     token: `text(..).color(to_iced_color(tokens.palette.text_secondary))` (`snora::design::style::color::to_iced_color`).
-  - **A `text_input`'s placeholder: 1.00 to 1.10:1,** the same colour as `text::secondary` (iced draws it in
+  - **A `text_input`'s placeholder: 1.00 to 1.10:1,** the same color as `text::secondary` (iced draws it in
     `secondary.base.color`), and so invisible in the two high-contrast presets. **A placeholder is not a label:** put what
     the reader must know in a label beside the input. **For a readable placeholder,** give the input a style whose
-    `placeholder` is `text_muted`, a colour the palette declares against the page (the input's fill) and holds at the
+    `placeholder` is `text_muted`, a color the palette declares against the page (the input's fill) and holds at the
     preset's level:
 
     ```text

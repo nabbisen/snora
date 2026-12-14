@@ -23,7 +23,7 @@ use iced::{Shadow, Theme};
 use super::{tab_bar_container_style, tab_button_style};
 
 /// Both stock themes are enough here: none of these assertions is
-/// colour-dependent, and the colour-dependent ones live in the contrast
+/// color-dependent, and the color-dependent ones live in the contrast
 /// suite, which sweeps all six theme contexts.
 fn themes() -> [(&'static str, Theme); 2] {
     [("stock Light", Theme::Light), ("stock Dark", Theme::Dark)]

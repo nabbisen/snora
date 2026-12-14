@@ -133,7 +133,7 @@ fn remove_btn_target_size(tokens: &Tokens) -> f32 {
 /// ([`snora_interaction::MarkGlyph`]), the same in every build and on every machine
 /// (RFC-139, RFC-145); it announces "×".
 ///
-/// `color` of `None` inherits the enclosing button's text colour.
+/// `color` of `None` inherits the enclosing button's text color.
 pub(super) fn close_glyph<'a, Message: 'a>(
     tokens: &Tokens,
     color: Option<Color>,

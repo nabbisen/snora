@@ -24,11 +24,11 @@ first.
 | Slider | the slash on the knob | |
 
 **In every control:**
-- **No accent.** Marks are in the neutral outline colour, at 3:1 or more; round 3 measured 7.43 or more.
+- **No accent.** Marks are in the neutral outline color, at 3:1 or more; round 3 measured 7.43 or more.
 - **The label is drawn at the preset's muted text level,** at 4.5:1 or more; round 3 measured 6.06 or more.
 - **The slash is RFC-145's glyph, one size (1.25 em), always whole.** It is clipped only by a round edge of the part it
   sits in.
-- **A slash crossing a fill is cut out of it,** in the page's colour.
+- **A slash crossing a fill is cut out of it,** in the page's color.
 
 **R-4: the alpha goes from the form controls.**
 - `Colors::dimmed` in `snora-widgets/src/form.rs` is removed, not kept beside the new look.
@@ -94,7 +94,7 @@ Before each test is final, show it failing against today's drawing, then restore
 ## Send back
 
 `.git-exclude/review-request/rfc150-unit1/README.md`:
-1. **First, the mixed panel:** before and after, on the four presets, in colour, grey and σ2.3.
+1. **First, the mixed panel:** before and after, on the four presets, in color, grey and σ2.3.
 2. The tests, each with its failing-first evidence.
 3. The book pages.
 4. `row`'s answer.

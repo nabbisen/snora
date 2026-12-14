@@ -1,20 +1,20 @@
-# RFC-143 — A toast's intent, and a notice's tone, are shown by colour alone
+# RFC-143 — A toast's intent, and a notice's tone, are shown by color alone
 
 **Status.** Done — shipped v0.67.0. Accepted 2026-11-28 (owner), every open question ruled as suggested (see Rulings).
 **Raised.** 2026-11-27, the 0.67 audit's request A (row A2-096): the icons guide said a toast shows its intent by its
-background colour *and* the text around it. Two tests assert that only colour changes. The owner asked for this RFC
+background color *and* the text around it. Two tests assert that only color changes. The owner asked for this RFC
 for 0.67 on 2026-11-28.
 **Release target.** 0.67.0.
-**Priority.** WCAG 1.4.1 (Use of Colour, Level A, the most basic level), on the default path of every snora
+**Priority.** WCAG 1.4.1 (Use of Color, Level A, the most basic level), on the default path of every snora
 application that shows a toast. It also bears on the people the owner's themes work is for.
 
 ---
 
 ## The finding
 
-- **What a toast changes with its intent** (Info, Success, Warning, Error, Debug): its fill and its text colours.
+- **What a toast changes with its intent** (Info, Success, Warning, Error, Debug): its fill and its text colors.
   Nothing else: no mark, no shape, no border width. `toast/channel_register.rs` and
-  `snora-widgets/src/design/channel_register.rs` assert exactly this (`toast_surface_varies_by_colour_only`, and the
+  `snora-widgets/src/design/channel_register.rs` assert exactly this (`toast_surface_varies_by_color_only`, and the
   rest). A design notice's `Tone` is the same.
 - **Who that fails.**
   - About 1 man in 12 cannot tell red from green.
@@ -24,17 +24,17 @@ application that shows a toast. It also bears on the people the owner's themes w
 
   A toast's title says what happened only if the application wrote it that way.
 - **RFC-093 (2026-09-12) ruled Q-1 "no cue".**
-  - Its reasons: the gap was closed by telling consumers (`accessibility.md` says the prefabs use colour alone); the
+  - Its reasons: the gap was closed by telling consumers (`accessibility.md` says the prefabs use color alone); the
     beneficiary was "a future adopter who has not arrived"; and the right design was not obvious.
   - It pre-ruled that any later cue would be opt-in, not on by default.
   - It said Q-1 reopens when "somebody reporting that they expected the prefab to carry the channel" appears. **That
     has happened in the strongest form: snora's own book said the toast carries it.**
 - **And the beneficiary has changed.** On 2026-11-27 the owner ruled that snora serves older and visually impaired
-  people as a standard feature. The people a colour-only toast fails are now the people snora has said it is for.
+  people as a standard feature. The people a color-only toast fails are now the people snora has said it is for.
 
 ## Proposal
 
-**R-1. Each intent carries a mark that differs by shape, not only by colour.** It sits at the toast's start edge, and
+**R-1. Each intent carries a mark that differs by shape, not only by color.** It sits at the toast's start edge, and
 a notice's, mirrored under RTL.
 - **The marks, for a toast:** Info, Success, Warning, Error and Debug each have a different shape. They must be told
   apart in greyscale, at 1 em of the text they sit with.
@@ -42,7 +42,7 @@ a notice's, mirrored under RTL.
   (Danger takes Error's). `Neutral` and `Accent` say no status, so they take no mark.
 - **Drawn without an optional font** (RFC-139): either glyphs every common font covers, checked in the way RFC-139
   Q-3 checked "✓" and "▾", or shapes snora draws itself. Unit 0 measures both, and the review rules.
-- **Its colour is the intent's text colour on its fill,** held at 3:1 like every non-text mark (RFC-135), and swept.
+- **Its color is the intent's text color on its fill,** held at 3:1 like every non-text mark (RFC-135), and swept.
 - **It takes no Tab stop and no press.** It is information.
 
 **R-2. On by default.** It reverses RFC-093's pre-ruling (opt-in), for the reason above: the beneficiary is now every
@@ -57,8 +57,8 @@ does not show two:
 The documentation says the switch exists for that case only.
 
 **R-4. The book and the register change with it.**
-- `accessibility.md`'s colour-alone statement becomes the new truth.
-- The channel register asserts that the intent changes colour **and the mark**, so the claim stays checked.
+- `accessibility.md`'s color-alone statement becomes the new truth.
+- The channel register asserts that the intent changes color **and the mark**, so the claim stays checked.
 - RFC-141's toned tags (its Q-2, which was ruled to wait for this) can then follow with the same marks.
 
 ## Open questions, with suggested rulings
@@ -93,7 +93,7 @@ telling applications to say what happened in the words.
 
 - **ABDD and accessibility.** The default meets 1.4.1 for the intent itself, for every user, with no work by the
   application.
-- **Nobody is confused.** A shape and a colour say the same thing, and the switch says what it is for.
+- **Nobody is confused.** A shape and a color say the same thing, and the switch says what it is for.
 - **Safe.** No optional font. Contrast is held and swept.
 - **Clean.** One mark per intent, shared by toasts and notices. One switch each, for one stated case.
 - **Correspondence cost.** A visible change on every default toast, so a line in the migration guide for everyone,

@@ -25,7 +25,7 @@
 - `crates/snora/src/render.rs` (`DimFill::Fixed`, R-5);
 - `CHANGELOG.md` (`[Unreleased]`, under Changed).
 
-**Not:** any style function, colour, token or `src/` behaviour beyond R-5's warning
+**Not:** any style function, color, token or `src/` behaviour beyond R-5's warning
 fix. The architect writes the 0.53 → 0.54 guide, `feature-flags.md`, the threat-model
 and `deny.toml` clauses, and the `api-freeze-review.md` note.
 

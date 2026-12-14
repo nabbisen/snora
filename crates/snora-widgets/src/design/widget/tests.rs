@@ -382,7 +382,7 @@ fn geometry_follows_hand_mutated_spacing_and_radius() {
 }
 
 // ---------------------------------------------------------------------------
-// The breadcrumb separator's share of the text colour (RFC-144 step 1)
+// The breadcrumb separator's share of the text color (RFC-144 step 1)
 // ---------------------------------------------------------------------------
 
 /// The mix the separator is drawn with, written out here: `share` of the text, the rest the page. WCAG's ratio is the crate's own.

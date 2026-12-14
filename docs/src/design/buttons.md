@@ -29,10 +29,10 @@ Design token styling applied, so each is reachable from the keyboard.
 "Choose another folder" opens a chooser, so it is a link. "Skip" acts where
 the reader is, so it is a `ghost`.
 
-**Why a link is underlined.** Older readers do not read coloured text as
-clickable, and colour is the cue that fails first as eyesight changes (WCAG
-1.4.1, Use of Color). `link` has `ghost`'s colours, and an underline in the
-label's colour in every state (rest, hover, pressed), **under every line** if
+**Why a link is underlined.** Older readers do not read colored text as
+clickable, and color is the cue that fails first as eyesight changes (WCAG
+1.4.1, Use of Color). `link` has `ghost`'s colors, and an underline in the
+label's color in every state (rest, hover, pressed), **under every line** if
 the label wraps.
 
 **The underline's rule.** Let a unit *u* be 1/16 em of the label's size,
@@ -108,17 +108,17 @@ iced's default look and the theme's ring.
   palette's [`text_contrast`](tokens.md#the-palettes-text-level-062) level (4.5:1 or
   7:1) on every neutral surface, and every state differs visibly from rest. A state
   keeps the shift it has always made where that holds, and takes another where it
-  does not. `secondary`'s border is drawn in its label's colour, so it moves with
+  does not. `secondary`'s border is drawn in its label's color, so it moves with
   it. Measured on the drawn pixels, for every variant, chip and preset.
-- **Focus ring.** It is drawn from `Tokens::focus` (width, offset, colour), and
+- **Focus ring.** It is drawn from `Tokens::focus` (width, offset, color), and
   clears 3:1 against what it sits on in every preset. **The offset is to the ring's
   outer edge, and the stroke is drawn inward from there.** Every preset's offset is
   its width plus 2 (4 out for a 2 px ring, 5 out for the high-contrast presets' 3 px
   ring), so **a 2 px band of what the control sits on separates the ring from the
-  control**: the ring has one neighbour, and its colour is chosen against that one.
+  control**: the ring has one neighbour, and its color is chosen against that one.
   *(Corrected in 0.62: `ring_offset`'s rustdoc called it a gap.)* *(Changed in 0.68:
   the offset was 2, so the ring touched its control, and on a primary button, whose
-  fill is the ring's colour in the light presets, it could not be seen.)* Where the token's colour
+  fill is the ring's color in the light presets, it could not be seen.)* Where the token's color
   would not, it is black or white instead. It is drawn above neighbouring
   controls, so a neighbour cannot hide part of it.
 - **Target size (RFC-115).** A button is at least

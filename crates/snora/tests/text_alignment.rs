@@ -12,7 +12,7 @@
 //! For every text run of every scene in the text sweep (`common/sweep.rs`, so a new scene is
 //! measured the day it is added), in both directions: the **cell** is the smallest container or focus
 //! target that holds the run; the **ink** is the columns of the run's box whose pixels differ from its
-//! background (the modal colour, as `read_run` takes it). The free space left and right of the ink
+//! background (the modal color, as `read_run` takes it). The free space left and right of the ink
 //! inside the cell is `(left, right)`.
 //!
 //! A run is **mirrored** when its free space swapped sides between LTR and RTL. A run is **wrong**

@@ -30,7 +30,7 @@ content composites to `0.56 × content`; against near-white content that is a
 grey of roughly `0.56`, and `border` is `0.537`. Computing from pure-white
 content: **border ǀ dim = 1.04:1**, dim ǀ fill = 3.24:1 — against their 1.02 and
 3.46 from real sampled pixels. Their method is sound and their conclusion holds:
-**our border colour and the dim over light content land at nearly the same
+**our border color and the dim over light content land at nearly the same
 luminance, by arithmetic, not by accident of one photo.**
 
 Their `border ǀ card fill` column matches our published figures exactly once you

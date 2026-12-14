@@ -20,10 +20,10 @@
 //! `ring_width`: 2 px on every preset) separates it from the item, as it does every
 //! control (0.68: a ring never touches its control). So the ring's only neighbour on
 //! each side is the rail, and it is measured against the rail: for the active item as
-//! for a resting one, and the band's pixels must be the rail's own colour.
+//! for a resting one, and the band's pixels must be the rail's own color.
 //!
 //! **Until 0.68 this read the active item's ring against the item's highlight**,
-//! a colour the ring was not on (its inner edge touched it, its outer edge was on
+//! a color the ring was not on (its inner edge touched it, its outer edge was on
 //! the rail), and passed while the ring was a black stroke on a near-black rail
 //! (1.05:1 in Moonfly) or white on white (the light design preset): a keyboard
 //! user could not see which item had focus. The sweep in `every_control.rs` read
@@ -40,8 +40,7 @@ use snora::{Icon, LayoutDirection, SideBar, SideBarItem};
 mod common;
 use common::tab_router::tab_router;
 use common::{
-    Frame, NON_TEXT_MIN, colour_of, contrast_ratio, frame_pixels, peak_colour, record_mark,
-    simulator,
+    Frame, NON_TEXT_MIN, color_of, contrast_ratio, frame_pixels, peak_color, record_mark, simulator,
 };
 
 /// Where the cursor is parked for every snapshot, so no frame carries a
@@ -279,7 +278,7 @@ fn assert_ring(
     // patch of the rail inside its own padding, left of the item (7 px out, past the ring's
     // outer edge at 4 to 5). Not the item's highlight: the ring is not on it.
     let item = item_box(build, index);
-    let behind = colour_of(plain.modal_colour(Rectangle {
+    let behind = color_of(plain.modal_color(Rectangle {
         x: item.x - 7.0,
         y: item.center().y - 3.0,
         width: 1.0,
@@ -296,7 +295,7 @@ fn assert_ring(
         behind,
     );
 
-    let core = peak_colour(&focused, ring, behind);
+    let core = peak_color(&focused, ring, behind);
     let r = contrast_ratio(core, behind);
 
     println!(
@@ -313,7 +312,7 @@ fn assert_ring(
     }
 
     // **The band**: on each side, at the item's middle, the `offset - width` pixels next to the item are
-    // the rail's own colour in the focused frame (the ring does not touch the item), and the
+    // the rail's own color in the focused frame (the ring does not touch the item), and the
     // `width` pixels beyond them are the ring, at best one of which clears the floor against the rail.
     let band = BAND;
     let s = Frame::SCALE;
@@ -333,10 +332,10 @@ fn assert_ring(
         let mut d = 1.5 * step;
         while d < band - 0.5 * step {
             let (x, y) = point(d);
-            let px = at(x, y).map(colour_of);
+            let px = at(x, y).map(color_of);
             if px.map(|p| contrast_ratio(p, behind)) != Some(1.0) {
                 failures.push(format!(
-                    "{context} / {what}: the band of rail between the item and its ring is not the rail's colour \
+                    "{context} / {what}: the band of rail between the item and its ring is not the rail's color \
                      on the {side} side, {d:.1} px out: {px:?} against the rail {behind:?}"
                 ));
                 break;
@@ -349,7 +348,7 @@ fn assert_ring(
         while d < BAND + shape.width - step / 2.0 {
             let (x, y) = point(d);
             if let Some(p) = at(x, y) {
-                let c = contrast_ratio(colour_of(p), behind);
+                let c = contrast_ratio(color_of(p), behind);
                 weakest = weakest.min(c);
                 best = best.max(c);
             }
@@ -377,7 +376,7 @@ fn assert_no_failures(failures: Vec<String>) {
 
 /// Every theme iced ships.
 ///
-/// The ring's colour goes through `readable_text`, whose fallback is at
+/// The ring's color goes through `readable_text`, whose fallback is at
 /// least 4.58:1 against any opaque fill — so this sweep is here to
 /// confirm that reasoning against drawn pixels, in the nineteen themes
 /// a two-theme sweep would have said nothing about.
@@ -539,7 +538,7 @@ fn changed_positions(before: &Frame, after: &Frame, region: Rectangle) -> Vec<(u
 /// neighbour (the neighbour earlier in the tree), and the neighbour wrapped in `opaque`.
 ///
 /// **The neighbour here is a plain magenta box, not a control**: a control beside it would add its own pixels to the diff only if
-/// it changed, and it does not; a magenta fill is far from every preset's ring colour, so a ring pixel is a changed pixel whether
+/// it changed, and it does not; a magenta fill is far from every preset's ring color, so a ring pixel is a changed pixel whether
 /// it is on the page or on the box. The reference is the same tree with the neighbour replaced by empty space of the same size.
 #[cfg(feature = "design")]
 #[test]
@@ -695,7 +694,7 @@ fn ring_frames(width: f32) -> (Vec<u8>, Vec<u8>) {
 /// after the focus and a ring would show.
 ///
 /// **What it would not catch:** a negative width (not documented, not read); the focus report's `reach` for a 0 px
-/// ring (`into_view`'s, not drawn); a ring drawn in the page's own colour (invisible either way, so the frames agree).
+/// ring (`into_view`'s, not drawn); a ring drawn in the page's own color (invisible either way, so the frames agree).
 #[test]
 fn a_ring_of_width_0_draws_no_ring() {
     let (rest, focused) = ring_frames(2.0);
