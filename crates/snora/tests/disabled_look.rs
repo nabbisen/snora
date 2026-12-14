@@ -33,7 +33,7 @@ mod common;
 
 use common::marks::{Ink, SOLID};
 use common::removal::Rig;
-use common::{colour_of, contrast_ratio};
+use common::{color_of, contrast_ratio};
 use iced::widget::{column, row, text};
 use iced::{Color, Element, Length, Point, Rectangle, Size, Theme, mouse};
 use snora::LayoutDirection::{self, Ltr, Rtl};
@@ -268,7 +268,7 @@ fn grey(p: [u8; 4]) -> Color {
     // Rec. 709 luma of the sRGB values: what a monochrome display or a grey-scale filter shows.
     let y = (0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2])).round()
         as u8;
-    colour_of([y, y, y, 255])
+    color_of([y, y, y, 255])
 }
 
 fn px(frame: &[u8], stride: usize, x: usize, y: usize) -> [u8; 4] {
@@ -342,7 +342,7 @@ fn the_value_is_drawn_by_behaviour_in_a_disabled_control() {
 fn at(frame: &[u8], stride: usize, b: &Ink, (fx, fy): (f32, f32)) -> Color {
     let x = b.x as f32 + fx * b.width as f32;
     let y = b.y as f32 + fy * b.height as f32;
-    colour_of(px(frame, stride, x as usize, y as usize))
+    color_of(px(frame, stride, x as usize, y as usize))
 }
 
 fn dist(a: Color, b: Color) -> f32 {
@@ -361,7 +361,7 @@ fn read_box(rig: &mut Rig<Msg>, s: &Subject) -> (Vec<u8>, usize, Ink, Color) {
     let r = under(rig, s);
     let stride = (size_of(s).width * 2.0) as usize;
     let f = frame(rig, s, 2.0);
-    let page = colour_of(px(
+    let page = color_of(px(
         &f,
         stride,
         (r.x * 2.0) as usize + 1,
@@ -406,7 +406,7 @@ fn knob_is_a_whole_disc(
         },
         ink.y + h / 2,
     );
-    let k = colour_of(px(f, stride, cx, cy));
+    let k = color_of(px(f, stride, cx, cy));
     if on && dist(k, page) > SAME {
         return Err(format!(
             "premise: the knob of a toggle that is on is not the page's color ({k:?})"
@@ -417,7 +417,7 @@ fn knob_is_a_whole_disc(
             "premise: the knob of a toggle that is off is not 3:1 from the page ({k:?})"
         ));
     }
-    let is_k = |x: usize, y: usize| dist(colour_of(px(f, stride, x, y)), k) <= SAME;
+    let is_k = |x: usize, y: usize| dist(color_of(px(f, stride, x, y)), k) <= SAME;
     // Flood fill, 4-connected, inside the ink box.
     let (x0, y0, x1, y1) = (ink.x, ink.y, ink.x + w, ink.y + h);
     let mut seen = std::collections::HashSet::new();
@@ -526,7 +526,7 @@ fn the_slash_is_cut_out_of_a_fill_and_never_crosses_the_value() {
                         // Towards the other slot: to the right of the left slot, to the left of the right one.
                         let sign = if left { 1.0 } else { -1.0 };
                         let sample = |dx: f32, dy: f32| {
-                            colour_of(px(
+                            color_of(px(
                                 &f,
                                 stride,
                                 (centre.0 + sign * dx * h) as usize,
