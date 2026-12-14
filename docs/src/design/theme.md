@@ -297,6 +297,24 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
         ..text_input::default(theme, status)
     })
     ```
+  - **A `text_input`'s edge: 1.54 to 1.65:1,** in every preset, the high-contrast ones included. That is under the 3:1
+    a control's boundary needs (WCAG 1.4.11). iced draws the edge in `strong` (above: built to clear 1.5:1), not in the
+    palette's `border`, which is checked at 3:1 and holds 3.38 to 21:1. The input's fill is the page, so the edge is all
+    that shows where the input is. **Until RFC-151 changes the default,** draw the resting edge in `border`, and the
+    placeholder as above:
+
+    ```text
+    text_input("Search", &value).style(move |theme, status| {
+        let mut style = text_input::default(theme, status);
+        if matches!(status, text_input::Status::Active) {
+            style.border.color = to_iced_color(tokens.palette.border);
+        }
+        style.placeholder = to_iced_color(tokens.palette.text_muted);
+        style
+    })
+    ```
+
+    Hover and focus already draw the edge stronger (`background.base.text`, `primary.strong`), and are left as they are.
   - **A disabled input's value** is exempt from contrast (WCAG 1.4.3 exempts inactive components) and is not measured, until 0.74
     (RFC-150 Q-3). **A disabled form control is not exempt** (0.73): a disabled checkbox, toggle, radio group, select and slider
     are drawn legibly, their labels hold the preset's muted level (at least 4.5:1) and their marks and fills hold 3:1, read from the
