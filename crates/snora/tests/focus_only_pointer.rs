@@ -15,8 +15,9 @@
 //! (`Operation::text`), and a gap is a point inside the group's focus target where a click, with no option selected, publishes
 //! nothing. The expected pointer for each part is written out here.
 //!
-//! **An option that cannot be chosen** (RFC-146 R-1, R-2): a click publishes nothing there, so no hand shows over it, nor over any
-//! option of a group with none left to choose.
+//! **An option that cannot be chosen** (RFC-146 R-1, R-2; RFC-150 R-9): a click publishes nothing there, so no hand shows over it,
+//! and **the pointer is `NotAllowed`**, over it and over any option of a group with none left to choose. (Before 0.73 it was
+//! `None`.) The same pointer over the other four disabled controls is `disabled_look.rs`'s.
 //!
 //! The pointer an interface reports is layout and interaction, and reads no pixel, so it is the same on both renderers; the file
 //! runs on both because it costs little. A stock theme changes no layout, so the engine path is read once, not per theme.
@@ -138,8 +139,8 @@ fn click(rig: &mut Rig<Msg>, at: Point) -> Vec<Msg> {
 /// | an option that is not selected (a click chooses it) | `Pointer` |
 /// | the option already selected (a click publishes nothing) | `None` |
 /// | a gap inside the group (a click publishes nothing) | `None` |
-/// | an option that cannot be chosen (`disabled_options`; a click publishes nothing) | `None` |
-/// | any option of a group with every option unavailable (the disabled state) | `None` |
+/// | an option that cannot be chosen (`disabled_options`; a click publishes nothing) | `NotAllowed` (RFC-150 R-9) |
+/// | any option of a group with every option unavailable (the disabled state) | `NotAllowed` |
 ///
 /// **What it would not catch:** a gap narrower than the 1 px scan step, and a pointer over the group's own padding outside every
 /// row (the scan reads the rows' own line, through each label's centre).
@@ -238,9 +239,9 @@ fn a_radio_group_shows_the_hand_only_where_a_click_would_choose() {
                     "{case}: a click on an option that cannot be chosen publishes nothing (premise)"
                 );
                 let got = rig.interaction_at(at);
-                if got != mouse::Interaction::None {
+                if got != mouse::Interaction::NotAllowed {
                     failures.push(format!(
-                        "{case}: over an option that cannot be chosen the pointer is {got:?}, not None"
+                        "{case}: over an option that cannot be chosen the pointer is {got:?}, not NotAllowed"
                     ));
                 }
                 let at = centre(label(&mut rig, "Mid option"));
@@ -254,9 +255,9 @@ fn a_radio_group_shows_the_hand_only_where_a_click_would_choose() {
                 for name in OPTIONS {
                     let at = centre(label(&mut rig, name));
                     let got = rig.interaction_at(at);
-                    if got != mouse::Interaction::None {
+                    if got != mouse::Interaction::NotAllowed {
                         failures.push(format!(
-                            "{case}: over {name:?} in a group with none to choose the pointer is {got:?}, not None"
+                            "{case}: over {name:?} in a group with none to choose the pointer is {got:?}, not NotAllowed"
                         ));
                     }
                 }
@@ -280,7 +281,7 @@ fn a_radio_group_shows_the_hand_only_where_a_click_would_choose() {
 /// the pointer on it and with the pointer 100 px below it), `Grab` again once the button is released, and `None` off it at rest.
 ///
 /// **What it would not catch:** the hand at the bar's very ends (it reads the centre and 60 px from it), and the pointer over a
-/// disabled slider (no hand, before and after this change).
+/// disabled slider (`NotAllowed` since 0.73: `disabled_look.rs`).
 #[test]
 fn a_slider_shows_the_grab_hands_its_bar_asks_for() {
     let mut failures = Vec::new();

@@ -26,7 +26,10 @@
 //! * a **tooltip's border over colored content**: the tooltip floats over whatever is there and is
 //!   content, not a control; its text holds its level (`text_sweep.rs`). Over the three neutral surfaces
 //!   it is held to 3:1;
-//! * **disabled**: exempt, as everywhere.
+//! * **disabled buttons, chips and text inputs**: exempt, as everywhere, until 0.74 (RFC-150 Q-3). **The five form controls are
+//!   not**: a disabled checkbox, toggle, radio group, select and slider are drawn here (their scenes are `common/sweep.rs`'s
+//!   `..., disabled`) and held to 3:1 like an enabled one, the slash included; their labels are held to 4.5:1 by
+//!   `text_sweep.rs` (RFC-150 R-8).
 //!
 //! # The tripwires
 //!
@@ -795,6 +798,117 @@ fn subjects() -> Vec<Subject> {
                     })
                     .max_by(|a, b| (a.1.width * a.1.height).total_cmp(&(b.1.width * b.1.height)))
                     .and_then(|x| all(x.1, None))
+            },
+        },
+        // ---- RFC-150 R-8: the five form controls while they cannot be used. Their marks are in the outline colour and not
+        // faded, so each holds 3:1 as an enabled one does; no control to point at, so no pointer state.
+        Subject {
+            name: "checkbox box (checked, disabled) vs its surface",
+            row: "150",
+            scene: "checkbox, checked, disabled",
+            pick: |e, _| square(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "checkbox box (unchecked, disabled) outline vs its surface",
+            row: "150",
+            scene: "checkbox, unchecked, disabled",
+            pick: |e, _| square(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "toggler track (on, disabled) vs its surface",
+            row: "150",
+            scene: "toggler, on, disabled",
+            pick: |e, _| track_of_toggler(e).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "toggler track (off, disabled) outline vs its surface",
+            row: "150",
+            scene: "toggler, off, disabled",
+            pick: |e, _| track_of_toggler(e).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "toggler thumb (on, disabled) vs its track",
+            row: "150",
+            scene: "toggler, on, disabled",
+            pick: |e, _| thumb_of_toggler(e).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "toggler thumb (off, disabled) vs its track",
+            row: "150",
+            scene: "toggler, off, disabled",
+            pick: |e, _| thumb_of_toggler(e).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "radio ring (not chosen, disabled) vs its surface",
+            row: "150",
+            scene: "radio group, disabled",
+            pick: |e, _| square(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "radio disc (chosen, disabled) vs its surface",
+            row: "150",
+            scene: "radio group, disabled",
+            pick: |e, _| square(e, 1).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "slider track (disabled) vs its surface",
+            row: "150",
+            scene: "slider, disabled",
+            pick: |e, _| {
+                bar_part(e, |r| r.width > 100.0).map(|r| Pick {
+                    rect: r,
+                    sides: Sides::Vertical,
+                    target: None,
+                })
+            },
+        },
+        Subject {
+            name: "slider fill (disabled) vs its surface",
+            row: "150",
+            scene: "slider, disabled",
+            pick: |e, _| {
+                let track = bar_part(e, |r| r.width > 100.0)?;
+                bar_part(e, |r| r.width < track.width - 1.0 && r.width > 10.0).map(|r| Pick {
+                    rect: r,
+                    sides: Sides::Vertical,
+                    target: None,
+                })
+            },
+        },
+        Subject {
+            name: "slider thumb (disabled) vs what is beside it",
+            row: "150",
+            scene: "slider, disabled",
+            pick: |e, _| {
+                e.iter()
+                    .find(|(k, r)| {
+                        *k == El::Container
+                            && (r.width - r.height).abs() < 0.6
+                            && (16.0..19.0).contains(&r.width)
+                    })
+                    .and_then(|x| all(x.1, None))
+            },
+        },
+        Subject {
+            name: "select trigger outline (disabled) vs its surface",
+            row: "150",
+            scene: "select, closed, disabled",
+            pick: |e, _| {
+                let of_size: Vec<Rectangle> = e
+                    .iter()
+                    .filter(|(k, r)| {
+                        *k == El::Container
+                            && (60.0..300.0).contains(&r.width)
+                            && (20.0..40.0).contains(&r.height)
+                    })
+                    .map(|x| x.1)
+                    .collect();
+                let widest = of_size.iter().map(|r| r.width).fold(0.0, f32::max);
+                of_size
+                    .into_iter()
+                    .filter(|r| r.width < widest - 1.0)
+                    .max_by(|a, b| a.width.total_cmp(&b.width))
+                    .and_then(|r| all(r, None))
             },
         },
         Subject {
@@ -1852,7 +1966,7 @@ const EXCEPTIONS: [(&str, &str); 6] = [
     ),
     (
         "disabled",
-        "exempt from WCAG 1.4.3 and 1.4.11 everywhere (not drawn by this sweep)",
+        "a disabled button, chip or text input is exempt from WCAG 1.4.3 and 1.4.11 until 0.74 (RFC-150 Q-3), and is not drawn by this sweep; a disabled form control is not exempt, and is drawn here under subjects that do not begin with this word",
     ),
 ];
 

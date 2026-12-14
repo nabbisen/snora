@@ -178,6 +178,9 @@ pub const TICK: (&str, Kind) = ("\u{2713}", Glyph("tick"));
 /// The select's chevron: a text glyph in every build (RFC-139).
 pub const CHEVRON: (&str, Kind) = ("\u{25be}", Glyph("chevron"));
 
+/// The slash (RFC-150): what a form control that cannot be used draws, a glyph of snora's own in every build.
+pub const SLASH: (&str, Kind) = ("/", Glyph("slash"));
+
 /// Every scene the sweep draws. **A new design widget adds a scene here** (tripwire 3 fails until it
 /// does), and a new text run in a scene adds a row to its `runs` (tripwire 1).
 pub fn scenes() -> Vec<Scene> {
@@ -655,6 +658,96 @@ pub fn scenes() -> Vec<Scene> {
                 dir,
             )
             .on_open_change(|_| Msg::Go)
+            .into()
+        }),
+    });
+    // RFC-150: the five form controls **while they cannot be used**, so that what they draw is read by every sweep as an
+    // enabled one is: the labels at their level, the marks and the fills at 3:1, the slash as a glyph, in every preset, on
+    // every surface, in both directions. They take no pointer state (`states: false`): there is no control to point at.
+    for (name, on) in [
+        ("checkbox, checked, disabled", true),
+        ("checkbox, unchecked, disabled", false),
+    ] {
+        v.push(Scene {
+            name,
+            covers: &[],
+            own_page: false,
+            directional: true,
+            states: false,
+            runs: &[("Remember me", Word), SLASH],
+            make: Box::new(move |t, dir| {
+                snora::design::checkbox(t, on, dir)
+                    .label("Remember me")
+                    .into()
+            }),
+        });
+    }
+    for (name, on) in [
+        ("toggler, on, disabled", true),
+        ("toggler, off, disabled", false),
+    ] {
+        v.push(Scene {
+            name,
+            covers: &[],
+            own_page: false,
+            directional: true,
+            states: false,
+            runs: &[("Dark mode", Word), SLASH],
+            make: Box::new(move |t, dir| {
+                snora::design::toggler(t, on, dir).label("Dark mode").into()
+            }),
+        });
+    }
+    v.push(Scene {
+        name: "radio group, disabled",
+        covers: &[],
+        own_page: false,
+        directional: true,
+        states: false,
+        runs: &[("Small", Word), ("Medium", Word), ("Large", Word), SLASH],
+        make: Box::new(|t, dir| {
+            snora::design::radio_group(
+                t,
+                ["Small", "Medium", "Large"],
+                Some(&"Medium"),
+                |_| Msg::Go,
+                dir,
+            )
+            .disabled(true)
+            .into()
+        }),
+    });
+    v.push(Scene {
+        name: "slider, disabled",
+        covers: &[],
+        own_page: false,
+        directional: true,
+        states: false,
+        runs: &[SLASH],
+        make: Box::new(|t, dir| {
+            snora::design::slider(t, 0.0..=100.0, 35.0, |_| Msg::Go, dir)
+                .width(Length::Fixed(300.0))
+                .disabled(true)
+                .into()
+        }),
+    });
+    v.push(Scene {
+        name: "select, closed, disabled",
+        covers: &[],
+        own_page: false,
+        directional: true,
+        states: false,
+        // The chevron is laid out, for the room it takes, and not drawn: the slash is where it was (RFC-150 R-1). It is `App`
+        // because it is not drawn, so there is nothing to measure.
+        runs: &[("Banana", Word), SLASH, ("\u{25be}", App)],
+        make: Box::new(|t, dir| {
+            snora::design::select(
+                t,
+                ["Apple", "Banana", "Cherry"],
+                Some(&"Banana"),
+                |_| Msg::Go,
+                dir,
+            )
             .into()
         }),
     });

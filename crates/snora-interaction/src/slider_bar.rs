@@ -78,6 +78,8 @@ pub struct SliderBar<'a, Message> {
     width: Length,
     colors: Box<dyn Fn(&Theme) -> BarColors + 'a>,
     on_move: Box<dyn Fn(f32) -> Option<Message> + 'a>,
+    /// The colour of the slash drawn on the thumb, for a slider that cannot be used (RFC-150).
+    slash: Option<SlashInk<'a>>,
 }
 
 impl<'a, Message> SliderBar<'a, Message> {
@@ -106,7 +108,17 @@ impl<'a, Message> SliderBar<'a, Message> {
             width: Length::Fill,
             colors: Box::new(colors),
             on_move: Box::new(on_move),
+            slash: None,
         }
+    }
+
+    /// **A slash on the thumb**, in the colour `ink` gives for the theme: the mark of a slider that cannot be used
+    /// (RFC-150). It is snora's slash at its one size (1.25 em, the thumb's own), whole, with a gap in the thumb's
+    /// colour under it where it crosses the thumb's ring. The thumb, the fill and the track are drawn as they are.
+    #[must_use]
+    pub fn slash(mut self, ink: impl Fn(&Theme) -> Color + 'a) -> Self {
+        self.slash = Some(Box::new(ink));
+        self
     }
 
     /// Whether the pointer moves it. A disabled bar draws and answers nothing.
@@ -133,6 +145,9 @@ impl<'a, Message> SliderBar<'a, Message> {
         self
     }
 }
+
+/// The colour of the slash on the thumb, for a theme.
+type SlashInk<'a> = Box<dyn Fn(&Theme) -> Color + 'a>;
 
 #[derive(Debug, Default)]
 struct State {
@@ -267,7 +282,12 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for SliderBar<'_, Message> 
         if let Some(fill) = geometry.fill(self.fraction, self.rtl) {
             operation.container(None, fill);
         }
-        operation.container(None, geometry.thumb(self.fraction, self.rtl));
+        let thumb = geometry.thumb(self.fraction, self.rtl);
+        operation.container(None, thumb);
+        // The slash drawn on the thumb is text, announced as every mark snora draws is (`MarkGlyph::Slash` announces "/").
+        if self.slash.is_some() {
+            operation.text(None, thumb, "/");
+        }
     }
 
     fn update(
@@ -393,6 +413,31 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for SliderBar<'_, Message> 
             },
             colors.thumb,
         );
+
+        if let Some(ink) = &self.slash {
+            crate::em::load_marks();
+            let thumb = geometry.thumb(self.fraction, self.rtl);
+            // 1.25 em square, the glyph drawn at 1/1.3 of it (a glyph's line is 1.3 times its size).
+            let square = 1.25 * state.unit;
+            for (glyph, colour) in [("\u{10fd04}", colors.thumb), ("\u{10fd03}", ink(theme))] {
+                renderer.fill_text(
+                    iced_core::text::Text {
+                        content: glyph.to_owned(),
+                        bounds: Size::new(square, square),
+                        size: Pixels(square / 1.3),
+                        line_height: iced_core::text::LineHeight::default(),
+                        font: crate::em::MARKS_FONT,
+                        align_x: iced_core::text::Alignment::Center,
+                        align_y: iced::alignment::Vertical::Center,
+                        shaping: iced_core::text::Shaping::Basic,
+                        wrapping: iced_core::text::Wrapping::None,
+                    },
+                    iced::Point::new(thumb.center_x(), thumb.center_y()),
+                    colour,
+                    Rectangle::INFINITE,
+                );
+            }
+        }
     }
 
     fn mouse_interaction(

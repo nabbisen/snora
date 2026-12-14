@@ -1,10 +1,10 @@
 //! **A radio option that cannot be chosen, drawn** (RFC-146, Unit 1; Unit 0's review, rulings 1 and 2; amendment A as the
-//! owner ruled it on 2026-12-11).
+//! owner ruled it on 2026-12-11; the mark as RFC-150 R-1 rules it, 0.73, replacing the 0.71 look).
 //!
 //! - **The label** is at least 4.5:1 on everything it is drawn on: the page, and the tints a hovered and a pressed group put
 //!   behind it.
-//! - **The mark** is the ring with a slash across it; a selected one keeps its dot, with a gap in the page's color under the
-//!   slash, so it reads as both.
+//! - **The mark** is the ring with a slash across it; a chosen one is **the whole disc filled, with the slash cut out of it**
+//!   in the page's color, and no dot (RFC-150: filled means on, the slash means unavailable).
 //! - **The ink:** every unavailable mark has at least the ink of the available ring, at window scales 1.0 and 1.5.
 //! - **Nothing moves** when an option becomes unavailable.
 //! - **One state:** a disabled group and a group with every option unavailable draw the same frame; a group with no options
@@ -459,32 +459,46 @@ fn an_unavailable_label_is_at_least_4_5_to_1_on_everything_it_is_drawn_on() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Where the slash and the gap are read, as fractions of the mark's square (`(0, 0)` its top left), for a slash from the top
+/// Where the slash and the disc are read, as fractions of the mark's square (`(0, 0)` its top left), for a slash from the top
 /// left to the bottom right, as on a "no entry" sign.
 mod slash {
     /// On the slash: a third and two thirds of the way along it, and its middle.
     pub const ON: [(f32, f32); 3] = [(0.36, 0.36), (0.5, 0.5), (0.64, 0.64)];
-    /// Inside the ring and off the slash, on the other diagonal: page, or the dot when selected.
+    /// Inside the ring and off the slash, on the other diagonal: page, or the fill when chosen.
     pub const OFF: [(f32, f32); 2] = [(0.36, 0.64), (0.64, 0.36)];
-    /// Beside the slash, inside where the dot is, but within the gap: 0.13 of the square off the slash's middle line (the
-    /// slash's own half width is about 0.08 of it, and the gap's about 0.18).
-    pub const GAP: [(f32, f32); 2] = [(0.59, 0.41), (0.41, 0.59)];
+    /// From the middle of the square to its left edge, 0.34 to 0.46 of the square from the middle: where a ring and a dot have
+    /// the gap between them (a dot reaches 0.27 of the square from its middle at 100 % text and 0.39 at 200 %, its inset being
+    /// 4 px at both, and the ring begins at about 0.44 and 0.47). **A whole disc is the fill at every one; a ring and a dot
+    /// are the page at one of them or more.**
+    pub const WHERE_A_GAP_WAS: [(f32, f32); 7] = [
+        (0.16, 0.5),
+        (0.14, 0.5),
+        (0.12, 0.5),
+        (0.10, 0.5),
+        (0.08, 0.5),
+        (0.06, 0.5),
+        (0.04, 0.5),
+    ];
 }
 
-/// **An unavailable mark is a slash across the ring; a selected one shows its dot, and a gap under the slash** (Unit 0's
-/// review, ruling 1). Read from the frame, as fractions of the mark's square ([`slash`]):
+/// **An unavailable mark is a slash across the ring; a chosen one is a filled disc with the slash cut out of it** (RFC-150 R-1,
+/// replacing RFC-146's ring with a dot and a gap). Read from the frame, as fractions of the mark's square ([`slash`]):
 ///
 /// - **unavailable:** the points on the slash are ink (far from the page), and the points on the other diagonal are not;
-/// - **selected and unavailable:** the points on the other diagonal are the dot (far from the page), the middle of the slash is
-///   ink, and the points beside the slash are the page's color, which a selected option without a slash draws as dot;
+/// - **chosen and unavailable:** the points on the other diagonal are the fill (far from the page), **and so are the points
+///   between the ring and where a dot would be** (the disc is whole: no ring, no dot, no gap), and the points on the slash are
+///   the page's color (it is cut out of the fill);
 /// - **available:** no slash; the points on the slash are the page.
 ///
 /// Every preset and both stock themes, 100 % and 200 % text, scale 2.
 ///
+/// **Premise:** the same option chosen and **available** is a ring with a dot, so one of its points between the ring and the dot
+/// is the page: the points above do tell a whole disc from a ring and a dot.
+///
 /// **What it would not catch:** the slash's exact width and length (its ink is the next test's), and its color, beyond "far
-/// from the page".
+/// from the page" (or "the page's").
 #[test]
-fn an_unavailable_mark_is_a_slash_and_a_selected_one_keeps_its_dot() {
+fn an_unavailable_mark_is_a_slash_and_a_chosen_one_is_a_filled_disc_with_the_slash_cut_out() {
     // A point is "ink" more than this far from the page, summed over three channels of 0..1, and "page" under `PAGE`.
     const INK: f32 = 0.45;
     const PAGE: f32 = 0.08;
@@ -507,35 +521,40 @@ fn an_unavailable_mark_is_a_slash_and_a_selected_one_keeps_its_dot() {
                 if far(img.at(mark(AVAILABLE), f, 2.0)) > PAGE {
                     fail(format!("available, ink where a slash would be, at {f:?}"));
                 }
+                if far(img.at(mark(BOTH), f, 2.0)) > PAGE {
+                    fail(format!(
+                        "chosen and unavailable, the slash at {f:?} is not cut out of the fill"
+                    ));
+                }
             }
             for f in slash::OFF {
                 if far(img.at(mark(UNAVAILABLE), f, 2.0)) > PAGE {
                     fail(format!("unavailable, ink off the slash at {f:?}"));
                 }
                 if far(img.at(mark(BOTH), f, 2.0)) < INK {
-                    fail(format!("selected and unavailable, no dot at {f:?}"));
+                    fail(format!("chosen and unavailable, no fill at {f:?}"));
                 }
             }
-            if far(img.at(mark(BOTH), (0.5, 0.5), 2.0)) < INK {
-                fail("selected and unavailable, no slash across the dot".into());
-            }
-            for f in slash::GAP {
-                if far(img.at(mark(BOTH), f, 2.0)) > PAGE {
+            for f in slash::WHERE_A_GAP_WAS {
+                if far(img.at(mark(BOTH), f, 2.0)) < INK {
                     fail(format!(
-                        "selected and unavailable, no gap beside the slash at {f:?}"
+                        "chosen and unavailable, the disc is not whole at {f:?} (a ring and a dot have a gap there)"
                     ));
                 }
             }
-            // Premise: without the slash, the gap's points are dot.
+            // Premise: chosen and available is a ring and a dot, with page between them somewhere along the line.
             let mut plain = rig_selected_available(&s);
             let pboxes = labels(&mut plain);
             let pimg = Img::shoot(&mut plain, &theme, s.window(), 2.0);
-            for f in slash::GAP {
-                if far(pimg.at(mark_box(pboxes[BOTH], em, gap, Ltr), f, 2.0)) < INK {
-                    fail(format!(
-                        "premise: a selected option's dot does not cover {f:?}"
-                    ));
-                }
+            let m = mark_box(pboxes[BOTH], em, gap, Ltr);
+            if !slash::WHERE_A_GAP_WAS
+                .iter()
+                .any(|f| far(pimg.at(m, *f, 2.0)) <= PAGE)
+            {
+                fail(
+                    "premise: a chosen available option has no gap between its ring and its dot"
+                        .into(),
+                );
             }
         }
     }

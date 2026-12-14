@@ -386,6 +386,8 @@ pub struct Control<'a, Message> {
     /// What a key other than a press means while the control has focus (RFC-134): an arrow on a
     /// radio group or a slider. `None` for every control that only presses.
     keys: Option<KeyFn<'a, Message>>,
+    /// The pointer is the "not allowed" one over a control that is disabled (RFC-150 R-9).
+    not_allowed: bool,
 }
 
 impl<Message> Control<'_, Message> {
@@ -439,6 +441,7 @@ impl<'a, Message> Control<'a, Message> {
             effect: PressEffect::default(),
             tag: None,
             keys: None,
+            not_allowed: false,
         }
     }
 
@@ -547,6 +550,16 @@ impl<'a, Message> Control<'a, Message> {
     #[must_use]
     pub fn focus_only(mut self) -> Self {
         self.on_press = Some(OnPress::Nothing);
+        self
+    }
+
+    /// **Over this control while it is disabled, the pointer is the "not allowed" one** (`mouse::Interaction::NotAllowed`),
+    /// the operating system's own sign at the moment someone tries (RFC-150 R-9). A disabled control is otherwise
+    /// as `on_press_maybe(None)` says: no key, no click, no Tab stop. Without this, a disabled control shows no
+    /// pointer of its own.
+    #[must_use]
+    pub fn not_allowed_when_disabled(mut self) -> Self {
+        self.not_allowed = true;
         self
     }
 
@@ -1113,6 +1126,9 @@ where
                 renderer,
             ),
             Some(_) if cursor.is_over(layout.bounds()) => mouse::Interaction::Pointer,
+            None if self.not_allowed && cursor.is_over(layout.bounds()) => {
+                mouse::Interaction::NotAllowed
+            }
             _ => mouse::Interaction::None,
         }
     }

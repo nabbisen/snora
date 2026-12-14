@@ -297,6 +297,100 @@ fn subjects() -> Vec<Subject> {
     ]
 }
 
+/// **RFC-150 R-8: the same marks while the control cannot be used** (a checkbox, a toggle and a select with no handler, a radio
+/// group and a slider with `disabled(true)`). A disabled control has no accent, so its marks are the outline colour, held by the
+/// same rule; they are read at rest only (no control to point at).
+fn disabled_subjects() -> Vec<Subject> {
+    vec![
+        Subject {
+            name: "checkbox box (checked, disabled)",
+            make: |d| snora::checkbox(true, d).label("Remember me").into(),
+            pick: |e| nth_square(e, 0).map(|r| (r, false)),
+        },
+        Subject {
+            name: "checkbox box (unchecked, disabled)",
+            make: |d| snora::checkbox(false, d).label("Subscribe").into(),
+            pick: |e| nth_square(e, 0).map(|r| (r, false)),
+        },
+        Subject {
+            name: "toggler track (on, disabled)",
+            make: |d| snora::toggler(true, d).label("Dark mode").into(),
+            pick: |e| track(e).map(|r| (r, false)),
+        },
+        Subject {
+            name: "toggler track (off, disabled)",
+            make: |d| snora::toggler(false, d).label("Dark mode").into(),
+            pick: |e| track(e).map(|r| (r, false)),
+        },
+        Subject {
+            name: "toggler thumb (on, disabled)",
+            make: |d| snora::toggler(true, d).label("Dark mode").into(),
+            pick: |e| thumb(e).map(|r| (r, false)),
+        },
+        Subject {
+            name: "toggler thumb (off, disabled)",
+            make: |d| snora::toggler(false, d).label("Dark mode").into(),
+            pick: |e| thumb(e).map(|r| (r, false)),
+        },
+        Subject {
+            name: "radio ring (not chosen, disabled)",
+            make: |d| {
+                snora::radio_group(["Small", "Medium"], Some(&"Medium"), |_| Msg::Go, d)
+                    .disabled(true)
+                    .into()
+            },
+            pick: |e| nth_square(e, 0).map(|r| (r, false)),
+        },
+        Subject {
+            name: "radio disc (chosen, disabled)",
+            make: |d| {
+                snora::radio_group(["Small", "Medium"], Some(&"Medium"), |_| Msg::Go, d)
+                    .disabled(true)
+                    .into()
+            },
+            pick: |e| nth_square(e, 1).map(|r| (r, false)),
+        },
+        Subject {
+            name: "slider track (disabled)",
+            make: |d| {
+                snora::slider(0.0..=100.0, 35.0, |_| Msg::Go, d)
+                    .width(Length::Fixed(300.0))
+                    .disabled(true)
+                    .into()
+            },
+            pick: |e| bar(e, |r| r.width > 100.0).map(|r| (r, true)),
+        },
+        Subject {
+            name: "slider thumb (disabled)",
+            make: |d| {
+                snora::slider(0.0..=100.0, 35.0, |_| Msg::Go, d)
+                    .width(Length::Fixed(300.0))
+                    .disabled(true)
+                    .into()
+            },
+            pick: |e| nth_square(e, 0).map(|r| (r, false)),
+        },
+        Subject {
+            name: "select trigger (disabled)",
+            make: |d| snora::select(["Apple", "Banana"], Some(&"Apple"), |_| Msg::Go, d).into(),
+            pick: |e| {
+                let of_size: Vec<&Rectangle> = e
+                    .iter()
+                    .filter(|r| {
+                        r.width > 60.0 && r.width < 300.0 && r.height > 20.0 && r.height < 40.0
+                    })
+                    .collect();
+                let widest = of_size.iter().map(|r| r.width).fold(0.0, f32::max);
+                of_size
+                    .into_iter()
+                    .filter(|r| r.width < widest - 1.0)
+                    .max_by(|a, b| a.width.total_cmp(&b.width))
+                    .map(|r| (*r, false))
+            },
+        },
+    ]
+}
+
 fn page(el: Element<'static, Msg>) -> Element<'static, Msg> {
     container(column![el])
         .padding(24)
@@ -312,11 +406,19 @@ fn every_mark_of_the_five_holds_3_to_1_on_every_stock_theme_in_every_state() {
     let parts = par::map(&themes, |theme| {
         let theme: &Theme = theme;
         let mut lines = Vec::new();
-        for sub in subjects() {
+        let usable = subjects().into_iter().map(|s| (s, true));
+        let unusable = disabled_subjects().into_iter().map(|s| (s, false));
+        for (sub, can_be_used) in usable.chain(unusable) {
             // One direction: a color does not depend on it (the text sweep pairs them), and what a
             // direction moves is read by `form_controls.rs`' mirror test.
             for dir in [Ltr] {
-                for state in [State::Rest, State::Hovered, State::Pressed] {
+                // A control that cannot be used takes no pointer state.
+                let states: &[State] = if can_be_used {
+                    &[State::Rest, State::Hovered, State::Pressed]
+                } else {
+                    &[State::Rest]
+                };
+                for &state in states {
                     let mut rig = Rig::new(page((sub.make)(dir)));
                     let els = containers(&mut rig);
                     let (r, vertical) = (sub.pick)(&els).unwrap_or_else(|| {
@@ -351,7 +453,7 @@ fn every_mark_of_the_five_holds_3_to_1_on_every_stock_theme_in_every_state() {
     }
     par::dump_cells("form_unstyled_drawn", dump);
     println!("{cells} cells; the lowest is {}", lowest.1);
-    assert!(cells > 750, "premise: {cells} cells read");
+    assert!(cells > 850, "premise: {cells} cells read");
     assert!(
         failures.is_empty(),
         "{} cells under 3:1:\n  {}",

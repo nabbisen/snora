@@ -26,7 +26,7 @@ const WINDOW: f32 = 800.0;
 fn asked(shape: Shape, text: f32) -> f32 {
     match shape {
         Shape::Cross => 1.125 * text,
-        Shape::Tick | Shape::Chevron => text,
+        Shape::Tick | Shape::Chevron | Shape::Slash => text,
     }
 }
 
@@ -38,6 +38,8 @@ fn floor(shape: Shape) -> (f32, f32) {
         Shape::Chevron => (0.6, 0.53),
         // 16 / 27 wide and 10 / 18 tall, DejaVu's "×" at 18, 27 and 36.
         Shape::Cross => (0.59, 0.56),
+        // Not read here (not in `SHAPES`); `mark_sites.rs` reads the slash where it is drawn.
+        Shape::Slash => (0.0, 0.0),
     }
 }
 
@@ -46,6 +48,7 @@ fn mark(shape: Shape) -> MarkGlyph {
         Shape::Tick => MarkGlyph::Tick,
         Shape::Chevron => MarkGlyph::Chevron,
         Shape::Cross => MarkGlyph::Cross,
+        Shape::Slash => MarkGlyph::Slash,
     }
 }
 
@@ -99,13 +102,15 @@ fn each_mark_has_its_shape_and_is_no_smaller_than_ruled() {
     assert!(off.is_empty(), "{}", off.join("\n"));
 }
 
-/// **The reader itself:** it tells the three apart, and takes neither a missing-glyph box nor a plus for any of them.
-/// Without this a reader that accepted everything would pass the test above.
+/// **The reader itself:** it tells the four apart (the three marks and the slash of RFC-150), and takes neither a
+/// missing-glyph box nor a plus, nor a "/" (which leans the other way), for any of them. Without this a reader that accepted
+/// everything would pass the test above, and `mark_sites.rs`'s reading of the slash on the five controls.
 #[test]
 fn the_shape_reader_tells_the_marks_apart_and_rejects_a_box() {
-    for shape in SHAPES {
+    let all = [Shape::Tick, Shape::Chevron, Shape::Cross, Shape::Slash];
+    for shape in all {
         let ink = drawn(shape, 32.0, 2.0, SOLID).expect("drawn");
-        for other in SHAPES {
+        for other in all {
             assert_eq!(
                 ink.is(other).is_ok(),
                 shape == other,
@@ -115,12 +120,12 @@ fn the_shape_reader_tells_the_marks_apart_and_rejects_a_box() {
         }
     }
     // A code point no font covers (plane 16's last), and a character with the × turned straight.
-    for wrong in ["\u{10FFFD}", "+", "□"] {
+    for wrong in ["\u{10FFFD}", "+", "□", "/"] {
         let element: Element<'static, Msg> = iced::widget::text(wrong).size(32).into();
         let Some(ink) = ink(element, 2.0, SOLID) else {
             continue;
         };
-        for shape in SHAPES {
+        for shape in all {
             assert!(ink.is(shape).is_err(), "{wrong:?} read as {shape:?}");
         }
     }

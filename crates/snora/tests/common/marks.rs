@@ -13,6 +13,9 @@ pub enum Shape {
     Chevron,
     /// The two diagonals.
     Cross,
+    /// One diagonal, top left to bottom right, as on a "no entry" sign (RFC-145, RFC-150). **Not in [`SHAPES`]**: it is read
+    /// where a form control that cannot be used draws it (`mark_sites.rs`), not alone at three sizes.
+    Slash,
 }
 
 pub const SHAPES: [Shape; 3] = [Shape::Tick, Shape::Chevron, Shape::Cross];
@@ -37,14 +40,30 @@ impl Ink {
     pub fn read(
         frame: &[u8],
         stride: usize,
+        rect: (usize, usize, usize, usize),
+        over: i32,
+    ) -> Option<Ink> {
+        Ink::read_against(frame, stride, rect, over, false)
+    }
+
+    /// As [`read`](Ink::read), with the background taken from the rectangle's **top right** corner when `top_right`:
+    /// for a slash, which runs through the top left corner of its square.
+    pub fn read_against(
+        frame: &[u8],
+        stride: usize,
         (x0, y0, w, h): (usize, usize, usize, usize),
         over: i32,
+        top_right: bool,
     ) -> Option<Ink> {
         let at = |x: usize, y: usize| {
             let i = (y * stride + x) * 4;
             [frame[i], frame[i + 1], frame[i + 2]]
         };
-        let background = at(x0, y0);
+        let background = if top_right {
+            at(x0 + w - 1, y0)
+        } else {
+            at(x0, y0)
+        };
         let ink = |x: usize, y: usize| {
             let p = at(x0 + x, y0 + y);
             (0..3)
@@ -160,6 +179,9 @@ fn covers(shape: Shape, u: f32, v: f32) -> bool {
                 (0.0, 1.0),
             )) <= 0.19
         }
+        // A heavy bar, wider than a stroke, and often read in a box only a few pixels wide: 0.24 of its box. A cross's other
+        // arm, 0.2 of the way from its end, is 0.42 off the diagonal, and a slash drawn the other way or a box is further.
+        Shape::Slash => to_segment((u, v), (0.0, 0.0), (1.0, 1.0)) <= 0.24,
     }
 }
 
@@ -189,6 +211,15 @@ fn skeleton(shape: Shape) -> &'static [(f32, f32)] {
             (0.8, 0.8),
             (0.2, 0.8),
             (0.8, 0.2),
+            (0.35, 0.35),
+            (0.65, 0.65),
+        ],
+        // Along the one diagonal. The other diagonal is not listed because nothing may be there: a cross, or a
+        // slash drawn the other way, has ink off the shape.
+        Shape::Slash => &[
+            (0.5, 0.5),
+            (0.2, 0.2),
+            (0.8, 0.8),
             (0.35, 0.35),
             (0.65, 0.65),
         ],

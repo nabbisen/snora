@@ -67,6 +67,10 @@ enum Look {
 }
 
 /// The colors of a control's parts, for one theme.
+///
+/// **A control that cannot be used has no accent** (RFC-150): its marks are in the neutral outline color, the page where the
+/// accent's tick or thumb sat, and what is filled is filled in the outline color. Nothing is faded: every part holds the
+/// floor an enabled mark holds.
 #[derive(Clone, Copy)]
 struct Colors {
     /// The box's, switch's, dot's and track's outline: held at 3:1 against the page **and against a
@@ -82,21 +86,6 @@ struct Colors {
     page: Color,
     /// The track's own fill.
     track: Color,
-}
-
-impl Colors {
-    /// A disabled control is dimmed as every snora control is (an alpha, and exempt from the floors).
-    fn dimmed(self) -> Self {
-        let dim = |c: Color| Color { a: c.a * 0.45, ..c };
-        Self {
-            border: dim(self.border),
-            accent: dim(self.accent),
-            on_accent: dim(self.on_accent),
-            off: dim(self.off),
-            page: self.page,
-            track: dim(self.track),
-        }
-    }
 }
 
 /// A row's style function: what a control is given for its look.
@@ -185,7 +174,16 @@ impl Skin {
                 }
             }
         };
-        if enabled { colors } else { colors.dimmed() }
+        if enabled {
+            colors
+        } else {
+            Colors {
+                accent: colors.border,
+                on_accent: colors.page,
+                off: colors.border,
+                ..colors
+            }
+        }
     }
 
     /// The control's row style: nothing at rest, a tint of the label's own color hovered and pressed.
@@ -266,7 +264,8 @@ impl Skin {
         self.label_size
     }
 
-    /// **The label of a radio option that cannot be chosen** (RFC-146 R-3, Unit 0's review, ruling 2): at least 4.5:1
+    /// **The label of a disabled form control, and of a radio option that cannot be chosen** (RFC-146 R-3, Unit 0's review,
+    /// ruling 2; RFC-150 R-1 for the other four controls): at least 4.5:1
     /// on everything it is drawn on, which is the page and the tints a hovered and a pressed group put behind it.
     ///
     /// - **Design path:** the preset's `text_muted`, moved toward `text_primary` only as far as that needs.
@@ -350,6 +349,16 @@ impl Skin {
         }
     }
 
+    /// A label as its control's state draws it: as given when the control can be used, and at
+    /// [`unavailable_label`](Self::unavailable_label)'s level when it cannot (RFC-150).
+    fn label_for<'a, Message: 'a>(&self, label: String, enabled: bool) -> Element<'a, Message> {
+        if enabled {
+            self.label(label)
+        } else {
+            self.unavailable_label_text(label)
+        }
+    }
+
     /// A label in the color [`unavailable_label`](Self::unavailable_label) gives.
     fn unavailable_label_text<'a, Message: 'a>(&self, label: String) -> Element<'a, Message> {
         let skin = self.clone();
@@ -364,8 +373,26 @@ impl Skin {
         }
     }
 
-    /// One of the slash's two glyphs over a radio mark's square, **at 1/1.3 of it** (a glyph's line is 1.3 times its
-    /// size), in `ink`.
+    /// `base` with the slash across it, dark on what is behind (the control's outline colour): the mark of a control that is
+    /// off, or not chosen, and cannot be used.
+    fn slashed<'a, Message: 'a>(&self, base: Element<'a, Message>) -> Element<'a, Message> {
+        iced::widget::Stack::new()
+            .push(base)
+            .push(self.slash_layer(MarkGlyph::Slash, |c| c.border))
+            .into()
+    }
+
+    /// `base`, a fill, with the slash **cut out of it**: the slash in the page's colour (RFC-150), the mark of a control that
+    /// is on, or chosen, and cannot be used.
+    fn slash_cut<'a, Message: 'a>(&self, base: Element<'a, Message>) -> Element<'a, Message> {
+        iced::widget::Stack::new()
+            .push(base)
+            .push(self.slash_layer(MarkGlyph::Slash, |c| c.page))
+            .into()
+    }
+
+    /// One of the slash's glyphs over a mark's square, **at 1/1.3 of 1.25 em** (a glyph's line is 1.3 times its
+    /// size), in `ink`: one size on every control.
     fn slash_layer<'a, Message: 'a>(
         &self,
         glyph: MarkGlyph,
@@ -426,13 +453,8 @@ fn unstyled_row(theme: &Theme, status: button::Status) -> button::Style {
             Some(Background::Color(ep.background.strong.color)),
             ep.background.strong.text,
         ),
-        button::Status::Disabled => (
-            None,
-            Color {
-                a: ep.background.base.text.a * 0.45,
-                ..ep.background.base.text
-            },
-        ),
+        // Not faded (RFC-150 R-4): the five draw a disabled label at its own level, and nothing here is dimmed.
+        button::Status::Disabled => (None, ep.background.base.text),
     };
     button::Style {
         background,
@@ -475,7 +497,7 @@ fn outline(colors: Colors, radius: f32) -> Border {
 /// ```
 ///
 /// **Disabled when it has no handler to publish with** (`on_toggle`, or `on_toggle_maybe(None)`),
-/// as `snora::control` and iced's own are: it is no Tab stop, nothing toggles it, and it draws dimmed.
+/// as `snora::control` and iced's own are: it is no Tab stop, nothing toggles it, and it is drawn legibly with the slash (RFC-150): *filled means on, empty means off, the slash means unavailable*.
 #[must_use = "a checkbox does nothing until it is added to a view"]
 pub struct Checkbox<'a, Message> {
     skin: Skin,
@@ -539,7 +561,8 @@ impl<'a, Message: Clone + 'a> From<Checkbox<'a, Message>> for Element<'a, Messag
         let enabled = c.on_toggle.is_some();
         let checked = c.is_checked;
 
-        let tick = if checked {
+        // A box that cannot be used has no tick (RFC-150): its value is the fill, and the slash is cut out of it.
+        let tick = if checked && enabled {
             let inner = skin.mark(MarkGlyph::Tick);
             let for_colors = skin.clone();
             container(inner)
@@ -572,14 +595,20 @@ impl<'a, Message: Clone + 'a> From<Checkbox<'a, Message>> for Element<'a, Messag
             }
         });
 
+        // **The slash** (RFC-150): across an empty box, dark on the page; cut out of a filled one, in the page's colour.
+        let mark: Element<'a, Message> = match (enabled, checked) {
+            (true, _) => mark.into(),
+            (false, false) => skin.slashed(mark.into()),
+            (false, true) => skin.slash_cut(mark.into()),
+        };
         let mut row = LogicalRow::new(c.direction)
             .spacing(skin.gap)
             .align_y(Alignment::Center)
             .push(mark);
         if let Some(label) = c.label {
-            row = row.push(skin.label(label));
+            row = row.push(skin.label_for(label, enabled));
         }
-        let mut control = skin.control(row);
+        let mut control = skin.control(row).not_allowed_when_disabled();
         if let Some(on_toggle) = c.on_toggle {
             control = control.on_press_with(move || on_toggle(!checked));
         }
@@ -612,7 +641,7 @@ impl<'a, Message: Clone + 'a> From<Checkbox<'a, Message>> for Element<'a, Messag
 /// ```
 ///
 /// **Disabled when it has no handler to publish with** (`on_toggle`, or `on_toggle_maybe(None)`): it
-/// is no Tab stop, nothing flips it, and it draws dimmed.
+/// is no Tab stop, nothing flips it, and it is drawn legibly with the slash (RFC-150).
 #[must_use = "a toggler does nothing until it is added to a view"]
 pub struct Toggler<'a, Message> {
     skin: Skin,
@@ -721,15 +750,43 @@ impl<'a, Message: Clone + 'a> From<Toggler<'a, Message>> for Element<'a, Message
                 ..container::Style::default()
             }
         });
+        // **The slash, in the end the knob is not at** (RFC-150): the same two slots, the knob's whole and the slash in the
+        // other one, dark on the page when off and cut out of the fill when on. The `LogicalRow` puts the slots at the same
+        // ends as the knob's, so under RTL the slash is still in the end the knob is not at.
+        let track: Element<'a, Message> = if enabled {
+            track.into()
+        } else {
+            let slot = |skin: &Skin| -> Element<'a, Message> {
+                let slash = if on {
+                    skin.slash_layer(MarkGlyph::Slash, |c| c.page)
+                } else {
+                    skin.slash_layer(MarkGlyph::Slash, |c| c.border)
+                };
+                skin.square(1.25, slash)
+            };
+            let slash_row = if on {
+                LogicalRow::new(t.direction)
+                    .push(slot(&skin))
+                    .push(empty(&skin))
+            } else {
+                LogicalRow::new(t.direction)
+                    .push(empty(&skin))
+                    .push(slot(&skin))
+            };
+            iced::widget::Stack::new()
+                .push(track)
+                .push(slash_row)
+                .into()
+        };
 
         let mut row = LogicalRow::new(t.direction)
             .spacing(skin.gap)
             .align_y(Alignment::Center)
             .push(track);
         if let Some(label) = t.label {
-            row = row.push(skin.label(label));
+            row = row.push(skin.label_for(label, enabled));
         }
-        let mut control = skin.control(row);
+        let mut control = skin.control(row).not_allowed_when_disabled();
         if let Some(on_toggle) = t.on_toggle {
             control = control.on_press_with(move || on_toggle(!on));
         }
@@ -875,7 +932,7 @@ where
     /// A disabled group is no Tab stop, takes no key and ignores a click. **It is the same state as a
     /// group whose every option is listed in [`disabled_options`](Self::disabled_options), and it is
     /// drawn as that one is:** every option unavailable, legibly, the selected one as both selected and
-    /// unavailable. It is not dimmed, as the other form controls are while disabled (RFC-146).
+    /// unavailable. It is not dimmed (RFC-146), and nor are the other form controls (RFC-150).
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -952,8 +1009,9 @@ where
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .style(move |theme: &Theme| {
-                        // Never dimmed: a group that cannot be used is drawn legibly, as unavailable (RFC-146).
-                        let colors = for_dot.colors(theme, true);
+                        // An option's own state, not the group's: an option that cannot be chosen is drawn legibly (RFC-146),
+                        // in the neutral colour with no accent (RFC-150), and its dot is not drawn at all (below).
+                        let colors = for_dot.colors(theme, is_available);
                         container::Style {
                             background: is_selected.then_some(Background::Color(colors.accent)),
                             border: Border {
@@ -965,27 +1023,24 @@ where
                     }),
             )
             .padding(4);
-            // **An option that cannot be chosen: a slash across the ring** (RFC-146, Unit 0's review, ruling 1), in the
-            // available ring's own color. Across a selected dot it has a gap in the page's color under it, so the
-            // option reads as both. It is drawn over the ring in the same square: nothing moves.
+            // **An option that cannot be chosen** (RFC-150): not chosen, the ring with the slash across it; **chosen, the whole
+            // disc filled, with the slash cut out of it** in the page's color, and no dot. The slash is whole, and never
+            // covers the value: the value is the fill, and the slash is cut out of it. It is drawn in the same square: nothing
+            // moves.
             let ring: Element<'a, Message> = if is_available {
                 ring.into()
+            } else if is_selected {
+                skin.slash_cut(space().width(Length::Fill).height(Length::Fill).into())
             } else {
-                let mut layers = iced::widget::Stack::new()
-                    .width(Length::Fill)
-                    .height(Length::Fill)
-                    .push(ring);
-                if is_selected {
-                    layers = layers.push(skin.slash_layer(MarkGlyph::SlashGap, |c| c.page));
-                }
-                layers
-                    .push(skin.slash_layer(MarkGlyph::Slash, |c| c.border))
-                    .into()
+                skin.slashed(ring.into())
             };
             let for_ring = skin.clone();
             let dot = container(skin.square(1.25, ring)).style(move |theme: &Theme| {
-                let colors = for_ring.colors(theme, true);
+                let colors = for_ring.colors(theme, is_available);
                 container::Style {
+                    // The disc, when chosen and not available: the whole circle, in the outline colour.
+                    background: (is_selected && !is_available)
+                        .then_some(Background::Color(colors.border)),
                     border: outline(
                         Colors {
                             border: if is_selected {
@@ -1030,6 +1085,10 @@ where
                 area = area
                     .on_press((g.on_select)(option.clone()))
                     .interaction(iced::mouse::Interaction::Pointer);
+            }
+            // **The pointer over an option that cannot be chosen is "not allowed"** (RFC-150 R-9).
+            if !is_available {
+                area = area.interaction(iced::mouse::Interaction::NotAllowed);
             }
             Element::from(area)
         });
@@ -1099,7 +1158,7 @@ where
                 }
             });
         } else {
-            control = control.on_press_maybe(None);
+            control = control.on_press_maybe(None).not_allowed_when_disabled();
         }
         if let Some(id) = g.id {
             control = control.id(id);
@@ -1146,7 +1205,7 @@ where
 /// or a NaN value. A value outside the range, an infinite one included, is held at the nearer end.
 ///
 /// **Disabled by [`disabled(true)`](Self::disabled)**, because its handler is a required argument (as
-/// iced's own shape has it): it is no Tab stop, takes no key, ignores the pointer and draws dimmed.
+/// iced's own shape has it): it is no Tab stop, takes no key, ignores the pointer (which shows `NotAllowed`) and is drawn legibly with the slash (RFC-150).
 #[must_use = "a slider does nothing until it is added to a view"]
 pub struct Slider<'a, Message> {
     skin: Skin,
@@ -1226,7 +1285,7 @@ impl<'a, Message> Slider<'a, Message> {
         self
     }
 
-    /// A disabled slider is no Tab stop, takes no key and ignores the pointer, and draws dimmed.
+    /// A disabled slider is no Tab stop, takes no key and ignores the pointer, and is drawn legibly with the slash (RFC-150).
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -1305,6 +1364,11 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
         if let Some(unit) = skin.unit() {
             bar = bar.unit(unit);
         }
+        // **The slash on the thumb** (RFC-150): the value, the thumb's place and the fill, is never under it.
+        if !enabled {
+            let for_slash = skin.clone();
+            bar = bar.slash(move |theme: &Theme| for_slash.colors(theme, true).border);
+        }
 
         let mut control = skin.control(bar).width(s.width);
         if enabled {
@@ -1338,7 +1402,7 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
                 }
             });
         } else {
-            control = control.on_press_maybe(None);
+            control = control.on_press_maybe(None).not_allowed_when_disabled();
         }
         if let Some(id) = s.id {
             control = control.id(id);
@@ -1379,7 +1443,7 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
 /// ```
 ///
 /// **Disabled when it has no handler to publish with** (`on_open_change`), as `snora::control` is: it
-/// is no Tab stop, nothing opens it and it draws dimmed.
+/// is no Tab stop, nothing opens it and it is drawn legibly with the slash (RFC-150).
 #[must_use = "a select does nothing until it is added to a view"]
 pub struct Select<'a, T, Message> {
     skin: Skin,
@@ -1483,9 +1547,21 @@ where
             LogicalRow::new(direction)
                 .spacing(skin.gap)
                 .align_y(Alignment::Center)
-                .push(skin.label(label))
+                .push(skin.label_for(label, enabled))
                 .push(space().width(Length::Fixed(12.0)))
-                .push(skin.mark(MarkGlyph::Chevron))
+                .push(if enabled {
+                    skin.mark(MarkGlyph::Chevron)
+                } else {
+                    // **The slash in place of the chevron** (RFC-150): "this opens" is false while the select cannot be
+                    // used, so the chevron is laid out, for the room it takes, and not drawn; the slash is drawn where it
+                    // was.
+                    let hidden =
+                        container(skin.mark(MarkGlyph::Chevron)).style(|_| container::Style {
+                            text_color: Some(Color::TRANSPARENT),
+                            ..container::Style::default()
+                        });
+                    skin.slashed(hidden.into())
+                })
                 // The label yields (0.68, finding 5): the chevron keeps its width, the label takes what is left and wraps,
                 // and the trigger grows to hold it.
                 .first_yields(),
@@ -1497,11 +1573,14 @@ where
         });
         // The control's own padding is the sides' only, and the outline sits inside it: the outline's
         // start edge is where every other control's mark starts, in a column of the five.
-        let mut trigger = skin.control(face).padding(Padding {
-            top: 0.0,
-            bottom: 0.0,
-            ..skin.padding
-        });
+        let mut trigger = skin
+            .control(face)
+            .padding(Padding {
+                top: 0.0,
+                bottom: 0.0,
+                ..skin.padding
+            })
+            .not_allowed_when_disabled();
         if let Some(on_open_change) = &s.on_open_change {
             let publish = Rc::clone(on_open_change);
             trigger = trigger.on_press_with(move || publish(!open));

@@ -12,7 +12,8 @@
 //! The label is held at the palette's [`text_contrast`](snora_design::Palette::text_contrast) on
 //! every neutral surface, and the state is visibly different from rest (ΔE76 of at least 3), by the
 //! rule the buttons use: the tint where it holds, another shift of the label where it does not.
-//! Disabled is exempt.
+//! **Disabled is not faded** (RFC-150): the five draw a disabled control legibly, as the widgets' own docs say, and the row's
+//! disabled status is the label's colour at rest.
 
 use iced::{Border, Color, Shadow, widget::button};
 use snora_design::Tokens;
@@ -57,7 +58,9 @@ pub fn row(tokens: &Tokens, status: button::Status) -> button::Style {
             let p = tint_in_state(tokens, ink, 0.14, -0.06);
             (p.fill, p.label)
         }
-        button::Status::Disabled => (Color::TRANSPARENT, super::button::disabled_alpha(ink)),
+        // Not faded (RFC-150 R-4): a disabled form control draws its own label, at the muted level, and its marks in the
+        // neutral colour; the row has no alpha of its own to give.
+        button::Status::Disabled => (Color::TRANSPARENT, ink),
     };
     button::Style {
         background: Some(background.into()),
@@ -179,12 +182,13 @@ mod tests {
         println!("the least step: {least:.2}");
     }
 
-    /// Disabled is not a stop, and draws no fill.
+    /// Disabled is not a stop, and draws no fill; and **it is not faded** (RFC-150 R-4): the label is drawn by the control at
+    /// its own legible level, so the row gives no alpha.
     #[test]
-    fn a_disabled_row_has_no_fill_and_a_dimmed_label() {
+    fn a_disabled_row_has_no_fill_and_no_alpha() {
         let tokens = Tokens::light();
         let style = row(&tokens, button::Status::Disabled);
         assert_eq!(style.background, Some(Color::TRANSPARENT.into()));
-        assert!(style.text_color.a < 1.0);
+        assert!((style.text_color.a - 1.0).abs() < f32::EPSILON);
     }
 }
