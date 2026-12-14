@@ -15,8 +15,7 @@
 //! API snora commits to keeping stable. This crate is published only because
 //! `snora` and `snora-widgets` cannot be, without it; it is **versioned in
 //! lockstep with them**, and its public items are there for those two crates.
-//! (`Keyed`, deprecated and removed in 0.72, is used by neither; nor are `contrast`'s
-//! `AA_TEXT` and `relative_luminance`.)
+//! (`contrast`'s `AA_TEXT` and `relative_luminance` are used by neither.)
 //!
 //! **Not for applications: every public item says so on its own page,** in a line that
 //! names who uses it, so that a reader who arrives at `Control` from a search, and never
@@ -108,8 +107,6 @@ pub use em::{EmBox, Glyph, MarkGlyph};
 pub use escape::OnEscape;
 pub use group::Group;
 pub use inert::Inert;
-#[allow(deprecated)]
-pub use keyed::Keyed;
 pub use list::{List, list};
 pub use mark::{StatusKind, StatusMark};
 pub use menu_anchor::MenuAnchor;

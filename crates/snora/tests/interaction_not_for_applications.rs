@@ -38,12 +38,8 @@ const USES_FLOOR: usize = 30;
 
 /// A public item that neither `snora` nor `snora-widgets` imports, **with the reason**. Each entry is live: the item is
 /// public, and still unused; the day a crate uses it, or it goes, its entry fails and is removed. (`lib.rs`'s page lists the
-/// same three.)
-const ALLOWED_UNUSED: [(&str, &str); 3] = [
-    (
-        "Keyed",
-        "deprecated in 0.69.0 and removed in 0.72.0: `snora`'s toast stack is `ToastStack`, and its own deprecation note says nothing in snora uses `Keyed`",
-    ),
+/// same two.)
+const ALLOWED_UNUSED: [(&str, &str); 2] = [
     (
         "contrast::AA_TEXT",
         "read by `readable_text` inside its own module; neither crate names it (snora's CI checks that it agrees with the other copies of the number)",
