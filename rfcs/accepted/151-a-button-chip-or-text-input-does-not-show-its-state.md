@@ -1,6 +1,8 @@
 # RFC-151 — A button, chip or text input does not show its state
 
-**Status.** Proposed 2026-12-15 (architect). Waiting for the owner.
+**Status.** **Accepted 2026-12-15 (owner): "Yes. Accepted."** Every question as suggested. Unit 0:
+`rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit0-handoff.md`.
+Proposed 2026-12-15 (architect).
 **Raised.** By RFC-150 Q-3 (owner, 2026-12-13): the RFC for disabled buttons, chips and text inputs is written during
 0.73, and built in 0.74. Widened by the 0.73 scope (owner, 2026-12-15, Q-2 amended and Q-3):
 - the press that shows nothing on two AAA presets (found by tranche 4, P28);

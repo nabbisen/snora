@@ -207,12 +207,14 @@ state.
 | ID | Title | Target |
 |----|-------|--------|
 | 150 | [A disabled control cannot be read](./accepted/150-a-disabled-control-cannot-be-read.md) | **0.73** — the checkbox, toggle, select, slider and radio drawn legibly faded with a slash of one size (revision 2, 2026-12-13); measured during 0.72; disabled buttons, chips and text inputs by an RFC in 0.73, built in 0.74 — **accepted 2026-12-13** |
+| 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 151 | [A button, chip or text input does not show its state](./proposed/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
+
+_(none yet)_
 
 ## Archive
 
