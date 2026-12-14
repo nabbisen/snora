@@ -27,6 +27,13 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Added
+
+- **A build that draws in software only is supported, and CI checks it.** With `default-features = false` on snora and
+  iced's `tiny-skia` without `wgpu`, no graphics driver can stop an application from starting. CI checks that this
+  build resolves with no `wgpu` and links; its drawing is tested on `tiny-skia` by every drawn test. See *Feature flags*,
+  "Drawing in software only".
+
 ### Changed
 
 - **A disabled form control can be read** (RFC-150). The checkbox, toggle, radio group, select

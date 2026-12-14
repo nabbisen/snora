@@ -1,0 +1,29 @@
+# A manifest shaped like an application that draws in software only, so that no graphics driver can stop it from
+# starting (stikk, 2026-12-15; the owner's D-1). `scripts/check-opt-out-probe.sh` asserts that it resolves with no
+# `wgpu` and that it builds and links. snora is pinned by hand, because workspace inheritance cannot turn off
+# `default-features`: bump the version at every minor (release-process.md).
+[package]
+name = "snora-gpu-free-probe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+snora = { path = "../../crates/snora", version = "0.72", default-features = false, features = [
+    "widgets",
+    "design",
+] }
+iced = { version = "0.14", default-features = false, features = [
+    "tiny-skia",
+    "thread-pool",
+    "x11",
+    "wayland",
+] }
+
+[[bin]]
+name = "snora-gpu-free-probe"
+path = "src/main.rs"

@@ -326,7 +326,9 @@ restate the guide's content.
 [ ] If minor: bump the hand-pinned `snora` version in
     examples/size_probe_engine/Cargo.toml AND
     examples/responsive_body/Cargo.toml AND
-    examples/size_probe_design_engine/Cargo.toml. All three use an
+    examples/size_probe_design_engine/Cargo.toml AND
+    examples/opt_out_probe/Cargo.toml AND
+    examples/gpu_free_probe/Cargo.toml. All five use an
     explicit `default-features = false` path dependency instead of
     `snora = { workspace = true }` (workspace inheritance cannot
     override `default-features`), so none follows the workspace

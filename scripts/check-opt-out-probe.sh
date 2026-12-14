@@ -183,6 +183,39 @@ else
 fi
 
 echo
+echo "== a build with no GPU renderer: it resolves without wgpu, and it links (stikk, 2026-12-15; D-1) =="
+# `examples/gpu_free_probe` is an application that draws in software only, so that no graphics driver can stop it
+# from starting. `design/feature-flags.md` says this build is supported, and that this is what CI checks: it
+# resolves with no `wgpu` and builds **and links** (`cargo build`, not `cargo check`, which never links). Its drawing
+# is tested on tiny-skia by every drawn test; no window is opened here.
+readonly GPU_FREE="snora-gpu-free-probe"
+in_gpu_free_tree() {
+  cargo tree -p "$GPU_FREE" --target "$TARGET" -e normal -i "$1" 2>/dev/null | grep -q "^$1 v"
+}
+for crate in iced_wgpu wgpu; do
+  if in_gpu_free_tree "$crate"; then
+    failures+=("$crate is in $GPU_FREE's tree: something turns iced's GPU renderer on")
+    note "FAIL: $crate present"
+    cargo tree -p "$GPU_FREE" --target "$TARGET" -e normal -i "$crate" 2>&1 | head -6 | sed 's/^/    /'
+  else
+    note "OK: $crate absent"
+  fi
+done
+if in_gpu_free_tree iced_tiny_skia; then
+  note "OK: iced_tiny_skia present"
+else
+  failures+=("iced_tiny_skia is missing from $GPU_FREE's tree, though its iced line asks for it")
+  note "FAIL: iced_tiny_skia absent"
+fi
+if cargo build -q -p "$GPU_FREE" --target "$TARGET" >/dev/null 2>&1; then
+  note "OK: $GPU_FREE builds and links on $TARGET"
+else
+  failures+=("$GPU_FREE does not build or link on $TARGET")
+  note "FAIL: $GPU_FREE does not build — running it again for the error:"
+  cargo build -p "$GPU_FREE" --target "$TARGET" 2>&1 | tail -20
+fi
+
+echo
 if ((${#failures[@]} > 0)); then
   printf '%s\n' "${#failures[@]} failure(s):" >&2
   printf '  - %s\n' "${failures[@]}" >&2

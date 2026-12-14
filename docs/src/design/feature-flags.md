@@ -114,6 +114,32 @@ CI proves this recipe from a consumer's position (`examples/opt_out_probe`).
 also turns iced's defaults off and names no windowing backend. winit then
 refuses the platform. Add `iced-default` back, or name the features you want.
 
+### Drawing in software only: a build with no GPU renderer (0.73)
+
+**Supported.** Leave `wgpu` out of the list above, and iced draws with `tiny-skia` on the CPU. Then no graphics driver
+can stop the application from starting. (On some software GPU drivers, such as llvmpipe on Debian 12 aarch64,
+`iced_wgpu` 0.14 panics at start instead of falling back: a stikk report, 2026-12-15.)
+
+```toml
+snora = { version = "0.72", default-features = false, features = ["widgets", "design"] }
+iced  = { version = "0.14", default-features = false, features = [
+    "tiny-skia", "thread-pool", "x11", "wayland",
+] }
+```
+
+**What CI checks, on every change** (`examples/gpu_free_probe`, `scripts/check-opt-out-probe.sh`):
+- this build resolves with no `wgpu` and no `iced_wgpu` anywhere in its graph;
+- it builds **and links**;
+- **the drawing:** every drawn test of snora runs on `tiny-skia` as well as on `wgpu`, and a job checks that the two
+  renderers draw the same elements. It checks the elements, not every pixel.
+
+**What CI does not do:** open a window in this build. The window was opened once by hand, on X11, when this section was
+written.
+
+**Without a rebuild,** iced 0.14 reads `ICED_BACKEND` at start (`iced_renderer`'s `fallback.rs`). So
+`ICED_BACKEND=tiny-skia` should choose software drawing on a default build. This is read from iced's source, and not
+tested by snora.
+
 ## Cargo snippets
 
 ```toml

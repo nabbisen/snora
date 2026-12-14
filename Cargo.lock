@@ -3187,6 +3187,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "snora-gpu-free-probe"
+version = "0.72.0"
+dependencies = [
+ "iced",
+ "snora",
+]
+
+[[package]]
 name = "snora-interaction"
 version = "0.72.0"
 dependencies = [
