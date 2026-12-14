@@ -2,6 +2,9 @@
 
 **Status.** **Accepted 2026-12-13 (owner): "Accepted."** Every question as suggested in revision 2. Unit 0:
 `rfcs/handoffs/150-a-disabled-control-cannot-be-read/unit0-handoff.md`.
+**The look was ruled by the owner on 2026-12-14** ("Yes. Accepted."), after four rounds of crops: A-apart, with K2 for
+the checkbox. R-1, R-2 and R-3 below are amended to match. Unit 1 (the build, 0.73):
+`rfcs/handoffs/150-a-disabled-control-cannot-be-read/unit1-build-handoff.md`.
 Proposed 2026-12-12 (architect). **Revision 2, 2026-12-13,** after the owner asked for a careful check
 against their philosophy ("almost accepted"). The pass changed R-1, R-6's argument, Q-1 and Q-3, and added two
 alternatives. See "What the check changed" at the end.
@@ -38,21 +41,26 @@ that neither carries the state alone:
 - **The fade that everyone already knows:** the accent is gone. The label is drawn at the preset's muted text level, at
   least 4.5:1. The marks are drawn in a neutral colour, at least 3:1, as an enabled mark's outline is.
 - **A shape:** the slash, snora's own glyph (RFC-145), **at one size on every control,** the radio's (1.25 em),
-  centred on the control's mark. A slash never shrinks to fit a smaller part.
+  **on the control's mark, where the value is not; where it crosses a fill, it is cut out of the fill** (amended
+  2026-12-14; it was "centred on the control's mark"). A slash never shrinks to fit a smaller part, and never covers
+  what shows the value.
+- **Filled means on, empty means off,** on every control that has an on and an off.
 
-| Control | The slash is centred on | What still shows its value |
-|---|---|---|
-| Radio option (0.71) | the ring | the dot |
-| Checkbox | the box | the tick, or its absence |
-| Toggle | the switch | which end the thumb is at |
-| Select | the chevron | the chosen text |
-| Slider | the thumb | where the thumb is, and the filled track |
+| Control | Off, or not chosen | On, or chosen | What shows the value |
+|---|---|---|---|
+| Radio option | the ring, the slash across it | **the whole disc filled, the slash cut out of it** | empty or filled |
+| Checkbox | the box, the slash across it | **the box filled, the slash cut out of it; no tick** | empty or filled |
+| Toggle | the knob at the start, **the slash in the empty end** | the track filled, the knob at the end, **the slash cut out of the fill in the empty start end** | which end the knob is at; the fill |
+| Select | the card, **the slash in place of the chevron** (still laid out, not drawn) | | the chosen text |
+| Slider | the slash on the knob | | where the knob is; the filled track |
 
-**R-2. The value is readable while disabled,** by shape and not only by colour: a filled box with a tick, the thumb at
-one end, the filled track. These hold 3:1.
+In right-to-left layouts, the toggle's ends swap with the knob's, and the slash stays in the end the knob is not at.
+
+**R-2. The value is readable while disabled,** by shape and not only by colour: the fill of the ring, the box and the
+track, and the knob's end. These hold 3:1, and the slash cut out of a fill holds 3:1 against it.
 
 **R-3. Nothing moves.** The size, the pointer target and the layout are the same enabled and disabled. The slash is
-drawn over the mark.
+drawn inside the space the control already has.
 
 **R-4. The alpha is removed from the form controls,** not kept beside the new look. `Colors::dimmed` goes.
 
@@ -182,6 +190,17 @@ in 0.73.
 - **Round 4 draws three checkbox looks.** The owner then rules on the whole look once.
 - **If ruled, R-1 changes** from "centred on the mark" to "on the mark, where the value is not; cut out of a fill it
   crosses".
+
+## Rulings, 2026-12-14 (owner): the look
+
+"Yes. Accepted." **A-apart, with K2 for the checkbox,** as R-1's table now states, and R-9. The comparison is in
+`.git-exclude/reviewed/rfc150-unit0/review-result.md`, "Round 4".
+
+**The owner judged the two readings no number measures:**
+- an empty, disabled box with a stroke might be read as "marked";
+- a filled box with a bar might be read as "mixed".
+
+The paler label, the not-allowed pointer (R-9) and the application's why line (R-7) remain alongside.
 
 ## Review against snora's principles
 
