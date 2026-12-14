@@ -335,8 +335,28 @@ no stop" are the ones every snora control has.
     `on_open_change`), as `snora::control` is;
   - a radio group or a slider is disabled with `.disabled(true)`, because its handler is a
     required argument, as in iced.
+- **A disabled form control is drawn so that it can be read** (0.73, RFC-150; the radio group since 0.71). **Filled
+  means on, empty means off, the slash means unavailable.** In all five: no accent (the marks are in the outline
+  colour), nothing is faded, the label is at least 4.5:1 and the marks at least 3:1, and the slash is one mark, at one size,
+  always whole:
+
+  | Control | Off, or not chosen | On, or chosen |
+  |---|---|---|
+  | Checkbox | an empty box, the slash across it | the box filled, the slash cut out of the fill in the page's colour; no tick |
+  | Toggle | the knob whole at the start, the slash in the empty end | the track filled, the knob at the end, the slash cut out in the empty start |
+  | Radio option | the ring, the slash across it | the whole disc filled, the slash cut out of it; no dot |
+  | Select | the slash where the chevron was | the same (the chosen text stays) |
+  | Slider | the slash on the thumb | the same (the value is the thumb's place and the fill) |
+
+  Nothing moves: a control's size, its label and its wrap are the same enabled and disabled. Right to left, the
+  ends swap, and the slash stays in the end the knob is not at. **Over a disabled control of the five the pointer is
+  the "not allowed" sign** (`NotAllowed`, 0.73); nothing else changes (no key, no click, no Tab stop).
+  **A disabled button, chip or text input is different until 0.74:** it is still faded and its label is not held to
+  4.5:1 (RFC-150 Q-3). Say why beside a disabled control, in words: see the recipe
+  [An option that cannot be chosen yet](../design/recipes/unavailable-option.md).
 - **One option can be unavailable** (0.71): `radio_group(..).disabled_options([..])`, by value. It is
-  shown with a slash, a click does nothing and the arrows skip it. A group with no option left to
+  shown with a slash (and, if it is the chosen one, as a filled disc with the slash cut out of it), a click does nothing, the
+  pointer over it is `NotAllowed` (0.73) and the arrows skip it. A group with no option left to
   choose is a disabled group. Say why beside it: see the recipe
   [An option that cannot be chosen yet](../design/recipes/unavailable-option.md).
 - **A focused radio group or slider keeps its keys even where they have nothing to do** (0.71): an

@@ -66,11 +66,11 @@ When testing under a high-contrast preset in the workbench:
 - All card borders must be clearly visible.
 - All swatch backgrounds must be visually distinct.
 - Button text must meet 7:1 at rest, hovered and pressed (snora tests this on
-  the drawn pixels). **Disabled is exempt** (WCAG 1.4.3): disabled labels read
-  2.5–3.0:1 here, and a disabled control is told apart by its dimming
-  (RFC-106), not by readable text. **A radio group is the exception (0.71):** its
-  disabled options keep a label of at least 4.5:1 and carry a slash (RFC-146). The
-  checkbox, toggle, select and slider are dimmed until 0.73.
+  the drawn pixels). **A disabled button, chip or text input is exempt**
+  (WCAG 1.4.3) **until 0.74** (RFC-150 Q-3): its label reads 2.5–3.0:1 here, and it is told
+  apart by its dimming (RFC-106), not by readable text. **A disabled form control is not
+  exempt (0.73):** the checkbox, toggle, radio group, select and slider keep a label of
+  at least 4.5:1 and a mark of at least 3:1, and carry a slash (RFC-146, RFC-150).
 - The focus ring at `3.0` width must be visible when tabbing through
   controls. From 0.55 snora's controls draw it (RFC-116), so this item can
   pass: route Tab with `snora::keyboard::traverse` and look. The ring is 3 px
