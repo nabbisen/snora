@@ -299,6 +299,9 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
   - **The disabled part is built in 0.74,** as the book and the CHANGELOG print. The pressed part and the hint ship in
     the first cut after each is ready, and never hold it back.
   - With it, `Control::on_key` is removed (the versioning policy).
+- **During 0.74, an RFC on the first frame following the system** (stikk's letter, owner 2026-12-15): our runs show
+  macOS answering 0.5 to 0.8 s after every start, so a reader who chose dark may see a light default. It must need no
+  extra call, and never make an application slow to start where the system has no answer.
 - **During 0.73, an RFC on the token groups:** `Palette::check` measures `palette.focus`, but the ring is drawn from
   `focus.ring_color`, so a focus color an application sets is approved and not drawn. No preset is affected (measured).
   The `new(x)` constructors of three `#[non_exhaustive]` groups are not deprecated in advance. The trigger is recorded:
@@ -321,6 +324,8 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
 
 ## Future wanted
 
+- A caption role (about 12 px) and a monospace role in the typography tokens (apimokka, 2026-12-15, the first to raise
+  it; not asked for). Proposed when a second team needs them.
 - Type-ahead in menus, and arrow keys in the tab bar (RFC-116 L-10, L-11). Built when an
   adopter asks.
 - A public way for an application to declare its structure to the focus rule: a
