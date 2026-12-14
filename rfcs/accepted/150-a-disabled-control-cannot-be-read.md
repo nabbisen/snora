@@ -202,6 +202,10 @@ in 0.73.
 
 The paler label, the not-allowed pointer (R-9) and the application's why line (R-7) remain alongside.
 
+**R-9, clarified 2026-12-14 (Unit 1's review):** the pointer is "not allowed" **wherever the slash is drawn**. That
+includes an unavailable option in an enabled radio group (RFC-146). **The cut-out is in the page's color,** as every
+hole snora draws is (the slider's thumb, the select's card). An iced style is not told what lies behind the control.
+
 ## Review against snora's principles
 
 | Principle | Q-1 (A, the legible fade with a slash) | Q-2 (you rule from crops) | Q-3 (buttons: RFC in 0.73, built 0.74) |
