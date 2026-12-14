@@ -61,8 +61,9 @@ impl Tokens {
     ///
     /// **A scale reaches only what the tokens size.** It does not reach a `text` with no size, iced's own widgets (which take
     /// the host's default size, fixed at start-up), or the engine path, which has no runtime scale. Size your own text from the
-    /// tokens, with `snora::design::style::text::*_size(&tokens)`; a size set by hand is taken as a size at the current scale.
-    /// See [`TextScale`].
+    /// tokens, with `snora::design::style::text::*_size(&tokens)`. **A size you set by hand does not move with the scale:** to
+    /// scale it, multiply it by `tokens.text_scale().factor()` (a caption of your own at 12 px is 18 px at 150 %). See
+    /// [`TextScale`].
     ///
     /// **It sets the scale and never multiplies it**: each size is divided by the current scale's factor, then multiplied by
     /// the new one, so `t.with_text_scale(a).with_text_scale(b)` equals `t.with_text_scale(b)` and 100 % gives the preset back.
@@ -70,8 +71,10 @@ impl Tokens {
     /// **[`FocusTokens::ring_offset`] is the distance to the ring's outer edge, so it moves by exactly as much as the width
     /// does.** The band of surface between a control and its ring is the same at every scale (2 px in the presets).
     ///
-    /// **Not touched:** the line heights (ratios); `targets.min` (an absolute minimum; a control's floor already follows its
-    /// text); `spacing`; `radius`; `elevation`.
+    /// **Not touched:** the line heights (ratios); `targets.min` (an absolute minimum); `spacing`; `radius`; `elevation`.
+    /// **snora's own controls** grow their targets with their text, so they need nothing more. **A control you draw yourself**
+    /// (an iced widget with padding you set) does not: multiply its padding by `tokens.text_scale().factor()`, or its text
+    /// grows and its target stays the size it was (WCAG 2.5.8).
     #[must_use]
     pub fn with_text_scale(mut self, scale: TextScale) -> Self {
         let (from, to) = (self.text_scale.factor(), scale.factor());

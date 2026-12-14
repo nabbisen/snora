@@ -6,7 +6,9 @@
 /// **not** reach a `text` with no size set, iced's own widgets (`text_input` and the others take the host's default size, which
 /// is fixed at start-up), or the engine path (`snora::render`), which has no runtime scale: its size is the host's
 /// `default_text_size`, read once at start-up. To size your own text, take it from the tokens with
-/// `snora::design::style::text::*_size(&tokens)`; a size you set by hand is taken as a size *at the current scale*.
+/// `snora::design::style::text::*_size(&tokens)`. **A size you set by hand does not move with the scale:** multiply it by
+/// [`TextScale::factor`] to scale it. The same holds for the padding of a control you draw yourself, so that its target grows
+/// with its text (WCAG 2.5.8); snora's own controls already do.
 ///
 /// Apply one with [`Tokens::with_text_scale`], which **sets** the scale and never multiplies it. [`TextScale::ALL`] holds the
 /// five in order, for a settings group.
