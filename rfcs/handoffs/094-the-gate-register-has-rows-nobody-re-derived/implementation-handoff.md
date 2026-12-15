@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-094 the gate sweep
 
 **Governing RFC.** **RFC-094** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md). *(Not linked by folder: an RFC moves between folders as it ships.)*
-**Status.** Accepted (owner, 2026-09-03).
+**Status.** Inherited from [RFC-094](../../done/094-the-gate-register-has-rows-nobody-re-derived.md). *Earlier note:* Accepted (owner, 2026-09-03).
 **Release target.** **0.44.0.** No crate code.
 **Implementation units.** One is yours — the evidence. The rulings and the
 register edits are the architect's.

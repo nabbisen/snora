@@ -1,6 +1,6 @@
 # Unit 0 handoff — RFC-146: one `radio_group` option unavailable
 
-**Status.** Approved by the owner: RFC-146 was accepted on 2026-12-07 (the 0.70 scope, Q-3), with amendments A and B.
+**Status.** Inherited from [RFC-146](../../done/146-a-radio-group-option-cannot-be-disabled-on-its-own.md). *Earlier note:* Approved by the owner: RFC-146 was accepted on 2026-12-07 (the 0.70 scope, Q-3), with amendments A and B.
 The 0.71 scope (accepted 2026-12-08) places its Unit 0 after RFC-144 step 2's Unit 1, measured with the real text
 scale.
 **RFC.** `rfcs/done/146-a-radio-group-option-cannot-be-disabled-on-its-own.md`: R-1 to R-5, amendments A and B,

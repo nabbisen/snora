@@ -1,6 +1,6 @@
 # Unit 0b handoff — RFC-149: the chrome rule, extended to content
 
-**Status.** Approved by the owner, 2026-12-05: Unit 0b only. The RFC stays proposed; nothing here approves a build.
+**Status.** Inherited from [RFC-149](../../done/149-rows-that-arrive-leave-focus-on-another-control.md). *Earlier note:* Approved by the owner, 2026-12-05: Unit 0b only. The RFC stays proposed; nothing here approves a build.
 **Follows** Unit 0 and its review: `.git-exclude/reviewed/rfc149-unit0/review-result.md` (read §2 and §3 first).
 Where this handoff and that review differ, this handoff decides.
 **Kind.** A measurement. **Nothing is pushed:** no commit to `main`, no branch on the remote. Use a throwaway worktree

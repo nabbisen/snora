@@ -1,6 +1,6 @@
 # Unit 0 handoff — RFC-144 step 1 (0.69): color
 
-**Status.** Approved by the owner: RFC-144 accepted 2026-11-28, every question ruled. Its rulings say that handoffs are
+**Status.** Inherited from [RFC-144](../../done/144-selectable-and-customizable-appearance.md). *Earlier note:* Approved by the owner: RFC-144 accepted 2026-11-28, every question ruled. Its rulings say that handoffs are
 written per step before each step's cycle, and this is step 1's. This handoff is late: it was due before the 0.69 cycle
 began.
 **RFC.** `rfcs/done/144-selectable-and-customizable-appearance.md`, "Step 1", R-1 to R-5, and the rulings Q-1, Q-3,

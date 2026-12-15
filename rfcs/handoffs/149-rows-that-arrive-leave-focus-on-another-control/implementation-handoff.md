@@ -1,6 +1,6 @@
 # Implementation handoff — RFC-149 part 1: an id that stays the same is followed
 
-**Status.** Approved by the owner, 2026-12-05 (Q-1 A, Q-3).
+**Status.** Inherited from [RFC-149](../../done/149-rows-that-arrive-leave-focus-on-another-control.md). *Earlier note:* Approved by the owner, 2026-12-05 (Q-1 A, Q-3).
 **RFC.** `rfcs/done/149-rows-that-arrive-leave-focus-on-another-control.md`, "Part 1", R-1 to R-7. Read "What
 the units found" first.
 **Evidence to reuse:**

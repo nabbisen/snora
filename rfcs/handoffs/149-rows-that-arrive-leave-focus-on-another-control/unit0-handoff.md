@@ -1,6 +1,6 @@
 # Unit 0 handoff — RFC-149: rows that arrive leave focus on another control
 
-**Status.** Approved by the owner, 2026-12-05: Unit 0 only. The RFC itself stays proposed; nothing here approves a
+**Status.** Inherited from [RFC-149](../../done/149-rows-that-arrive-leave-focus-on-another-control.md). *Earlier note:* Approved by the owner, 2026-12-05: Unit 0 only. The RFC itself stays proposed; nothing here approves a
 build.
 **RFC.** `rfcs/done/149-rows-that-arrive-leave-focus-on-another-control.md`, for the finding, the target and options
 A to C. This handoff is what to do; where the two differ, this handoff decides.

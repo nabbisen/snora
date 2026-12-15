@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-090 Publishing moves into CI
 
 **Governing RFC.** **RFC-090** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md). *(Not linked by folder: an RFC moves between folders as it ships, and a folder-bearing link here goes stale the moment it does.)*
-**Status.** Accepted (owner, 2026-09-02). High.
+**Status.** Inherited from [RFC-090](../../done/090-the-release-rules-nothing-enforces.md). *Earlier note:* Accepted (owner, 2026-09-02). High.
 **Release target.** **Must exist before the 0.42.0 tag is pushed** — that cut is
 the first one it governs. **No crate code.**
 **Implementation units.** Two, plus one that is not yours.

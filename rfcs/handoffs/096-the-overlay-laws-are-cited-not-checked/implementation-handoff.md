@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-096 the overlay laws
 
 **Governing RFC.** [RFC-096](../../done/096-the-overlay-laws-are-cited-not-checked.md).
-**Status.** Accepted (owner, 2026-09-06).
+**Status.** Inherited from [RFC-096](../../done/096-the-overlay-laws-are-cited-not-checked.md). *Earlier note:* Accepted (owner, 2026-09-06).
 **Release target.** **0.46.0.**
 **Touches.** `docs/src/reference/overlay-interaction-semantics.md`, and
 `crates/snora/tests/render_semantics.rs` only if a law needs a test it does not

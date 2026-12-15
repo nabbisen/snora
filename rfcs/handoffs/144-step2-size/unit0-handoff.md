@@ -1,6 +1,6 @@
 # Unit 0 handoff — RFC-144 step 2 (0.71): size
 
-**Status.** Approved by the owner: RFC-144 accepted 2026-11-28, and its rulings say a handoff is written per step before
+**Status.** Inherited from [RFC-144](../../done/144-selectable-and-customizable-appearance.md). *Earlier note:* Approved by the owner: RFC-144 accepted 2026-11-28, and its rulings say a handoff is written per step before
 the step's cycle. The owner's 0.70 scope (2026-12-07, `.git-exclude/tasks/architect/scope-0-70.md`, accepted) moved this
 step to 0.71 and asked for this handoff.
 **RFC.** `rfcs/done/144-selectable-and-customizable-appearance.md`, "Step 2 (0.71): size", R-6, and Q-2 (the text

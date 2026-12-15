@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-095 `Emphasis` and `Size`
 
 **Governing RFC.** [RFC-095](../../done/095-emphasis-and-size-are-published-and-unread.md).
-**Status.** Accepted (owner, 2026-09-03).
+**Status.** Inherited from [RFC-095](../../done/095-emphasis-and-size-are-published-and-unread.md). *Earlier note:* Accepted (owner, 2026-09-03).
 **Release target.** **0.45.0.** The decision is taken at 0.44.0.
 **Blocked on Q-1, and Q-1 is blocked on the architect.** Do not start.
 

@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-068 line-height helpers
 
 **Governing RFC.** **RFC-068** — find it under `rfcs/done/`, `rfcs/accepted/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md). *(Not linked by folder: an RFC moves between folders as it ships, and a folder-bearing link here goes stale the moment it does — 14 of them had.)*
-**Status.** Inherited from RFC-068 — Accepted (owner, 2026-08-19).
+**Status.** Inherited from [RFC-068](../../done/068-line-height-has-no-helper.md). *Earlier note:* Accepted (owner, 2026-08-19).
 **Release target.** 0.38.0 — **minor**, because `snora-style` gains public
 functions. **No rendering changes.**
 **Implementation units.** One.

@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-093 the channel register
 
 **Governing RFC.** [RFC-093](../../done/093-a-contrast-gate-cannot-see-1-4-1.md).
-**Status.** Accepted (owner, 2026-09-02).
+**Status.** Inherited from [RFC-093](../../done/093-a-contrast-gate-cannot-see-1-4-1.md). *Earlier note:* Accepted (owner, 2026-09-02).
 **Release target.** **0.43.0.**
 **Touches.** `crates/snora/src/toast/`, `crates/snora-widgets/src/design/`,
 `docs/src/guides/accessibility.md`.

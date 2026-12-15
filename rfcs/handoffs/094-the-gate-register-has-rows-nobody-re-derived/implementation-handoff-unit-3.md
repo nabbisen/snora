@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-094 Unit 3: two overlap tests
 
 **Governing RFC.** **RFC-094** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md).
-**Status.** Accepted (owner, 2026-09-03). Follows Unit 2.
+**Status.** Inherited from [RFC-094](../../done/094-the-gate-register-has-rows-nobody-re-derived.md). *Earlier note:* Accepted (owner, 2026-09-03). Follows Unit 2.
 **Release target.** **0.44.0.** The last item before the cut.
 **Touches.** `crates/snora/tests/render_semantics.rs` only. No crate code.
 **Size.** Two test functions.

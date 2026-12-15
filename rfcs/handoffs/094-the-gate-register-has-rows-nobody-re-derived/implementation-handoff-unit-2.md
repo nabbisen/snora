@@ -1,7 +1,7 @@
 # Developer Handoff — RFC-094 Unit 2: make the reopened rows true
 
 **Governing RFC.** **RFC-094** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md).
-**Status.** Accepted (owner, 2026-09-03). Follows Unit 1's evidence report.
+**Status.** Inherited from [RFC-094](../../done/094-the-gate-register-has-rows-nobody-re-derived.md). *Earlier note:* Accepted (owner, 2026-09-03). Follows Unit 1's evidence report.
 **Release target.** **0.44.0.**
 **Touches.** `.github/workflows/ci.yaml`, `crates/snora/src/toast.rs`, possibly
 `crates/snora/src/render.rs`.
