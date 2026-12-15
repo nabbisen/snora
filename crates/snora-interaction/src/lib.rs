@@ -15,7 +15,8 @@
 //! API snora commits to keeping stable. This crate is published only because
 //! `snora` and `snora-widgets` cannot be, without it; it is **versioned in
 //! lockstep with them**, and its public items are there for those two crates.
-//! (`contrast`'s `AA_TEXT` and `relative_luminance` are used by neither.)
+//! (`contrast`'s `AA_TEXT` and `relative_luminance` are used by neither; nor is `ToastReport`, deprecated in 0.73.0 and
+//! removed in 0.76.0.)
 //!
 //! **Not for applications: every public item says so on its own page,** in a line that
 //! names who uses it, so that a reader who arrives at `Control` from a search, and never
@@ -119,6 +120,7 @@ pub use sequence::sequential_focus;
 pub use sheet::{SheetLength, SheetMeasure, SheetSide, sheet_layer};
 pub use slider_bar::{BarColors, SliderBar};
 pub use tag::{Role, Tag};
+#[allow(deprecated)] // `ToastReport`, deprecated in 0.73.0 and removed in 0.76.0
 pub use toast_stack::{Expiry, ToastReport, ToastStack};
 pub use underlined::Underlined;
 pub use yielding_row::YieldingRow;

@@ -79,8 +79,8 @@ jobs:
         # claims about the library's own code, so clippy checks them by NAME (an aliased import is
         # still `iced::widget::button`): scripts/clippy-claims/clippy.toml lists the paths, and this
         # step selects it (CLIPPY_CONF_DIR) for the library targets only, which leaves tests and
-        # examples out. `--cfg clippy_claims` turns the two allowances, `toast::subscription` and
-        # `system::appearance_changes`, into `expect`s, so a config this step failed to read fails it too.
+        # examples out. `--cfg clippy_claims` turns the one allowance, `system::appearance_changes`,
+        # into an `expect`, so a config this step failed to read fails it too.
         env:
           RUSTFLAGS: "--cfg clippy_claims"
           CLIPPY_CONF_DIR: ${{ github.workspace }}/scripts/clippy-claims

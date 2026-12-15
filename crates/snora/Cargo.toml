@@ -16,7 +16,7 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 # `clippy_claims` is set only by CI's "snora draws no iced button and installs no subscription"
-# step (scripts/clippy-claims/), see `toast::subscription`.
+# step (scripts/clippy-claims/), see `system::appearance_changes`.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(clippy_claims)'] }
 

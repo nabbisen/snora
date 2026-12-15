@@ -3,33 +3,25 @@
 //! The newest toasts that fit whole are shown; the others wait. A toast the
 //! reader is on is never pushed out, at least one is always shown, and focus
 //! follows a toast by its id. The stack does not run a waiting toast's time
-//! (0.70, `toast_countdown.rs`); an application that still sweeps does.
+//! (0.70, `toast_countdown.rs`).
 //!
 //! An 800 × 600 window: the stack has 552 px, which holds seven toasts of one
 //! line of title and one of message.
-// These drive the relay, deprecated in 0.70 and still working until it is removed.
-#![allow(deprecated)]
 #![cfg(feature = "widgets")]
 mod common;
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use common::removal::Rig;
 use iced::widget::{space, text};
 use iced::{Element, Point, Rectangle, Size};
 use iced_runtime::core::widget::operation::Focusable;
 use iced_runtime::core::widget::{Id, Operation};
-use snora::toast::Holds;
-use snora::{
-    AppLayout, Dialog, LayoutDirection, Toast, ToastAttention, ToastIntent, ToastLifetime,
-    ToastPosition,
-};
+use snora::{AppLayout, Dialog, LayoutDirection, Toast, ToastIntent, ToastPosition};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
     Dismiss(u64),
-    Attention(u64, ToastAttention),
     Close,
 }
 
@@ -51,7 +43,6 @@ struct Stack {
     direction: LayoutDirection,
     /// This toast's message is far taller than the window.
     tall: Option<u64>,
-    wired: bool,
     dialog: bool,
 }
 
@@ -61,7 +52,6 @@ impl Stack {
             position,
             direction: LayoutDirection::Ltr,
             tall: None,
-            wired: false,
             dialog: false,
         }
     }
@@ -87,9 +77,6 @@ impl Stack {
             .toasts(toasts)
             .toast_position(self.position)
             .direction(self.direction);
-        if self.wired {
-            layout = layout.on_toast_attention(Msg::Attention);
-        }
         if self.dialog {
             layout = layout
                 .dialog(Dialog::new(Element::from(text("A dialog"))))
@@ -485,276 +472,27 @@ fn the_toast_the_reader_is_on_is_the_one_shown_when_a_tall_one_arrives() {
     assert_eq!(s.focused().map(|f| f.0), Some(0));
 }
 
-fn attention(messages: &[Msg]) -> Vec<(u64, ToastAttention)> {
-    messages
-        .iter()
-        .filter_map(|m| match m {
-            Msg::Attention(id, what) => Some((*id, *what)),
-            _ => None,
-        })
-        .collect()
-}
-
-/// What a stack just built says of toasts the reader is not on, in the order it draws them.
-fn just_built(drawn: impl IntoIterator<Item = u64>) -> Vec<(u64, ToastAttention)> {
-    use ToastAttention::{FocusLost, PointerLeft};
-    drawn
-        .into_iter()
-        .flat_map(|i| [(i, FocusLost), (i, PointerLeft)])
-        .collect()
-}
-
-/// On its first frame, and when the tree around it is rebuilt, the stack says of every toast, shown or waiting,
-/// that neither focus nor the pointer is on it.
-#[test]
-fn a_stack_just_built_says_focus_lost_and_pointer_left_of_every_toast() {
-    let stack = Stack {
-        wired: true,
-        ..Stack::at(ToastPosition::BottomEnd)
-    };
-    let toasts: Vec<Toast<Msg>> = ids(9).into_iter().map(|i| stack.toast(i)).collect();
-    let mut rig = Rig::sized(stack.of(toasts.clone()), WINDOW);
-    assert!(
-        seen(&mut rig).card(0).is_none(),
-        "premise: toast 0 is waiting"
-    );
-    assert_eq!(
-        attention(&rig.messages),
-        just_built(0..9),
-        "the first frame"
-    );
-
-    let loading = iced::widget::column![space().height(2), stack.of(toasts)];
-    let mut rig = rig.rebuilt(loading.into());
-    rig.messages.clear();
-    rig.redraw();
-    rig.redraw();
-    assert_eq!(
-        attention(&rig.messages),
-        vec![],
-        "said once, not at each redraw"
-    );
-}
-
 /// The layers under the toasts come and go with a dialog. The toast stack must keep its state:
-/// what it has said, and where focus is.
+/// where focus is.
+///
+/// **What it would not catch:** state other than focus. A toast's count through a dialog is
+/// `toast_countdown.rs`'s `a_dialog_opening_does_not_restart_a_toasts_time`.
 #[test]
 fn a_dialog_opening_and_closing_keeps_the_toast_stack() {
-    let stack = Stack {
-        wired: true,
-        ..Stack::at(ToastPosition::TopEnd)
-    };
+    let stack = Stack::at(ToastPosition::TopEnd);
     let behind_a_dialog = Stack {
         dialog: true,
         ..stack.clone()
     };
 
-    // Focus on a toast stays, with no report of leaving, through opening and closing.
     let mut rig = stack.rig(&ids(3));
     tab_to(&mut rig, 1);
-    rig.messages.clear();
     let mut rig = rig.rebuilt(behind_a_dialog.view(&ids(3)));
     rig.redraw();
     assert_eq!(seen(&mut rig).focused().map(|f| f.0), Some(1), "opened");
     let mut rig = rig.rebuilt(stack.view(&ids(3)));
     rig.redraw();
     assert_eq!(seen(&mut rig).focused().map(|f| f.0), Some(1), "closed");
-    assert_eq!(attention(&rig.messages), vec![]);
-}
-
-/// The application of the book: it keeps `Holds`, reports attention to it, and sweeps.
-struct App {
-    toasts: Vec<Toast<Msg>>,
-    holds: Holds,
-}
-
-impl App {
-    fn hear(&mut self, rig: &mut Rig<Msg>, now: Instant) {
-        for (id, what) in attention(&std::mem::take(&mut rig.messages)) {
-            self.holds.attend(id, what, &mut self.toasts, now);
-        }
-    }
-
-    fn sweep(&mut self, now: Instant) {
-        self.holds.sweep(&mut self.toasts, now);
-    }
-
-    fn has(&self, id: u64) -> bool {
-        self.toasts.iter().any(|t| t.id == id)
-    }
-}
-
-/// **An application that still sweeps** (deprecated in 0.70) keeps a waiting toast: the sweep does nothing.
-#[test]
-fn with_the_relay_wired_a_waiting_toast_is_kept_past_its_time() {
-    let stack = Stack {
-        wired: true,
-        ..Stack::at(ToastPosition::BottomEnd)
-    };
-    let start = Instant::now();
-    let later = |millis: u64| start + Duration::from_millis(millis);
-    let toasts = ids(8)
-        .into_iter()
-        .map(|i| {
-            let toast = stack.toast(i).with_created_at(start);
-            if i == 0 {
-                toast.with_lifetime(ToastLifetime::seconds(6))
-            } else {
-                toast
-            }
-        })
-        .collect();
-    let mut app = App {
-        toasts,
-        holds: Holds::default(),
-    };
-    let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);
-    rig.redraw();
-    app.hear(&mut rig, start);
-    assert!(
-        seen(&mut rig).card(0).is_none(),
-        "premise: toast 0 is waiting"
-    );
-
-    app.sweep(later(3_600_000));
-    assert!(app.has(0), "the sweep removed a waiting toast");
-}
-
-/// A stack that is there from the start says nothing as toasts come, start waiting, are shown and go.
-#[test]
-fn a_stack_there_from_the_start_says_nothing_whatever_waits() {
-    let stack = Stack {
-        wired: true,
-        ..Stack::at(ToastPosition::TopEnd)
-    };
-    let mut rig = stack.rig(&[]);
-    let nine = ids(9);
-    for queue in [&[0, 1, 2][..], &[], &[3], &nine[..], &nine[..8], &[3, 4]] {
-        rig = rig.rebuilt(stack.view(queue));
-        rig.redraw();
-        let shown = seen(&mut rig).shown().len();
-        assert_eq!(shown, queue.len().min(7), "premise: the newest that fit");
-    }
-    assert_eq!(attention(&rig.messages), vec![]);
-}
-
-/// Toasts with six seconds each, from `start`, and the application that keeps them.
-fn six_second_app(stack: &Stack, count: u64, start: Instant) -> App {
-    App {
-        toasts: ids(count)
-            .into_iter()
-            .map(|i| {
-                stack
-                    .toast(i)
-                    .with_created_at(start)
-                    .with_lifetime(ToastLifetime::seconds(6))
-            })
-            .collect(),
-        holds: Holds::default(),
-    }
-}
-
-/// The same view, wrapped as it might be while something loads: the stack is built anew.
-fn loading(stack: &Stack, app: &App) -> Element<'static, Msg> {
-    iced::widget::column![space().height(2), stack.of(app.toasts.clone())].into()
-}
-
-/// A rebuild also loses focus, and the pointer's toast may no longer be under it. Nothing in the
-/// old tree is left to say so, so the stack just built says it, to an application that listens.
-#[test]
-fn a_rebuilt_stack_releases_the_toast_the_reader_was_on() {
-    for by in ["the keyboard", "the pointer"] {
-        let stack = Stack {
-            wired: true,
-            ..Stack::at(ToastPosition::TopEnd)
-        };
-        let start = Instant::now();
-        let app = six_second_app(&stack, 3, start);
-        let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);
-        let (taken, released) = if by == "the keyboard" {
-            (ToastAttention::FocusGained, ToastAttention::FocusLost)
-        } else {
-            (ToastAttention::PointerEntered, ToastAttention::PointerLeft)
-        };
-        if by == "the keyboard" {
-            tab_to(&mut rig, 1);
-        } else {
-            let card = seen(&mut rig).card(1).expect("premise: toast 1 is shown");
-            rig.point_at(Some(centre(card)));
-        }
-        rig.redraw();
-        let said = attention(&std::mem::take(&mut rig.messages));
-        assert!(
-            said.contains(&(1, taken)),
-            "premise: {by} is on toast 1: {said:?}"
-        );
-
-        // The pointer is on the page when the tree is rebuilt, and no event says it moved.
-        rig.set_cursor(Point::new(5.0, 5.0));
-        let mut rig = rig.rebuilt(loading(&stack, &app));
-        rig.redraw();
-        assert_eq!(
-            seen(&mut rig).focused(),
-            None,
-            "premise: the rebuild lost focus"
-        );
-        let said = attention(&rig.messages);
-        assert!(
-            said.contains(&(1, released)),
-            "{by}: the toast the reader was on is not released: {said:?}"
-        );
-    }
-}
-
-/// A stack just built releases what it cannot know, **not what the reader is on now:** focus put on
-/// a toast before its first redraw, which the control reports at an earlier input; and a pointer
-/// still resting on a toast.
-#[test]
-fn a_stack_just_built_does_not_release_what_the_reader_is_on() {
-    use ToastAttention::{FocusGained, FocusLost, PointerLeft};
-    let stack = Stack {
-        wired: true,
-        ..Stack::at(ToastPosition::TopEnd)
-    };
-    let app = six_second_app(&stack, 3, Instant::now());
-
-    // Focus.
-    let rig = Rig::sized(stack.view(&[]), WINDOW);
-    let mut rig = rig.rebuilt_quiet(loading(&stack, &app));
-    rig.tab(false);
-    rig.point_at(None); // an input, before the first redraw
-    let on = seen(&mut rig)
-        .focused()
-        .expect("premise: a toast has focus")
-        .0;
-    assert_eq!(
-        attention(&rig.messages),
-        [(on, FocusGained)],
-        "premise: the control spoke first"
-    );
-    rig.redraw();
-    assert!(
-        !attention(&rig.messages).contains(&(on, FocusLost)),
-        "released while focus is on it: {:?}",
-        attention(&rig.messages)
-    );
-
-    // The pointer, still over toast 1 when the tree is rebuilt.
-    let mut rig = Rig::sized(stack.of(app.toasts.clone()), WINDOW);
-    let card = seen(&mut rig).card(1).expect("premise: toast 1 is shown");
-    rig.point_at(Some(centre(card)));
-    rig.messages.clear();
-    let mut rig = rig.rebuilt(loading(&stack, &app));
-    rig.redraw();
-    let said = attention(&rig.messages);
-    assert!(
-        said.contains(&(0, PointerLeft)) && said.contains(&(2, PointerLeft)),
-        "the others are released: {said:?}"
-    );
-    assert!(
-        !said.contains(&(1, PointerLeft)),
-        "released while the pointer is on it: {said:?}"
-    );
 }
 
 /// The one case where a toast the reader is on does wait: the window shrinks until the one under

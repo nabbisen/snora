@@ -89,15 +89,12 @@ snora-interaction = { version = "0.72", path = "crates/snora-interaction", defau
 # consumer's own iced entry was inert — Cargo features only add up,
 # and aaai reported the result.
 #
-# `tokio` stays, measured rather than assumed: `crates/snora/src/
-# toast.rs`'s `subscription()` (unconditional, no snora feature gate)
-# calls `iced::time::every`, which does not exist at all without an
-# executor feature compiled into `iced` — confirmed by removing this
-# feature and hitting `error[E0425]: cannot find function 'every' in
-# module 'iced::time'`. Gating `subscription()` behind a new opt-in
-# feature would remove the forced choice, but is a bigger API change
-# than "one line," was not asked for, and is not added here without
-# saying so first.
+# `tokio` was here for `snora::toast::subscription`, which called
+# `iced::time::every` (no executor, no `every`). That function was removed
+# in 0.73.0 and nothing in snora's crates calls it now. The feature stays for
+# now: an application may rely on iced's tokio executor arriving with snora,
+# so dropping it is a change to what an application gets, to be decided on
+# its own.
 #
 # Corrected (RFC-088): `canvas` and `svg` removed — `canvas` had zero
 # occurrences anywhere in `crates/`, and `svg` is used only under our

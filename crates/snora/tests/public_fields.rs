@@ -15,8 +15,6 @@
 //! **What it would not catch:** a new field nobody added here (the struct is `#[non_exhaustive]`, so the compiler does not ask),
 //! a field renamed together with this file, and a field that is readable but no longer set by its builder in some case other
 //! than the one built here.
-#![allow(deprecated)] // `on_toast_attention`, deprecated in 0.70, is still a public field until the relay is removed.
-
 use snora::keyboard::{Escape, Shortcuts};
 use snora::{
     AppLayout, Dialog, LayoutDirection, Sheet, SheetEdge, SheetSize, Toast, ToastIntent,
@@ -29,11 +27,6 @@ enum Msg {
     CloseModals,
     Escaped,
     Dismiss(u64),
-    Attention(u64),
-}
-
-fn attention(id: u64, _: snora::ToastAttention) -> Msg {
-    Msg::Attention(id)
 }
 
 /// **P47 (A1-022).** An `AppLayout` with every builder called, over a `Node` of `&str` (a layout is data: `Node` has no bound,
@@ -65,7 +58,6 @@ fn every_public_field_is_readable_through_snora() {
         .direction(LayoutDirection::Rtl)
         .on_close_menus(Msg::CloseMenus)
         .on_close_modals(Msg::CloseModals)
-        .on_toast_attention(attention)
         .shortcuts(Shortcuts::new())
         .escape(Escape {
             modal: Some(Msg::Escaped),
@@ -103,12 +95,6 @@ fn every_public_field_is_readable_through_snora() {
     assert_eq!(layout.direction, LayoutDirection::Rtl);
     assert_eq!(layout.on_close_menus, Some(Msg::CloseMenus));
     assert_eq!(layout.on_close_modals, Some(Msg::CloseModals));
-    assert_eq!(
-        layout
-            .on_toast_attention
-            .map(|f| f(3, snora::ToastAttention::PointerEntered)),
-        Some(Msg::Attention(3))
-    );
     assert!(layout.shortcuts.is_some());
     assert_eq!(
         (&layout.escape.modal, &layout.escape.menu),

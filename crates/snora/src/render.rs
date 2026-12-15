@@ -343,8 +343,8 @@ where
     // **Above a stack of their own, not the last of the stack above** (0.69):
     // iced keeps a widget's state by its place, and the layers beneath come and
     // go with menus and modals. As a later layer of the same stack, the toasts
-    // would be built anew whenever one did, losing their focus and what the
-    // application had been told of them. Here they are always the second layer.
+    // would be built anew whenever one did, losing their focus and their
+    // times. Here they are always the second layer.
     let layers = stack![
         layers,
         render_toasts(
@@ -352,7 +352,6 @@ where
             layout.toast_position,
             layout.direction,
             style.toast,
-            layout.on_toast_attention,
             layout.toast_marks,
         )
     ];

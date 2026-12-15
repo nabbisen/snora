@@ -456,13 +456,19 @@ impl<'a, Message> Control<'a, Message> {
         self
     }
 
+    /// **Deprecated in 0.73, removed in 0.76:** snora uses this for nothing since 0.73 (the toast
+    /// relay it served is removed). If you need a control's focus messages, tell us.
+    ///
     /// Tell the application when this control gains and loses keyboard
     /// focus: `gained` when focus arrives, `lost` when it leaves.
     ///
     /// A control sees its focus change **at its next update** (a focus
     /// operation raises no event), so the message comes with the redraw the
-    /// runtime sends before showing the ring. The engine uses it only for the
-    /// deprecated `on_toast_attention` relay, which is removed in 0.73.
+    /// runtime sends before showing the ring. It works as it did until it is removed.
+    #[deprecated(
+        since = "0.73.0",
+        note = "snora uses this for nothing since 0.73 (the toast relay it served is removed). Removed in 0.76.0. If you need a control's focus messages, tell us."
+    )]
     #[must_use]
     pub fn on_focus_change(mut self, gained: Message, lost: Message) -> Self {
         self.focus_change = Some((gained, lost));

@@ -19,8 +19,6 @@
 //! The renderer follows `ICED_TEST_BACKEND` (default tiny-skia). A wgpu run must
 //! use `--test-threads=1`.
 
-// These drive the relay, deprecated in 0.70 and still working until it is removed.
-#![allow(deprecated)]
 #![cfg(all(feature = "widgets", feature = "design"))]
 
 mod common;
@@ -311,89 +309,9 @@ fn a_toast_that_goes_elsewhere_leaves_focus_on_its_toast() {
     }
 }
 
-// ---- the sources of the hold, as the engine wires them (RFC-120 R-3) --------------
-
 use iced::widget::container;
 use snora::design::button;
-use snora::{AppLayout, Toast, ToastAttention, ToastIntent};
-
-#[derive(Debug, Clone, PartialEq)]
-enum Wired {
-    Attention(u64, ToastAttention),
-    Closed(u64),
-}
-
-fn wired_view() -> iced::Element<'static, Wired> {
-    let tokens: &'static snora::design::Tokens =
-        Box::leak(Box::new(snora::design::Tokens::light()));
-    let body: iced::Element<'static, Wired> =
-        container(button::ghost(tokens, "Page", Wired::Closed(0))).into();
-    let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Wired::Closed(7));
-    let layout = AppLayout::new(body)
-        .toasts(vec![toast])
-        .on_toast_attention(Wired::Attention);
-    snora::render(layout)
-}
-
-/// Keyboard focus on a toast's × is reported: gained on Tab, lost on Tab away.
-#[test]
-fn focus_on_a_toasts_close_control_is_reported() {
-    let mut rig = Rig::new(wired_view());
-    rig.tab(false); // the page's button
-    rig.redraw();
-    assert!(
-        !rig.messages
-            .contains(&Wired::Attention(7, ToastAttention::FocusGained)),
-        "premise: focus is on the page, not the toast"
-    );
-    rig.tab(false); // the toast's ×
-    rig.redraw();
-    assert!(
-        rig.messages
-            .contains(&Wired::Attention(7, ToastAttention::FocusGained)),
-        "focus arrived on the toast's ×: {:?}",
-        rig.messages
-    );
-    rig.messages.clear();
-    rig.tab(true); // back to the page's button
-    rig.redraw();
-    assert_eq!(
-        rig.messages,
-        vec![Wired::Attention(7, ToastAttention::FocusLost)],
-        "focus left the toast's ×"
-    );
-}
-
-/// **One report per crossing.** The pointer's crossings go to `on_toast_attention`,
-/// once each way, so a toast is held exactly once and released exactly once.
-/// (Until 0.59 this was `with_both_callbacks_set_a_crossing_reports_once`, beside the
-/// deprecated pointer-only callback; the crossing is the same, with one callback.)
-#[test]
-fn a_pointer_crossing_reports_once() {
-    let mut rig = Rig::new(wired_view());
-    // A stack just built releases what it cannot know was held (0.69), before anyone touches the toast.
-    assert_eq!(
-        std::mem::take(&mut rig.messages),
-        vec![
-            Wired::Attention(7, ToastAttention::FocusLost),
-            Wired::Attention(7, ToastAttention::PointerLeft),
-        ]
-    );
-    // Onto the toast's × (it is the last focus target; its box is on the toast).
-    let on = rig.targets().last().unwrap().bounds.center();
-    rig.point_at(Some(on));
-    assert_eq!(
-        rig.messages,
-        vec![Wired::Attention(7, ToastAttention::PointerEntered)],
-        "one report per crossing"
-    );
-    rig.messages.clear();
-    rig.point_at(None);
-    assert_eq!(
-        rig.messages,
-        vec![Wired::Attention(7, ToastAttention::PointerLeft)]
-    );
-}
+use snora::{AppLayout, Toast, ToastIntent};
 
 // ---- RFC-130: only a press can remove a control ---------------------------------------------
 
@@ -824,6 +742,11 @@ fn a_toast_that_goes_by_the_clock_leaves_focus_where_it_was() {
 }
 
 // ---- H7: the hold, end to end ----------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+enum Wired {
+    Closed(u64),
+}
 
 /// **H7 (A-026, A1-073): a toast held by the pointer or by focus does not expire, end to end.** Nothing is wired but `on_dismiss`
 /// (RFC-148), and everything is driven by real events: the pointer rests on a toast (a real `CursorMoved`), and separately Tab goes

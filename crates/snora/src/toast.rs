@@ -8,36 +8,16 @@
 //! A toast's time runs only while it is shown and nobody is on it, by pointer or by
 //! keyboard; when that ends, the whole time starts again. A persistent toast never
 //! expires.
-//!
-//! What is left here from before, **deprecated in 0.70** and removed in 0.73 (the
-//! third minor after, by the versioning policy), kept until then so that applications
-//! still compile: [`subscription`](crate::toast::subscription),
-//! the tick, and [`Holds`](crate::toast::Holds), the sweep. **The sweep does nothing
-//! now,** so an application that still calls it loses no toast the stack holds.
-
-// The links above are spelled as full paths on purpose. This module's `//!` docs
-// are concatenated with the `///` docs on `pub mod toast;` in `lib.rs`, and the
-// whole is then resolved in **`lib.rs`'s** scope, where `Holds` is not a name — so
-// a bare `[`Holds`]` here is a broken link that only `cargo doc` reports.
-
-// The relay (RFC-113, RFC-120) is deprecated in 0.70: the layout still reports attention, and
-// `Holds` does nothing.
-#![allow(deprecated)]
-
-use std::time::{Duration, Instant};
 
 use iced::widget::text::Wrapping;
 use iced::{
     Alignment::Center,
-    Background, Border, Color, Element, Length, Shadow, Subscription,
+    Background, Border, Color, Element, Length, Shadow,
     alignment::{Horizontal, Vertical},
-    widget::{button, column, container, mouse_area, opaque, row, text},
+    widget::{button, column, container, opaque, row, text},
 };
 
-use snora_core::{
-    LayoutDirection, Toast, ToastAttention, ToastIntent, ToastLifetime, ToastPosition,
-};
-use snora_interaction::ToastReport;
+use snora_core::{LayoutDirection, Toast, ToastIntent, ToastLifetime, ToastPosition};
 
 /// How a toast is sized and colored (RFC-104).
 ///
@@ -129,10 +109,6 @@ const CLOSE_GLYPH_EM: f32 = 1.125;
 /// ring the rest of the unstyled chrome uses: 2 px wide, its outer edge 4 px out (the width plus the 2 px band every ring leaves).
 const CLOSE_RING_UNSTYLED: (f32, f32) = (2.0, 4.0);
 
-/// Default sweep interval. Half-second resolution is imperceptible to users
-/// and keeps idle wakeups low.
-const SWEEP_INTERVAL: Duration = Duration::from_millis(500);
-
 // =========================================================================
 // Render-order policy
 // =========================================================================
@@ -190,36 +166,22 @@ pub(crate) fn render_toasts<'a, Message>(
     position: ToastPosition,
     direction: LayoutDirection,
     style: ToastStyle,
-    on_attention: Option<fn(u64, ToastAttention) -> Message>,
     marks: bool,
 ) -> Element<'a, Message>
 where
     Message: Clone + 'a,
 {
-    // **Built with no toasts too,** so that the stack's state starts afresh only
-    // when the tree around it is rebuilt: a stack just built reports every toast
-    // it has, and one that was always there reports changes alone.
+    // **Built with no toasts too,** so that the stack's state (which toast has focus,
+    // each toast's time) starts afresh only when the tree around it is rebuilt.
     let empty = toasts.is_empty();
-
-    // Only when the application asked for it (RFC-113, RFC-120). An unwired
-    // layout gets the tree it got before: no `mouse_area`, so nothing
-    // that asserts the toast layer's composition has to change.
-    let wrap = |toast: Toast<Message>| -> Element<'a, Message> {
-        let id = toast.id;
-        let single = render_single_toast(toast, style, on_attention, direction, marks);
-        match on_attention {
-            Some(f) => mouse_area(single)
-                .on_enter(f(id, ToastAttention::PointerEntered))
-                .on_exit(f(id, ToastAttention::PointerLeft))
-                .into(),
-            None => single,
-        }
-    };
 
     // In the order they are drawn, top to bottom, which is Tab order; each with
     // its id, so that state and focus follow a toast and not a place (RFC-120
     // D-2).
-    let keyed = |toast: Toast<Message>| (toast.id, wrap(toast));
+    let keyed = |toast: Toast<Message>| {
+        let id = toast.id;
+        (id, render_single_toast(toast, style, direction, marks))
+    };
     // Top anchors: newest must be at the top, so the back of the queue first. Bottom anchors:
     // newest must be at the bottom, so queue order.
     let mut toasts = toasts;
@@ -231,19 +193,9 @@ where
     let expiries = toasts.iter().map(expiry).collect();
     let ordered: Vec<(u64, Element<'a, Message>)> = toasts.into_iter().map(keyed).collect();
 
-    // The stack shows the newest that fit and keeps what the reader is on. Just
-    // built, it releases the holds an earlier stack may have left.
-    let mut stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING)
+    // The stack shows the newest that fit and keeps what the reader is on.
+    let stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING)
         .expiries(expiries);
-    if let Some(f) = on_attention {
-        stack = stack.report(move |id, news| {
-            let attention = match news {
-                ToastReport::FocusLost => ToastAttention::FocusLost,
-                ToastReport::PointerLeft => ToastAttention::PointerLeft,
-            };
-            f(id, attention)
-        });
-    }
 
     let horizontal_anchor = horizontal_align(position, direction);
     let vertical_anchor = if position.is_top() {
@@ -302,7 +254,6 @@ fn horizontal_align(position: ToastPosition, direction: LayoutDirection) -> Hori
 fn render_single_toast<'a, Message>(
     toast: Toast<Message>,
     style: ToastStyle,
-    on_attention: Option<fn(u64, ToastAttention) -> Message>,
     direction: LayoutDirection,
     marks: bool,
 ) -> Element<'a, Message>
@@ -394,14 +345,6 @@ where
     // with: the message, on the design path.
     if let Some(message) = style.message_size {
         close_btn = close_btn.text_size(message);
-    }
-    // A reader on the toast's control by keyboard is attending to it, as one
-    // with the pointer on it is (RFC-120 R-3).
-    if let Some(f) = on_attention {
-        close_btn = close_btn.on_focus_change(
-            f(toast.id, ToastAttention::FocusGained),
-            f(toast.id, ToastAttention::FocusLost),
-        );
     }
     // **The mark is named by its toast** (RFC-149 round 3): its id is made from `Toast::id`, which is the toast's own and
     // stays the same, so a reader on a toast's × stays on that toast's ×, whatever arrives above it. An application cannot
@@ -720,92 +663,6 @@ fn close_button_style(
     }
 }
 
-// =========================================================================
-// Lifecycle helpers
-// =========================================================================
-
-/// The tick the sweep ran on.
-///
-/// **Deprecated in 0.70** (RFC-148): the toast stack wakes itself, and
-/// [`Holds::sweep`] does nothing, so remove both. Until then this still ticks twice a
-/// second while a transient toast is present, and returns [`Subscription::none`]
-/// otherwise.
-// The one subscription in the snora crates, and the application installs it: snora installs none
-// (`keyboard.md`). `scripts/clippy-claims/clippy.toml` disallows `Subscription` and every listener, and
-// CI's "snora draws no iced button and installs no subscription" step reads it with `--cfg clippy_claims`.
-// Under that cfg this is an `expect`, so that a config the step failed to read leaves the expectation
-// unfulfilled and fails the step; in every other build there is no config and no attribute.
-#[cfg_attr(
-    clippy_claims,
-    expect(
-        clippy::disallowed_methods,
-        clippy::disallowed_types,
-        reason = "the function the application calls to install the toast sweep; the only one"
-    )
-)]
-#[deprecated(
-    since = "0.70.0",
-    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): the stack wakes itself; remove the tick. Removed in 0.73.0."
-)]
-pub fn subscription<Message, F>(toasts: &[Toast<Message>], tick_message: F) -> Subscription<Message>
-where
-    Message: Clone + Send + 'static,
-    F: Fn() -> Message + Send + Sync + Clone + 'static,
-{
-    let has_transient = toasts
-        .iter()
-        .any(|t| matches!(t.lifetime, ToastLifetime::Transient(_)));
-    if has_transient {
-        iced::time::every(SWEEP_INTERVAL).map(move |_| tick_message())
-    } else {
-        Subscription::none()
-    }
-}
-
-/// What held toasts under attention and removed expired ones, until 0.69.
-///
-/// **Deprecated, and does nothing, since 0.70** (RFC-148): the toast stack keeps each
-/// toast's time, holds the one the reader is on, and publishes its `on_dismiss`. Delete
-/// this, the sweep and the tick; remove the toast on `on_dismiss`.
-///
-/// It is still here so that an application that calls it compiles. Calling it removes
-/// nothing and changes nothing.
-#[deprecated(
-    since = "0.70.0",
-    note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes on_dismiss. Delete it. Removed in 0.73.0."
-)]
-#[derive(Debug, Default, Clone)]
-pub struct Holds {
-    /// No state: kept private so that [`Default`] stays the only way to make one.
-    _private: (),
-}
-
-#[allow(deprecated)]
-impl Holds {
-    /// Does nothing since 0.70: the toast stack holds the toast the reader is on
-    /// (RFC-148).
-    #[deprecated(
-        since = "0.70.0",
-        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call. Removed in 0.73.0."
-    )]
-    pub fn attend<M: Clone>(
-        &mut self,
-        _id: u64,
-        _attention: ToastAttention,
-        _toasts: &mut [Toast<M>],
-        _now: Instant,
-    ) {
-    }
-
-    /// Does nothing since 0.70: no toast is removed, whatever its age (RFC-148). The
-    /// stack publishes a toast's `on_dismiss` when its time is up.
-    #[deprecated(
-        since = "0.70.0",
-        note = "Does nothing since 0.70: the toast stack keeps each toast's time and publishes `on_dismiss`. Delete the call. Removed in 0.73.0."
-    )]
-    pub fn sweep<M: Clone>(&mut self, _toasts: &mut Vec<Toast<M>>, _now: Instant) {}
-}
-
 #[cfg(test)]
 mod contrast_tests;
 
@@ -901,206 +758,6 @@ mod tests {
                 "{pos:?} should use chronological order",
             );
         }
-    }
-
-    // -----------------------------------------------------------------------
-    // subscription (RFC-094 Unit 2) — had no test at all before this.
-    //
-    // `Subscription` has no `PartialEq`, so the branches can't be compared
-    // directly. `Subscription::units()` (a public count of recipes, via
-    // iced's own re-export of `iced_futures::Subscription`) distinguishes
-    // them: `Subscription::none()` has zero, a live `iced::time::every`
-    // subscription has one. Two of the four cases below are the negative
-    // half a doctest can't reach: no subscription when nothing needs
-    // sweeping.
-    // -----------------------------------------------------------------------
-
-    #[test]
-    fn subscription_units_reflect_whether_sweeping_is_needed() {
-        let empty: Vec<Toast<()>> = Vec::new();
-        assert_eq!(
-            subscription(&empty, || ()).units(),
-            0,
-            "an empty queue must not subscribe",
-        );
-
-        let persistent_only = vec![Toast::new(1, ToastIntent::Info, "a", "b", ()).persistent()];
-        assert_eq!(
-            subscription(&persistent_only, || ()).units(),
-            0,
-            "an all-persistent queue must not subscribe",
-        );
-
-        let one_transient = vec![Toast::new(2, ToastIntent::Info, "a", "b", ())];
-        assert_eq!(
-            subscription(&one_transient, || ()).units(),
-            1,
-            "a transient toast must subscribe",
-        );
-
-        let mixed = vec![
-            Toast::new(3, ToastIntent::Info, "a", "b", ()),
-            Toast::new(4, ToastIntent::Info, "a", "b", ()).persistent(),
-        ];
-        assert_eq!(
-            subscription(&mixed, || ()).units(),
-            1,
-            "any transient toast in the queue must subscribe, even alongside a persistent one",
-        );
-    }
-}
-
-#[cfg(test)]
-mod holds_tests {
-    use super::*;
-    use snora_core::ToastAttention::{FocusGained, FocusLost, PointerEntered, PointerLeft};
-    use snora_core::ToastIntent;
-
-    fn toasts(base: Instant) -> Vec<Toast<()>> {
-        let made = |id| {
-            Toast::new(id, ToastIntent::Info, "t", "m", ())
-                .with_lifetime(ToastLifetime::seconds(10))
-                .with_created_at(base)
-        };
-        vec![made(1), made(2), made(3).persistent()]
-    }
-
-    fn told(toasts: &[Toast<()>]) -> Vec<(u64, Instant)> {
-        toasts.iter().map(|t| (t.id, t.created_at)).collect()
-    }
-
-    /// RFC-148 S-1: the sweep removes nothing, at the deadline or long after it.
-    #[test]
-    fn sweep_removes_nothing_past_the_deadline() {
-        let base = Instant::now();
-        for past in [10, 11, 3600] {
-            let mut queue = toasts(base);
-            Holds::default().sweep(&mut queue, base + Duration::from_secs(past));
-            assert_eq!(told(&queue), told(&toasts(base)), "{past} s after");
-        }
-    }
-
-    /// RFC-148 S-1: telling it what the reader is on changes no toast, a release after a
-    /// hold included, which restarted the countdown until 0.69.
-    #[test]
-    fn attend_changes_no_toast() {
-        let base = Instant::now();
-        let later = base + Duration::from_secs(8);
-        let mut queue = toasts(base);
-        let mut holds = Holds::default();
-        for what in [PointerEntered, PointerLeft, FocusGained, FocusLost] {
-            holds.attend(1, what, &mut queue, later);
-            assert_eq!(told(&queue), told(&toasts(base)), "{what:?}");
-        }
-    }
-}
-
-#[cfg(test)]
-mod subscription_tests {
-    use super::*;
-    use snora_core::ToastIntent;
-
-    #[derive(Clone, Debug, PartialEq)]
-    enum Msg {
-        Tick,
-    }
-
-    /// With Error persistent by default (RFC-113), an application
-    /// showing only errors no longer wakes the runtime at all.
-    #[test]
-    fn a_queue_of_default_errors_asks_for_no_ticks() {
-        let toasts = vec![
-            Toast::new(1, ToastIntent::Error, "Failed", "No.", Msg::Tick),
-            Toast::new(
-                2,
-                ToastIntent::Error,
-                "Failed again",
-                "Still no.",
-                Msg::Tick,
-            ),
-        ];
-        assert!(
-            toasts
-                .iter()
-                .all(|t| matches!(t.lifetime, ToastLifetime::Persistent)),
-            "the fixture is not what it claims",
-        );
-        // `Subscription` has no public equality, so assert the
-        // condition `subscription` branches on, and that it branches.
-        let has_transient = toasts
-            .iter()
-            .any(|t| matches!(t.lifetime, ToastLifetime::Transient(_)));
-        assert!(!has_transient);
-        let _ = subscription(&toasts, || Msg::Tick);
-    }
-}
-
-#[cfg(test)]
-mod hover_wiring {
-    use crate::{AppLayout, render};
-    use iced::Element;
-    use iced_test::Simulator;
-    use snora_core::{Toast, ToastAttention, ToastIntent};
-
-    #[derive(Debug, Clone, PartialEq)]
-    enum Msg {
-        Body,
-        Dismiss(u64),
-        Hover(u64, ToastAttention),
-    }
-
-    fn layout(wired: bool) -> Element<'static, Msg> {
-        let body: Element<'static, Msg> = iced::widget::button(iced::widget::text("body"))
-            .on_press(Msg::Body)
-            .into();
-        let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Msg::Dismiss(7));
-        let l = AppLayout::new(body).toasts(vec![toast]);
-        render(if wired {
-            l.on_toast_attention(Msg::Hover)
-        } else {
-            l
-        })
-    }
-
-    /// Wired: moving the pointer onto the toast emits
-    /// `Hover(id, ToastAttention::PointerEntered)`.
-    #[test]
-    fn hovering_a_toast_reports_the_pointer_when_wired() {
-        let mut ui = Simulator::new(layout(true));
-        let bounds = ui
-            .find("Saved")
-            .expect("the toast draws its title")
-            .visible_bounds()
-            .expect("the title is visible");
-        ui.point_at(bounds.center());
-        let _ = ui.simulate([iced::Event::Mouse(iced::mouse::Event::CursorMoved {
-            position: bounds.center(),
-        })]);
-        let messages: Vec<Msg> = ui.into_messages().collect();
-        assert!(
-            messages.contains(&Msg::Hover(7, ToastAttention::PointerEntered)),
-            "no Hover(7, ToastAttention::PointerEntered) after the pointer entered the toast: {messages:?}",
-        );
-    }
-
-    /// Unwired: the same gesture emits nothing.
-    #[test]
-    fn hovering_a_toast_reports_nothing_when_unwired() {
-        let mut ui = Simulator::new(layout(false));
-        let bounds = ui
-            .find("Saved")
-            .expect("the toast draws its title")
-            .visible_bounds()
-            .expect("the title is visible");
-        ui.point_at(bounds.center());
-        let _ = ui.simulate([iced::Event::Mouse(iced::mouse::Event::CursorMoved {
-            position: bounds.center(),
-        })]);
-        let messages: Vec<Msg> = ui.into_messages().collect();
-        assert!(
-            messages.is_empty(),
-            "an unwired layout reported pointer movement: {messages:?}",
-        );
     }
 }
 

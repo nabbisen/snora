@@ -146,9 +146,6 @@ pub use snora_core::{
     MenuItem, Sheet, SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast,
     ToastIntent, ToastLifetime, ToastPosition,
 };
-// The relay's type, deprecated in 0.70 and still exported until it is removed.
-#[allow(deprecated)]
-pub use snora_core::ToastAttention;
 
 /// Zone-navigation vocabulary (RFC-060): [`focus::Cycle`] is the binding's direction, passed to
 /// [`keyboard::focus_zone`], which moves focus (RFC-126). `FocusZone`, `ZonePresence` and
@@ -187,8 +184,7 @@ pub mod render;
 /// Width-aware rendering: [`responsive::responsive_render`] (RFC-046).
 pub mod responsive;
 mod sound;
-/// Toast rendering, and the lifecycle helpers deprecated in 0.70
-/// ([`subscription`](toast::subscription), [`Holds`](toast::Holds)).
+/// Toast rendering and lifecycle: the stack keeps each toast's time.
 pub mod toast;
 
 pub use control::{Control, control};

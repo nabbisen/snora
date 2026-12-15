@@ -6,9 +6,9 @@
 # the library targets of the snora crates (`--lib`: no tests, no examples; examples subscribe and
 # draw buttons on purpose), so no test file needs an allow line. See ci.yaml.
 #
-# The allowances are the functions the application calls: `snora::toast::subscription` (deprecated) and, with the `system-appearance`
-# feature, `snora::system::appearance_changes` (RFC-144 step 3). Each carries a `cfg_attr(clippy_claims, expect(..))`, so that a config
-# this step failed to read fails it, and a third subscription anywhere in snora's own source is a failure.
+# The one allowance is the function the application calls: with the `system-appearance` feature,
+# `snora::system::appearance_changes` (RFC-144 step 3). It carries a `cfg_attr(clippy_claims, expect(..))`, so that a config this
+# step failed to read fails it, and any other subscription in snora's own source is a failure.
 disallowed-methods = [
   { path = "iced::widget::button", reason = "iced 0.14's button takes no keyboard input" },
   { path = "iced::widget::Button::new", reason = "iced 0.14's button takes no keyboard input" },

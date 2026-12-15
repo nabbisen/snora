@@ -148,51 +148,6 @@ impl ToastPosition {
 /// text does (RFC-113).
 const MINIMUM_READING_SECONDS: usize = 6;
 
-/// **Deprecated in 0.70:** the toast stack holds a toast itself (RFC-148), and nothing needs
-/// wiring.
-///
-/// What a reader's attention did to a toast: the pointer crossed its edge, or
-/// keyboard focus arrived on or left its controls (RFC-120 R-3).
-///
-/// What [`AppLayout::on_toast_attention`] hands an application. Until 0.69 it was
-/// handed on to `snora::toast::Holds::attend`, which now does nothing: the stack
-/// holds the toast the reader is on and restarts its time itself.
-///
-/// **A stack just built** (on the application's first frame, or when its `view`
-/// wraps `snora::render` differently from the last one) reports, once,
-/// `FocusLost` and `PointerLeft` for every toast the reader is not on. It cannot
-/// know what an earlier one reported.
-///
-/// `#[non_exhaustive]`: a third source of attention may come (a screen reader's
-/// cursor, say), and adding it must not break an application's `match`. (Its
-/// predecessor, a two-variant pointer enum removed in 0.59, could not take a focus
-/// variant without breaking every application that matched it.)
-///
-/// ```
-/// use snora_core::ToastAttention;
-///
-/// let a = ToastAttention::FocusLost;
-/// assert_ne!(a, ToastAttention::FocusGained);
-/// ```
-///
-/// [`AppLayout::on_toast_attention`]: crate::AppLayout::on_toast_attention
-#[deprecated(
-    since = "0.70.0",
-    note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this and handle on_dismiss alone. Removed in 0.73.0."
-)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum ToastAttention {
-    /// The pointer came onto the toast.
-    PointerEntered,
-    /// The pointer left the toast.
-    PointerLeft,
-    /// Keyboard focus arrived on a control in the toast.
-    FocusGained,
-    /// Keyboard focus left the toast's controls.
-    FocusLost,
-}
-
 /// Auto-dismiss policy for a toast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastLifetime {
@@ -313,9 +268,9 @@ pub struct Toast<Message: Clone> {
     /// every other intent gets
     /// [`ToastLifetime::reading_time`] for its own title and message.
     pub lifetime: ToastLifetime,
-    /// When this toast was made. **The toast stack does not read it** (0.70, RFC-148): it keeps
-    /// its own time, from when the toast is first shown. Only the deprecated
-    /// [`Toast::is_expired`] reads it.
+    /// When this toast was made: [`Toast::new`] sets it. **snora does not read it** (RFC-148): the
+    /// toast stack keeps its own time, from when the toast is first shown. It is yours to read, for
+    /// example to show how old a toast is.
     pub created_at: Instant,
     /// Published when the user presses the close button, and when a transient
     /// toast's time is up.
@@ -415,73 +370,38 @@ impl<Message: Clone> Toast<Message> {
         self.lifetime = ToastLifetime::Persistent;
         self
     }
-
-    /// Override the creation timestamp.
-    ///
-    /// **Deprecated in 0.70:** a toast's time starts when the stack first shows it, so this no
-    /// longer shortens or lengthens it (RFC-148).
-    #[deprecated(
-        since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): a toast's time starts when it is first shown, whatever this says. Removed in 0.73.0."
-    )]
-    #[must_use]
-    pub fn with_created_at(mut self, created_at: Instant) -> Self {
-        self.created_at = created_at;
-        self
-    }
-
-    /// True when this toast has outlived its transient deadline.
-    /// Persistent toasts always return `false`.
-    ///
-    /// **Deprecated in 0.70:** it counts from [`created_at`](Self::created_at), which is not when
-    /// the reader got the toast. An application does not need to ask: the stack publishes
-    /// [`on_dismiss`](Self::on_dismiss) when a toast's time runs out (RFC-148).
-    #[deprecated(
-        since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): it publishes on_dismiss when the time runs out, so do not sweep. Removed in 0.73.0."
-    )]
-    #[must_use]
-    pub fn is_expired(&self, now: Instant) -> bool {
-        match self.lifetime {
-            ToastLifetime::Persistent => false,
-            ToastLifetime::Transient(d) => now.saturating_duration_since(self.created_at) >= d,
-        }
-    }
 }
 
 #[cfg(test)]
-// `is_expired` and `with_created_at` are deprecated in 0.70 and still tested until removed.
-#[allow(deprecated)]
 mod tests {
     use super::*;
 
     /// RFC-113 R-1: an error must not vanish on its own.
+    ///
+    /// **What it would not catch:** a stack that dismisses a persistent toast anyway
+    /// (`snora`'s `a_persistent_toast_never_expires_and_asks_for_nothing` draws one).
     #[test]
     fn a_default_error_is_persistent() {
         let t = Toast::new(1, ToastIntent::Error, "Failed", "Could not save.", ());
         assert_eq!(t.lifetime, ToastLifetime::Persistent);
-        assert!(
-            !t.is_expired(t.created_at + Duration::from_secs(60)),
-            "a default Error toast expired within a minute: lifetime is {:?}",
-            t.lifetime,
-        );
     }
 
     /// RFC-113 R-1: the countdown follows how much there is to read.
     ///
-    /// 120 characters, so the rule gives 22s and the toast is still
-    /// there at 21.
+    /// 120 characters, so the rule gives 2 s + 120 / 6 = 22 s.
+    ///
+    /// **What it would not catch:** a stack that keeps a time other than the toast's lifetime
+    /// (`snora`'s `toast_countdown.rs` holds that).
     #[test]
     fn a_default_toast_lasts_as_long_as_it_takes_to_read() {
         let title = "x".repeat(20);
         let message = "y".repeat(100);
         let t = Toast::new(1, ToastIntent::Info, title, message, ());
-        assert!(
-            !t.is_expired(t.created_at + Duration::from_secs(21)),
-            "a 120-character toast expired within 21s: lifetime is {:?}",
+        assert_eq!(
             t.lifetime,
+            ToastLifetime::Transient(Duration::from_secs(22)),
+            "a 120-character toast"
         );
-        assert!(t.is_expired(t.created_at + Duration::from_secs(22)));
     }
 
     /// Every non-Error intent takes the reading time, not a constant.
@@ -536,24 +456,6 @@ mod tests {
             ToastLifetime::reading_time(&japanese, ""),
             ToastLifetime::reading_time(&ascii, ""),
         );
-    }
-
-    #[test]
-    fn persistent_never_expires() {
-        let t = Toast::new(1, ToastIntent::Info, "t", "m", ()).persistent();
-        assert!(!t.is_expired(Instant::now() + Duration::from_secs(3600)));
-    }
-
-    #[test]
-    fn transient_expires_past_deadline() {
-        let base = Instant::now();
-        let t = Toast::new(1, ToastIntent::Info, "t", "m", ())
-            .with_lifetime(ToastLifetime::millis(100))
-            .with_created_at(base);
-        assert!(!t.is_expired(base));
-        assert!(!t.is_expired(base + Duration::from_millis(50)));
-        assert!(t.is_expired(base + Duration::from_millis(100)));
-        assert!(t.is_expired(base + Duration::from_millis(200)));
     }
 
     #[test]

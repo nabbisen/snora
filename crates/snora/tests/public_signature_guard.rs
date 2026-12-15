@@ -1858,7 +1858,7 @@ fn the_name_reader_reads_visibility_attributes_and_owners() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// P61: the removed names stay removed; the deprecated replacements are present and deprecated.
+// P61: the removed names stay removed.
 // ---------------------------------------------------------------------------------------------------------------------
 
 /// A public name that was removed: in which crate it is looked for (`None`: every crate), on which self type (`None`: a
@@ -1937,6 +1937,54 @@ const REMOVED: &[Removed] = &[
         name: "ZonePresence",
         went: "0.64.0 (deprecated in 0.61.0, RFC-126)",
     },
+    Removed {
+        krate: None,
+        owner: Some("AppLayout"),
+        name: "on_toast_attention",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148): the method and the field",
+    },
+    Removed {
+        krate: None,
+        owner: None,
+        name: "ToastAttention",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148)",
+    },
+    Removed {
+        krate: None,
+        owner: Some("Toast"),
+        name: "with_created_at",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148)",
+    },
+    Removed {
+        krate: None,
+        owner: Some("Toast"),
+        name: "is_expired",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148)",
+    },
+    Removed {
+        krate: Some("snora"),
+        owner: None,
+        name: "subscription",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148): the toast tick, `toast::subscription`",
+    },
+    Removed {
+        krate: None,
+        owner: None,
+        name: "Holds",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148)",
+    },
+    Removed {
+        krate: None,
+        owner: Some("Holds"),
+        name: "attend",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148)",
+    },
+    Removed {
+        krate: None,
+        owner: Some("Holds"),
+        name: "sweep",
+        went: "0.73.0 (deprecated in 0.70.0, RFC-148)",
+    },
 ];
 
 /// Each removed name that `files` declare public again: as an item, an `impl` member, a `pub` field of a struct, or a
@@ -1985,9 +2033,8 @@ fn removed_names_present(files: &[Src]) -> Vec<String> {
 /// **And the crate:** `snora-interaction` was renamed from `snora-control` in 0.57.0. No manifest under `crates/` is named
 /// `snora-control` or depends on it under that name, and `snora-interaction`'s package name is `snora-interaction`.
 ///
-/// **And the replacements that are still here are deprecated, not live** (A1-078, C1-A26): `Holds::attend`,
-/// `ToastAttention` and `AppLayout::on_toast_attention` each exist once, public, under `#[deprecated]` (0.70.0, removed in
-/// 0.73.0). When 0.73 removes them, this half is what fails, and the three names move to `REMOVED`.
+/// (A1-078 and C1-A26 also held that the 0.70 replacements were deprecated, not live. That half ended in 0.73.0, when they
+/// were removed and their names moved to `REMOVED`.)
 ///
 /// Each removed name is shown caught by the reader on a planted literal source in
 /// `each_removed_name_is_caught_by_the_reader_on_a_planted_source`.
@@ -2048,42 +2095,13 @@ fn the_removed_names_stay_removed() {
         Some("\"snora-interaction\""),
         "crates/snora-interaction's package name"
     );
-
-    // The replacements: present, public, deprecated.
-    for (owner, name) in [
-        (Some("Holds"), "attend"),
-        (None, "ToastAttention"),
-        (Some("AppLayout"), "on_toast_attention"),
-    ] {
-        let found: Vec<(&Src, &Decl)> = files
-            .iter()
-            .flat_map(|f| f.public().map(move |d| (f, d)))
-            .filter(|(_, d)| d.kind != "use" && d.name == name && d.owner.as_deref() == owner)
-            .collect();
-        let label = format!(
-            "{}{name}",
-            owner.map(|o| format!("{o}::")).unwrap_or_default()
-        );
-        assert_eq!(
-            found.len(),
-            1,
-            "`{label}` is declared public once (it is deprecated in 0.70 and removed in 0.73; when it goes, move it to \
-             REMOVED): found {}",
-            found.len()
-        );
-        assert!(
-            found[0].1.deprecated,
-            "`{label}` ({}/src/{}) is not `#[deprecated]`: since 0.70 it does nothing, and an application must be told",
-            found[0].0.krate, found[0].0.rel
-        );
-    }
 }
 
 /// P61's reader, on one planted source per removed name: each is caught, and only it. A control source names every one
 /// of them where a caller cannot reach it (a comment, a string, `pub(crate)`, a test module, a private `impl` member).
 #[test]
 fn each_removed_name_is_caught_by_the_reader_on_a_planted_source() {
-    let planted: [(&str, &str); 11] = [
+    let planted: [(&str, &str); 19] = [
         ("snora_design", "pub enum Emphasis { Low, High }"),
         ("snora_design", "pub use crate::variants::Size;"),
         ("snora", "pub mod toast { pub fn sweep_expired() {} }"),
@@ -2107,6 +2125,26 @@ fn each_removed_name_is_caught_by_the_reader_on_a_planted_source() {
         ("snora_core", "pub mod focus { pub fn next_zone() {} }"),
         ("snora", "pub use snora_core::focus::FocusZone as Zone;"),
         ("snora_core", "pub struct ZonePresence;"),
+        (
+            "snora_core",
+            "impl<N, M> AppLayout<N, M> { pub fn on_toast_attention(mut self, f: M) -> Self { self } }",
+        ),
+        ("snora_core", "pub use toast::ToastAttention;"),
+        (
+            "snora_core",
+            "impl<M: Clone> Toast<M> { pub fn with_created_at(mut self) -> Self { self } }",
+        ),
+        (
+            "snora_core",
+            "impl<M: Clone> Toast<M> { pub fn is_expired(&self) -> bool { false } }",
+        ),
+        ("snora", "pub mod toast { pub fn subscription() {} }"),
+        ("snora", "pub struct Holds { _private: () }"),
+        (
+            "snora",
+            "impl Holds { pub fn attend(&mut self, id: u64) {} }",
+        ),
+        ("snora", "impl Holds { pub fn sweep(&mut self) {} }"),
     ];
     assert_eq!(
         planted.len(),
@@ -2135,7 +2173,10 @@ fn each_removed_name_is_caught_by_the_reader_on_a_planted_source() {
                    pub const NOTE: &str = \"pub fn next_zone() {}\";\n\
                    pub(crate) fn dismiss_on_escape() {}\n\
                    #[cfg(test)] mod tests { pub fn on_toast_hover() {} pub struct ToastHover; }\n\
-                   impl Holds { fn hover(&self) {} pub fn attend(&mut self) {} }\n\
+                   impl Holds { fn hover(&self) {} fn attend(&mut self) {} fn sweep(&mut self) {} }\n\
+                   pub(crate) fn subscription() {} pub(crate) struct ToastAttention;\n\
+                   impl Toast { pub(crate) fn with_created_at(self) {} fn is_expired(&self) {} }\n\
+                   impl AppLayout { fn on_toast_attention(self) {} }\n\
                    impl Other { pub const DEFAULT: u8 = 0; }\n\
                    pub struct Sized { pub size: u8 }";
     for krate in ["snora", "snora_core", "snora_design"] {

@@ -49,8 +49,7 @@
 //! What each platform reports, and which of those cells have been run on a real system, is the book's
 //! [per-platform table](https://nabbisen.github.io/snora/guides/accessibility.html#what-follows-the-system-per-platform).
 //!
-//! snora installs no subscription of its own: like [`toast::subscription`](crate::toast::subscription) before it,
-//! [`appearance_changes`] is a function **your** `subscription` calls.
+//! snora installs no subscription of its own: [`appearance_changes`] is a function **your** `subscription` calls.
 
 use iced::futures::{Stream, StreamExt as _};
 use snora_design::{Appearance, ContrastLevel, Scheme};
@@ -152,17 +151,17 @@ impl SystemAppearance {
 /// - **Until the system answers, your default stands.** If it does not answer, there is no item (see the module's page).
 /// - **It reads the system's preferences and sets nothing.**
 /// - **Read the system once:** do not also read `iced::system::theme`.
-// The one subscription of this feature, and the application installs it: snora installs none (`keyboard.md`). Same rule as
-// `toast::subscription`: `scripts/clippy-claims/clippy.toml` disallows `iced::Subscription` and `iced::Subscription::run`, and
-// CI's "snora draws no iced button and installs no subscription" step reads it with `--cfg clippy_claims`. Under that cfg this is
-// an `expect`, so that a config the step failed to read leaves the expectation unfulfilled and fails the step; in every other
-// build there is no config and no attribute.
+// The one subscription in the snora crates, and the application installs it: snora installs none (`keyboard.md`).
+// `scripts/clippy-claims/clippy.toml` disallows `iced::Subscription` and `iced::Subscription::run`, and CI's "snora draws no iced
+// button and installs no subscription" step reads it with `--cfg clippy_claims`. Under that cfg this is an `expect`, so that a
+// config the step failed to read leaves the expectation unfulfilled and fails the step; in every other build there is no config
+// and no attribute.
 #[cfg_attr(
     clippy_claims,
     expect(
         clippy::disallowed_types,
         clippy::disallowed_methods,
-        reason = "the function the application calls to install the system-appearance reader; the only one besides the toast sweep"
+        reason = "the function the application calls to install the system-appearance reader; the only one"
     )
 )]
 pub fn appearance_changes() -> iced::Subscription<SystemAppearance> {

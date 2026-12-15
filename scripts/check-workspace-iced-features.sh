@@ -18,15 +18,11 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 # One feature is exempt from the usage grep below: `tokio` supplies iced's
-# async executor. `crates/snora/src/toast.rs`'s `subscription()` (public,
-# unconditional -- no snora feature gates it) calls `iced::time::every`,
-# which does not exist at all without an executor feature compiled into
-# iced -- confirmed empirically by removing "tokio" from this line and
-# reproducing `error[E0425]: cannot find function 'every' in module
-# 'iced::time'`. This is a structural requirement, not a textual usage a
-# grep can see (nothing in this workspace's source literally says
-# "tokio"), so it cannot be verified the same way canvas/svg can and is
-# named here explicitly rather than silently exempted.
+# async executor. It was on the line for `snora::toast::subscription`, which
+# called `iced::time::every`; that function was removed in 0.73.0, so no
+# snora crate needs an executor now. It stays exempt and named until it is
+# decided whether to drop it: an application may rely on iced's tokio executor
+# arriving with snora, so removing it is its own change (see Cargo.toml).
 #
 # `web-colors` and `crisp` are exempt for a different reason, and
 # RFC-112 states it as a rule rather than a case: **a feature that

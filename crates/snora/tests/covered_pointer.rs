@@ -17,7 +17,6 @@
 //!
 //! Renderer follows `ICED_TEST_BACKEND` (default tiny-skia); wgpu needs `--test-threads=1`.
 // These drive the relay, deprecated in 0.70 and still working until it is removed.
-#![allow(deprecated)]
 #![cfg(feature = "widgets")]
 mod common;
 
@@ -31,10 +30,7 @@ use iced_runtime::core::event::Status;
 use iced_runtime::core::layout::{self, Layout};
 use iced_runtime::core::widget::{Operation, Tree, tree};
 use iced_runtime::core::{Clipboard, Event, Shell, Widget, mouse, renderer, window};
-use snora::{
-    AppLayout, Dialog, Menu, MenuAction, MenuItem, Sheet, SheetSize, Toast, ToastAttention,
-    ToastIntent,
-};
+use snora::{AppLayout, Dialog, Menu, MenuAction, MenuItem, Sheet, SheetSize, Toast, ToastIntent};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
@@ -43,7 +39,6 @@ enum Msg {
     Page,
     Slide(i32),
     Menu(MenuAction<u8, u8>),
-    Attention(u64, ToastAttention),
     Dismiss(u64),
     Picked(&'static str),
     SheetOk,
@@ -557,15 +552,16 @@ fn a_press_on_the_dim_or_a_backdrop_publishes_its_close_message_once() {
     assert!(r.messages.is_empty());
 }
 
-/// Toasts are never covered (Law 6): under a dialog the pointer reaches them and their ×
-/// can be pressed.
+/// Toasts are never covered (Law 6): under a dialog the pointer reaches them (over the × it is
+/// the hand) and their × can be pressed.
+///
+/// **What it would not catch:** a cover that blocks the pointer over the rest of the toast and
+/// leaves the × alone.
 #[test]
 fn a_toast_under_no_cover_gets_the_pointer_and_its_close_control_is_pressable() {
     fn view(cover: Cover) -> Element<'static, Msg> {
         let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Msg::Dismiss(7));
-        let base = AppLayout::new(page_scroller())
-            .toasts(vec![toast])
-            .on_toast_attention(Msg::Attention);
+        let base = AppLayout::new(page_scroller()).toasts(vec![toast]);
         snora::render(match cover {
             Cover::Dialog => base.dialog(dialog()).on_close_modals(Msg::CloseModals),
             Cover::Sheet => base
@@ -583,13 +579,10 @@ fn a_toast_under_no_cover_gets_the_pointer_and_its_close_control_is_pressable() 
             .expect("the toast's × is a focus target")
             .bounds
             .center();
-        r.point_at(Some(close));
-        r.redraw();
-        assert!(
-            r.messages
-                .contains(&Msg::Attention(7, ToastAttention::PointerEntered)),
-            "[{cover:?}] the pointer did not reach the toast: {:?}",
-            r.messages
+        assert_eq!(
+            r.interaction_at(close),
+            mouse::Interaction::Pointer,
+            "[{cover:?}] the pointer did not reach the toast's ×"
         );
         r.messages.clear();
         r.click_at(close);

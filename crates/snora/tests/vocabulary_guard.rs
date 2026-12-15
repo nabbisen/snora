@@ -144,9 +144,10 @@ fn every_pub_enum_of_snora_core_is_on_the_vocabulary_page() {
     enums.dedup();
 
     // The premise: the parser found the enums `main` had. A parser that finds fewer would pass for the wrong reason.
+    // (17 when the guard was written; 16 since 0.73.0 removed `ToastAttention`.)
     assert!(
-        enums.len() >= 17,
-        "snora-core had 17 `pub enum`s when this guard was written; the parser found {}: {enums:?}",
+        enums.len() >= 16,
+        "snora-core has 16 `pub enum`s; the parser found {}: {enums:?}",
         enums.len()
     );
 

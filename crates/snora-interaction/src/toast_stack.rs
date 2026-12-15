@@ -109,7 +109,13 @@ pub struct Expiry<Message> {
 
 /// What a [`ToastStack`] just built says of a toast the reader is not on.
 ///
-/// **Not for applications:** public because `snora`'s toast layer reads it.
+/// **Deprecated in 0.73, removed in 0.76:** nothing in snora uses it since 0.73.
+///
+/// **Not for applications:** deprecated in 0.73.0 and removed in 0.76.0; neither `snora` nor `snora-widgets` uses it.
+#[deprecated(
+    since = "0.73.0",
+    note = "nothing in snora uses it since 0.73; removed in 0.76.0"
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastReport {
     /// Keyboard focus is not on it.
@@ -119,6 +125,7 @@ pub enum ToastReport {
 }
 
 /// What the stack tells the application: the toast's key, and what about it.
+#[allow(deprecated)] // the deprecated `ToastReport`, until it is removed in 0.76.0
 type Report<'a, Message> = Box<dyn Fn(u64, ToastReport) -> Message + 'a>;
 
 /// A column of toasts that shows those that fit, and follows each by its key.
@@ -151,10 +158,15 @@ impl<'a, Message> ToastStack<'a, Message> {
         }
     }
 
+    /// **Deprecated in 0.73, removed in 0.76:** nothing in snora calls it since 0.73.
+    ///
     /// Tell the application, **once, from a stack just built,** that keyboard focus and the
-    /// pointer are not on the toasts they are not on. Used only for the deprecated
-    /// `on_toast_attention` relay (removed in 0.73): since 0.70 the stack keeps each toast's
-    /// time itself, and an application needs no report.
+    /// pointer are not on the toasts they are not on. It works as it did until it is removed.
+    #[deprecated(
+        since = "0.73.0",
+        note = "nothing in snora calls it since 0.73; removed in 0.76.0"
+    )]
+    #[allow(deprecated)] // its signature names the deprecated `ToastReport`
     pub fn report(mut self, report: impl Fn(u64, ToastReport) -> Message + 'a) -> Self {
         self.report = Some(Box::new(report));
         self
@@ -500,6 +512,7 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
                 // never let go.
                 let state = tree.state.downcast_mut::<State>();
                 let first = !std::mem::replace(&mut state.introduced, true);
+                #[allow(deprecated)] // the deprecated `ToastReport`, until it is removed in 0.76.0
                 if let Some(report) = self.report.as_ref().filter(|_| first) {
                     for &key in &self.keys {
                         // Not for the toast the reader is on now: what its controls

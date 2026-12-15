@@ -51,14 +51,11 @@
 //! application code without any wrapping trait or enum, and all overlay /
 //! close state lives as plain fields here.
 
-// `ToastAttention`'s field and builder stay, deprecated in 0.70, until the relay is removed.
-#![allow(deprecated)]
-
 use crate::{
     direction::LayoutDirection,
     overlay::{Dialog, Sheet},
     shortcuts::{Escape, Shortcuts},
-    toast::{Toast, ToastAttention, ToastPosition},
+    toast::{Toast, ToastPosition},
 };
 
 /// The complete declarative description of what should be on screen.
@@ -204,13 +201,6 @@ where
     /// strayed off a dialog closed it.
     pub on_close_modals: Option<Message>,
 
-    /// `f(toast_id, attention)`: what the reader's pointer and keyboard focus
-    /// did to a toast (RFC-120 R-3).
-    ///
-    /// **Deprecated in 0.70** (RFC-148): the toast stack holds a toast that is being read, with
-    /// nothing wired. Leave it unset.
-    pub on_toast_attention: Option<fn(u64, ToastAttention) -> Message>,
-
     /// The shortcuts router (RFC-116 R-2): keys with a modifier that jump, built
     /// in `view` from the same side bar, tab bar and crumbs the widgets get. The
     /// engine places it around the skeleton **inside the page's `Inert`**, so it
@@ -244,7 +234,6 @@ where
             direction: LayoutDirection::default(),
             on_close_menus: None,
             on_close_modals: None,
-            on_toast_attention: None,
             shortcuts: None,
             escape: Escape::default(),
         }
@@ -416,40 +405,6 @@ where
         self
     }
 
-    /// **Deprecated in 0.70** (RFC-148): the toast stack holds a toast that is being read, by the
-    /// pointer or by keyboard focus, and one waiting for room, with nothing wired. Remove the call.
-    ///
-    /// What it reports: `f(id, attention)` is emitted with
-    /// [`ToastAttention::PointerEntered`] and [`ToastAttention::PointerLeft`] as
-    /// the pointer crosses a toast, and with [`ToastAttention::FocusGained`] and
-    /// [`ToastAttention::FocusLost`] as keyboard focus arrives on and leaves the
-    /// toast's controls. It was for `snora::toast::Holds::attend`, which now does
-    /// nothing: no toast needs this to be held.
-    ///
-    /// ```
-    /// use snora_core::{AppLayout, ToastAttention};
-    ///
-    /// #[derive(Clone, Debug)]
-    /// enum Message {
-    ///     ToastAttention(u64, ToastAttention),
-    /// }
-    ///
-    /// let layout: AppLayout<(), Message> = AppLayout::new(());
-    /// let layout = layout.on_toast_attention(Message::ToastAttention);
-    /// assert!(layout.on_toast_attention.is_some());
-    /// ```
-    ///
-    /// Unset, the toast layer carries no tracking at all.
-    #[deprecated(
-        since = "0.70.0",
-        note = "the toast stack keeps each toast's time and publishes its on_dismiss (RFC-148): remove this call and handle on_dismiss alone. Removed in 0.73.0."
-    )]
-    #[must_use]
-    pub fn on_toast_attention(mut self, f: fn(u64, ToastAttention) -> Message) -> Self {
-        self.on_toast_attention = Some(f);
-        self
-    }
-
     // ---------------------------------------------------------------
     // Configuration setters.
     // ---------------------------------------------------------------
@@ -510,7 +465,6 @@ mod tests {
         assert!(l.shortcuts.is_none(), "shortcuts");
         assert!(l.on_close_menus.is_none(), "on_close_menus");
         assert!(l.on_close_modals.is_none(), "on_close_modals");
-        assert!(l.on_toast_attention.is_none(), "on_toast_attention");
         assert!(l.toasts.is_empty(), "toasts");
         assert_eq!(l.direction, LayoutDirection::Ltr);
         assert_eq!(LayoutDirection::default(), LayoutDirection::Ltr);
