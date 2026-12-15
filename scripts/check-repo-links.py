@@ -19,6 +19,23 @@ import re
 import sys
 
 SKIP = ("/target", "/.git", "/docs/book", ".git-exclude")
+
+# The RFC lifecycle policy is the owner's shared text, kept byte-identical to
+# the owner's own copy (owner, 2026-12-16). Its examples link to RFCs that
+# exist only in the example. Each is listed by file and target, so that any
+# other link in the file is still checked.
+EXAMPLE_LINKS = {
+    ("./rfcs/done/000-rfc-lifecycle-policy.md", target)
+    for target in (
+        "../done/010-revoke-tokens.md",
+        "./proposed/042-feature-flags.md",
+        "./proposed/047-caching.md",
+        "./done/010-revoke-tokens.md",
+        "./done/015-deprecate-old-api.md",
+        "./archive/023-multi-region.md",
+        "./archive/035-old-caching.md",
+    )
+}
 LINK = re.compile(r"\]\((\.[^)#:]+\.md)\)")
 
 broken, checked = [], 0
@@ -32,6 +49,8 @@ for root, _, files in os.walk("."):
         with open(path, encoding="utf-8", errors="replace") as fh:
             for target in LINK.findall(fh.read()):
                 checked += 1
+                if (path, target) in EXAMPLE_LINKS:
+                    continue
                 if not os.path.exists(os.path.normpath(os.path.join(root, target))):
                     broken.append((path, target))
 
