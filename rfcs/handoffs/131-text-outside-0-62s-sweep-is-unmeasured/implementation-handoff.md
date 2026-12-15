@@ -14,7 +14,7 @@ committed.
 
 ## Order
 
-1. **Unit 0 is one sweep with the non-text unit** (`rfcs/handoffs/non-text-contrast-0-63/`).
+1. **Unit 0 is one sweep with the non-text unit** ([non-text-contrast-0-63](https://github.com/nabbisen/snora/tree/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/non-text-contrast-0-63), in git history).
    - It uses the same frames: every text run at its level, every non-text element at 3:1.
    - **One review request:** `.git-exclude/review-request/drawn-contrast-unit0/`.
 2. **It starts after:**

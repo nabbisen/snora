@@ -2,7 +2,7 @@
 
 **RFC.** `rfcs/accepted/136-the-books-code-can-go-stale-without-a-test-failing.md`. Read R-1 to R-5.
 **Release target.** 0.66.0, beside the sweeps' housekeeping
-(`rfcs/handoffs/0-66-sweeps-own-time/`). Neither touches the other's files.
+([0-66-sweeps-own-time](https://github.com/nabbisen/snora/tree/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/0-66-sweeps-own-time), in git history). Neither touches the other's files.
 **Where.** On `main`, by the one-`main` route.
 
 ## Unit 1

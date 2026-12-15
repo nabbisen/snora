@@ -4,7 +4,7 @@
 (every question as suggested).
 **Release target.** 0.66.0, as an addition.
 **Starts** now (owner, 2026-11-26). **It comes before the 0.67 audit's request A**, since it ships in 0.66. H-1
-(`rfcs/handoffs/housekeeping-0-66/implementation-handoff.md`) may go in the same review request or beside it.
+([housekeeping-0-66](https://github.com/nabbisen/snora/blob/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/housekeeping-0-66/implementation-handoff.md), in git history) may go in the same review request or beside it.
 **Where.** On `main`, by the one-`main` route, **after the review approves it**. Probes are scratch, described and not
 committed.
 **Order.** Send Unit 0 for review first. Unit 1 starts after that review rules on Q-2 (the space between options).

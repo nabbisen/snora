@@ -153,7 +153,7 @@ exemption; and which cue carries the tab's state. These are in R-1 and Q-2 above
 
 ## What this is not
 
-- Not glyphs or borders: those are the non-text unit (`rfcs/handoffs/non-text-contrast-0-63/`).
+- Not glyphs or borders: those are the non-text unit ([non-text-contrast-0-63](https://github.com/nabbisen/snora/tree/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/non-text-contrast-0-63), in git history).
 - Not the unstyled path.
 - Not a palette change.
 

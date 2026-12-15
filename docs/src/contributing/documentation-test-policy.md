@@ -149,6 +149,35 @@ Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the
 examples in the doc comments.
 
+## Auditing the book's claims
+
+The fences and doctests above check that the book's **code** compiles. A claims audit checks that what the book
+**says** is held by a test. snora ran one for keyboard and overlays (0.62), for visual guarantees (0.63), for the
+adopter pages (0.67) and for the public rustdoc (0.69), each by this method. Their registers are dated records, kept
+in git history; the 0.62 one is [here](https://github.com/nabbisen/snora/tree/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/audit-0-62-keyboard-and-overlay-claims).
+
+**A claim is a sentence a reader could act on that says what snora does:** a behaviour, a guarantee, a rule or a
+limit. *"Escape publishes the overlay's escape message if one is set"*, *"a disabled control is not a focus target"*,
+*"the ring clears 3:1 in every preset"* and *"snora installs no subscription"* are claims. One sentence can hold
+several; split them.
+
+**Each claim gets one verdict:**
+
+| Verdict | Meaning | What the register gives |
+|---|---|---|
+| **Guarded** | a test exists whose assertion is this claim, and it would fail if the claim were false | the test's file and name; for about one claim in five, shown failing by a planted breakage (named backups and `sha256sum -c`, never `git checkout`) |
+| **Guarded in part** | a test covers some of it: one renderer, one path, one overlay | what is covered, and what is not |
+| **Unguarded, true** | no test, and a probe shows it holds | the probe, and a proposed test |
+| **Unguarded, false** | no test, and a probe shows it does not hold | reported at once, first in the register. It is a defect: the sentence is fixed or withdrawn, and if teams were told it, a letter says so (RFC-067) |
+| **Not testable here** | about iced, a platform, or a real window | why, and what check would settle it |
+
+**A claim held by a test that cannot fail is not guarded.** The pattern, as found in this project:
+- an assertion that passes whether or not the behaviour holds;
+- a test that reads the frame after an operation that repairs what it checks (RFC-123);
+- a second mechanism that produces the same result (RFC-125).
+
+Before trusting a guard, show that it can fail.
+
 ## Running docs tests locally
 
 ```bash

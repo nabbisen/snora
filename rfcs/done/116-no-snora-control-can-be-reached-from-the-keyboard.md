@@ -407,7 +407,7 @@ reader operates snora*, by pointer, keyboard and focus.
 - The first publish of `snora-interaction` follows `release-process.md`'s first-version
   procedure.
 
-Handoff: `handoffs/housekeeping-0-57/implementation-handoff.md`.
+Handoff: [housekeeping-0-57](https://github.com/nabbisen/snora/blob/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/housekeeping-0-57/implementation-handoff.md) (in git history: work packages that were not an RFC's companion left `rfcs/handoffs/` on 2026-12-16).
 
 ## Rulings, 2026-11-08: R-2, after Unit 0 (owner, confirmed after a check against the principles)
 

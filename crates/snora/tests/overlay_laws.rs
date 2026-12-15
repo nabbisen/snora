@@ -1,6 +1,7 @@
 //! The overlay laws, as drawn and as pressed (the 0.62 audit). Laws 1–8 are in
 //! `docs/src/overlay-interaction-semantics.md`; each test says which row of the audit's tables it
-//! answers (`rfcs/handoffs/audit-0-62-keyboard-and-overlay-claims/claims-a.md`).
+//! answers (0.62's audit register, `claims-a.md`; kept in git history:
+//! <https://github.com/nabbisen/snora/blob/7980a941ba03d9b36847a36084baaf56a5a74d79/rfcs/handoffs/audit-0-62-keyboard-and-overlay-claims/claims-a.md>).
 //!
 //! Renderer follows `ICED_TEST_BACKEND` (default tiny-skia); wgpu needs `--test-threads=1`.
 #![cfg(feature = "widgets")]
