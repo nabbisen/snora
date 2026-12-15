@@ -1,6 +1,6 @@
 # Developer Handoff — RFC-097 Unit 2: the supply-chain gate
 
-**Governing RFC.** **RFC-097** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md).
+**Governing RFC.** [RFC-097](../../done/097-snora-has-no-threat-model-and-no-supply-chain-gate.md).
 **Status.** Accepted (owner, 2026-09-12).
 **Release target.** **0.48.0.**
 **Touches.** `.github/workflows/` (new scheduled job), `deny.toml` (new),

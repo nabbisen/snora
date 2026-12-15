@@ -1,6 +1,6 @@
 # Developer Handoff — RFC-093 the channel register
 
-**Governing RFC.** **RFC-093** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md). *(Not linked by folder: an RFC moves between folders as it ships.)*
+**Governing RFC.** [RFC-093](../../done/093-a-contrast-gate-cannot-see-1-4-1.md).
 **Status.** Accepted (owner, 2026-09-02).
 **Release target.** **0.43.0.**
 **Touches.** `crates/snora/src/toast/`, `crates/snora-widgets/src/design/`,

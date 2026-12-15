@@ -1,6 +1,6 @@
 # Developer Handoff — RFC-092 checking claims
 
-**Governing RFC.** **RFC-092** — find it under `rfcs/accepted/`, `rfcs/done/` or `rfcs/archive/` via the index at [`rfcs/README.md`](../../README.md). *(Not linked by folder: an RFC moves between folders as it ships.)*
+**Governing RFC.** [RFC-092](../../done/092-claims-about-code-are-not-checked-the-way-code-is.md).
 **Status.** Accepted (owner, 2026-09-02).
 **Release target.** **0.43.0.** No crate code.
 **Implementation units.** One is yours. The prose half is the architect's.
