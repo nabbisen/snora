@@ -2,6 +2,8 @@
 
 **Status.** **Accepted 2026-12-15 (owner): "Yes. Accepted."** Every question as suggested. Unit 0:
 `rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit0-handoff.md`.
+**Amended 2026-12-15 (owner), after Unit 0:** route (i) is withdrawn, and snora's own text input is the route; it is
+built in 0.74 with R-5, R-6 and R-7. See [Amended after Unit 0](#amended-after-unit-0).
 Proposed 2026-12-15 (architect).
 **Raised.** By RFC-150 Q-3 (owner, 2026-12-13): the RFC for disabled buttons, chips and text inputs is written during
 0.73, and built in 0.74. Widened by the 0.73 scope (owner, 2026-12-15, Q-2 amended and Q-3):
@@ -11,8 +13,9 @@ Proposed 2026-12-15 (architect).
 
 **Release target.**
 - **The disabled part is built in 0.74.** That date is printed in the book and the CHANGELOG.
-- **The rest ships in the first cut after it is ready:** the press, the keyboard press, and the text input's hint and
-  edge. None of it holds the disabled part back.
+- **snora's own text input is built in 0.74 too,** carrying the edge, the hint and the disabled value together (amended
+  after Unit 0).
+- **The rest ships in the first cut after it is ready:** the press and the keyboard press. Neither holds 0.74.
 
 ---
 
@@ -204,7 +207,35 @@ stronger). Hover and focus may draw stronger, never weaker.
   before.
 - **The rest stays as the book already says it:** the hint, `text::secondary` and the disabled exemption until 0.74.
 
+## Amended after Unit 0
+
+**Unit 0 §1 measured route (i), and it does not hold** (`.git-exclude/reviewed/rfc151-unit0/`; the owner's file
+`rfc151-route-for-the-owner.md`):
+- it does not reach iced's own themes, or an application's own iced theme;
+- `strong` at 3:1 cannot carry the text drawn on it on four presets: the two ratios multiply, so no color escapes it;
+- the palette's `border` there makes marks and labels invisible on the high-contrast and soft presets;
+- a readable `secondary.base` turns secondary buttons and panels into solid blocks; progress bars and sliders lose
+  contrast between filled and unfilled;
+- and it could not meet R-6 or R-7 anyway. iced 0.14.2 draws the hint in the value's font and size, and no theme
+  draws a shape.
+
+**The owner's rulings (2026-12-15):**
+- **Q-R1. (i) is withdrawn; snora's own text input is the required route.** It is a control like snora's others, on
+  both paths. It carries R-5, R-6 and R-7 with no styling by the application, and states its keyboard route. The book
+  shows it wherever it shows a text input today. snora re-exports no iced `text_input`, so it is the only one in
+  snora's API.
+- **Q-R2. iced's own inputs, used directly, stay iced's, named in the book with their fixes:** `text_input`,
+  `combo_box`, `text_editor` (which iced 0.14.2 never draws disabled) and `pick_list`'s hint.
+- **Q-R3'. The input is built in 0.74, with R-5, R-6 and R-7,** so "text inputs follow in 0.74" stays true, and an
+  application's fields change once. The printed lines are narrowed now to "through snora's own text input". The 0.74
+  letter tells the teams; there is no letter now.
+
+**R-8 is amended accordingly:** read "(ii) is required, and (i) is withdrawn" for "(i) is required, and (ii) is a
+choice". **F-7's correction:** `progress_bar::secondary` reads `secondary.base` for its bar, and `strong` for its track.
+
 ## Review against snora's principles
+
+*(Written at proposal. The rows on (i) are superseded by [Amended after Unit 0](#amended-after-unit-0).)*
 
 | Principle | How the RFC holds it |
 |---|---|

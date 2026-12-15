@@ -300,7 +300,7 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
   - **A `text_input`'s edge: 1.54 to 1.65:1,** in every preset, the high-contrast ones included. That is under the 3:1
     a control's boundary needs (WCAG 1.4.11). iced draws the edge in `strong` (above: built to clear 1.5:1), not in the
     palette's `border`, which is checked at 3:1 and holds 3.38 to 21:1. The input's fill is the page, so the edge is all
-    that shows where the input is. **Until RFC-151 changes the default,** draw the resting edge in `border`, and the
+    that shows where the input is. **For iced's `text_input` used directly,** draw the resting edge in `border`, and the
     placeholder as above:
 
     ```text
@@ -315,8 +315,15 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
     ```
 
     Hover and focus already draw the edge stronger (`background.base.text`, `primary.strong`), and are left as they are.
-  - **A disabled input's value** is exempt from contrast (WCAG 1.4.3 exempts inactive components) and is not measured, until 0.74
-    (RFC-150 Q-3). **A disabled form control is not exempt** (0.73): a disabled checkbox, toggle, radio group, select and slider
+  - **A disabled input's value: 1.02 to 1.35:1.** It is exempt from contrast (WCAG 1.4.3 exempts inactive components) and
+    is not measured, until 0.74 (RFC-150 Q-3).
+  - **iced's other inputs fall short in the same ways:** a `combo_box` holds an iced `text_input` (the hint, the edge and
+    the disabled value, as above), a `text_editor` draws its hint and edge the same way, and **iced 0.14.2 never draws a
+    `text_editor` as disabled** (it looks the same whether it can be edited or not). A `pick_list`'s hint reads 1.02 to
+    1.35:1 against its fill.
+  - **From 0.74, snora's own text input** draws a 3:1 edge, a readable hint and a legible disabled value with no styling
+    (RFC-151). snora's theme cannot do this for iced's widgets: it hands iced colors, not styles, and the colors that
+    would fix them break other widgets (RFC-151, Unit 0). **iced's inputs used directly stay as named here.** **A disabled form control is not exempt** (0.73): a disabled checkbox, toggle, radio group, select and slider
     are drawn legibly, their labels hold the preset's muted level (at least 4.5:1) and their marks and fills hold 3:1, read from the
     drawn pixels like an enabled one's. See [Form controls](../guides/keyboard.md#form-controls).
 - **Nothing is stronger than the body text, under Soft.** `Soft` keeps `text_primary` at most 13:1 against the page, and

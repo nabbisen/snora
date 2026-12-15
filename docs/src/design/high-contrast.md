@@ -68,7 +68,8 @@ When testing under a high-contrast preset in the workbench:
 - Button text must meet 7:1 at rest, hovered and pressed (snora tests this on
   the drawn pixels). **A disabled button, chip or text input is exempt**
   (WCAG 1.4.3) **until 0.74** (RFC-150 Q-3): its label reads 2.5–3.0:1 here, and it is told
-  apart by its dimming (RFC-106), not by readable text. **A disabled form control is not
+  apart by its dimming (RFC-106), not by readable text. For text inputs, 0.74 brings snora's own
+  text input (RFC-151); iced's `text_input` used directly stays as iced draws it ([theme](theme.md)). **A disabled form control is not
   exempt (0.73):** the checkbox, toggle, radio group, select and slider keep a label of
   at least 4.5:1 and a mark of at least 3:1, and carry a slash (RFC-146, RFC-150).
 - The focus ring at `3.0` width must be visible when tabbing through

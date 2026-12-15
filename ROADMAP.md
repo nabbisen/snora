@@ -294,10 +294,12 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
 - **0.74, a control's state can be read:** [RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) (accepted 2026-12-15; Unit 0 measures during 0.73), for buttons and chips (disabled, and pressed:
   on `light_aaa` and `dark_aaa` a press now looks like a hover), and for text inputs (empty, typed, disabled).
   - **The hint in an empty `text_input` reads 1.00 to 1.10:1 on every preset** (measured 2026-12-15; the book states
-    it). The one default snora controls is iced's `secondary` color, which other iced widgets share, and a readable hint
-    is under 3:1 from typed text on six presets. So it is designed in the RFC, not patched.
-  - **The disabled part is built in 0.74,** as the book and the CHANGELOG print. The pressed part and the hint ship in
-    the first cut after each is ready, and never hold it back.
+    it).
+  - **Text inputs come through snora's own text input** (owner, 2026-12-15, after Unit 0). It carries the edge, the
+    hint and the disabled value. Changing the colors snora's theme hands iced was measured, and it breaks other widgets
+    and cannot meet the rules, so iced's own inputs stay iced's, named in the book.
+  - **The disabled part and snora's text input are built in 0.74,** as the book and the CHANGELOG print. The pressed
+    part ships in the first cut after it is ready, and never holds 0.74.
   - With it, `Control::on_key` is removed (the versioning policy).
 - **During 0.74, an RFC on the first frame following the system** (stikk's letter, owner 2026-12-15): our runs show
   macOS answering 0.5 to 0.8 s after every start, so a reader who chose dark may see a light default. It must need no

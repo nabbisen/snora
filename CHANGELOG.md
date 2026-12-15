@@ -61,7 +61,10 @@ has the lines.
   change.** The 0.71 radio look (an accent dot with a slash over the ring) is replaced by this one, so a chosen option that
   cannot be chosen is a filled disc with the slash cut out. `snora_style::form::row` no longer fades its disabled label. **Over a disabled control of the five, and over a radio option
   that cannot be chosen, the pointer is now `NotAllowed`** (it was none); nothing else about them changes. Disabled
-  buttons, chips and text inputs are still faded, and are exempt from the contrast floors, until 0.74.
+  buttons, chips and text inputs are still faded, and are exempt from the contrast floors, until 0.74. **For text inputs,
+  that comes through snora's own text input, new in 0.74;** iced's `text_input` used directly is not changed, because
+  snora's theme hands iced colors, not styles, and the colors that would fix it break other widgets (RFC-151, amended
+  2026-12-15). The book names it, with the style that fixes it.
 
 ## [0.72.0] — 2026-12-14
 
