@@ -27,6 +27,22 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Removed
+
+**A break:** code that still names one of these does not compile. All were deprecated in 0.70, when the toast stack
+began to keep each toast's time itself (RFC-148); [Migration 0.69 → 0.70](docs/src/guides/migration-0.69-to-0.70.md)
+has the lines.
+
+- `AppLayout::on_toast_attention`, the method **and the public field** of the same name: delete the call.
+- `ToastAttention`: delete the message arm that took it.
+- `snora::toast::subscription`: delete it from your `subscription`, with the tick message.
+- `snora::toast::Holds`, with `Holds::attend` and `Holds::sweep`: delete the value and the calls, and remove a toast
+  on its `on_dismiss`.
+- `Toast::with_created_at`: delete the call; the stack keeps each toast's time, from when it is first shown. Code of
+  your own that reads `Toast::created_at` can assign that public field.
+- `Toast::is_expired`: test your `update` on the toast's `on_dismiss` message instead. `Toast::created_at` stays;
+  snora does not read it.
+
 ### Added
 
 - **A build that draws in software only is supported, and CI checks it.** With `default-features = false` on snora and

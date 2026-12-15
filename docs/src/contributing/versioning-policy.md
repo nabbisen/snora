@@ -24,9 +24,9 @@ feature bridge), not a gate on whether a guide is written at all.
 | Behavior semantics change (changes doc invariant) | minor | Migration guide required; changelog note under **Changed** |
 | 1.0+ breaking change | major | Full migration guide |
 
-**Which enums are exhaustive.** On `main`, 12 of `snora-core`'s 17 public enums are exhaustive (the five
-`#[non_exhaustive]` ones are `Platform`, `Digits`, `ShortcutAction`, `TargetRole` and `ToastAttention`).
-`snora-design`'s `Tone`, `Density` and `TextContrast` are exhaustive too. `Icon` becomes `#[non_exhaustive]` in
+**Which enums are exhaustive.** On `main`, 11 of `snora-core`'s 16 public enums are exhaustive (the five
+`#[non_exhaustive]` ones are `Icon`, `Platform`, `Digits`, `ShortcutAction` and `TargetRole`).
+`snora-design`'s `Tone`, `Density` and `TextContrast` are exhaustive too. `Icon` became `#[non_exhaustive]` in
 0.67 (RFC-142), because a feature turned on elsewhere adds a variant. Whether the others stay exhaustive is part of
 the owner's 1.0 review (`api-freeze-review.md`). No variant has been added to an exhaustive `snora-core` enum since
 0.40. *(Corrected 2026-11-28, from the 0.67 audit: the table called any new variant additive.)*

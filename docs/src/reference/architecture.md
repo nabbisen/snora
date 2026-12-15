@@ -155,8 +155,8 @@ This crate binds the vocabulary to iced 0.14:
   (RFC-039) opt-in — and `sheet` paints an edge-anchored panel; the dim
   backdrop is owned by `render` itself.
 - Toast lifetimes — the toast stack keeps each toast's time and publishes its
-  `on_dismiss` when it runs out (0.70, RFC-148). `snora::toast::subscription`
-  and `snora::toast::Holds` are deprecated, and `Holds` does nothing.
+  `on_dismiss` when it runs out (0.70, RFC-148). An application installs no
+  subscription for it.
 - Re-exports of `snora-widgets` (when the `widgets` feature is on):
   its widgets under `snora::widget`, and `snora::direction`,
   `snora::style`, `snora::lucide` (with `lucide-icons` too) and the five
