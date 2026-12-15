@@ -462,6 +462,11 @@ restate the guide's content.
     variant — an accepted RFC lives in accepted/, not proposed/); update their
     Status fields and the rfcs/README.md index
 [ ] Run cargo-semver-checks against the previous release, on all six crates:
+    # A heavy local step: run it under the owner's Local Machine Resource
+    # Rules -- `nice -n 19 ionice -c 3`, at most half the cores
+    # (CARGO_BUILD_JOBS), only when the load average is under half the cores
+    # and the CPU is under 85 °C (pause until under 70), and report its
+    # duration and peak temperature.
     cargo-semver-checks --release-type patch --baseline-version <previous X.Y.Z>
     installed --locked at 0.51.0 into an isolated root (not ~/.cargo).
     EVERY finding must be named in this release's CHANGELOG (Changed,
@@ -490,9 +495,9 @@ restate the guide's content.
     `git status --porcelain Cargo.lock`; if it shows a diff, review what
     moved and why before committing. A lockfile that drifts unreviewed is
     worse than none: it carries the implied assertion that someone looked.
-[ ] cargo +<declared MSRV> check --workspace --all-features
-    # must pass against the committed Cargo.lock; an MSRV not re-checked
-    # at release time is a claim, not a fact
+[ ] The MSRV holds against the committed Cargo.lock: read CI's "MSRV holds
+    against the committed lockfile" job on the release commit (below)
+    # an MSRV not re-checked at release time is a claim, not a fact
 [ ] Confirm no resolved dependency declares a higher rust-version than the
     declared MSRV: cargo metadata --format-version 1 --all-features
 [ ] Run the advisory gate and decide, in person, what it found:
@@ -525,39 +530,43 @@ restate the guide's content.
     # command that locks 0 packages, and two real vulnerabilities were
     # written off as unfixable for half a day. Updating the parent fixed
     # both inside MSRV. A remedy suggestion is not a reachability finding.
-[ ] cargo fmt --all --check
-    # Note --all: a bare `cargo fmt --check` misses the example crates,
-    # where most drift accumulates. CI enforces this on every PR and push
-    # as of 0.28.1; before that nothing ran it, and it had silently stopped
-    # passing on a clean tree for several releases while still sitting in
-    # this checklist. Do not tick a gate you have not seen pass.
-[ ] cargo check --workspace --all-features
-[ ] scripts/check-workflows.sh
-    # Needs actionlint (it fetches the pinned version) AND shellcheck on PATH.
-    # Since 0.65 it refuses to run without shellcheck: before, it linted
-    # without it and exited 0, and b1d9e58 went red on main (SC2046) with every
-    # local gate green. Read EVERY workflow's result after a push, not only
-    # ci.yaml's: Workflow lint is a separate workflow.
-[ ] cargo clippy --workspace --all-targets --all-features -- -D warnings
-[ ] cargo test -p snora-core
-[ ] cargo test -p snora-design
-[ ] cargo test -p snora-widgets --features design
-[ ] cargo test -p snora --lib --all-features
-[ ] cargo test -p snora --test render_semantics   # CI hardware; may OOM locally
-[ ] cargo test --workspace --all-features | grep -A2 "Doc-tests"
-    # Confirm the passed/ignored counts per crate match
-    # documentation-test-policy.md's "Current counts" table; update that
-    # table if a doctest was added, removed, promoted, or newly ignored.
-    # Every fence left at `ignore` must carry a stated reason (RFC-064) —
-    # `grep -B1 '```rust,ignore\|```ignore' crates/ -r --include="*.rs"`
-    # to spot-check one wasn't added without one.
-[ ] cargo check -p snora --no-default-features --features iced-default   # RFC-112
-[ ] mdbook build docs               # validates the book renders
-[ ] mdbook test docs                # validates the doc-fence policy
-[ ] All examples in examples/README.md acceptance matrix compile
-    (covered by workspace check above; verify no example was removed)
+[ ] Audit for security flaws (owner's release rule, 2026-12-16).
+    If this release adds a new data flow, an external integration, or
+    permission logic (for snora: reading a system setting over D-Bus or a
+    portal, a file read, a network call, a dependency with a build script),
+    update docs/src/reference/threat-model.md. Otherwise read each control
+    the threat model lists and confirm it still holds. Either way, the
+    CHANGELOG's **Security:** label says which ("unchanged" is a value).
+[ ] Verify every doc matches what changed: the book pages each RFC in this
+    release names, the rustdoc of every changed public item, and the
+    migration guide.
+[ ] Read CI's result for the release commit: EVERY workflow green, not only
+    ci.yaml's (Docs, Workflow lint, Binary size and Build cost are separate
+    workflows). CI is the full matrix (owner's Local Machine Resource Rules,
+    2026-12-16): fmt with --all, clippy in all three forms, every crate's
+    tests, the feature matrix, the MSRV job, the docs build and test, the
+    workflow lint, both renderers. Do not repeat them locally on the same
+    commit; release.yaml refuses a tag whose commit is not green
+    (scripts/check-commit-ci-green.sh), so a gate cannot be skipped.
+    # Before 2026-12-16 this checklist ran fmt, check, clippy and the tests
+    # by hand, and noted that `cargo fmt --check` had once silently stopped
+    # passing while still listed here. The lesson stands in another form:
+    # do not tick a gate you have not seen pass. Seeing it pass is reading
+    # CI's run for this SHA (by its full SHA: `gh run list --commit`).
+[ ] From the Rust quality gate's log on that run: the Doc-tests counts per
+    crate match documentation-test-policy.md's "Current counts" table;
+    update that table if a doctest was added, removed, promoted, or newly
+    ignored. Every fence left at `ignore` carries a stated reason (RFC-064):
+    `grep -B1 '```rust,ignore\|```ignore' crates/ -r --include="*.rs"`.
+[ ] No example in examples/README.md's acceptance matrix was removed
+    (CI's workspace check compiles them).
 [ ] Workbench manual QA checklist completed (docs/src/getting-started/06-workbench.md)
 [ ] cargo package --workspace
+    # A heavy local step: run it under the owner's Local Machine Resource
+    # Rules -- `nice -n 19 ionice -c 3`, at most half the cores
+    # (CARGO_BUILD_JOBS), only when the load average is under half the cores
+    # and the CPU is under 85 °C (pause until under 70), and report its
+    # duration and peak temperature.
     # Inspects all six .crate archives (snora-core, snora-design,
     # snora-style, snora-interaction, snora-widgets, snora — snora-style added
     # in RFC-055, 0.32.0; snora-interaction in RFC-116, named snora-control
