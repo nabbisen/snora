@@ -4,6 +4,7 @@
 `rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit0-handoff.md`.
 **Amended 2026-12-15 (owner), after Unit 0:** route (i) is withdrawn, and snora's own text input is the route; it is
 built in 0.74 with R-5, R-6 and R-7. See [Amended after Unit 0](#amended-after-unit-0).
+**The look ruled 2026-12-16 (owner):** see [The look](#the-look-owner-2026-12-16).
 Proposed 2026-12-15 (architect).
 **Raised.** By RFC-150 Q-3 (owner, 2026-12-13): the RFC for disabled buttons, chips and text inputs is written during
 0.73, and built in 0.74. Widened by the 0.73 scope (owner, 2026-12-15, Q-2 amended and Q-3):
@@ -232,6 +233,43 @@ stronger). Hover and focus may draw stronger, never weaker.
 
 **R-8 is amended accordingly:** read "(ii) is required, and (i) is withdrawn" for "(i) is required, and (ii) is a
 choice". **F-7's correction:** `progress_bar::secondary` reads `secondary.base` for its bar, and `strong` for its track.
+
+## The look (owner, 2026-12-16)
+
+Ruled from Unit 0's four rounds (`.git-exclude/tasks/architect/rfc151-look-for-the-owner.md`): "All your suggestions are
+accepted."
+
+- **L-1. A disabled button has one look:** no fill, the palette's `border` edge, a `text_muted` label, and the slash.
+  - **A disabled control keeps the boundary it had.** Primary and danger turn their fill into the edge. Secondary
+    keeps its edge. **A ghost keeps none:** a muted word and the slash, so a disabled ghost is never louder than an
+    enabled one.
+  - **A disabled chip keeps a muted fill when selected.** For a chip, as for a checkbox, the fill means "on"
+    (RFC-150).
+- **L-2. The slash goes beside words, or across a mark, and never across a word.**
+  - **A button or chip with words keeps the slash's room on both sides of its label (a-sym):** the slash at 1.25 × the
+    label size, so the label stays centered in every state. Measured: about 40 px wider at 100 % text and 80 px at
+    200 %, with 0 of 112 cells moving between states.
+  - **A control that is only a mark** has the slash across the mark, with the gap the slider's thumb has, and keeps no
+    room. The book says: an icon alone cannot say why it is unavailable, so leave it enabled and say why (R-9), or
+    remove it.
+  - **A text input's room, at the start or at the end:** not yet ruled; Round 4 draws both.
+- **L-3. A press shows an inner ring:** 2 px wide, 3 px inside the edge, in the label's color, the same for pointer,
+  touch and key.
+  - A key press shows it from key-down to key-up, in Unit 0 §4's "cleared" form: set on a key-down that is not a
+    repeat, and cleared on key-up, on losing focus, on the window's `Unfocused`, on being disabled, on a pointer press
+    elsewhere, and when a layer covers the control.
+  - Publishing stays on key-down.
+- **L-4. The hint is italic,** at full size, in `text_muted`, drawn by snora's own input.
+  - **A font with no italic face draws it upright, with no error.** iced 0.14 asks for no synthetic slant. The book
+    names this.
+  - **Italic is harder for some readers with dyslexia** in running text. A hint is a few words, and keeps its reading
+    level. The book names the trade-off.
+- **L-5. A control keeps the slash's room by default,** and gains one way to say it is a mark alone (the slash across,
+  no room). The default never crosses a word. Saying "mark alone" changes only where the slash goes, never whether it
+  is drawn. The form of that one way is designed in Unit 1.
+
+**The release is unchanged:** 0.74 builds L-1 and L-2 for buttons and chips, and snora's text input with R-5 to R-7.
+L-3, the press, ships at the first cut after it is ready.
 
 ## Review against snora's principles
 
