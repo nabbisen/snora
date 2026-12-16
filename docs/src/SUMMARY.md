@@ -130,7 +130,7 @@
 - [Semantic accessibility policy](contributing/semantic-accessibility.md)
 - [Recipes and dogfood process](contributing/recipes.md)
 - [API governance — Snora Design](contributing/api-governance.md)
-- [Documentation test policy](contributing/documentation-test-policy.md)
+- [Documentation policy](contributing/documentation-test-policy.md)
 - [Anchored popover design](contributing/anchored-popover-design.md)
 - [Public API freeze review](contributing/api-freeze-review.md)
 - [Versioning policy](contributing/versioning-policy.md)

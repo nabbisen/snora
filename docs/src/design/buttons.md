@@ -48,10 +48,7 @@ an underline clear of the next line's accents and tall letters. It was
 measured at scale 1, 1.5 and 2, in three fonts, at 12 to 32 px (RFC-117).
 **The link is as tall as a `ghost` with the same label**, because its padding
 gives the extra height back, except for a label of 40 px or more, where there is
-no padding left to give and it is 3 px taller. *(Changed in 0.68: the two
-high-contrast presets were also 1 px taller from 24 px, to keep their wider focus
-ring off the underline. No ring touches its control since 0.68, so they are now as
-the others.)*
+no padding left to give and it is 3 px taller.
 
 The gap is measured from the line's box, which is all iced reports. A font
 whose descenders reach past its own line box comes closer to the underline
@@ -116,9 +113,8 @@ iced's default look and the theme's ring.
   its width plus 2 (4 out for a 2 px ring, 5 out for the high-contrast presets' 3 px
   ring), so **a 2 px band of what the control sits on separates the ring from the
   control**: the ring has one neighbour, and its color is chosen against that one.
-  *(Corrected in 0.62: `ring_offset`'s rustdoc called it a gap.)* *(Changed in 0.68:
-  the offset was 2, so the ring touched its control, and on a primary button, whose
-  fill is the ring's color in the light presets, it could not be seen.)* Where the token's color
+  *(Corrected in 0.62: `ring_offset`'s rustdoc called it a gap.)* The band is what keeps the ring
+  visible on a primary button, whose fill is the ring's color in the light presets. Where the token's color
   would not, it is black or white instead. It is drawn above neighbouring
   controls, so a neighbour cannot hide part of it.
 - **Target size (RFC-115).** A button is at least

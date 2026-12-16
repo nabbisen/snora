@@ -42,8 +42,7 @@ lookup.
 below its trigger, at the trigger's start edge (the end edge under RTL), and kept inside
 the window. **If it does not fit below and there is more room above, it opens above
 instead.** Either way it is no taller than the room on its side, and the rest scrolls. The
-select's list follows the same rule. *(Changed in 0.68: a trigger at the window's bottom
-edge opened a list with no height, which the keyboard could walk and nobody could see.)*
+select's list follows the same rule.
 - **It takes no room,** so opening it moves nothing.
 - **A dropdown taller than the window scrolls,** and the item with keyboard focus is kept
   in view.

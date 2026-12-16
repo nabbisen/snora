@@ -183,11 +183,8 @@ notice's `Neutral` and `Accent` tones say no status, and take no mark.
 - **A progress bar's tone is still color only.** Its value is also printed as a
   percentage, which carries the meaning.
 
-*(Changed in 0.67: until then the prefabs distinguished these variants by color alone, and
-this page said a consumer must supply the non-color channel. RFC-093 had ruled against a
-cue in 2026-09, to reopen if someone expected one. The book itself did, and the owner's
-2026-11-27 ruling on serving older and visually impaired people changed who the default is
-for.)*
+The prefabs carry the non-color cue themselves, so a consumer need not supply it: the owner's ruling of
+2026-11-27 is that the default serves older and visually impaired people (RFC-143).
 
 ## Ticks, chevrons and the × (0.69, RFC-145)
 

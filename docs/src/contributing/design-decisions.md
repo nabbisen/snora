@@ -450,86 +450,10 @@ Snora's modal dim provides visual modality, pointer blocking and keyboard blocki
 RFC-119), and Tab inside a modal is bounded to the modal and the toasts. It does not build a strict focus trap (a
 wrap with no gap).
 
-**Corrected (RFC-060):** the previous text here said iced 0.14's
-`operate` machinery and `widget::Id` "make programmatic focus queries
-possible" — true, but incomplete in the way that matters. Verified
-against snora's exact feature set (as of 0.42.0: `tokio` only — RFC-088
-removed `canvas` and `svg`; no `advanced`): *moving* focus (`operation::focus_next()` /
-`focus_previous()` → `Task`) is reachable today without any new
-feature. *Querying* which widget is focused (`focusable::find_focused()`)
-is reachable only with iced's `advanced` feature, which snora does not
-enable. A reader taking the old sentence at face value would conclude
-the query is free; it is not.
-
-**Corrected again 2026-09-02, by apimokka.** The sentence above is true of
-*snora*, and it was being used for something it does not support. RFC-078 cited
-*"apimokka declined"* as evidence that demand for focus trapping was withdrawn.
-apimokka's decline was based on the constraint in this record — and **the
-constraint does not bind them**: they have declared `iced`'s `advanced` feature
-on their own dependency since before adopting snora, for unrelated reasons, so
-`find_focused` is reachable in their application today (verified here:
-`iced::advanced::widget` re-exports `core::widget::*`, which carries
-`operation::focusable::find_focused`, plus `advanced::widget::operate` to run
-it).
-
-**That makes the demand evidence circular.** Our sentence went into two of their
-documents as *"containment is impossible"*, and their resulting decline came back
-to us as independent evidence that nobody wants it. It was our own claim
-returning with a different name on it.
-
-This does **not** create demand — apimokka is not asking for trapping and has not
-designed one. What changes is the quality of the evidence: a consumer's decline
-is not independent when we supplied the premise. **Ask why a team declined before
-counting the decline.**
-
-**The reconsideration trigger fired, and nothing checked it.** The
-condition was "a concrete downstream app demonstrates the need and iced
-provides a stable, cross-platform focus API." tekstide is that
-downstream app — they implemented zone-based focus cycling themselves
-and called modal focus trapping "security machinery... proven with a
-positive control," specifically because snora did not offer it. And the
-API split above means the *moving* half of the condition is met today.
-Nobody re-read this record when either half changed; a reconsideration
-trigger with no scheduled re-check is a note, not a mechanism. RFC-060
-is the response to the first half (frame-level zone navigation, which
-only needs *moving* focus) — trapping itself needs the *querying* half,
-which still needs a decision.
-
-**The additive constraint survives this correction and is inherited.**
-Any focus implementation must remain additive: trapping must arrive as
-a new optional `Dialog`/`Sheet` field, per RFC-011-C rules, not a change
-to an existing field or a new default behaviour. RFC-060 binds its own
-Q-1 (whether to enable iced's `advanced` feature for trapping) to this
-constraint explicitly, rather than treating it as settled by that
-RFC alone — enabling `advanced` has its own compile-cost, binary-size
-and API-stability consequences, measured separately, not decided as a
-side effect of shipping zone navigation.
-
-**What actually changed here:** the *reason* trapping stays deferred,
-from "unproven" to "measured, scoped, and waiting on one feature
-decision (Q-1)." The decision itself is not reversed — trapping is
-still not shipped.
-
-**Corrected again (RFC-082, 2026-08-20): tekstide, the concrete app
-that fired the trigger above, has since withdrawn as a demand
-signal.** On 2026-08-18 they told us directly: *"keystroke suppression
-is stronger than trapping for our threat model and we would not
-switch to trapping even if you shipped it."* Our own 0.36.1 note
-already recorded the consequence — *"the demand column for modal
-focus trapping is empty"* — alongside arama (out) and apimokka
-(declined). **No consumer is currently a demand signal for trapping.**
-
-**This does not resolve Q-1.** Whether to enable iced's `advanced`
-feature by default is a separate decision — it does not depend on
-consumer demand and is not decided by this correction. **The
-measurement that would have decided it (RFC-078) was archived
-2026-08-20**, superseded by the owner's direct ruling: `advanced` will
-not be enabled by default, and no consumer ever requested it. If
-trapping is ever built, `advanced` belongs behind its own opt-in
-feature, never a default. **The decision stays deferred** — only the
-evidence changed: the register no longer lists a consumer as currently
-asking for it, but the blocker and the additive constraint above are
-unaffected.
+The decision stays deferred. Trapping is not shipped. If it is built, it arrives additively, as a new optional
+`Dialog` or `Sheet` field (RFC-011-C), and `advanced`, which it would need to query focus, would sit behind its own
+opt-in feature and never be a default. No consumer is a demand signal for it today.
+*Corrected; the history is in [Record](#record) below.*
 
 **Changed 2026-11-07 (RFC-116, RFC-119): the keyboard reached beneath a modal for
 one unreleased stretch, and the fix needed no `advanced`.** Once RFC-116 made every
@@ -703,6 +627,93 @@ cargo tree -p snora --all-features | grep -i accesskit
 The trigger has **not** fired, and the position recorded above remains
 accurate. Re-run this check, not just the `crates/*/src/` grep, at each
 future re-read of this trigger.
+
+## Record
+
+What happened, kept as it was written. The decisions above are the current ones.
+
+### Why focus trapping is deferred (v0.14): the chain of corrections
+
+**Corrected (RFC-060):** the previous text here said iced 0.14's
+`operate` machinery and `widget::Id` "make programmatic focus queries
+possible" — true, but incomplete in the way that matters. Verified
+against snora's exact feature set (as of 0.42.0: `tokio` only — RFC-088
+removed `canvas` and `svg`; no `advanced`): *moving* focus (`operation::focus_next()` /
+`focus_previous()` → `Task`) is reachable today without any new
+feature. *Querying* which widget is focused (`focusable::find_focused()`)
+is reachable only with iced's `advanced` feature, which snora does not
+enable. A reader taking the old sentence at face value would conclude
+the query is free; it is not.
+
+**Corrected again 2026-09-02, by apimokka.** The sentence above is true of
+*snora*, and it was being used for something it does not support. RFC-078 cited
+*"apimokka declined"* as evidence that demand for focus trapping was withdrawn.
+apimokka's decline was based on the constraint in this record — and **the
+constraint does not bind them**: they have declared `iced`'s `advanced` feature
+on their own dependency since before adopting snora, for unrelated reasons, so
+`find_focused` is reachable in their application today (verified here:
+`iced::advanced::widget` re-exports `core::widget::*`, which carries
+`operation::focusable::find_focused`, plus `advanced::widget::operate` to run
+it).
+
+**That makes the demand evidence circular.** Our sentence went into two of their
+documents as *"containment is impossible"*, and their resulting decline came back
+to us as independent evidence that nobody wants it. It was our own claim
+returning with a different name on it.
+
+This does **not** create demand — apimokka is not asking for trapping and has not
+designed one. What changes is the quality of the evidence: a consumer's decline
+is not independent when we supplied the premise. **Ask why a team declined before
+counting the decline.**
+
+**The reconsideration trigger fired, and nothing checked it.** The
+condition was "a concrete downstream app demonstrates the need and iced
+provides a stable, cross-platform focus API." tekstide is that
+downstream app — they implemented zone-based focus cycling themselves
+and called modal focus trapping "security machinery... proven with a
+positive control," specifically because snora did not offer it. And the
+API split above means the *moving* half of the condition is met today.
+Nobody re-read this record when either half changed; a reconsideration
+trigger with no scheduled re-check is a note, not a mechanism. RFC-060
+is the response to the first half (frame-level zone navigation, which
+only needs *moving* focus) — trapping itself needs the *querying* half,
+which still needs a decision.
+
+**The additive constraint survives this correction and is inherited.**
+Any focus implementation must remain additive: trapping must arrive as
+a new optional `Dialog`/`Sheet` field, per RFC-011-C rules, not a change
+to an existing field or a new default behaviour. RFC-060 binds its own
+Q-1 (whether to enable iced's `advanced` feature for trapping) to this
+constraint explicitly, rather than treating it as settled by that
+RFC alone — enabling `advanced` has its own compile-cost, binary-size
+and API-stability consequences, measured separately, not decided as a
+side effect of shipping zone navigation.
+
+**What actually changed here:** the *reason* trapping stays deferred,
+from "unproven" to "measured, scoped, and waiting on one feature
+decision (Q-1)." The decision itself is not reversed — trapping is
+still not shipped.
+
+**Corrected again (RFC-082, 2026-08-20): tekstide, the concrete app
+that fired the trigger above, has since withdrawn as a demand
+signal.** On 2026-08-18 they told us directly: *"keystroke suppression
+is stronger than trapping for our threat model and we would not
+switch to trapping even if you shipped it."* Our own 0.36.1 note
+already recorded the consequence — *"the demand column for modal
+focus trapping is empty"* — alongside arama (out) and apimokka
+(declined). **No consumer is currently a demand signal for trapping.**
+
+**This does not resolve Q-1.** Whether to enable iced's `advanced`
+feature by default is a separate decision — it does not depend on
+consumer demand and is not decided by this correction. **The
+measurement that would have decided it (RFC-078) was archived
+2026-08-20**, superseded by the owner's direct ruling: `advanced` will
+not be enabled by default, and no consumer ever requested it. If
+trapping is ever built, `advanced` belongs behind its own opt-in
+feature, never a default. **The decision stays deferred** — only the
+evidence changed: the register no longer lists a consumer as currently
+asking for it, but the blocker and the additive constraint above are
+unaffected.
 
 [`TabBar`]: ../reference/vocabulary.md
 [`Crumb`]: ../reference/vocabulary.md

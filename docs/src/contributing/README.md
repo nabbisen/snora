@@ -31,7 +31,7 @@ you are here.
 |---|---|
 | [Release process](release-process.md) | Full release checklist including publish order |
 | [Versioning policy](versioning-policy.md) | Change-type table, Fixed vs Changed rule, deprecation bridge rules |
-| [Documentation test policy](documentation-test-policy.md) | Code fence classification rules; no bare `rust` fence policy |
+| [Documentation policy](documentation-test-policy.md) | Code fence classification rules; no bare `rust` fence policy; what a release must say when a capability arrives, leaves or is withdrawn |
 | [Feedback and scope](feedback-and-scope.md) | Feature-request triage; what belongs in Snora vs application code |
 | [Consumer requirements](consumer-requirements.md) | The register of one team's written requirements, with status and evidence |
 

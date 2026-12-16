@@ -24,6 +24,9 @@ feature bridge), not a gate on whether a guide is written at all.
 | Behavior semantics change (changes doc invariant) | minor | Migration guide required; changelog note under **Changed** |
 | 1.0+ breaking change | major | Full migration guide |
 
+Inside a workspace cycle, **all member crates share one version**. It is enforced by `[workspace.package].version`
+inheritance: one edit moves every crate (the release process says how).
+
 **Which enums are exhaustive.** On `main`, 11 of `snora-core`'s 16 public enums are exhaustive (the five
 `#[non_exhaustive]` ones are `Icon`, `Platform`, `Digits`, `ShortcutAction` and `TargetRole`).
 `snora-design`'s `Tone`, `Density`, `TextContrast`, `Scheme` and `TextScale` are exhaustive too. `Icon` became `#[non_exhaustive]` in

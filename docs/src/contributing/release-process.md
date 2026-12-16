@@ -7,18 +7,7 @@ artifact.
 
 ## Versioning policy
 
-Snora is pre-1.0 and follows the conventions of pre-1.0 SemVer:
-
-- **Patch (`0.x.y` → `0.x.(y+1)`)** — bug fixes only. No API change,
-  no behavior change visible to a typical app.
-- **Minor (`0.x` → `0.(x+1)`)** — feature additions, API additions,
-  and *small* breaking changes when justified. The `0.4 → 0.5`
-  toast-default change is an example.
-- **Major (`0.x` → `0.(x+1)`)** does not exist; a true major bump
-  will be `1.0` with a stability pledge.
-
-Inside a workspace cycle, all member crates share the same version.
-This is enforced by `[workspace.package].version` inheritance.
+The rules are in the [versioning policy](versioning-policy.md), including that all member crates share one version.
 
 ## One-edit release
 
@@ -87,7 +76,7 @@ enough:
    `git add -p`.
 
 The second control exists because the first one was not sufficient — see the
-second instance below.
+second instance in the [Record](#record).
 
 **A consequence, and it is intended:** if implementation work is still
 uncommitted at cut time, the release is *blocked* until its author commits it.
@@ -98,65 +87,6 @@ can no longer quietly contain work nobody signed for.
 genuinely unavailable and their work must land, whoever commits it **says so in
 the message** — whose work it is, and why they are committing it.
 
-### The instance this rule exists for
-
-Commit **`df1752d`** (2026-09-01, since split) was titled *"RFC-085 header:
-correct the release target to 0.42.0"* and contained **700 lines implementing
-two Critical RFCs** — `contrast_tests.rs`, the dialog fix, `render.rs`, four
-widget files. The architect ran `git add -A` for a one-line header edit while
-the dev team's accepted-but-uncommitted work sat in the tree.
-
-Nothing was lost and CI stayed green. **The history said something untrue**, and
-it said it because implementation work was waiting in the working tree for
-somebody else to commit it. It was split into three honest commits and
-force-pushed the same day.
-
-Raised as a clarification request by the dev team, who noticed that nothing
-assigned commit responsibility in writing and declined to keep calling the
-observed pattern a rule.
-
-### The second instance — the commit that wrote this rule broke it
-
-Commit **`302a83d`**, which added the section you are reading, contains the
-dev team's RFC-087 checklist line (*"Has any recorded conditional deferral's
-ending condition been met"*). The architect staged
-`docs/src/contributing/release-process.md` **explicitly**, not with `-A`,
-believing the file held only his own new section. Their accepted-but-uncommitted
-line was already in it.
-
-**Explicit staging was not enough, and that is the whole point of control 2.**
-The rule as first written caught unexpected *files*; this was an unexpected
-*hunk* inside a file the architect legitimately owned. Found minutes later when
-the dev team's own commit (`c651e93`) turned out not to contain a line that
-should have been theirs.
-
-Left in place rather than re-split: the line is correct, it names RFC-087 in its
-own text, and both commits describe their subject honestly. **Splitting history
-twice in one day for one checklist line would cost more than the tidiness is
-worth** — but the rule gained control 2 the same hour.
-
-### The third authorship incident, and the first with a technical cause
-
-`914fe92` through `3efb548` were pushed authored *and* committed as
-`RFC-092 Test <test@example.com>`. The cause was not carelessness about identity:
-a `git config user.email` run inside a **linked worktree** wrote to the shared
-repo-level `.git/config`, because a linked worktree does **not** get its own
-config unless `extensions.worktreeConfig` is enabled. It is not, here.
-
-The worktree was removed; the identity override outlived it, and every commit in
-that checkout for the next twelve minutes carried the fake identity — two the
-implementer's, three the architect's, including the commit fixing an unrelated CI
-break.
-
-**If you need a throwaway identity, use `git -c user.name=… -c user.email=…
-commit`, or a separate clone.** A bare `git config user.*` in a worktree is
-repo-global, and it is silent about that.
-
-Rewritten and force-pushed 2026-09-02 after the owner ruled: five tip commits, no
-tag inside the range, one worktree, no PRs, and the tree hash identical before and
-after. The two documents citing the old SHAs were updated in the same pass —
-rewriting history invalidates every reference to it, which is its real cost.
-
 ## Deferrals waiting on a condition
 
 The checklist step *"Has any recorded conditional deferral's ending condition
@@ -166,82 +96,16 @@ project keeps proving does not hold. This is the list it points at.
 
 **Add a row whenever a deferral is made.** A deferral with no row here is one
 nobody will re-check, which is the failure RFC-087 documented across three
-releases.
+releases. When a row ends, move it to [the Record](#deferrals-that-ended).
 
 | Deferral | What is deferred | Ends when | Blocked on us first? |
 |---|---|---|---|
 | **Repository settings for the release path** (owner, 2026-11-28) | GitHub's "require SHA pinning" for Actions, and "Immutable releases" (a published release's tag cannot be moved or deleted) | **Any one of:** a second account gets write access to the repository; a release tag is moved or deleted, by anyone, for any reason; a release starts attaching files (binaries, archives) to its GitHub release. Not required now: the owner is the only account with write access, CI's `check-action-pins.sh` refuses an unpinned action on every push (RFC-140), and crates.io already makes each published version permanent | **No.** Each is one switch in the repository's settings, the owner's |
-| ~~**RFC-093 Q-1**~~ **— closed 2026-09-12, ruled no** | Adding a non-color cue to toast intents and notice tones | **The condition was withdrawn as unfireable, and the question ruled on its merits instead.** *"A consumer asks for it"* could not see the case that mattered: **orbok had already built one** (`67c4378`, 2026-06-17, three months before our withdrawal, so independent of it), and a consumer who builds the channel themselves is stronger evidence than one who asks — the condition counted it as silence. Two more of the six were **absent, not "no"**. Ruled rather than re-deferred, because renewing a deferral whose condition was poorly drawn is how the `check-*` manual-to-gate row survived three renewals with its condition true throughout. **Merits:** the gap is already closed by division of labour — `accessibility.md` states it and the channel register's test fails if claim and code diverge — the beneficiary is a future adopter who has not arrived, and three plausible cue designs exist with no requirement to choose between them. Full reasoning in RFC-093 | **No.** Reopens on a different tell: somebody reporting they *expected* the prefab to carry the channel — a documentation failure, not an API gap. Adding a cue stays additive under RFC-036, so waiting costs nothing |
-| ~~**Feature-gating indicator 1**~~ **— discharged 2026-09-12** | Assessing compile time at all | **Fired: the measurement exists.** Taken on a developer machine and recorded in `feature-gating-criteria.md`. **~0.2 s marginal, ~150× under the 30 000 ms bar**, so the indicator is **not met** — and the assessment found two things worth more than the number. **The procedure printed on that page measured a no-op** (`cargo clean -p <pkg>` does not reach the release profile, so the timed release build returned in 393 ms with nothing rebuilt) — RFC-052's own defect, in the procedure for assessing an indicator, six minors after RFC-052 fixed it in the script. And the **threshold's magnitude fits the cold-closure quantity (29 523 ms measured) rather than the marginal one**, which per-widget gating cannot reduce at all | **No.** One thing left, and it is the owner's: restate the threshold against the quantity the command measures, or change the command to match. Recording both numbers was the measurement's job; rewriting a threshold is a design decision |
-| ~~**0.44.0's tag**~~ **— discharged 2026-09-04** | Tagging and publishing 0.44.0 | **Fired.** `tinyvec` shipped 1.13.1 and then 1.13.2; a fresh resolution now builds. Verified locally (`cargo update -p tinyvec` → 1.13.2, workspace checks clean) and by re-dispatching `unpinned-build` on `main`, green. **Note 1.13.0 was never yanked**, so a consumer whose own lockfile pinned it stays broken until they update — the fix was a new version, not a withdrawal | No — held one day, cost nobody anything, and the check went green on its own exactly as the hold assumed |
-| ~~**Multi-platform CI**~~ **— closed 2026-09-06, not warranted** | Extending CI beyond `ubuntu-latest` | **Fired at the 0.46.0 cut and answered no.** The owner asked what was actually left to do given snora has no OS-dependent code, and checking settled it: `cargo update --dry-run` on our own workspace **does not move `windows` or `gpu-allocator` at all** — our graph holds `windows` at 0.58.0/0.62.2 and a full re-resolution leaves both untouched. **A Windows `unpinned-build` would not have caught arama's bug.** | **Nothing.** The mitigation already shipped: the 0.41→0.42 guide tells consumers to re-resolve and says their own CI is the only thing that sees this class |
-| ~~**The other 32 unswept gate rows**~~ **— discharged 2026-09-12, condition fired** | Re-deriving the rows of `api-freeze-review.md` that RFC-094 left alone | **Fired exactly as written.** The condition was *one more found stale by other work*; **D-7** was the second — its row claimed a per-minor scope review and named v0.24 as its last clean point, 23 minors during which `snora-widgets/src` moved +1,897/−788 across 28 files. Sweep performed: 19 rows dated, four gates moved (D-3, D-4, D-7 closed; the feature-flag row re-ticked), two release-hygiene rows closed on measurements that accumulated after they were opened, and one real defect found and fixed — `reference/vocabulary.md` claimed to list *every public enum in snora-core* and had omitted two since 0.39.0. See the register's own **Sweep record** | **No.** Judgement-only rows were left undated deliberately: under RFC-094's Q-2 convention an undated row already says nobody has re-derived it, and dating them to look complete would destroy the register's only signal |
-
-
-**Why it was closed, since the reasoning is worth more than the row.** The
-recommendation to add Windows and macOS to `unpinned-build` was mine, and it did
-not survive being checked.
-
-1. **`ci.yaml` on Windows was never the answer** — our CI builds from the
-   committed `Cargo.lock`, and arama's failure was a *re-resolution*.
-   `unpinned-build` is the only job that runs `cargo update`.
-2. **`unpinned-build` on Windows is not the answer either.** Checked
-   2026-09-06: `cargo update --dry-run` on this workspace leaves `windows` and
-   `gpu-allocator` untouched. Our requirement set still holds `windows` at 0.58;
-   arama's had lost the requirements doing that. **We cannot reproduce the bug
-   because we are not the consumer.**
-3. **snora has no OS-dependent code** — zero `cfg(target_os)`, `cfg(windows)`,
-   `cfg(unix)`, `cfg(target_family)` in `crates/`.
-
-**The failure class is consumer-graph-shaped, not framework-graph-shaped.** It
-depends on what *else* a consumer depends on, so no amount of platform CI on our
-side reaches it. The correct mitigation is telling consumers, which the
-0.41→0.42 guide already does.
-
-Recorded because the wrong version of this change is plausible enough that
-someone will propose it again.
-
-
-
-
-**When the letter goes.** Both open questions above wait on the same letter, and
-the owner ruled 2026-09-03 that it goes **after RFC-094 and RFC-095's work is
-complete**, not before — so it ships with a release that has its own reason to
-exist rather than as a note about pending questions. Concretely: RFC-094 lands →
-0.44.0 is cut → the letter carries the color-alone division of labour (RFC-093
-Q-1) *and* the `Emphasis`/`Size` question (RFC-095 Q-1) → answers rule RFC-095's
-Q-1 → 0.45.0 acts on it.
 
 **The last column is the part worth copying.** A condition that depends on someone
 else knowing something is unreachable until we tell them — so a deferral whose
 trigger is "a consumer asks" carries an obligation on *us*, and it belongs in the
 row rather than in whoever wrote it.
-
-### Workflow hygiene: action pinning and `permissions:` — deferred together
-
-**Opened 2026-09-12. Condition: either item needing a change for its own sake,
-or a third joining them.**
-
-Two small findings surfaced in the same week, from two different reviews, and
-neither is worth a unit alone:
-
-| Finding | State today | Why deferred |
-|---|---|---|
-| Third-party actions resolve by **moving ref** — `dtolnay/rust-toolchain@master` (×2) and `@stable` (×9), plus `actions/*@vN` | Consistent across all workflows; no exceptions to sweep | A tag or branch can be repointed at new code. SHA-pinning is the fix, but it is all-or-nothing to be worth anything, and it adds an upgrade chore to every action bump |
-| Four workflows declare no `permissions:` block — `ci`, `unpinned-build`, `workflow-lint`, `supply-chain` | Also consistent: every one is a read-only job on the default token | Adding it to one is cosmetic; the value is in the sweep, and in writing down that read-only jobs get `contents: read` |
-
-**They are recorded as one row on purpose.** Each is individually below the bar
-for a release unit, and each would stay below it indefinitely — the shape where
-a small thing is never wrong enough to fix and never small enough to ignore.
-Bundled, they clear the bar together.
-
-**What would move this:** a workflow needing elevated permissions for its own
-reasons (write the `permissions:` block then, and sweep the rest in the same
-change), an action publishing a breaking change under a moving ref (pin
-everything then), or a third hygiene item arriving.
-
-**What does not move it:** noticing it again. It has been noticed; that is what
-this row is.
 
 ## Who cites what
 
@@ -325,6 +189,9 @@ restate the guide's content.
 
 ```text
 [ ] Bump [workspace.package].version
+[ ] Remove a "Changed in 0.N" note from the book at the cut of 0.(N+3); keep any reason it
+    gives, in the present tense (a note is for the person who upgrades, and the migration
+    guide of that release holds it).
 [ ] If minor: bump snora-core / snora-widgets dep versions across crates
 [ ] If minor: bump the hand-pinned `snora` version in
     examples/size_probe_engine/Cargo.toml AND
@@ -402,7 +269,7 @@ restate the guide's content.
     # guessable — see "Who cites what" below.
 [ ] For any capability that arrived, left, or any governance/policy
     decision that answers a question a consumer would ask: apply
-    feature-gating-criteria.md § "Documentation scope when a capability
+    documentation-test-policy.md § "Documentation scope when a capability
     arrives, leaves, a standing answer is invisible, or a claim is
     withdrawn" — grep the default-path docs for the claim it
     contradicts, or add a consumer-facing statement. Five misses reached
@@ -416,7 +283,7 @@ restate the guide's content.
     screenshot tests…" line already makes, now required of a withdrawn
     or narrowed *claim* too. A correction that does not say what to do
     about it reaches nobody who already acted on the old claim — five
-    instances across four consumers (`feature-gating-criteria.md`'s
+    instances across four consumers (`documentation-test-policy.md`'s
     documentation-scope table) is why this line exists. **The note
     lands in the migration guide, not (only) a letter (RFC-080)** — a
     letter to a team with a known stake may point at it in one line,
@@ -843,3 +710,141 @@ of the normal release path.
 The `examples/*` crates set `publish = false` in their
 `Cargo.toml`. They are part of the workspace for `cargo check` and
 `cargo run -p` convenience but never go to crates.io.
+
+## Record
+
+What happened, kept as it was written. The rules above are the current ones.
+
+### Authorship incidents (2026-09-01 and 2026-09-02)
+
+#### The instance this rule exists for
+
+Commit **`df1752d`** (2026-09-01, since split) was titled *"RFC-085 header:
+correct the release target to 0.42.0"* and contained **700 lines implementing
+two Critical RFCs** — `contrast_tests.rs`, the dialog fix, `render.rs`, four
+widget files. The architect ran `git add -A` for a one-line header edit while
+the dev team's accepted-but-uncommitted work sat in the tree.
+
+Nothing was lost and CI stayed green. **The history said something untrue**, and
+it said it because implementation work was waiting in the working tree for
+somebody else to commit it. It was split into three honest commits and
+force-pushed the same day.
+
+Raised as a clarification request by the dev team, who noticed that nothing
+assigned commit responsibility in writing and declined to keep calling the
+observed pattern a rule.
+
+#### The second instance — the commit that wrote this rule broke it
+
+Commit **`302a83d`**, which added the section you are reading, contains the
+dev team's RFC-087 checklist line (*"Has any recorded conditional deferral's
+ending condition been met"*). The architect staged
+`docs/src/contributing/release-process.md` **explicitly**, not with `-A`,
+believing the file held only his own new section. Their accepted-but-uncommitted
+line was already in it.
+
+**Explicit staging was not enough, and that is the whole point of control 2.**
+The rule as first written caught unexpected *files*; this was an unexpected
+*hunk* inside a file the architect legitimately owned. Found minutes later when
+the dev team's own commit (`c651e93`) turned out not to contain a line that
+should have been theirs.
+
+Left in place rather than re-split: the line is correct, it names RFC-087 in its
+own text, and both commits describe their subject honestly. **Splitting history
+twice in one day for one checklist line would cost more than the tidiness is
+worth** — but the rule gained control 2 the same hour.
+
+#### The third authorship incident, and the first with a technical cause
+
+`914fe92` through `3efb548` were pushed authored *and* committed as
+`RFC-092 Test <test@example.com>`. The cause was not carelessness about identity:
+a `git config user.email` run inside a **linked worktree** wrote to the shared
+repo-level `.git/config`, because a linked worktree does **not** get its own
+config unless `extensions.worktreeConfig` is enabled. It is not, here.
+
+The worktree was removed; the identity override outlived it, and every commit in
+that checkout for the next twelve minutes carried the fake identity — two the
+implementer's, three the architect's, including the commit fixing an unrelated CI
+break.
+
+**If you need a throwaway identity, use `git -c user.name=… -c user.email=…
+commit`, or a separate clone.** A bare `git config user.*` in a worktree is
+repo-global, and it is silent about that.
+
+Rewritten and force-pushed 2026-09-02 after the owner ruled: five tip commits, no
+tag inside the range, one worktree, no PRs, and the tree hash identical before and
+after. The two documents citing the old SHAs were updated in the same pass —
+rewriting history invalidates every reference to it, which is its real cost.
+
+### Deferrals that ended
+
+Rows of the table above that were closed or discharged, with the reasoning that closed them.
+
+| Deferral | What is deferred | Ends when | Blocked on us first? |
+|---|---|---|---|
+| ~~**RFC-093 Q-1**~~ **— closed 2026-09-12, ruled no** | Adding a non-color cue to toast intents and notice tones | **The condition was withdrawn as unfireable, and the question ruled on its merits instead.** *"A consumer asks for it"* could not see the case that mattered: **orbok had already built one** (`67c4378`, 2026-06-17, three months before our withdrawal, so independent of it), and a consumer who builds the channel themselves is stronger evidence than one who asks — the condition counted it as silence. Two more of the six were **absent, not "no"**. Ruled rather than re-deferred, because renewing a deferral whose condition was poorly drawn is how the `check-*` manual-to-gate row survived three renewals with its condition true throughout. **Merits:** the gap is already closed by division of labour — `accessibility.md` states it and the channel register's test fails if claim and code diverge — the beneficiary is a future adopter who has not arrived, and three plausible cue designs exist with no requirement to choose between them. Full reasoning in RFC-093 | **No.** Reopens on a different tell: somebody reporting they *expected* the prefab to carry the channel — a documentation failure, not an API gap. Adding a cue stays additive under RFC-036, so waiting costs nothing |
+| ~~**Feature-gating indicator 1**~~ **— discharged 2026-09-12** | Assessing compile time at all | **Fired: the measurement exists.** Taken on a developer machine and recorded in `feature-gating-criteria.md`. **~0.2 s marginal, ~150× under the 30 000 ms bar**, so the indicator is **not met** — and the assessment found two things worth more than the number. **The procedure printed on that page measured a no-op** (`cargo clean -p <pkg>` does not reach the release profile, so the timed release build returned in 393 ms with nothing rebuilt) — RFC-052's own defect, in the procedure for assessing an indicator, six minors after RFC-052 fixed it in the script. And the **threshold's magnitude fits the cold-closure quantity (29 523 ms measured) rather than the marginal one**, which per-widget gating cannot reduce at all | **No.** One thing left, and it is the owner's: restate the threshold against the quantity the command measures, or change the command to match. Recording both numbers was the measurement's job; rewriting a threshold is a design decision |
+| ~~**0.44.0's tag**~~ **— discharged 2026-09-04** | Tagging and publishing 0.44.0 | **Fired.** `tinyvec` shipped 1.13.1 and then 1.13.2; a fresh resolution now builds. Verified locally (`cargo update -p tinyvec` → 1.13.2, workspace checks clean) and by re-dispatching `unpinned-build` on `main`, green. **Note 1.13.0 was never yanked**, so a consumer whose own lockfile pinned it stays broken until they update — the fix was a new version, not a withdrawal | No — held one day, cost nobody anything, and the check went green on its own exactly as the hold assumed |
+| ~~**Multi-platform CI**~~ **— closed 2026-09-06, not warranted** | Extending CI beyond `ubuntu-latest` | **Fired at the 0.46.0 cut and answered no.** The owner asked what was actually left to do given snora has no OS-dependent code, and checking settled it: `cargo update --dry-run` on our own workspace **does not move `windows` or `gpu-allocator` at all** — our graph holds `windows` at 0.58.0/0.62.2 and a full re-resolution leaves both untouched. **A Windows `unpinned-build` would not have caught arama's bug.** | **Nothing.** The mitigation already shipped: the 0.41→0.42 guide tells consumers to re-resolve and says their own CI is the only thing that sees this class |
+| ~~**The other 32 unswept gate rows**~~ **— discharged 2026-09-12, condition fired** | Re-deriving the rows of `api-freeze-review.md` that RFC-094 left alone | **Fired exactly as written.** The condition was *one more found stale by other work*; **D-7** was the second — its row claimed a per-minor scope review and named v0.24 as its last clean point, 23 minors during which `snora-widgets/src` moved +1,897/−788 across 28 files. Sweep performed: 19 rows dated, four gates moved (D-3, D-4, D-7 closed; the feature-flag row re-ticked), two release-hygiene rows closed on measurements that accumulated after they were opened, and one real defect found and fixed — `reference/vocabulary.md` claimed to list *every public enum in snora-core* and had omitted two since 0.39.0. See the register's own **Sweep record** | **No.** Judgement-only rows were left undated deliberately: under RFC-094's Q-2 convention an undated row already says nobody has re-derived it, and dating them to look complete would destroy the register's only signal |
+
+**Why it was closed, since the reasoning is worth more than the row.** The
+recommendation to add Windows and macOS to `unpinned-build` was mine, and it did
+not survive being checked.
+
+1. **`ci.yaml` on Windows was never the answer** — our CI builds from the
+   committed `Cargo.lock`, and arama's failure was a *re-resolution*.
+   `unpinned-build` is the only job that runs `cargo update`.
+2. **`unpinned-build` on Windows is not the answer either.** Checked
+   2026-09-06: `cargo update --dry-run` on this workspace leaves `windows` and
+   `gpu-allocator` untouched. Our requirement set still holds `windows` at 0.58;
+   arama's had lost the requirements doing that. **We cannot reproduce the bug
+   because we are not the consumer.**
+3. **snora has no OS-dependent code** — zero `cfg(target_os)`, `cfg(windows)`,
+   `cfg(unix)`, `cfg(target_family)` in `crates/`.
+
+**The failure class is consumer-graph-shaped, not framework-graph-shaped.** It
+depends on what *else* a consumer depends on, so no amount of platform CI on our
+side reaches it. The correct mitigation is telling consumers, which the
+0.41→0.42 guide already does.
+
+Recorded because the wrong version of this change is plausible enough that
+someone will propose it again.
+
+
+
+
+**When the letter goes.** Both open questions above wait on the same letter, and
+the owner ruled 2026-09-03 that it goes **after RFC-094 and RFC-095's work is
+complete**, not before — so it ships with a release that has its own reason to
+exist rather than as a note about pending questions. Concretely: RFC-094 lands →
+0.44.0 is cut → the letter carries the color-alone division of labour (RFC-093
+Q-1) *and* the `Emphasis`/`Size` question (RFC-095 Q-1) → answers rule RFC-095's
+Q-1 → 0.45.0 acts on it.
+
+
+### Workflow hygiene: action pinning and `permissions:` — deferred together
+
+**Opened 2026-09-12. Condition: either item needing a change for its own sake,
+or a third joining them.**
+
+Two small findings surfaced in the same week, from two different reviews, and
+neither is worth a unit alone:
+
+| Finding | State today | Why deferred |
+|---|---|---|
+| Third-party actions resolve by **moving ref** — `dtolnay/rust-toolchain@master` (×2) and `@stable` (×9), plus `actions/*@vN` | Consistent across all workflows; no exceptions to sweep | A tag or branch can be repointed at new code. SHA-pinning is the fix, but it is all-or-nothing to be worth anything, and it adds an upgrade chore to every action bump |
+| Four workflows declare no `permissions:` block — `ci`, `unpinned-build`, `workflow-lint`, `supply-chain` | Also consistent: every one is a read-only job on the default token | Adding it to one is cosmetic; the value is in the sweep, and in writing down that read-only jobs get `contents: read` |
+
+**They are recorded as one row on purpose.** Each is individually below the bar
+for a release unit, and each would stay below it indefinitely — the shape where
+a small thing is never wrong enough to fix and never small enough to ignore.
+Bundled, they clear the bar together.
+
+**What would move this:** a workflow needing elevated permissions for its own
+reasons (write the `permissions:` block then, and sweep the rest in the same
+change), an action publishing a breaking change under a moving ref (pin
+everything then), or a third hygiene item arriving.
+
+**What does not move it:** noticing it again. It has been noticed; that is what
+this row is.

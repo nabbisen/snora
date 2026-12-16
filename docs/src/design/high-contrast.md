@@ -76,5 +76,4 @@ When testing under a high-contrast preset in the workbench:
   controls. From 0.55 snora's controls draw it (RFC-116), so this item can
   pass: route Tab with `snora::keyboard::traverse` and look. The ring is 3 px
   wide and sits 2 px off the control (its outer edge 5 px out), so it never
-  covers the control or a `button::link`'s underline. *(Changed in 0.68: it
-  was 2 px out and reached 1 px inside the control.)*
+  covers the control or a `button::link`'s underline.

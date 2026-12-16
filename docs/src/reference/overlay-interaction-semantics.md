@@ -197,19 +197,19 @@ height.)*
 
 ### Law 7 — Escape closes an overlay that has an escape or a close message
 
-**Changed in 0.55 (RFC-119).** When a menu's backdrop or a modal's dim has a close
+**(RFC-119.)** When a menu's backdrop or a modal's dim has a close
 message (`on_close_menus`, `on_close_modals`), **Escape publishes it**, exactly as a
 click on the backdrop does. The engine captures that Escape, so the application's
 `iced::keyboard::listen()` never receives it. Order is Law 1's, from the top: an open
 modal closes before a menu beneath it. A focused `text_input` inside a dialog takes
 the first Escape itself, as iced does; the second closes the dialog.
 
-**Why it changed.** From 0.55 the keyboard cannot reach beneath a backdrop (Law 8),
+**Why.** The keyboard cannot reach beneath a backdrop (Law 8),
 and the menu's own trigger is beneath it. Without this law, a keyboard user would be
 trapped in any overlay whose application had not wired Escape (WCAG 2.1.2). The rule
 is the pointer's: **the keyboard leaves the way the pointer can.**
 
-**Changed in 0.57 (RFC-116 R-2): an escape message of its own.** `AppLayout::escape(Escape
+**An escape message of its own (RFC-116 R-2).** `AppLayout::escape(Escape
 { modal, menu })` gives an overlay a message for Escape alone. That is right for an overlay
 that should close on Escape but not on a stray click outside, such as a destructive
 confirmation. The rule:

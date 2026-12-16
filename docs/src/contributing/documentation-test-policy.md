@@ -1,4 +1,4 @@
-# Documentation test policy
+# Documentation policy
 
 This page defines how Snora keeps code blocks in `docs/src` valid as
 the vocabulary evolves.
@@ -192,3 +192,112 @@ cargo install mdbook --no-default-features --features search --vers "^0.5" --loc
 4. Run `mdbook test docs` and `python3 scripts/check-book-snippets.py` locally before committing.
 5. If the page is direction-sensitive, complete the
    [ABDD checklist](abdd-checklist.md).
+
+## Documentation scope when a capability arrives, leaves, a standing answer is invisible, or a claim is withdrawn
+
+**When a capability lands, every default-path page that states it is
+absent is part of the change scope. When a capability — or a path to
+one — is removed, every page that states it still resolves is part of
+the change scope, symmetrically. When a governance decision or policy
+answers a question a consumer would ask — a stability guarantee, the
+true scope of a constraint — recording it only in a contributor
+document is the same defect as either of the above. And when a release
+withdraws or narrows a claim consumers may have relied on, correcting
+it in our own docs is *again* the same defect, in a fourth shape:**
+the answer (or the correction) exists, and the consumer who needs it
+cannot reach it, or reaches it without knowing what to do about it.
+Documenting the change (or the standing answer) in `docs/src/design/`
+or a migration guide is necessary and not sufficient: a consumer who
+never reads that page, or never reads `contributing/`, is left without
+the answer, or worse, with a stale one.
+
+**The fourth case has a distinction the other three do not need:
+announcing a correction is not the same as prompting the action a
+consumer who relied on the withdrawn claim needs to take (RFC-067).**
+snora's 0.34.0 release withdrew two consumer-facing claims and
+explained each withdrawal thoroughly — the `text_muted` entry runs to a
+paragraph including "That invented exemption is why the role went untested, and it is
+withdrawn" (`changelog/0.3x.md`; quoted wrongly here until 2026-11-28). Neither explanation named what a consumer who had **already
+acted on the claim** should now do. The same release proves we already
+know the difference: its *rendered* change (a border-color repair)
+carries "re-check any screenshot tests or visual regression baselines
+that include card or dialog borders…"; its *documentary* withdrawal
+carries nothing. A withdrawal note must do what the rendered-change
+note already does: name the re-check, not only the correction. A page
+that states "X is withdrawn" without stating "if you relied on X,
+re-check Y" has announced a correction, not retracted the claim from
+where it landed. **The re-check statement lands in the migration guide
+(RFC-080), not in correspondence.** A letter to a team with a known
+stake in the withdrawal may point at the guide in one line, but the
+guide is the canonical statement — it is what reaches a team we never
+wrote to, and a future adopter jumping through that version who was
+never in a position to be written to at all.
+
+This is not hypothetical. Eleven downstream/review reports, across all
+four cases, were the same omission:
+
+| Report | Change | Page or record that still carried the old claim |
+|---|---|---|
+| apimokka (2026-08-04) | focus/AT limitation documented under `contributing/` | consumer-facing docs had no route to it |
+| arama (2026-08-15) | dialog card, RFC-039, v0.27.0 (**arrival**) | `guides/overlays.md` still said "positioner, not a styler" with no scope |
+| RFC-056 review (2026-08-15) | `snora_widgets::design::{style, theme}` removed (**removal**) | `design/feature-flags.md`, `contributing/api-governance.md`, `contributing/semantic-accessibility.md` still named the removed path — one of them asserting it "keeps resolving" |
+| tekstide, RFC-059 (1) (2026-08-17) | the `BLOCKED` focus-ring label over-scoped a constraint (**standing answer, mis-scoped**) | `design/iced-style-bridge.md` — consumer-facing — repeated the same over-scoped claim the contributor copy was fixed for |
+| tekstide, RFC-059 (2) (2026-08-17) | the token-surface stability covenant answers "does it churn?" (**standing answer, undiscoverable**) | no consumer-facing page stated it; only `contributing/api-governance.md` and two passing mentions existed |
+| orbok (2026-08-19) | `text_muted` "exempt from mandatory contrast" invented and withdrawn, 0.34.0 (**claim withdrawn**) | orbok's WCAG conformance record cited the exemption as justification |
+| knotra (2026-08-19) | same withdrawal (**claim withdrawn**) | excluded the role from their WCAG AA suite, naming our doc comment as the authority; renders it as select-widget placeholder text |
+| aaai (2026-08-19) | same withdrawal (**claim withdrawn**) | excluded it from their contrast test across **28 call sites** — diff line numbers, a "Not selected" status, onboarding steps |
+| apimokka (2026-08-19) | focus ring "cannot be rendered" on iced 0.14, over-scoped, withdrawn, 0.34.0 (**claim withdrawn**) | written into **RFC MK-023**, their accessibility contract, as a reason full Tab traversal might be unachievable |
+| orbok (2026-08-19) | same withdrawal (**claim withdrawn**) | carried the same statement "almost verbatim" |
+| knotra, RFC-072 (2026-08-19) | contrast thresholds are floors, never ceilings — never stated to consumers (**standing answer, undiscoverable**) | knotra asserted `border` against `surface` *stays below* AA (4.5) to justify excluding a notice tone — a bound snora has never held and does not guarantee; no consumer-facing page said thresholds are one-directional until this RFC |
+
+Eleven downstream/review reports, across all four cases, and every one of
+the five withdrawal-propagation instances found by the consumer — two
+of them only while reading a
+seven-release migration bundle. Naming five instances is not a claim
+that the propagation list is complete: four consumers told us; the
+others were not asked.
+
+RFC-039 correctly documented the dialog card in `docs/src/design/`. What
+neither that RFC nor its review caught was that
+`docs/src/guides/overlays.md` — the page a consumer actually reads about
+dialogs — still stated the opposite. Adding the new page was not the
+whole job; retracting the old denial was the missed half.
+
+RFC-056 was the mirror-image miss: the implementation grepped `crates/`
+for stale references to the removed shim and fixed what it found there,
+but the rule as originally written only named capabilities *landing*,
+so the equivalent sweep of `docs/src/` for the capability *leaving*
+wasn't in scope until review caught it.
+
+RFC-059's two instances are neither arrival nor removal — nothing about
+snora changed. A review control (`BLOCKED`) closed a question with an
+over-scoped claim, and a governance covenant answered a question that was
+never asked outside `contributing/`. Both are **standing answers**: true
+facts about snora that already existed, reachable only from the half of
+the book a consumer does not read. tekstide declined to adopt snora
+partly for want of the second one — the cost of this omission is not
+hypothetical either.
+
+When gating, ungating, or removing a capability (or a specific path to
+one) behind `design` (or any feature) — or when recording a governance
+decision that answers a question a consumer would ask — grep the
+default-path docs for the specific claim the change contradicts, or add
+a consumer-facing page/line stating the answer, before considering the
+documentation done. Arrival claims ("X is not available") when adding,
+resolution claims ("X resolves at this path") when removing, and a
+reachable statement of the answer when it is a standing one. An empty
+grep is not the acceptance signal by itself — read each surviving hit
+and confirm it is still true for the path it describes; a claim can
+also hide across a line wrap that a naive single-line grep pattern
+misses.
+
+**And when a release withdraws or narrows a claim consumers may have
+relied on**, the release note names what to re-check, not only what
+changed — in the same voice and the same place as the re-check line an
+appearance change already carries (see, e.g., the modal-dim migration
+guides' "re-check any screenshot tests…" convention). There is no grep
+for "we stopped asserting something" — this is not a check to
+mechanise, it is a question the release-note author answers, because
+they are the person who knows: *did this release withdraw, narrow, or
+correct anything we previously told consumers? If so, does the note say
+what a consumer who acted on it should now do?*
