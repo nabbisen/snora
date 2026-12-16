@@ -161,6 +161,27 @@ out in the correction batch, after Round 2. Every moved page keeps its old addre
 - **B-8.** Q-3's guard is not built. The first pass found no removed name used as live API. Its trigger is in the
   ROADMAP's "Wanted, not scheduled".
 
+## After Round 2 (owner, 2026-12-16)
+
+Ruled from Round 2 ("Yes to all"), each then verified against the owner's philosophy.
+
+- **R-1.** The migration guides are listed newest first in `SUMMARY.md`, as in the index and the CHANGELOG.
+- **R-2.** A "Changed in 0.N" note stays for three minors after 0.N (the deprecation window), then goes at a cut. A
+  reason it carries that the page does not otherwise state stays, in the present tense. The "Corrected" notes stay
+  (RFC-067).
+- **R-3.** A long chain of corrections inside a current page moves into its "Record". One inline note stays at the
+  corrected sentence.
+- **R-4.** The documentation-scope rule moves from `feature-gating-criteria.md` into `documentation-test-policy.md`,
+  retitled "Documentation policy". The file name stays, so links from records keep working.
+- **R-5.** `release-process.md` holds the release.
+  - Its versioning summary is replaced by a link, after its one sentence the policy lacks (all member crates share one
+    version) moves there.
+  - The incident reports and the closed deferrals go into its "Record".
+  - The open deferral joins the ROADMAP's "Wanted, not scheduled", and the two places that point at the register are
+    repointed there.
+- **R-6.** No separate claims audit of the 18 pages no earlier audit covered. Round 2 read every line against source,
+  and the five consumer-page claims not held are closed in the correction batch.
+
 ## Review against snora's principles
 
 | | Holds because |
