@@ -138,6 +138,28 @@ It is never checked against today. "In 0.21, X was added" stays true.
 - **Q-3.** If Unit 0 finds a removed name in a page that is not a record, a CI guard derived from the CHANGELOG is
   built with the corrections? **Suggest: yes.**
 
+## The structure (owner, 2026-12-16)
+
+Ruled from Unit 0's first pass ("Yes to all"), each then verified against the owner's philosophy. They are carried
+out in the correction batch, after Round 2. Every moved page keeps its old address as a redirect.
+
+- **B-1.** `docs/README.md` becomes a pointer: what the directory is, where the book is published, and how to build it.
+  The reading order lives in the book only.
+- **B-2.** The migration index stays one page. Its per-release list is stated, once, as records. The index's own
+  statements about today (such as "guide not yet written") are corrected to what is true.
+- **B-3.** "Feature flags" moves from Snora Design to Reference. *(Whether it holds the only feature table is B-3',
+  asked of the owner.)*
+- **B-4.** `design/v021-primitives.md` is removed, once anything unique has moved to the dedicated pages.
+- **B-5.** The ABDD checklist is retitled "Direction checklist (ABDD: logical edges)". Its file name stays.
+- **B-6.** A current page states what is true now. Its dated history blocks go, unchanged, into one final section
+  named "Record", treated as a record (Q-2).
+  - **Inline "*Corrected YYYY-MM-DD:*" notes stay beside their sentence** (RFC-067: the reader who acted on the old
+    sentence must see it there).
+  - A dated decision still in force is current, not history.
+- **B-7.** The 1.0 gate counts are stated in the register only, once. The ROADMAP links to it.
+- **B-8.** Q-3's guard is not built. The first pass found no removed name used as live API. Its trigger is in the
+  ROADMAP's "Wanted, not scheduled".
+
 ## Review against snora's principles
 
 | | Holds because |

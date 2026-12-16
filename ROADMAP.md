@@ -49,8 +49,9 @@ route ruled 2026-12-15 and the look 2026-12-16): a button, chip or text input sh
 
 **[RFC-152](rfcs/accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md)** (accepted 2026-12-16): the
 whole book audited for what is current.
-- Unit 0, an inventory of every page, runs beside Unit 1a: **started.**
-- **Its corrections land before the cut.** A reorganization follows the owner's ruling on the inventory.
+- Unit 0, an inventory of every page: the first pass is reviewed, and its three false sentences are corrected. **Round
+  2, a front-to-back read of every page that is not a migration guide, is in progress.**
+- **Its corrections land before the cut,** with the structure the owner ruled on 2026-12-16 (B-1 to B-8).
 
 **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
 1. **The token groups** (carried from 0.73): `Palette::check` measures `palette.focus`, but the ring is drawn from
@@ -102,6 +103,7 @@ Each is built when its trigger happens, not before.
 | A target floor on the engine path above `max(24, 1.5 × text)`, and a runtime text scale on the engine path. The design path's `targets.min` already raises every floor, and 200 % host text already gives 48 px targets (51.6 measured). iced 0.14 passes `layout` no theme and no page-wide value (re-examined 2026-12-08) | a second adopter asks, or iced gains a way to carry a page-wide value to a widget's layout |
 | Caching a sheet's measured content (up to 3.2 ms a rebuild for 200 wrapping rows, measured in 0.71) | the bounded-work CI step fails, or an adopter reports a slow sheet |
 | A cheaper `snora::list` (about 7 % more per frame at 10,000 controls, 0.14 ms, measured in 0.72) | an adopter reports frame cost with a list, or the bounded-work step fails |
+| A CI check that fails when a removed name is used as live API in a current page of the book (RFC-152 B-8; its first pass found none: the 53 lines that name removed items all tell history) | the first time a removed name is found used as live API in a current page, by a release's doc check, an audit or a reader |
 | Making the `design` feature default-on | an explicit size and build-cost review, then an RFC or a release decision: measurement alone does not flip a default |
 
 ## Toward 1.0
@@ -109,13 +111,12 @@ Each is built when its trigger happens, not before.
 **Declaring 1.0 is the owner's judgment** (2026-11-12). The gates are its evidence, kept in the register,
 [`api-freeze-review.md`](docs/src/contributing/api-freeze-review.md).
 
-- **Core gates: nine of eleven met.** Open: gate 1 (one iced major upgrade, lived on for at least one minor) and gate 3
-  (at least one third-party or production-grade application).
-- **Design gates: four of eight met.** Open: D-1 and D-2 (coupled to gate 1), D-5 (coupled to gate 3), and D-6 (the
-  promotion process used once, with evidence).
-- **All six open gates wait on something outside this project:** an iced major upgrade, an adopter reaching
-  production, or a recipe's use by a consumer. There is no queue of snora-side work between here and 1.0, so the
-  honest question is "what has to happen elsewhere?", not "when will you finish?".
+**Which gates are met, and which are open, is stated in the register only** (owner, 2026-12-16, RFC-152 B-7), so the
+two never disagree.
+
+**Every open gate waits on something outside this project:** an iced major upgrade, an adopter reaching production,
+or a recipe's use by a consumer. There is no queue of snora-side work between here and 1.0, so the honest question is
+"what has to happen elsewhere?", not "when will you finish?".
 
 We are not rushing to 1.0. Pre-1.0 SemVer serves snora well: a minor version can carry a small breaking change when it
 is justified, and the migration guide says what to do.
