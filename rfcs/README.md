@@ -213,8 +213,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none yet)_
+| 152 | [The book is not checked as a whole for what is current](./proposed/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md) | **0.74**: Unit 0 (an inventory of every page) during 0.74, corrections before the cut; a reorganization when ruled |
 
 ## Archive
 

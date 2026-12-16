@@ -309,7 +309,11 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
       (A-2).
     - **`Control::on_key` removed by the architect first** (A-3).
     - **Cut when Unit 1 lands.** The press (L-3) runs alongside and never holds it.
-- **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
+- **First, the book audited as a whole:** [RFC-152](rfcs/proposed/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md)
+  (proposed 2026-12-16; the plan authorized by the owner the same day, H-2). Unit 0, an inventory of every page, runs
+  beside Unit 1a. **Its corrections land before the 0.74 cut**; a reorganization follows the owner's ruling on the
+  inventory. The ROADMAP itself is restructured by the architect before the cut (H-1).
+- **Then four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
   1. **The token groups** (scheduled for 0.73, not written then; carried): `Palette::check` measures `palette.focus`,
      but the ring is drawn from `focus.ring_color`, so a focus color an application sets is approved and not drawn. No
      preset is affected (measured). The `new(x)` constructors of three `#[non_exhaustive]` groups are in the same RFC;
