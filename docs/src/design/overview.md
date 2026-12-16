@@ -88,4 +88,4 @@ snora = { version = "0.73" }   # default = ["widgets", "iced-default"]
 snora = { version = "0.73", features = ["widgets", "design"] }
 ```
 
-For the full feature flag reference see [Feature flags](feature-flags.md).
+For the full feature flag reference see [Feature flags](../reference/feature-flags.md).

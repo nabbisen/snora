@@ -141,7 +141,7 @@ fn progress_content<'a, Message: 'a>(
         ),
         // Indeterminate: iced 0.14 has no native indeterminate animation.
         // Show 0% bar with "…" suffix to signal in-progress state.
-        // See docs/src/design/v021-primitives.md for the documented limitation.
+        // See docs/src/design/progress.md for the documented limitation.
         None => (0.0_f32, "…".into()),
     };
 

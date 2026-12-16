@@ -1,7 +1,7 @@
 //! Coverage tranche 4, P90 (A2-078, A2-097, A2-114): **the engine alone, with neither `widgets` nor `design`, still names and draws
 //! what the book says it has.**
 //!
-//! `design/feature-flags.md`: "**Engine-only builds remain green** — `snora --no-default-features --features iced-default` compiles with
+//! `reference/feature-flags.md`: "**Engine-only builds remain green** — `snora --no-default-features --features iced-default` compiles with
 //! no widgets and no design", and its table: engine only is "`AppLayout`, `render`, no prefab widgets, no design tokens". Until this
 //! file, the engine-only configuration was **checked** (`cargo check`, the matrix's `no-default-features` row, and the "Check
 //! engine-only build" step) and never **run**: a test target gated `#![cfg(feature = "widgets")]` is empty there, so a break that only
@@ -67,7 +67,7 @@ fn the_engine_alone_names_icon_text_and_render() {
     assert_eq!(ui.into_messages().collect::<Vec<_>>(), vec![Msg::Body]);
 }
 
-/// **A2-114: `responsive_render` is the engine's, not the design path's.** `design/feature-flags.md`'s table lists
+/// **A2-114: `responsive_render` is the engine's, not the design path's.** `reference/feature-flags.md`'s table lists
 /// `responsive_render` as an engine entry point beside `render`; the same name exists under `snora::design` for tokens, and a slip that
 /// gated the engine's on `design` would leave `snora::design::responsive_render` the only one.
 ///

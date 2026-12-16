@@ -1,7 +1,7 @@
 //! Coverage tranche 4, P89 and P92 (B1-030, B1-031, B1-055, B2-061, C1-W04, B1-033): **each feature gate sits where the book puts it,
 //! and `snora::design` exports exactly what the book's flag table says.**
 //!
-//! `design/feature-flags.md`'s table: with neither flag, "Engine only — `AppLayout`, `render`, no prefab widgets, no design
+//! `reference/feature-flags.md`'s table: with neither flag, "Engine only — `AppLayout`, `render`, no prefab widgets, no design
 //! tokens"; with `design` alone, "engine + design tokens, … no prefab widgets"; and the `design` row's own sentence: "and, **only when
 //! `widgets` is *also* on**, `widget`, `button`, `card`, `notice`, `chip`, `progress` and the five form controls". The matrix compiles
 //! each combination and a test in each combination can run (`engine_only.rs`, `design_only.rs`), but **nothing said that an item
@@ -202,11 +202,11 @@ fn the_design_surface_is_the_flag_tables() {
         extra.is_empty() && missing.is_empty(),
         "the public items of `snora::design` (src/design.rs) and the set this test and the flag table's `design` row name differ.\n  \
          in the source and not named here: {extra:?}\n  named here and not in the source: {missing:?}\n  \
-         A new item is a decision: add it to the row of `docs/src/design/feature-flags.md` and to this list in one commit."
+         A new item is a decision: add it to the row of `docs/src/reference/feature-flags.md` and to this list in one commit."
     );
 
     // The book's row: every non-type name here is backticked in it, and every backticked name in it is an item.
-    let page = read("docs/src/design/feature-flags.md");
+    let page = read("docs/src/reference/feature-flags.md");
     let row = page
         .lines()
         .find(|l| l.starts_with("| `design` |"))

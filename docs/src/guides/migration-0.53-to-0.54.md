@@ -98,7 +98,7 @@ defaults, and pass them through a default-on feature, `iced-default`. A plain
 **The rule:** iced features that change *how snora draws* (`web-colors`, `crisp`) are
 snora's, and always on. Everything else is yours. The recipe, for example to drop
 `linux-theme-detection` and the `zbus` advisories behind it, is in
-[feature flags](../design/feature-flags.md#choosing-iceds-features-yourself-iced-default-rfc-112).
+[feature flags](../reference/feature-flags.md#choosing-iceds-features-yourself-iced-default-rfc-112).
 
 **The one case that stops compiling:**
 - `default-features = false` on a snora crate;

@@ -499,7 +499,7 @@ const NOT_ON_THE_LINKED_PAGES: [(&str, &str); 1] = [("surfaces", "stability.md")
 
 /// **B2-038: "What it provides" as the list of what design provides.** Every `pub mod`, `pub fn` and `pub use` group of `design.rs`
 /// (the token types are the first two tests') is named in backticks on the overview, or on a design page the overview links
-/// (`aaa-presets.md`, `feature-flags.md`: the second lists the `snora::design::*` re-exports), or is in
+/// (`aaa-presets.md`, `../reference/feature-flags.md`: the second lists the `snora::design::*` re-exports), or is in
 /// [`NOT_ON_THE_LINKED_PAGES`] with the page that does. The 18 groups are **written out**.
 ///
 /// **What it would not catch:** that the page says anything true of a group; and a group that is a `pub mod` nested in another.
@@ -532,16 +532,27 @@ fn every_group_of_snora_design_is_named_on_the_overview_or_a_page_it_links() {
     );
 
     let overview = read("docs/src/design/overview.md");
-    let linked = sibling_links(&overview);
+    let mut linked = sibling_links(&overview);
+    // The Feature flags page moved to Reference (RFC-152 B-3); the overview links it there, and it lists the re-exports.
+    assert!(
+        overview.contains("](../reference/feature-flags.md)"),
+        "premise: the overview links the Feature flags page, which lists the `snora::design::*` re-exports"
+    );
+    let mut named: Vec<String> = backticked_identifiers(&overview);
+    named.extend(backticked_identifiers(&read(
+        "docs/src/reference/feature-flags.md",
+    )));
+    linked.push("../reference/feature-flags.md".to_owned());
     assert!(
         linked.len() >= 2,
         "premise: the overview links design pages ({linked:?})"
     );
-    let mut named: Vec<String> = backticked_identifiers(&overview);
     for page in &linked {
-        named.extend(backticked_identifiers(&read(&format!(
-            "docs/src/design/{page}"
-        ))));
+        if !page.starts_with("../") {
+            named.extend(backticked_identifiers(&read(&format!(
+                "docs/src/design/{page}"
+            ))));
+        }
     }
     let missing: Vec<&str> = groups_written_out
         .iter()

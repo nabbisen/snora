@@ -238,7 +238,7 @@ If the criteria justify per-widget gates, the work is:
 3. Make the existing `widgets` feature on `snora` enable all of
    them, so the *default* user experience is unchanged.
 4. Document the new features in `docs/src/getting-started/01-install.md`'s feature table
-   and `docs/src/design/feature-flags.md`. *(Corrected 2026-11-28, from the 0.67 audit: the second page was named
+   and `docs/src/reference/feature-flags.md`. *(Corrected 2026-11-28, from the 0.67 audit: the second page was named
    `docs/guides/feature-gating.md`, which does not exist.)*
 5. Bump the minor version (these are additive features).
 

@@ -1,5 +1,5 @@
 //! Coverage tranche 4, P87 and P88 (B1-004, B1-022, B1-023, B1-020): **the Flags table and the feature graph of
-//! `design/feature-flags.md` say what the manifests and the sources do.**
+//! `reference/feature-flags.md` say what the manifests and the sources do.**
 //!
 //! The page's **Flags** table lists six flags with a default mark each, and what each activates; its prose says which prefab widgets
 //! style themselves with `snora-style` ("its own prefab widgets (`button`, `card`, `notice`, `chip`, `progress`) style themselves with
@@ -263,7 +263,7 @@ fn assert_none(problems: Vec<String>) {
 }
 
 fn page() -> String {
-    read("docs/src/design/feature-flags.md")
+    read("docs/src/reference/feature-flags.md")
 }
 
 /// **P87 (B1-022, B1-023): the Flags table's flags, defaults and independence are the manifest's.**

@@ -34,20 +34,17 @@ Advanced users who want to depend on `snora-core` without iced can do so — the
 
 ## Optional features
 
-| Feature | What it adds | When to enable |
-|---|---|---|
-| `widgets` | Prefab `app_header` / `app_side_bar` / `app_footer` / `app_tab_bar` / `app_breadcrumb` / `render_menu` / `icon_element`, and the five form controls (`snora::{checkbox, toggler, radio_group, select, slider}`). **On by default.** | You want a working app on screen quickly without writing chrome from scratch |
-| `iced-default` | iced's own default features (the renderers, the windowing backends, `linux-theme-detection`). **On by default.** | Leave it on unless you name your own iced features; see [Engine-only build](#engine-only-build) |
-| `design` | Snora Design: `snora::design` (tokens, the token-derived iced theme, the design primitives with `widgets`) | You want snora's tokens, presets and design components |
-| `system-appearance` | `snora::system`: one subscription, `appearance_changes()`, that tells your application the system's color scheme and whether the person asked for more contrast, and `SystemAppearance::resolve`, which turns that into an `Appearance` from your default. Brings `design`. **Recommended** for an application with a window. On Linux it adds the same D-Bus crates (`zbus`, through `mundy`) that iced's `linux-theme-detection` brings, with the three accepted advisories `RUSTSEC-2026-0370` to `-0372` | You want the person to set their light, dark or high-contrast preference once, in their system, and have your application agree. See [what follows the system](../guides/accessibility.md#what-follows-the-system-per-platform). Do not also read `iced::system::theme` |
-| `lucide-icons` | `Icon::Lucide` variant + `snora::lucide` re-exports | You want the [Lucide icon set](https://lucide.dev/). **Your application must load the font** (`snora::lucide::LUCIDE_FONT_BYTES`): see [Icons](../guides/icons.md#iconlucide--the-curated-icon-set) |
-| `svg-icons` | `Icon::Svg(PathBuf)` variant | You want to load custom SVG files at runtime |
-
-Enable them on the `snora` line:
+The default is `["widgets", "iced-default"]`: the prefab widgets, and iced's own default features (the renderers, the
+windowing backends and the rest). Everything else is opt-in, on the `snora` line:
 
 ```toml
-snora = { version = "0.73", features = ["lucide-icons"] }
+snora = { version = "0.73", features = ["design", "lucide-icons"] }
 ```
+
+The six features are `widgets`, `iced-default`, `design`, `system-appearance`, `lucide-icons` and `svg-icons`. What each
+one adds, and when to turn it on, is in one table on the [feature flags](../reference/feature-flags.md#flags) page.
+`lucide-icons` asks one thing more of you: **your application must load the font** (`snora::lucide::LUCIDE_FONT_BYTES`;
+see [Icons](../guides/icons.md#iconlucide--the-curated-icon-set)).
 
 When a feature is disabled the corresponding `Icon` variant does not
 exist in the enum at all, so code that names it does not compile. `Icon`
@@ -76,7 +73,7 @@ engine (`render`, overlay layers, toast lifecycle).
 iced's own defaults through, such as the renderers and windowing. An
 application already has its own `iced` dependency, which supplies them, so
 nothing changes for it. To choose iced's features yourself, see
-[feature flags](../design/feature-flags.md#choosing-iceds-features-yourself-iced-default-rfc-112).
+[feature flags](../reference/feature-flags.md#choosing-iceds-features-yourself-iced-default-rfc-112).
 
 ## Verify
 

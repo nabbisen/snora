@@ -371,5 +371,5 @@ should meet knowingly, not discover by a red CI run.
   above.
 - **Visual-QA checklist** — run the design workbench
   (`cargo run -p snora-example-design-workbench`) and inspect against the
-  visual-fit items listed in `docs/src/design/v021-primitives.md` and each
+  visual-fit items listed in the progress page's "Visual fit checklist" (`docs/src/design/progress.md`) and each
   primitive's RFC.

@@ -84,7 +84,6 @@
 # Snora Design
 
 - [Overview](design/overview.md)
-- [Feature flags](design/feature-flags.md)
 - [Stability](design/stability.md)
 - [Design tokens](design/tokens.md)
 - [Typography](design/typography.md)
@@ -101,7 +100,6 @@
 - [Token-derived iced::Theme](design/theme.md)
 - [Token-derived engine surfaces](design/engine-surfaces.md)
 - [Token-derived chrome geometry](design/chrome-geometry.md)
-- [v0.21 Primitives](design/v021-primitives.md)
 - [Recipes](design/recipes/index.md)
   - [Empty state](design/recipes/empty-state.md)
   - [Background task card](design/recipes/background-task.md)
@@ -113,6 +111,7 @@
 
 - [Architecture overview](reference/architecture.md)
 - [Vocabulary cheatsheet](reference/vocabulary.md)
+- [Feature flags](reference/feature-flags.md)
 - [Built-in widgets](reference/widgets.md)
 - [Overlay interaction semantics](reference/overlay-interaction-semantics.md)
 - [Threat model](reference/threat-model.md)

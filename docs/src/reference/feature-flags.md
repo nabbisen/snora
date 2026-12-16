@@ -23,25 +23,29 @@ make `snora`'s `design` feature depend on `widgets`.
 
 ## Flags
 
-| Flag | Default | Activates |
-|---|---|---|
-| `widgets` | ✅ | `snora-widgets` crate; `snora::widget::*` re-exports |
-| `iced-default` | ✅ | iced's own default features: renderers, windowing, `thread-pool`, `linux-theme-detection` (RFC-112). Also on `snora-interaction`, `snora-widgets` and `snora-style`. |
-| `design` | ❌ | `snora-design` token crate; `snora-style` iced style bridge; `snora::design::*` re-exports: the token types (`Tokens`, `Palette`, `Typography` and the rest), `contrast`, `style`, `theme`, `control`, `render`, `responsive_render`, and, only when `widgets` is *also* on, `widget`, `button`, `card`, `notice`, `chip`, `progress` and the five form controls |
-| `system-appearance` | ❌ | `snora::system` (`appearance_changes`, `SystemAppearance`, `SystemContrast`): the system's color scheme and contrast, once and on each change. Brings `design`; adds the `mundy` dependency (on Linux the D-Bus crates that iced's `linux-theme-detection` brings, with `RUSTSEC-2026-0370` to `-0372`; leave both off and they are not in your graph). Independent of `widgets`. |
-| `lucide-icons` | ❌ | `Icon::Lucide`; `snora::lucide` constants. Independent of `design`. |
-| `svg-icons` | ❌ | `Icon::Svg`; iced svg feature. Independent of `design`. |
+One table; the [install page](../getting-started/01-install.md#optional-features) gives the default set and a link here.
+
+| Flag | Default | Activates | When to turn it on |
+|---|---|---|---|
+| `widgets` | ✅ | `snora-widgets` crate; `snora::widget::*` re-exports: `app_header`, `app_side_bar`, `app_footer`, `app_tab_bar`, `app_breadcrumb`, `render_menu`, `icon_element`, and the five form controls (`snora::{checkbox, toggler, radio_group, select, slider}`) | You want a working app on screen without writing the chrome yourself. Off only for an engine-only build that supplies its own element in every slot |
+| `iced-default` | ✅ | iced's own default features, all eight of them (RFC-112): `wgpu` and `tiny-skia` (the renderers), `thread-pool`, `linux-theme-detection`, `x11` and `wayland` (the windowing), and `crisp` and `web-colors`, which snora turns on itself whatever you choose (see "Choosing iced's features yourself"). Also on `snora-interaction`, `snora-widgets` and `snora-style`. | Leave it on, unless you name your own iced features |
+| `design` | ❌ | `snora-design` token crate; `snora-style` iced style bridge; `snora::design::*` re-exports: the token types (`Tokens`, `Palette`, `Typography` and the rest), `contrast`, `style`, `theme`, `control`, `render`, `responsive_render`, and, only when `widgets` is *also* on, `widget`, `button`, `card`, `notice`, `chip`, `progress` and the five form controls | You want snora's tokens, presets and design components |
+| `system-appearance` | ❌ | `snora::system` (`appearance_changes`, `SystemAppearance`, `SystemContrast`): the system's color scheme and contrast, once and on each change. Brings `design`; adds the `mundy` dependency (on Linux the D-Bus crates that iced's `linux-theme-detection` brings, with `RUSTSEC-2026-0370` to `-0372`; leave both off and they are not in your graph). Independent of `widgets`. | You want the person to set their light, dark or high-contrast preference once, in their system, and have your application agree: see [what follows the system](../guides/accessibility.md#what-follows-the-system-per-platform). Do not also read `iced::system::theme` |
+| `lucide-icons` | ❌ | `Icon::Lucide`; with `widgets` also on, the `snora::lucide` constants (`snora::lucide` does not exist without it). Independent of `design`. | You want the [Lucide icon set](https://lucide.dev/). **Your application must load the font** (`snora::lucide::LUCIDE_FONT_BYTES`): see [Icons](../guides/icons.md#iconlucide--the-curated-icon-set) |
+| `svg-icons` | ❌ | `Icon::Svg`; iced svg feature. Independent of `design`. | You want to load your own SVG files at runtime |
+
+When an icon feature is off, its `Icon` variant does not exist, so code that names it does not compile.
 
 ## Four expressible configurations (RFC-055)
 
 `widgets` and `design` are independent flags, so all four combinations
-are reachable — three existed before RFC-055, `design` alone is new:
+are reachable (RFC-055 made `design` alone possible):
 
 | `widgets` | `design` | What you get |
 |---|---|---|
 | ❌ | ❌ | Engine only — `AppLayout`, `render`, no prefab widgets, no design tokens |
 | ✅ | ❌ | Today's default — engine + prefab widgets, no design tokens |
-| ❌ | ✅ | **New** — engine + design tokens, `design::render`/`design::responsive_render`, `design::style::*`; no prefab widgets |
+| ❌ | ✅ | Engine + design tokens, `design::render`/`design::responsive_render`, `design::style::*`; no prefab widgets |
 | ✅ | ✅ | Both — everything, including the prefab-widget re-exports under `snora::design` |
 
 No existing configuration lost a path; `design` alone is purely
@@ -60,12 +64,12 @@ additive.
   the `widgets`+`design` probe added over engine-only, 46,336 were
   `widgets`, so a consumer with no widget call sites could drop about 92%
   of it by dropping `widgets`. A figure of 0.30.0; the
-  [size budget](../reference/binary-size-budget.md) holds today's.)
+  [size budget](binary-size-budget.md) holds today's.)
   *(Corrected 2026-11-30, from the 0.68 coverage triage: this said ~95%,
   which no measurement gives.)*
 - **`widgets` compiles without `design`** — existing applications are
   unaffected by adding `snora-design`/`snora-style` to the workspace.
-- **`design` compiles without `widgets`** (RFC-055, new) — the
+- **`design` compiles without `widgets`** (RFC-055) — the
   configuration `examples/responsive_body`'s intended reader could not
   previously reach.
 - **`snora-design` has no iced dependency** — the token crate is always
@@ -149,7 +153,7 @@ snora = { version = "0.73", default-features = false }
 # Default (layout + prefab widgets)
 snora = { version = "0.73" }
 
-# Design tokens + helpers, no prefab widgets (RFC-055 — new)
+# Design tokens + helpers, no prefab widgets (RFC-055)
 snora = { version = "0.73", default-features = false, features = ["design"] }
 
 # Widgets + design tokens
@@ -173,6 +177,6 @@ or building an alternative renderer against the token vocabulary.
 
 ## Does the token surface churn?
 
-See [Stability](stability.md) for the contractual answer: `Tokens`,
+See [Stability](../design/stability.md) for the contractual answer: `Tokens`,
 `Palette`, and the rest of the token/style-bridge surface are under an
 additive-only covenant, with one narrow accessibility-repair exception.

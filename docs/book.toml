@@ -28,3 +28,8 @@ heading-split-level = 2
 
 [output.html.print]
 enable = true
+
+# Pages that moved or were removed: the old address leads to the page that holds what it held.
+[output.html.redirect]
+"/design/feature-flags.html" = "../reference/feature-flags.html"
+"/design/v021-primitives.html" = "notices.html"

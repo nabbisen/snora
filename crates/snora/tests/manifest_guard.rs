@@ -6,7 +6,7 @@
 //!
 //! - **P83** drops the `?` of `"snora-widgets?/design"` (the `design-only` row still compiles: Cargo then pulls `snora-widgets` in
 //!   for `design` alone), or makes `snora-design` a plain dependency (nothing breaks, the token crate is simply always built).
-//!   The book: `design/feature-flags.md`, "`widgets` and `design` are **independent** (RFC-055) — neither requires the other", and
+//!   The book: `reference/feature-flags.md`, "`widgets` and `design` are **independent** (RFC-055) — neither requires the other", and
 //!   "`snora-widgets` also takes `snora-style` as an optional dependency … That edge does not make `snora`'s `design` feature depend
 //!   on `widgets`".
 //! - **P84** moves `iced_test` from `[dev-dependencies]` to `[dependencies]` (it then ships to every application), or renames the
@@ -225,7 +225,7 @@ fn assert_none(problems: Vec<String>) {
 }
 
 /// **P83 (V2-006, B1-018, B1-019, A3-049, A3-050): `design` and `widgets` are independent, in the manifests.**
-/// `design/feature-flags.md`: "`widgets` and `design` are **independent** (RFC-055) — neither requires the other." The manifest
+/// `reference/feature-flags.md`: "`widgets` and `design` are **independent** (RFC-055) — neither requires the other." The manifest
 /// holds it in five lines: `snora-core` plain, `snora-design` and `snora-style` optional, `design` verbatim with the `?`, `widgets`
 /// naming no `design`, and `snora-widgets`' own `design` taking the two optional crates.
 ///

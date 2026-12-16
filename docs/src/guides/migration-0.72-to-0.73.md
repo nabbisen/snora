@@ -58,7 +58,7 @@ Disabled buttons, chips and text inputs are still faded in 0.73. They change in 
 With `default-features = false` on `snora`, and iced's `tiny-skia` without `wgpu`, no graphics driver can stop your
 application from starting. CI checks that this build resolves with no `wgpu` and links; its drawing is tested on
 `tiny-skia` by every drawn test. See
-[Drawing in software only](../design/feature-flags.md#drawing-in-software-only-a-build-with-no-gpu-renderer-073).
+[Drawing in software only](../reference/feature-flags.md#drawing-in-software-only-a-build-with-no-gpu-renderer-073).
 
 ## 4. A size you set by hand does not follow the text scale
 

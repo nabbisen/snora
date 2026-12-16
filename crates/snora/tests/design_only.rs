@@ -1,7 +1,7 @@
 //! Coverage tranche 4, P91 (B1-032, B1-057, A2-115): **`design` without `widgets` is a configuration of its own, and it has what the
 //! book says it has: the tokens, the style bridge and the design path's two entry points, and not a prefab widget.**
 //!
-//! `design/feature-flags.md`: "`design` compiles without `widgets` (RFC-055, new)", and the table row for `❌ widgets, ✅ design`:
+//! `reference/feature-flags.md`: "`design` compiles without `widgets` (RFC-055)", and the table row for `❌ widgets, ✅ design`:
 //! "engine + design tokens, `design::render`/`design::responsive_render`, `design::style::*`; no prefab widgets". The matrix row
 //! `design-only` **checks** it (`cargo check -D warnings`); this file is what **runs** in it.
 //!

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Coverage tranche 4, P96 (B1-045, B1-041): the snora crates each
-# feature combination actually pulls in are exactly the ones `design/feature-flags.md`
+# feature combination actually pulls in are exactly the ones `reference/feature-flags.md`
 # and `crates/snora/src/lib.rs`'s "Layering" doc say.
 #
 # `cargo check` on a matrix row proves a combination compiles; it does not prove that

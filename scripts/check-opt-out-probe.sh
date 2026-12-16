@@ -185,7 +185,7 @@ fi
 echo
 echo "== a build with no GPU renderer: it resolves without wgpu, and it links (stikk, 2026-12-15; D-1) =="
 # `examples/gpu_free_probe` is an application that draws in software only, so that no graphics driver can stop it
-# from starting. `design/feature-flags.md` says this build is supported, and that this is what CI checks: it
+# from starting. `reference/feature-flags.md` says this build is supported, and that this is what CI checks: it
 # resolves with no `wgpu` and builds **and links** (`cargo build`, not `cargo check`, which never links). Its drawing
 # is tested on tiny-skia by every drawn test; no window is opened here.
 readonly GPU_FREE="snora-gpu-free-probe"

@@ -45,9 +45,11 @@ the view based on application state:
   reaches them once the application routes it with `snora::keyboard::traverse`,
   Enter and Space press them, and a ring from `Tokens::focus` shows focus.
   Dismissing moves focus to the nearest control after the notice in its
-  container, or else before it (RFC-120).
+  container, or else before it (RFC-120). The ring is at least 3:1 against what it sits on, in
+  every preset ([Buttons](buttons.md#accessibility-notes)).
   *(Corrected 2026-11-07: up to 0.54 they were iced buttons, which take no
   keyboard input; this page had said "keyboard-reachable".)*
+- **No role is exposed to assistive technology:** iced 0.14 has no accessibility tree.
 - **A status tone carries a mark that differs by shape** (0.67, RFC-143): `Info`, `Success`,
   `Warning` and `Danger` (which takes Error's mark), at the start edge, level with the first
   line, in the notice's text color. `Neutral` and `Accent` take none. `Notice::mark(false)` is
