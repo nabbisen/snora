@@ -4,8 +4,11 @@
 //! the page's evidence, and a test renamed or moved leaves them naming nothing: the claim reads as guarded and no
 //! longer is. This reads the page as text and checks, mechanically:
 //!
-//! 1. **Every `### Law N` has a checked paragraph**: a line that starts or contains `**Checked` or `Guarded in`,
-//!    somewhere between the law's heading and the next `### ` heading.
+//! 1. **Every `### Law N` has a checked paragraph**: a line that starts or contains `**Held by` (the present-tense
+//!    form, RFC-152 F-1), `**Checked` or `Guarded in`, somewhere between the law's heading and the next `### `
+//!    heading. **Only the laws above the page's `## Record` section count:** the Record repeats the law headings as
+//!    history (how each law came to be checked), so it is cut off before the laws are read. This does not read the
+//!    Record's own sentences, so a test name that only the Record mentions is not held by this guard.
 //! 2. **Every test file it names exists**: each backticked name ending in `.rs` (a bare name is looked for under
 //!    `crates/snora/tests`, then anywhere under `crates/`; a path is taken from the repository root).
 //! 3. **Every test it names exists**: each backticked snake_case name with an underscore, in the checked text, is
@@ -89,7 +92,9 @@ fn every_law_has_a_checked_paragraph_and_every_test_it_names_exists() {
     let page =
         std::fs::read_to_string(root().join("docs/src/reference/overlay-interaction-semantics.md"))
             .expect("the overlay page");
-    let laws = laws(&page);
+    // The laws are above the Record; the Record repeats their headings as history (RFC-152 B-6).
+    let page = page.split("\n## Record").next().unwrap_or(&page);
+    let laws = laws(page);
     assert_eq!(
         laws.iter().map(|(n, _)| *n).collect::<Vec<_>>(),
         (1..=8).collect::<Vec<_>>(),
@@ -119,10 +124,12 @@ fn every_law_has_a_checked_paragraph_and_every_test_it_names_exists() {
     let mut named_files = BTreeSet::new();
     let mut named_tests = BTreeSet::new();
     for (n, law) in &laws {
-        let at = law
-            .find("**Checked")
-            .or_else(|| law.find("Guarded in"))
-            .or_else(|| law.find("Checked"));
+        // The first of the markers: a law's paragraph is "Held by" (present tense) or, on a law not yet rewritten,
+        // "Checked" / "Guarded in".
+        let at = ["**Held by", "**Checked", "Guarded in", "Checked"]
+            .iter()
+            .filter_map(|marker| law.find(marker))
+            .min();
         let Some(at) = at else {
             off.push(format!("Law {n}: no checked paragraph"));
             continue;
