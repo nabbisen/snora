@@ -1792,8 +1792,9 @@ fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
                     }
                 }
                 // Nothing of its own to size it: exactly the floor.
-                let bare =
-                    snora::design::control(t, space().width(1).height(1)).on_press(msg("bare"));
+                let bare = snora::design::control(t, space().width(1).height(1))
+                    .mark_alone()
+                    .on_press(msg("bare"));
                 let boxes = control_boxes(Element::from(bare), 12.0);
                 assert_eq!(
                     boxes.len(),
@@ -1816,7 +1817,9 @@ fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
     // The engine path: the same rule with the host's text in place of the label token.
     for host in [10.0_f32, 16.0, 24.0, 40.0] {
         let floor = 24.0_f32.max(1.5 * host);
-        let bare = snora::control(space().width(1).height(1)).on_press(msg("bare"));
+        let bare = snora::control(space().width(1).height(1))
+            .mark_alone()
+            .on_press(msg("bare"));
         let boxes = control_boxes(Element::from(bare), host);
         assert_eq!(boxes.len(), 1);
         if (boxes[0].width - floor).abs() > 0.01 || (boxes[0].height - floor).abs() > 0.01 {

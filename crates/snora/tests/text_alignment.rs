@@ -111,7 +111,7 @@ fn slack(sc: &common::sweep::Scene, t: &'static Tokens, dir: snora::LayoutDirect
     let frame = rig.frame_scaled(&theme, SCALE as f32);
     found
         .into_iter()
-        .filter(|(s, _)| kind_of(sc, s) != Some(Kind::App))
+        .filter(|(s, _)| !matches!(kind_of(sc, s), Some(Kind::App | Kind::Gap(_))))
         .filter_map(|(s, b)| {
             let (ink_l, ink_r) = ink_columns(&frame, b)?;
             // The tightest box that holds the run.

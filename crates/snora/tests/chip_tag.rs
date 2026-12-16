@@ -2,7 +2,7 @@
 //! frame, in every preset (the renderer follows `ICED_TEST_BACKEND`; the rendered jobs run both):
 //!
 //! 1. its label holds the preset's own level against its fill, **as drawn** (the recipe's read-only chip was 1.52 to
-//!    1.97:1: a disabled chip, which the text floor exempts);
+//!    1.97:1: a disabled chip, which was faded, and which the text floor exempted until 0.74);
 //! 2. it is **not a Tab stop**;
 //! 3. a click on it **publishes nothing**;
 //! 4. it is **the same height as a filter chip** at the presets' tokens, and **does not grow to `targets.min`** where the

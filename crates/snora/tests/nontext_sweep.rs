@@ -26,10 +26,12 @@
 //! * a **tooltip's border over colored content**: the tooltip floats over whatever is there and is
 //!   content, not a control; its text holds its level (`text_sweep.rs`). Over the three neutral surfaces
 //!   it is held to 3:1;
-//! * **disabled buttons, chips and text inputs**: exempt, as everywhere, until 0.74 (RFC-150 Q-3). **The five form controls are
-//!   not**: a disabled checkbox, toggle, radio group, select and slider are drawn here (their scenes are `common/sweep.rs`'s
+//! * **a disabled text input**: exempt, as everywhere, until 0.74's own text input (RFC-151). **Neither the five form controls
+//!   nor, from 0.74, a disabled button or chip are**: a disabled checkbox, toggle, radio group, select and slider, and a disabled
+//!   primary, secondary and danger button, filter chip and removable chip, are drawn here (their scenes are `common/sweep.rs`'s
 //!   `..., disabled`) and held to 3:1 like an enabled one, the slash included; their labels are held to 4.5:1 by
-//!   `text_sweep.rs` (RFC-150 R-8).
+//!   `text_sweep.rs` (RFC-150 R-8, RFC-151 R-10). **A disabled ghost has no boundary** (it keeps none, by design), so it has no
+//!   subject here; its label is held to 4.5:1 like the others.
 //!
 //! # The tripwires
 //!
@@ -323,6 +325,24 @@ fn tag_box(els: &[(El, Rectangle)]) -> Option<Rectangle> {
                 && (20.0..200.0).contains(&r.width)
         })
         .map(|x| x.1)
+}
+
+/// **A disabled button's or chip's box** (RFC-151): a disabled control is no focus target, so the box is taken from the
+/// container an iced button reports. `n`-th by position, left to right (a removable chip has two); a button or a chip is a line
+/// and its padding tall (20 to 60 px at the presets' sizes), where the page's containers are far larger.
+fn disabled_box(els: &[(El, Rectangle)], n: usize) -> Option<Rectangle> {
+    let mut v: Vec<Rectangle> = els
+        .iter()
+        .filter(|(k, r)| {
+            *k == El::Container
+                && (20.0..60.0).contains(&r.height)
+                && (20.0..300.0).contains(&r.width)
+        })
+        .map(|x| x.1)
+        .collect();
+    v.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+    v.dedup_by(|a, b| (a.y - b.y).abs() < 1.0 && (a.x - b.x).abs() < 1.0);
+    v.get(n).copied()
 }
 
 /// A toggler's track: twice as wide as it is tall.
@@ -799,6 +819,70 @@ fn subjects() -> Vec<Subject> {
                     .max_by(|a, b| (a.1.width * a.1.height).total_cmp(&(b.1.width * b.1.height)))
                     .and_then(|x| all(x.1, None))
             },
+        },
+        // ---- RFC-151 R-10: the buttons and chips while they cannot be used. Their edge is the palette's `border` and holds 3:1
+        // as an enabled one's does (a selected chip's muted fill is its edge too); a ghost keeps no boundary, so it has no subject.
+        Subject {
+            name: "primary button (unavailable) edge vs its surface",
+            row: "151",
+            scene: "button, primary, disabled",
+            pick: |e, _| disabled_box(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "secondary button (unavailable) edge vs its surface",
+            row: "151",
+            scene: "button, secondary, disabled",
+            pick: |e, _| disabled_box(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "danger button (unavailable) edge vs its surface",
+            row: "151",
+            scene: "button, danger, disabled",
+            pick: |e, _| disabled_box(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "selected chip (unavailable) vs its surface",
+            row: "151",
+            scene: "filter chip, selected, disabled",
+            pick: |e, _| disabled_box(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "unselected chip (unavailable) outline vs its surface",
+            row: "151",
+            scene: "filter chip, unselected, disabled",
+            pick: |e, _| disabled_box(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            // The two parts of a selected chip are one filled shape: the boundary is the outside of both, so the box is their
+            // union (read part by part, the side where they meet is a fill against the same fill, 1.00:1, and no boundary).
+            name: "removable chip, selected (unavailable) vs its surface",
+            row: "151",
+            scene: "removable chip, selected, disabled",
+            pick: |e, _| {
+                let (a, b) = (disabled_box(e, 0)?, disabled_box(e, 1)?);
+                let (x, y) = (a.x.min(b.x), a.y.min(b.y));
+                all(
+                    Rectangle {
+                        x,
+                        y,
+                        width: (a.x + a.width).max(b.x + b.width) - x,
+                        height: (a.y + a.height).max(b.y + b.height) - y,
+                    },
+                    None,
+                )
+            },
+        },
+        Subject {
+            name: "removable chip, unselected (unavailable) label part outline vs its surface",
+            row: "151",
+            scene: "removable chip, unselected, disabled",
+            pick: |e, _| disabled_box(e, 0).and_then(|r| all(r, None)),
+        },
+        Subject {
+            name: "removable chip, unselected (unavailable) remove part outline vs its surface",
+            row: "151",
+            scene: "removable chip, unselected, disabled",
+            pick: |e, _| disabled_box(e, 1).and_then(|r| all(r, None)),
         },
         // ---- RFC-150 R-8: the five form controls while they cannot be used. Their marks are in the outline color and not
         // faded, so each holds 3:1 as an enabled one does; no control to point at, so no pointer state.
@@ -1943,7 +2027,7 @@ fn all_cells() -> &'static Vec<Cell> {
 
 /// **What is not a gap, and why** (RFC-135). A cell whose subject starts with one of these is not held to 3:1, and the
 /// exception must be **live**: at least one of its cells is under 3:1, or the exception is stale and is removed.
-const EXCEPTIONS: [(&str, &str); 6] = [
+const EXCEPTIONS: [(&str, &str); 5] = [
     (
         "dialog card border alone",
         "the dialog's fill against the dimmed page is the boundary a reader sees, and holds 3:1 (the rule takes the stronger of fill and border)",
@@ -1963,10 +2047,6 @@ const EXCEPTIONS: [(&str, &str); 6] = [
     (
         "tooltip border over content",
         "the tooltip floats over whatever is there and is content, not a control; its text holds its level (text_sweep.rs)",
-    ),
-    (
-        "disabled",
-        "a disabled button, chip or text input is exempt from WCAG 1.4.3 and 1.4.11 until 0.74 (RFC-150 Q-3), and is not drawn by this sweep; a disabled form control is not exempt, and is drawn here under subjects that do not begin with this word",
     ),
 ];
 
@@ -2024,9 +2104,6 @@ fn the_exceptions_are_written_down_and_each_is_still_needed() {
     let cells = all_cells();
     for (i, (prefix, reason)) in EXCEPTIONS.iter().enumerate() {
         assert!(reason.len() > 20, "{prefix}: a reason in words");
-        if *prefix == "disabled" {
-            continue; // not drawn by this sweep: nothing to measure
-        }
         let mine: Vec<&Cell> = cells
             .iter()
             .filter(|c| exception_of(&c.subject) == Some(i))

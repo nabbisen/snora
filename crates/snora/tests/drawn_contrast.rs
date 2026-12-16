@@ -1376,10 +1376,24 @@ fn a_design_toast_draws_its_tokens_pair_in_every_preset() {
 #[cfg(feature = "design")]
 const CHIP_SELECTED_MIN: f32 = 3.0;
 
-/// The register's floor for "a disabled selected chip differs from an
-/// enabled one": `State::ChipSelectedDisabled => Cue::Luminance { min: 2.6, .. }`.
+/// How far (per 8-bit channel) a drawn color may be from the token it is drawn in: a flat fill is exact, and a glyph's strongest ink
+/// is a pixel the anti-aliasing did not thin.
 #[cfg(feature = "design")]
-const CHIP_DISABLED_MIN: f32 = 2.6;
+const DRAWN_TOKEN_TOLERANCE: i32 = 6;
+
+/// `got` is within [`DRAWN_TOKEN_TOLERANCE`] of the 8-bit channels of `want`.
+#[cfg(feature = "design")]
+fn near(got: Color, want: snora::design::Color) -> bool {
+    let want = [
+        (want.r * 255.0).round() as i32,
+        (want.g * 255.0).round() as i32,
+        (want.b * 255.0).round() as i32,
+    ];
+    bytes_of(got)
+        .iter()
+        .zip(want)
+        .all(|(g, w)| (*g as i32 - w).abs() <= DRAWN_TOKEN_TOLERANCE)
+}
 
 #[cfg(feature = "design")]
 const CHIP_LABEL: &str = "Filter";
@@ -1479,18 +1493,25 @@ fn chip_fills_meet_their_register_floors_as_drawn() {
             ));
         }
 
-        let r = contrast_ratio(selected_disabled, selected);
+        // RFC-151: the disabled selected chip keeps **a muted fill** (`text_muted`), and is no longer told apart from an enabled one
+        // by how far its fill is from the enabled fill (the 2.6:1 floor of 0.68, which a faded fill was held to): it is told apart by
+        // the slash (`disabled_button_look.rs`). What is read here is that it **is the muted fill and not the accent**.
+        let muted = tokens.palette.text_muted;
         report(
             &context,
-            "chip disabled vs enabled fill",
-            r,
-            CHIP_DISABLED_MIN,
-            "",
+            "chip disabled selected fill is text_muted",
+            contrast_ratio(selected_disabled, selected),
+            1.0,
+            &format!("drawn {selected_disabled:?}"),
         );
-        if r < CHIP_DISABLED_MIN {
+        if !near(selected_disabled, muted) {
             failures.push(format!(
-                "{context}: disabled selected chip fill as drawn {r:.2} < {CHIP_DISABLED_MIN} \
-                 (disabled {selected_disabled:?} vs enabled {selected:?})",
+                "{context}: a disabled selected chip's fill as drawn is {selected_disabled:?}, not the muted fill {muted:?}",
+            ));
+        }
+        if near(selected_disabled, tokens.palette.accent) {
+            failures.push(format!(
+                "{context}: a disabled selected chip is drawn in the accent, as an enabled one is",
             ));
         }
     }
@@ -1526,7 +1547,9 @@ fn chip_label_and_fill(
 /// read the style a state *says* (`State::ChipSelectedDisabled`), and `text_floor.rs` exempts a disabled control from its text floor
 /// by design, so nothing read what a disabled chip **draws**: a disabled chip drawn with the enabled style (the state not applied to
 /// the widget) passes every one of them. Here the label and the fill of an unselected chip are read enabled and disabled, in every
-/// preset, and the label must differ by at least 2:1 (measured 3.19 to 6.03:1); and it must also stay readable as text of its own (never the fill's color).
+/// preset: **the disabled label is drawn in `text_muted`** (RFC-151; it was a dimmed label held 2:1 from the enabled one until 0.73,
+/// which the slash replaced as the cue, so the two labels may now be 1.08:1 apart), **is not the enabled label's color**, and reads at
+/// 4.5:1 on the chip's own fill.
 #[cfg(feature = "design")]
 #[test]
 fn a_disabled_unselected_chip_is_drawn_apart_from_an_enabled_one() {
@@ -1548,18 +1571,18 @@ fn a_disabled_unselected_chip_is_drawn_apart_from_an_enabled_one() {
                 "fills {fill_on:?} / {fill_off:?}; disabled label on its fill {label_on_fill:.2}"
             ),
         );
-        if apart < 2.0 {
+        if bytes_of(label_off) == bytes_of(label_on) || !near(label_off, tokens.palette.text_muted)
+        {
             failures.push(format!(
-                "{context}: a disabled unselected chip's label is {apart:.2} against the enabled chip's, under 2 \
-                 (measured 3.19 to 6.03): the state is not drawn (label {:?} and {:?})",
+                "{context}: a disabled unselected chip's label is not drawn in text_muted ({:?}, the enabled label's {:?}): \
+                 the state is not drawn",
                 bytes_of(label_off),
                 bytes_of(label_on)
             ));
         }
-        if label_on_fill < 1.5 {
+        if label_on_fill < AA_TEXT {
             failures.push(format!(
-                "{context}: a disabled unselected chip's label is {label_on_fill:.2} against its own fill, \
-                 which is no longer a label"
+                "{context}: a disabled unselected chip's label is {label_on_fill:.2} against its own fill, under {AA_TEXT}"
             ));
         }
     }

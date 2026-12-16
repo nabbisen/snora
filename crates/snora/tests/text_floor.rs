@@ -11,7 +11,8 @@
 //!
 //! **Every state** (RFC-129): the same sweep at hovered and pressed, with the pointer on the
 //! control and the button down, and a frame test that each state differs from rest by a visible
-//! step (ΔE76 of 3, Q-3). Disabled is exempt (WCAG 1.4.3 exempts inactive controls).
+//! step (ΔE76 of 3, Q-3). A disabled button or chip is not exempt from 0.74
+//! (RFC-151 R-10): its scenes (`common/sweep.rs`'s `..., disabled`) are swept like the others', with no pointer state.
 //!
 //! Renderer follows `ICED_TEST_BACKEND` (default tiny-skia); wgpu needs `--test-threads=1`.
 #![cfg(all(feature = "widgets", feature = "design"))]

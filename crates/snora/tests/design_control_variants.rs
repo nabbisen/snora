@@ -34,15 +34,21 @@ fn control_as(
     t: &'static Tokens,
     size: Option<f32>,
     style: fn(&Tokens, iced::widget::button::Status) -> iced::widget::button::Style,
+    alone: bool,
 ) -> Element<'static, Msg> {
     let label = match size {
         Some(size) => text("Save").size(size),
         None => text("Save"),
     };
-    snora::design::control(t, label)
+    let control = snora::design::control(t, label)
         .on_press(Msg::Press)
-        .style(move |_theme, status| style(t, status))
-        .into()
+        .style(move |_theme, status| style(t, status));
+    // A link keeps no room for the slash (it cannot be disabled), so the ghost it is held against keeps none either (RFC-151).
+    if alone {
+        control.mark_alone().into()
+    } else {
+        control.into()
+    }
 }
 
 /// The five variants: each button, and the `design::control` that should draw as it. `link`'s control is the `ghost` one: the
@@ -52,31 +58,31 @@ fn variants() -> [(&'static str, Make, Make, bool); 5] {
         (
             "primary",
             |t, _| snora::design::button::primary(t, "Save", Msg::Press).into(),
-            |t, size| control_as(t, size, variant::primary),
+            |t, size| control_as(t, size, variant::primary, false),
             false,
         ),
         (
             "secondary",
             |t, _| snora::design::button::secondary(t, "Save", Msg::Press).into(),
-            |t, size| control_as(t, size, variant::secondary),
+            |t, size| control_as(t, size, variant::secondary, false),
             false,
         ),
         (
             "ghost",
             |t, _| snora::design::button::ghost(t, "Save", Msg::Press).into(),
-            |t, size| control_as(t, size, variant::ghost),
+            |t, size| control_as(t, size, variant::ghost, false),
             false,
         ),
         (
             "danger",
             |t, _| snora::design::button::danger(t, "Save", Msg::Press).into(),
-            |t, size| control_as(t, size, variant::danger),
+            |t, size| control_as(t, size, variant::danger, false),
             false,
         ),
         (
             "link",
             |t, _| snora::design::button::link(t, "Save", Msg::Press).into(),
-            |t, size| control_as(t, size, variant::ghost),
+            |t, size| control_as(t, size, variant::ghost, true),
             true,
         ),
     ]
@@ -233,8 +239,8 @@ fn a_design_control_with_no_style_draws_as_ghost() {
                 .on_press(Msg::Press)
                 .into()
         };
-        let ghost: Make = |t, size| control_as(t, size, variant::ghost);
-        let primary: Make = |t, size| control_as(t, size, variant::primary);
+        let ghost: Make = |t, size| control_as(t, size, variant::ghost, false);
+        let primary: Make = |t, size| control_as(t, size, variant::primary, false);
         let want = frames(ghost, t, Some(label));
         let got = frames(unstyled, t, Some(label));
         let other = frames(primary, t, Some(label));

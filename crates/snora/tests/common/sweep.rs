@@ -101,6 +101,10 @@ pub enum Kind {
     Glyph(&'static str),
     /// The application's own content in the scene (a snora widget does not draw it): not measured.
     App,
+    /// **A gap** (RFC-151), with what it is: a shape drawn in the color behind a mark, so that the mark drawn over it does not run
+    /// into what is under it. It is no ink and no text (its run is empty), so it holds no contrast of its own: the mark drawn over
+    /// it is listed and measured as a glyph. Not measured.
+    Gap(&'static str),
 }
 
 /// `Send + Sync`: a sweep's presets are drawn on threads of their own (`par.rs`), each reading the same scenes.
@@ -181,6 +185,10 @@ pub const CHEVRON: (&str, Kind) = ("\u{25be}", Glyph("chevron"));
 /// The slash (RFC-150): what a form control that cannot be used draws, a glyph of snora's own in every build.
 pub const SLASH: (&str, Kind) = ("/", Glyph("slash"));
 
+/// The gap under the slash across a mark alone (RFC-151): the same bar, wider, in the color behind the mark, so the slash does not
+/// run into the mark. It announces no text, so its run is empty.
+pub const SLASH_GAP: (&str, Kind) = ("", Kind::Gap("slash gap"));
+
 /// Every scene the sweep draws. **A new design widget adds a scene here** (tripwire 3 fails until it
 /// does), and a new text run in a scene adds a row to its `runs` (tripwire 1).
 pub fn scenes() -> Vec<Scene> {
@@ -192,19 +200,21 @@ pub fn scenes() -> Vec<Scene> {
         directional: true,
         states: true,
         runs: &[
-            ("App title", Word),
+            ("App", Word),
             ("File", Word),
-            ("Flip", Word),
+            ("Go", Word),
             ("#", Glyph("icon")),
         ],
         make: Box::new(|t, dir| {
             dw::app_header(
                 t,
-                "App title",
+                "App",
                 vec![menu(0, "File", 2)],
                 &ON_MENU,
                 None,
-                Some(button::ghost(t, "Flip", Msg::Go).into()),
+                // "Go" and "App", not "Flip" and "App title": a button with words is about 40 px wider since RFC-151 (80 at 200 %), and
+                // the title, the menu and the button no longer fit the header's 480 px at 200 % text (RFC-151's review request, finding).
+                Some(button::ghost(t, "Go", Msg::Go).into()),
                 dir,
             )
         }),
@@ -400,6 +410,27 @@ pub fn scenes() -> Vec<Scene> {
         runs: &[("Filter", Word)],
         make: Box::new(|t, _| chip::filter(t, "Filter", false, Msg::Go).into()),
     });
+    // RFC-151: the buttons and chips **while they cannot be used**, read by every sweep as an enabled one is: the label at 4.5:1
+    // and the boundary at 3:1, from the drawn pixels, with the slash as a glyph, in every preset, on every surface, in both
+    // directions (the slash sits on the start side). They take no pointer state (`states: false`): there is no control to point at.
+    for (name, selected) in [
+        ("filter chip, selected, disabled", true),
+        ("filter chip, unselected, disabled", false),
+    ] {
+        v.push(Scene {
+            name,
+            covers: &[],
+            own_page: false,
+            directional: true,
+            states: false,
+            runs: &[("Filter", Word), SLASH],
+            make: Box::new(move |t, dir| {
+                chip::filter(t, "Filter", selected, None::<Msg>)
+                    .direction(dir)
+                    .into()
+            }),
+        });
+    }
     // RFC-141: the read-only tag. Not a control: no states, no direction, no Tab stop; its label is read at the preset's level.
     v.push(Scene {
         name: "tag",
@@ -461,6 +492,48 @@ pub fn scenes() -> Vec<Scene> {
             states: true,
             runs: &[("Save", Word)],
             make: Box::new(move |t, _| make(t, "Save", Msg::Go)),
+        });
+    }
+    type Maybe = fn(&Tokens, &str, Option<Msg>) -> button::Button<'static, Msg>;
+    let disabled_buttons: [(&str, Maybe); 4] = [
+        ("button, primary, disabled", |t, l, m| {
+            button::primary_maybe(t, l, m)
+        }),
+        ("button, secondary, disabled", |t, l, m| {
+            button::secondary_maybe(t, l, m)
+        }),
+        ("button, ghost, disabled", |t, l, m| {
+            button::ghost_maybe(t, l, m)
+        }),
+        ("button, danger, disabled", |t, l, m| {
+            button::danger_maybe(t, l, m)
+        }),
+    ];
+    for (name, make) in disabled_buttons {
+        v.push(Scene {
+            name,
+            covers: &[],
+            own_page: false,
+            directional: true,
+            states: false,
+            runs: &[("Save", Word), SLASH],
+            make: Box::new(move |t, dir| make(t, "Save", None).direction(dir).into()),
+        });
+    }
+    for (name, selected) in [
+        ("removable chip, selected, disabled", true),
+        ("removable chip, unselected, disabled", false),
+    ] {
+        v.push(Scene {
+            name,
+            covers: &[],
+            own_page: false,
+            directional: true,
+            states: false,
+            runs: &[("Tag", Word), CLOSE, SLASH, SLASH_GAP],
+            make: Box::new(move |t, dir| {
+                chip::removable(t, "Tag", selected, None::<Msg>, None::<Msg>, dir).into()
+            }),
         });
     }
     v.push(Scene {

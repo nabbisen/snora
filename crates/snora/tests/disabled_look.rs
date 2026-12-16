@@ -833,7 +833,7 @@ fn a_disabled_form_control_has_no_accent_its_marks_are_the_outline_color() {
         expected > 0 && read == expected,
         "premise: {read} fills were read, {expected} were to be"
     );
-    // The sign is the five's, not every control's: a disabled `snora::control` shows no pointer of its own, as before.
+    // RFC-151: a disabled `snora::control` draws the slash, so it shows the sign too (it showed none before 0.74).
     let mut generic = Rig::sized(
         snora::control(text("Generic"))
             .on_press_maybe(None::<Msg>)
@@ -849,8 +849,10 @@ fn a_disabled_form_control_has_no_accent_its_marks_are_the_outline_color() {
             .1,
     );
     let got = generic.interaction_at(at);
-    if got != mouse::Interaction::None {
-        failures.push(format!("a disabled snora::control shows {got:?}, not None: the sign is for the five form controls"));
+    if got != mouse::Interaction::NotAllowed {
+        failures.push(format!(
+            "a disabled snora::control shows {got:?}, not NotAllowed: it draws the slash"
+        ));
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

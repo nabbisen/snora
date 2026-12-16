@@ -479,9 +479,11 @@ fn planted(kind: &str, step: f32) -> Element<'static, Msg> {
             .width(Length::Fill)
             .into(),
         ),
-        // A control with text and a box under the floor.
+        // A control with text and a box under the floor. `.mark_alone()`: with words a control keeps the slash's room (RFC-151),
+        // and the plant is a box too small for its text, not one too small for its text and the room.
         "target under its floor" => container_for(
             snora::control(text("Open").size(14.0 * step))
+                .mark_alone()
                 .width(Length::Fixed(14.0))
                 .height(Length::Fixed(14.0))
                 .on_press(Msg::Go)
@@ -520,7 +522,9 @@ fn planted_below_the_fold(kind: &str, step: f32) -> Element<'static, Msg> {
         // A button squeezed to nothing by what stands before it in its row.
         "target squeezed" => row![
             iced::widget::Space::new().width(Length::Fixed(600.0)),
-            snora::control(text("Squeezed").size(14.0 * step)).on_press(Msg::Go)
+            snora::control(text("Squeezed").size(14.0 * step))
+                .mark_alone()
+                .on_press(Msg::Go)
         ]
         .into(),
         _ => snora::control(text("Whole").size(14.0 * step))
@@ -773,8 +777,10 @@ fn extra_items() -> Vec<Item> {
     ] {
         for (sn, size) in [("third", SheetSize::OneThird), ("half", SheetSize::Half)] {
             // A third of the 480 px window is 158 px: the two buttons do not fit side by side there at any text size, and a side
-            // sheet is not widened to its content. A row wider than its sheet is the application's to wrap.
-            let wrapped = sn == "third" && matches!(edge, SheetEdge::Start | SheetEdge::End);
+            // sheet is not widened to its content. A row wider than its sheet is the application's to wrap. **A half is 240 px,
+            // 200 px inside the dialog's padding: since RFC-151 a button with words is about 40 px wider (80 at 200 %), so the
+            // two no longer fit side by side there either.**
+            let wrapped = matches!(edge, SheetEdge::Start | SheetEdge::End);
             v.push(Item {
                 name: format!("sheet {n} {sn}"),
                 directional: true,

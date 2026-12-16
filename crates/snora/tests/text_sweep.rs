@@ -76,6 +76,8 @@ fn under(cells: &[Cell]) -> Vec<String> {
                 // to be *listed* as one, which is what keeps a label from being waved through as a glyph.
                 Kind::Glyph(_) => return None,
                 Kind::App => return None,
+                // A gap is the color behind a mark, not ink: the mark drawn over it is the glyph that is measured.
+                Kind::Gap(_) => return None,
             };
             (c.ratio + TOLERANCE < floor).then(|| {
                 format!(
@@ -107,6 +109,11 @@ fn a_glyph_is_one_character_and_a_word_is_not_a_bare_mark() {
             match kind {
                 Kind::Glyph(why) if s.chars().count() != 1 => bad.push(format!(
                     "{}: {s:?} is listed as a glyph ({why}) and is not one character",
+                    sc.name
+                )),
+                // A gap announces no text, so it cannot be a word or a glyph listed under another name.
+                Kind::Gap(why) if !s.is_empty() => bad.push(format!(
+                    "{}: {s:?} is listed as a gap ({why}) and has text: a gap announces none",
                     sc.name
                 )),
                 Kind::Word if !s.chars().any(char::is_alphanumeric) => bad.push(format!(

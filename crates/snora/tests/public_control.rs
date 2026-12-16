@@ -81,8 +81,10 @@ fn a_fill_row_keeps_its_content_at_the_start() {
             .visible_bounds()
             .expect("it is visible");
         let from_start = glyph.x - target.x;
+        // 60 before RFC-151 (24 indent + 12 padding + the icon's own place); a control with words now keeps the slash's room
+        // (1.25 x the label size and a 2 px gap, 22 px at 16 px text) before its content. The middle of the 320 px row is 160.
         assert!(
-            from_start < 60.0,
+            from_start < 60.0 + 24.0,
             "{name}: the icon is {from_start:.1} px from the row's start, so the content is not at the start"
         );
     }
@@ -219,7 +221,10 @@ fn the_floor_is_24_where_neither_the_text_nor_a_token_reaches_it() {
     use iced::Length;
     use iced::widget::{button, space};
     let dot = || space().width(Length::Fixed(1.0)).height(Length::Fixed(1.0));
+    // `.mark_alone()`: a dot is a mark, and a control with words keeps room for the slash on both sides (RFC-151), which would
+    // make the box wider than the floor; this test holds the floor, and the room's width is held in `disabled_button_look.rs`.
     let engine: Element<'static, Msg> = snora::control(dot())
+        .mark_alone()
         .padding(0)
         .on_press(Msg("engine"))
         .into();

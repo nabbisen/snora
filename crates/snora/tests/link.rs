@@ -89,10 +89,19 @@ fn link_of(tokens: &Tokens, label: &str) -> Element<'static, Msg> {
         .into()
 }
 
+/// The ghost a link is measured against: **a ghost with no room for the slash** (RFC-151). A ghost button keeps room beside
+/// its label from 0.74, so that it can be disabled without moving; a link cannot be disabled, keeps none, and is built here
+/// as the same `design::control` (`design_control_variants.rs` holds that a control is its button), with `.mark_alone()`.
 fn ghost_of(tokens: &Tokens, label: &str) -> Element<'static, Msg> {
-    container(button::ghost(tokens, label.to_owned(), Msg("ghost")))
-        .width(Length::Fixed(COLUMN))
-        .into()
+    let tokens: &'static Tokens = Box::leak(Box::new(tokens.clone()));
+    let ghost = snora::design::control(
+        tokens,
+        iced::widget::text(label.to_owned()).size(snora::design::style::text::label_size(tokens)),
+    )
+    .on_press(Msg("ghost"))
+    .style(move |_theme, status| snora::design::style::button::ghost(tokens, status))
+    .mark_alone();
+    container(ghost).width(Length::Fixed(COLUMN)).into()
 }
 
 // ---- rendering at a scale -----------------------------------------------------
