@@ -5,7 +5,7 @@
 **Status.** Inherited from RFC-151.
 **Scheduled.** 0.74, by the owner's scope of 2026-12-16 (Q-2, A-2): Unit 1a starts now; Unit 1b (snora's text input)
 starts when Round 4 is ruled. **0.74 is cut when both have landed.**
-**You can start now.** `Control::on_key` is already removed (`c543de1`), so `snora-interaction/src/control.rs` is yours.
+**You can start now.** `Control::on_key` is already removed (`b3501f7`), so `snora-interaction/src/control.rs` is yours.
 
 ## What to build
 
