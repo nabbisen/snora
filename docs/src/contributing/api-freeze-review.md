@@ -25,7 +25,7 @@ scope review recorded in its own row. D-1, D-2, D-5 and D-6 remain open.
 D-1/D-2 on an upstream iced major, D-5 on an adopter reaching production, and
 D-6 on consumer usage evidence a recipe has not yet accumulated (see its row).
 The controllable part of the design track is now finished. The same is true of
-the core track's two blockers, and `ROADMAP.md` says so at the top rather than
+the core track's two blockers, and `ROADMAP.md`'s "Toward 1.0" says so rather than
 leaving 1.0 to read as a work queue.
 
 **Both fractions are stated on purpose (audit 2026-09-12).** This header

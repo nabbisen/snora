@@ -456,8 +456,13 @@ restate the guide's content.
     # scripts/check-budget-prose.py (the Docs job, 0.67) compares them
     # with the CSVs' last rows, so the next push is red until they match.
     # The bot's own commits carry [skip ci], so that next push is this one.
-[ ] Update ROADMAP.md (move shipped items off; rewrite "Near-term"
-    if priorities changed)
+[ ] Restate ROADMAP.md: the release just cut leaves "Now" for one line in
+    "History" (its patch releases join that line); "Now" and "Next" are
+    written again from what is accepted and scheduled. The sections keep
+    their order: Now, Next, Wanted (each with its trigger), Toward 1.0,
+    Off the roadmap, History. No link into .git-exclude/.
+    # Owner, 2026-12-16 (H-1): "Recently shipped" had grown to 606 lines
+    # by moving items, never restating; this line keeps it from recurring.
 [ ] Move v0.NN RFCs from rfcs/accepted/ to rfcs/done/ (five-folder
     variant — an accepted RFC lives in accepted/, not proposed/); update their
     Status fields and the rfcs/README.md index
