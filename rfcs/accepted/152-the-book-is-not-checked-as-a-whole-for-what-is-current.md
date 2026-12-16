@@ -147,8 +147,9 @@ out in the correction batch, after Round 2. Every moved page keeps its old addre
   The reading order lives in the book only.
 - **B-2.** The migration index stays one page. Its per-release list is stated, once, as records. The index's own
   statements about today (such as "guide not yet written") are corrected to what is true.
-- **B-3.** "Feature flags" moves from Snora Design to Reference. *(Whether it holds the only feature table is B-3',
-  asked of the owner.)*
+- **B-3 (as revised, B-3', owner 2026-12-16).** "Feature flags" moves from Snora Design to Reference, and holds
+  **the only table of the features**: feature, on by default, what it adds, and when to turn it on. The install page
+  keeps the default set, one example line and a link. One list, so it needs no guard.
 - **B-4.** `design/v021-primitives.md` is removed, once anything unique has moved to the dedicated pages.
 - **B-5.** The ABDD checklist is retitled "Direction checklist (ABDD: logical edges)". Its file name stays.
 - **B-6.** A current page states what is true now. Its dated history blocks go, unchanged, into one final section
