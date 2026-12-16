@@ -41,16 +41,6 @@ explicitly. New items — new token fields on the `#[non_exhaustive]` types,
 new presets, new style-bridge functions — can be added freely; that is what
 "additive-only" permits.
 
-**The reopening path has been used once, at 0.45.0** — not a hypothetical.
-`Emphasis` and `Size`, two variant enums, were removed after many minors in
-which nothing read either, confirmed by every adopting team rather than
-inferred from their silence. Gates D-3 and D-4 (`api-freeze-review.md`)
-reset to open in that same change, per the covenant's own condition, and
-were re-earned at 0.47.0; both are closed again. See
-[migration 0.44 → 0.45](../guides/migration-0.44-to-0.45.md) for what that
-means for your own code — for nearly everyone, nothing, since nothing read
-either type.
-
 One narrow exception exists for preset **values** specifically, and it is
 the only one that does not require reopening a gate: a value **inside** a
 preset (a specific `Color`, not a type or field) may change where a
@@ -111,3 +101,19 @@ is not the same guarantee as "your code compiles unchanged against every
 future minor" — always read the per-version
 [migration guide](../guides/migrations.md) — but it does mean the surface
 itself is not a moving target while you decide whether to depend on it.
+
+## Record
+
+What happened, kept as it was written. The rules above are the current ones.
+
+### The reopening path, used at 0.45.0
+
+**The reopening path has been used once, at 0.45.0** — not a hypothetical.
+`Emphasis` and `Size`, two variant enums, were removed after many minors in
+which nothing read either, confirmed by every adopting team rather than
+inferred from their silence. Gates D-3 and D-4 (`api-freeze-review.md`)
+reset to open in that same change, per the covenant's own condition, and
+were re-earned at 0.47.0; both are closed again. See
+[migration 0.44 → 0.45](../guides/migration-0.44-to-0.45.md) for what that
+means for your own code — for nearly everyone, nothing, since nothing read
+either type.

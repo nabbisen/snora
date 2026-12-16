@@ -35,37 +35,6 @@ populated. Layer 7 is always evaluated but emits nothing when the toast
 queue is empty. It is composed above layers 0–6 as a whole, so that a menu or a
 modal coming or going does not rebuild the toasts (0.69).
 
-**Checked (RFC-096, 2026-09-06): guarded for four specific boundaries, not
-for the full sequence.** Each is asserted by a test that would fail if the
-two layers it names were pushed in the other order — confirmed by actually
-swapping them, not by reading the code and assuming:
-
-- **dialog (5) vs sheet (6)** —
-  `sheet_renders_above_dialog_when_both_overlap`. Swapping the push order
-  makes `DialogOk` fire where the test asserts it must not.
-- **sheet (6) vs modal dim (4)** — `sheet_content_button_reachable`.
-  Swapping makes the click land on the dim (`CloseModals`) instead of the
-  sheet's own button.
-- **toast (7) vs modal state (4–6)** — `toast_dismiss_reachable_above_modal`.
-  Swapping makes the dim capture the toast's dismiss click instead.
-- **menu backdrop (1) vs modal dim (4)** —
-  `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`.
-  Swapping lets the menu's own message through instead of the dim's.
-
-**Not asserted: the full 0–7 sequence as one ordered whole**, nor the
-relative order among layers 1–3 (menu backdrop, `header_menu`,
-`context_menu` — no test constructs enough overlap between them to
-distinguish push order). RFC-094 Unit 2 considered and rejected a
-decision-shaped test for the complete sequence: every push in
-`render_with_style` is guarded by a *presence* condition, never a
-*reordering* one, so an extracted "order" value would be a constant and a
-test comparing it to itself would assert nothing — see
-`docs/src/contributing/api-freeze-review.md`'s semantic-contract row for
-the full reasoning. The four boundaries above are the ones a real
-application layout can make contest the same pointer event; the untested
-ones either never spatially overlap in practice or have no test
-constructing them together at all.
-
 ### Law 2 — Menus are lightweight and below modal state
 
 Header and context menus are lightweight overlays. If a modal exists, modal
@@ -73,31 +42,11 @@ state dominates menus visually and interactively. Recommended app behavior:
 close menus before opening a modal; do not intentionally keep menus open
 under a modal.
 
-**Checked (RFC-096, 2026-09-06): guarded.**
-`menu_and_modal_together_menu_is_dominated_but_dialog_still_works`
-(`crates/snora/tests/render_semantics.rs`) constructs a header menu and a
-dialog together and asserts a click aimed at the menu item is captured by
-the dim instead — the exact "dominates... interactively" claim, not a
-consequence of it. Demonstrated failing twice: RFC-094 Unit 2 found the
-combination had never been constructed at all before this test existed;
-this RFC additionally swapped the menu/dim push order and confirmed the
-menu's own message gets through when the dim no longer sits above it.
-
 ### Law 3 — Dialog and sheet may coexist (advanced)
 
 If both `dialog` and `sheet` are present, both render and the sheet is above
 the dialog. This is supported (the z-stack guarantees it), but it is
 documented as **advanced**. Prefer one modal surface at a time.
-
-**Checked (RFC-096, 2026-09-06): guarded, in two parts.** *"Both
-render"* — `dialog_and_sheet_coexist_sheet_content_reachable`
-(`crates/snora/tests/render_semantics.rs`). Demonstrated failing by
-making the sheet push conditional on the dialog's *absence* (a
-mutual-exclusivity bug): the sheet stopped rendering at all. *"The sheet
-is above the dialog"* — `sheet_renders_above_dialog_when_both_overlap`,
-the same test named for Law 1's dialog↔sheet boundary; it is one test
-guarding both claims, since "above" here means exactly what Law 1's
-z-stack claims for these two layers.
 
 ### Law 4 — Close sinks are global per overlay class
 
@@ -112,20 +61,6 @@ Individual overlay values (`Dialog`, `Sheet`) do **not** carry their own
 outside-click close messages. This is intentional: it makes wiring
 impossible to get subtly wrong, and it means close behavior always has
 exactly two channels.
-
-**Checked (RFC-096, 2026-09-06): guarded for the functional half, and
-the structural half is enforced by the type system rather than a test.**
-Each channel firing: `outside_click_on_menu_emits_close_menus` (menu
-backdrop) and `outside_click_on_modal_emits_close_modals` (modal dim),
-both in `crates/snora/tests/render_semantics.rs`. Demonstrated failing
-by dropping each backdrop's `on_press` wiring in turn — each test alone
-caught the break it names, with no cross-contamination. *"Individual
-overlays do not carry their own close message"* is not a runtime
-behavioral claim to assert: `Dialog` and `Sheet`
-(`crates/snora-core/src/overlay.rs`) have no such field or method at
-all, checked by reading their definitions — an absence the type
-signature enforces at compile time, which a passing runtime test could
-not add to.
 
 ### Law 5 — Missing close sink does not hide content
 
@@ -147,27 +82,6 @@ renders the content:
 
 Content is never silently dropped.
 
-**Checked (RFC-096, 2026-09-06): guarded, both halves.** Modal:
-`no_close_sink_means_no_dismiss_but_content_renders` (no dismiss
-message, content still findable),
-`modal_with_no_close_sink_still_blocks_pointer_at_dim` and
-`modal_with_no_close_sink_also_blocks_wheel_scroll` (still blocks input,
-independent of the sink) — all in `render_semantics.rs`. The two
-blocking tests were demonstrated failing this session by removing the
-`opaque()` wrapper from `dim_without_capture`, reproducing the
-pre-RFC-084 F-02 bug exactly.
-
-Menu: `menu_with_no_close_sink_still_renders` (RFC-096 Unit 2) —
-constructs a header menu with `on_close_menus` absent and confirms the
-content is still findable. Added rather than left as a gap because the
-modal-side version of this exact claim was a shipped Critical
-(RFC-084 F-02: a missing `on_close_modals` handler blocked nothing at
-all, found by an external audit) — this is the untested half of a claim
-whose other half was wrong in production once, not merely an
-unexercised law. Demonstrated failing by gating the whole menu-content
-push on the close sink's presence, the same shape F-02 had on the modal
-side; restored once the test caught it.
-
 ### Law 6 — Toasts are above modal state
 
 Toasts render above modals (layer 7). Operational feedback stays visible
@@ -177,21 +91,6 @@ visually compete with a simultaneously open modal.
 **When the toasts do not all fit the window (0.69),** "visible" holds for the
 newest: those that fit whole are shown and the older ones wait
 ([Toasts](../getting-started/04-toasts.md#when-the-stack-does-not-fit)).
-
-**Checked (RFC-096, 2026-09-06): guarded.** `toast_dismiss_reachable_above_modal`
-(`crates/snora/tests/render_semantics.rs`) — the same test named for Law
-1's toast↔modal boundary, since "toasts are above modal state" and "the
-toast layer is pushed after the modal layers" are the same fact. Swapping
-the push order (this RFC's evidence) makes the dim capture the toast's
-dismiss click instead of the toast's own button receiving it.
-
-**A stack that does not fit** is guarded by
-`the_newest_toast_is_shown_and_can_be_closed_above_a_modal`
-(`crates/snora/tests/toast_overflow.rs`): fourteen toasts above a dialog, the
-newest drawn whole and closed by a click, at a top and a bottom position.
-*(Corrected 2026-12-03: until 0.69 this law was marked guarded and was false
-with a full stack, where at the bottom positions the newest toasts had no
-height.)*
 
 <a id="law-7--an-overlay-that-closes-on-a-click-outside-also-closes-on-escape"></a>
 
@@ -230,36 +129,11 @@ event: a scroll that strayed off the card closed the dialog, with whatever had b
 it. That was never a ruled behaviour. RFC-084 had asked only that the dim block the wheel.* Its other keys are the shortcuts the application opts into
 ([Keyboard map](../guides/keyboard.md)).
 
-*History.* Until 0.55 this law read "Keyboard dismissal is application-owned", and
-the engine answered no key at all. RFC-060 had already added a second keyboard
-decision of snora's own, frame-level zone cycling (`snora_core::focus::next_zone`, removed in
-0.64.0; F6/Shift+F6 via `snora::keyboard::cycle_zones`).
-
-RFC-014-A added a documented recipe and a small opt-in helper,
-`snora::keyboard::dismiss_on_escape` (see [Keyboard
-dismissal](#keyboard-dismissal) below). It was superseded by `AppLayout::escape` in 0.57
-and removed in 0.60.0.
-
 **Checked (RFC-119, 2026-11-07): the engine's Escape is guarded** in
 `crates/snora/tests/modal_keyboard.rs`: once, and `Captured`, for a menu
 backdrop and for a modal dim; nothing, and `Ignored`, for a sinkless dim
 over a menu; the `text_input` case in two presses at most. Each was shown
 failing by its own break.
-
-**Checked (RFC-096, 2026-09-06), and superseded in part by 0.55:** the
-ownership claim of the time was not a testable behavior, and the recipe it
-recommended is guarded. *"Snora does not capture keyboard events"* was an
-absence — there is no installed
-subscription to assert against, and `render()`'s output (an `Element`)
-carries no subscription state at all in iced's model, so nothing in
-this workspace's test harness could observe it either way. What *is*
-testable and tested: `dismiss_on_escape` itself
-(`crates/snora/src/keyboard.rs`), whose 7 unit tests match the state
-table below exactly (modal-before-menu priority, no-op with no overlay,
-no-op with no sink). Demonstrated failing this session by reversing the
-modal-before-menu priority: `both_open_modal_takes_priority` caught it
-immediately (`Some("menu")` where `Some("modal")` was expected). *Those tests went with
-the function in 0.60.0. The engine's Escape is guarded as above.*
 
 <a id="law-8--modal-focus-trapping-is-staged-not-shipped"></a>
 
@@ -385,3 +259,149 @@ in your `update`; the [Keyboard map](../guides/keyboard.md#escape) shows it.
   is the one exception: it is kept inside the window, its height is capped to the room below,
   and the rest scrolls (0.59). (RFC-013-A is the general design study.) *(Corrected 2026-11-13,
   from the 0.62 audit.)*
+
+## Record
+
+What was checked for each law, and what the laws said before, kept as it was written (RFC-096, 2026-09-06, and earlier). The laws above are the current ones.
+
+### Law 1 — Z-stack order
+
+**Checked (RFC-096, 2026-09-06): guarded for four specific boundaries, not
+for the full sequence.** Each is asserted by a test that would fail if the
+two layers it names were pushed in the other order — confirmed by actually
+swapping them, not by reading the code and assuming:
+
+- **dialog (5) vs sheet (6)** —
+  `sheet_renders_above_dialog_when_both_overlap`. Swapping the push order
+  makes `DialogOk` fire where the test asserts it must not.
+- **sheet (6) vs modal dim (4)** — `sheet_content_button_reachable`.
+  Swapping makes the click land on the dim (`CloseModals`) instead of the
+  sheet's own button.
+- **toast (7) vs modal state (4–6)** — `toast_dismiss_reachable_above_modal`.
+  Swapping makes the dim capture the toast's dismiss click instead.
+- **menu backdrop (1) vs modal dim (4)** —
+  `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`.
+  Swapping lets the menu's own message through instead of the dim's.
+
+**Not asserted: the full 0–7 sequence as one ordered whole**, nor the
+relative order among layers 1–3 (menu backdrop, `header_menu`,
+`context_menu` — no test constructs enough overlap between them to
+distinguish push order). RFC-094 Unit 2 considered and rejected a
+decision-shaped test for the complete sequence: every push in
+`render_with_style` is guarded by a *presence* condition, never a
+*reordering* one, so an extracted "order" value would be a constant and a
+test comparing it to itself would assert nothing — see
+`docs/src/contributing/api-freeze-review.md`'s semantic-contract row for
+the full reasoning. The four boundaries above are the ones a real
+application layout can make contest the same pointer event; the untested
+ones either never spatially overlap in practice or have no test
+constructing them together at all.
+
+### Law 2 — Menus are lightweight and below modal state
+
+**Checked (RFC-096, 2026-09-06): guarded.**
+`menu_and_modal_together_menu_is_dominated_but_dialog_still_works`
+(`crates/snora/tests/render_semantics.rs`) constructs a header menu and a
+dialog together and asserts a click aimed at the menu item is captured by
+the dim instead — the exact "dominates... interactively" claim, not a
+consequence of it. Demonstrated failing twice: RFC-094 Unit 2 found the
+combination had never been constructed at all before this test existed;
+this RFC additionally swapped the menu/dim push order and confirmed the
+menu's own message gets through when the dim no longer sits above it.
+
+### Law 3 — Dialog and sheet may coexist
+
+**Checked (RFC-096, 2026-09-06): guarded, in two parts.** *"Both
+render"* — `dialog_and_sheet_coexist_sheet_content_reachable`
+(`crates/snora/tests/render_semantics.rs`). Demonstrated failing by
+making the sheet push conditional on the dialog's *absence* (a
+mutual-exclusivity bug): the sheet stopped rendering at all. *"The sheet
+is above the dialog"* — `sheet_renders_above_dialog_when_both_overlap`,
+the same test named for Law 1's dialog↔sheet boundary; it is one test
+guarding both claims, since "above" here means exactly what Law 1's
+z-stack claims for these two layers.
+
+### Law 4 — Close sinks are global per overlay class
+
+**Checked (RFC-096, 2026-09-06): guarded for the functional half, and
+the structural half is enforced by the type system rather than a test.**
+Each channel firing: `outside_click_on_menu_emits_close_menus` (menu
+backdrop) and `outside_click_on_modal_emits_close_modals` (modal dim),
+both in `crates/snora/tests/render_semantics.rs`. Demonstrated failing
+by dropping each backdrop's `on_press` wiring in turn — each test alone
+caught the break it names, with no cross-contamination. *"Individual
+overlays do not carry their own close message"* is not a runtime
+behavioral claim to assert: `Dialog` and `Sheet`
+(`crates/snora-core/src/overlay.rs`) have no such field or method at
+all, checked by reading their definitions — an absence the type
+signature enforces at compile time, which a passing runtime test could
+not add to.
+
+### Law 5 — Missing close sink does not hide content
+
+**Checked (RFC-096, 2026-09-06): guarded, both halves.** Modal:
+`no_close_sink_means_no_dismiss_but_content_renders` (no dismiss
+message, content still findable),
+`modal_with_no_close_sink_still_blocks_pointer_at_dim` and
+`modal_with_no_close_sink_also_blocks_wheel_scroll` (still blocks input,
+independent of the sink) — all in `render_semantics.rs`. The two
+blocking tests were demonstrated failing this session by removing the
+`opaque()` wrapper from `dim_without_capture`, reproducing the
+pre-RFC-084 F-02 bug exactly.
+
+Menu: `menu_with_no_close_sink_still_renders` (RFC-096 Unit 2) —
+constructs a header menu with `on_close_menus` absent and confirms the
+content is still findable. Added rather than left as a gap because the
+modal-side version of this exact claim was a shipped Critical
+(RFC-084 F-02: a missing `on_close_modals` handler blocked nothing at
+all, found by an external audit) — this is the untested half of a claim
+whose other half was wrong in production once, not merely an
+unexercised law. Demonstrated failing by gating the whole menu-content
+push on the close sink's presence, the same shape F-02 had on the modal
+side; restored once the test caught it.
+
+### Law 6 — Toasts are above modal state
+
+**Checked (RFC-096, 2026-09-06): guarded.** `toast_dismiss_reachable_above_modal`
+(`crates/snora/tests/render_semantics.rs`) — the same test named for Law
+1's toast↔modal boundary, since "toasts are above modal state" and "the
+toast layer is pushed after the modal layers" are the same fact. Swapping
+the push order (this RFC's evidence) makes the dim capture the toast's
+dismiss click instead of the toast's own button receiving it.
+
+**A stack that does not fit** is guarded by
+`the_newest_toast_is_shown_and_can_be_closed_above_a_modal`
+(`crates/snora/tests/toast_overflow.rs`): fourteen toasts above a dialog, the
+newest drawn whole and closed by a click, at a top and a bottom position.
+*(Corrected 2026-12-03: until 0.69 this law was marked guarded and was false
+with a full stack, where at the bottom positions the newest toasts had no
+height.)*
+
+
+### Law 7 — Escape closes an overlay that has an escape or a close message
+
+*History.* Until 0.55 this law read "Keyboard dismissal is application-owned", and
+the engine answered no key at all. RFC-060 had already added a second keyboard
+decision of snora's own, frame-level zone cycling (`snora_core::focus::next_zone`, removed in
+0.64.0; F6/Shift+F6 via `snora::keyboard::cycle_zones`).
+
+RFC-014-A added a documented recipe and a small opt-in helper,
+`snora::keyboard::dismiss_on_escape` (see [Keyboard
+dismissal](#keyboard-dismissal) below). It was superseded by `AppLayout::escape` in 0.57
+and removed in 0.60.0.
+
+
+**Checked (RFC-096, 2026-09-06), and superseded in part by 0.55:** the
+ownership claim of the time was not a testable behavior, and the recipe it
+recommended is guarded. *"Snora does not capture keyboard events"* was an
+absence — there is no installed
+subscription to assert against, and `render()`'s output (an `Element`)
+carries no subscription state at all in iced's model, so nothing in
+this workspace's test harness could observe it either way. What *is*
+testable and tested: `dismiss_on_escape` itself
+(`crates/snora/src/keyboard.rs`), whose 7 unit tests match the state
+table below exactly (modal-before-menu priority, no-op with no overlay,
+no-op with no sink). Demonstrated failing this session by reversing the
+modal-before-menu priority: `both_open_modal_takes_priority` caught it
+immediately (`Some("menu")` where `Some("modal")` was expected). *Those tests went with
+the function in 0.60.0. The engine's Escape is guarded as above.*

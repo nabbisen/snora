@@ -14,17 +14,12 @@ application owns and may replace. Applications still own their domain
 behavior, complex widgets, validation, data presentation, navigation, and
 final brand identity.
 
-Surface coverage arrives incrementally. As of v0.26.0, chrome colors
-follow the emitted theme automatically — the prefab widgets already read
-iced's palette. As of v0.27.0, the dialog card, the modal dim
-(`snora::design::render`, RFC-039), and chrome spacing/radius
-(`snora::design::widget::*`, RFC-040) are also token-derived — but not
-automatically: each requires calling the corresponding `design`-gated
-entry point instead of its unstyled `snora::render` /
-`snora::widget::*` counterpart, per the compatibility promise below.
-Elevation was out of scope in that milestone. Since 0.69 (RFC-144 step 1),
-`Tokens` carries one: `elevation.shadow_alpha`, the alpha of a raised
-surface's shadow (`0.0` in the high-contrast presets).
+**Surface coverage.** Chrome colors follow the emitted theme automatically: the prefab widgets read iced's
+palette. The dialog card, the modal dim (`snora::design::render`, RFC-039) and chrome spacing and radius
+(`snora::design::widget::*`, RFC-040) are token-derived, but not automatically: each requires calling the
+corresponding `design`-gated entry point instead of its unstyled `snora::render` / `snora::widget::*` counterpart,
+per the compatibility promise below. `Tokens` also carries elevation (RFC-144 step 1): `elevation.shadow_alpha`,
+the alpha of a raised surface's shadow (`0.0` in the high-contrast presets).
 
 **Compatibility promise, as asserted.** `design` changes nothing unless you
 call it. Without it, snora's **composition** is unchanged: layer order,
@@ -89,3 +84,21 @@ snora = { version = "0.73", features = ["widgets", "design"] }
 ```
 
 For the full feature flag reference see [Feature flags](../reference/feature-flags.md).
+
+## Record
+
+What happened, kept as it was written. The text above is the current one.
+
+### Surface coverage, release by release (0.26 to 0.69)
+
+Surface coverage arrives incrementally. As of v0.26.0, chrome colors
+follow the emitted theme automatically — the prefab widgets already read
+iced's palette. As of v0.27.0, the dialog card, the modal dim
+(`snora::design::render`, RFC-039), and chrome spacing/radius
+(`snora::design::widget::*`, RFC-040) are also token-derived — but not
+automatically: each requires calling the corresponding `design`-gated
+entry point instead of its unstyled `snora::render` /
+`snora::widget::*` counterpart, per the compatibility promise below.
+Elevation was out of scope in that milestone. Since 0.69 (RFC-144 step 1),
+`Tokens` carries one: `elevation.shadow_alpha`, the alpha of a raised
+surface's shadow (`0.0` in the high-contrast presets).
