@@ -24,7 +24,8 @@
 //!
 //! A selected chip is a solid `accent` fill with `accent_text` on it. **Its label, and an
 //! unselected chip's, are held at the palette's
-//! [`text_contrast`](snora_design::Palette::text_contrast) in every state but disabled, on every
+//! [`text_contrast`](snora_design::Palette::text_contrast) in every state, disabled included (from 0.74: a disabled
+//! label is `text_muted`, or the page's color on a selected chip's muted fill, held at the preset's level by the drawn sweeps), on every
 //! neutral surface.** The tests that hold it: `snora-style`'s `state/tests.rs` (the level and the
 //! visible step from rest, exactly, for both chips and every preset) and `snora`'s
 //! `tests/text_floor.rs` (the same, read from the pixels the widget draws).
@@ -285,11 +286,11 @@ impl<'a, Message: Clone + 'a> From<Removable<'a, Message>> for Element<'a, Messa
 ///
 /// Shows a solid accent background and `accent_text` foreground when
 /// `selected`; the label is held at the palette's `text_contrast` in every
-/// state but disabled (see the module's *Contrast design*). Emits
+/// state (a disabled chip's label is muted and held at the same level from 0.74; see the module's *Contrast design*). Emits
 /// `on_toggle` when pressed. Pass `None` to disable.
 ///
 /// For a label that is information rather than a choice, use [`tag`]: a disabled
-/// filter chip is drawn faded, not read-only.
+/// filter chip has a slash beside its label (from 0.74; before, it was drawn faded), and is not read-only.
 pub fn filter<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,

@@ -41,8 +41,9 @@ primary action.
 - `snora::design::card::selected` — selected state.
 - `snora::design::chip::tag` — read-only tags (0.67, RFC-141): information, not a
   control, with the label held at the preset's text level. **Not `chip::filter` with no
-  handler:** `None` disables a chip, and a disabled chip is drawn faded, at 1.5 to 2.0:1,
-  because nobody needs to read a disabled control.
+  handler:** `None` disables a chip, and a disabled chip is a control that cannot be used, not
+  information: it has a slash beside its label (from 0.74; before, it was drawn faded, at 1.5 to
+  2.0:1), and Tab skips it.
 - `snora::design::button::primary` or `ghost` — optional explicit action.
 - `snora::design::style::text::{label_size, body_size}`.
 

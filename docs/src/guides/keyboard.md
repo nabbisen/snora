@@ -351,9 +351,11 @@ no stop" are the ones every snora control has.
   Nothing moves: a control's size, its label and its wrap are the same enabled and disabled. Right to left, the
   ends swap, and the slash stays in the end the knob is not at. **Over a disabled control of the five the pointer is
   the "not allowed" sign** (`NotAllowed`, 0.73); nothing else changes (no key, no click, no Tab stop).
-  **A disabled button, chip or text input is different until 0.74:** it is still faded and its label is not held to
-  4.5:1 (RFC-150 Q-3). For text inputs, 0.74 changes snora's own text input (new then, RFC-151), not iced's
-  `text_input` used directly. Say why beside a disabled control, in words: see the recipe
+  **A disabled button or chip is drawn the same way from 0.74** (RFC-151): no fill, a border edge (a ghost keeps none), a muted
+  label at the preset's text level, and the slash beside the label, in room it keeps in every state, so nothing moves; the pointer over
+  it is `NotAllowed` ([Buttons](../design/buttons.md#disabled-state)). **A disabled text input is different until 0.74:** it is
+  still faded and its label is not held to 4.5:1 (RFC-150 Q-3); 0.74 changes snora's own text input (new then, RFC-151), not
+  iced's `text_input` used directly. Say why beside a disabled control, in words: see the recipe
   [An option that cannot be chosen yet](../design/recipes/unavailable-option.md).
 - **One option can be unavailable** (0.71): `radio_group(..).disabled_options([..])`, by value. It is
   shown with a slash (and, if it is the chosen one, as a filled disc with the slash cut out of it), a click does nothing, the

@@ -114,8 +114,8 @@ const ALL_STATUSES: [button::Status; 4] = [
     button::Status::Disabled,
 ];
 
-/// [`ALL_STATUSES`] minus `Disabled` (WCAG 1.4.3 exemption, see module
-/// doc) — the statuses actually asserted on.
+/// [`ALL_STATUSES`] minus `Disabled` (not a hover or press state; see the
+/// module doc) — the statuses actually asserted on.
 fn contrast_checked_statuses() -> impl Iterator<Item = button::Status> {
     ALL_STATUSES
         .into_iter()
