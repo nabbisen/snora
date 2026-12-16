@@ -27,6 +27,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Two pages of the book moved.** The Feature flags page is now in Reference, with one table that says what each flag adds
+  and when to turn it on, and names the eight features iced turns on by default; the install page keeps the default set
+  and links to it. The "v0.21 Primitives" page is gone: what only it said (no role is exposed for a notice or a chip; the
+  focus ring is at least 3:1; the progress bar's visual-fit checklist) is on the Notices, Chips and Progress pages. Both
+  old addresses redirect.
+
 ### Fixed
 
 - **Three sentences of the book were false** (found by RFC-152's inventory of every page; no team was told them):
