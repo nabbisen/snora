@@ -3,7 +3,7 @@
 The **Snora Workbench** is a single application that exercises snora's
 chrome and overlays together: the header, menus, dialog, sheet, toasts,
 sidebar, tab bar, breadcrumb, footer and the reading direction. It is the
-recommended starting point for manual QA of those, and its source is a
+recommended starting point for looking at those by hand, and its source is a
 copy-paste reference for wiring them.
 
 **What it does not show:** the form controls, `snora::control`, the design
@@ -40,7 +40,8 @@ cargo run -p snora-example-workbench
 
 ## Manual QA checklist
 
-Use this checklist when verifying a Snora release:
+What the workbench should do. **A release holds these by tests, not by a hand pass** (owner, 2026-12-16; see
+[Release process](../contributing/release-process.md#release-checklist)); use the list to look around by hand:
 
 ```text
 Overlays

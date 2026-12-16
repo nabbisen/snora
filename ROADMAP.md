@@ -301,22 +301,38 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
   - **The disabled part and snora's text input are built in 0.74,** as the book and the CHANGELOG print. The pressed
     part ships in the first cut after it is ready, and never holds 0.74.
   - With it, `Control::on_key` is removed (the versioning policy).
-- **During 0.74, an RFC on the first frame following the system** (stikk's letter, owner 2026-12-15): our runs show
-  macOS answering 0.5 to 0.8 s after every start, so a reader who chose dark may see a light default. It must need no
-  extra call, and never make an application slow to start where the system has no answer.
-- **During 0.74, an RFC on the token groups** (scheduled for 0.73, not written then; carried): `Palette::check` measures `palette.focus`, but the ring is drawn from
-  `focus.ring_color`, so a focus color an application sets is approved and not drawn. No preset is affected (measured).
-  The `new(x)` constructors of three `#[non_exhaustive]` groups are not deprecated in advance. The trigger is recorded:
-  the first field added to one of them.
+  - **Scoped by the owner on 2026-12-16** (`.git-exclude/tasks/architect/scope-0-74.md`, verified against the owner's
+    philosophy, amendments A-1 to A-5 accepted):
+    - **Unit 1a, buttons and chips** (L-1, L-2, L-5), starts at once; **Unit 1b, snora's text input**, when the text
+      input's room (Round 4) is ruled. 1b moves the examples and book snippets that use iced's `text_input` to snora's,
+      and the book recommends snora's alone (A-1). 1a's book lines say "from 0.74"; **0.74 waits for 1b**, as printed
+      (A-2).
+    - **`Control::on_key` removed by the architect first** (A-3).
+    - **Cut when Unit 1 lands.** The press (L-3) runs alongside and never holds it.
+- **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
+  1. **The token groups** (scheduled for 0.73, not written then; carried): `Palette::check` measures `palette.focus`,
+     but the ring is drawn from `focus.ring_color`, so a focus color an application sets is approved and not drawn. No
+     preset is affected (measured). The `new(x)` constructors of three `#[non_exhaustive]` groups are in the same RFC;
+     their trigger stays recorded (the first field added to one of them).
+  2. **iced's `tokio` feature:** snora chooses every application's executor (iced's own default is `thread-pool`) and
+     has used it for nothing since 0.73. Unit 0 measures what dropping it breaks and what keeping it costs. If it is
+     ruled before the 0.74 cut, 0.74 announces the removal for 0.77, the third minor after the notice; if not, 0.74
+     gives only the advice true either way (A-5).
+  3. **What the release relies on is tested:** coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
+     checklist items. Unit 0 maps each to a test that would fail; the builds close the gaps, including **a headless
+     end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check
+     (A-4; the owner, 2026-12-16: nobody does a hand pass). The rows in RFC-151's and the token RFC's areas stay held
+     until those are built.
+  4. **The first frame following the system** (stikk's letter, owner D-2): our runs show macOS answering 0.5 to 0.8 s
+     after every start, so a reader who chose dark may see a light default. It must need no extra call, and never make
+     an application slow to start where the system has no answer.
 - **Gating no release:**
   - Coverage tranche 4 (the public API's shape, 161 rows, with the 0.69 rustdoc audit's accepted tests) is complete,
     and landed before 0.72.
-  - Coverage tranche 5 (the rest, 188 rows), scheduled for 0.73 and not written then, is carried to 0.74 **as an RFC
-    whose Unit 0 is the measurement** (the owner's design-first rule, 2026-12-16), not a standalone handoff. The rows in the two RFCs' areas are
-    held until those RFCs are ruled: buttons, chips, text inputs, iced's `secondary` color, and the token groups.
+  - Coverage tranche 5 is RFC 3 above.
   - "Alongside" means running during, not finished by.
 - **Deprecated items are removed in the third minor after their deprecation** (the versioning policy):
-  `snora_interaction::Keyed` in 0.72 (done), RFC-148's relay in 0.73 (done), `Control::on_key` in 0.74, and `snora-interaction`'s `ToastReport`,
+  `snora_interaction::Keyed` in 0.72 (done), RFC-148's relay in 0.73 (done), `Control::on_key` in 0.74 (done), and `snora-interaction`'s `ToastReport`,
   `ToastStack::report` and `Control::on_focus_change` (deprecated in 0.73, only the relay used them) in 0.76.
 - **Letters to every team at 0.69 and at 0.72 only** (both written; from here, only by the correspondence bar).
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's

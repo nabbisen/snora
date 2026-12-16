@@ -560,7 +560,15 @@ restate the guide's content.
     `grep -B1 '```rust,ignore\|```ignore' crates/ -r --include="*.rs"`.
 [ ] No example in examples/README.md's acceptance matrix was removed
     (CI's workspace check compiles them).
-[ ] Workbench manual QA checklist completed (docs/src/getting-started/06-workbench.md)
+[ ] The workbench's checklist (docs/src/getting-started/06-workbench.md) is held by
+    tests, not by a person (owner, 2026-12-16): read CI's drawn tests for its
+    items on the release commit. Nobody does a hand pass.
+    # On this machine every window, a nested X server included, joins the owner's
+    # desktop (the 0.73 cut). The 0.73 map: 11 items guarded, 6 in part (the
+    # example's own buttons; a toast held by pointer and keyboard at once), 1 not
+    # (the example's own label). The coverage RFC of 0.74 closes the gaps, with a
+    # headless end-to-end flow of the workbench on every commit; this line then
+    # names it.
 [ ] cargo package --workspace
     # A heavy local step: run it under the owner's Local Machine Resource
     # Rules -- `nice -n 19 ionice -c 3`, at most half the cores
