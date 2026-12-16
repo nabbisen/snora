@@ -89,7 +89,9 @@ the cut. Otherwise, letters go out only by the correspondence bar (the last to e
 
 ## Wanted, not scheduled
 
-Each is built when its trigger happens, not before.
+Each is built when its trigger happens, not before. **A deferral is recorded here when it is made,** with the trigger
+that ends it; the release checklist reads this table at every cut. The list is public so that a trigger such as "an
+adopter asks" can be reached: an adopter who cannot see what is wanted cannot ask for it.
 
 | Wanted | Trigger |
 |---|---|
@@ -106,6 +108,7 @@ Each is built when its trigger happens, not before.
 | A CI check that fails when a removed name is used as live API in a current page of the book (RFC-152 B-8; its first pass found none: the 53 lines that name removed items all tell history) | the first time a removed name is found used as live API in a current page, by a release's doc check, an audit or a reader |
 | Mirroring a vertical scrollbar under right to left (a sheet's, a menu's, a select's list): iced 0.14 draws it on the right in either direction and offers no setting to move it ([Direction](docs/src/guides/direction.md)) | iced offers a way to place it |
 | Drawing a focus task of an application's own that completes later, with no message in front of it: iced 0.14 asks for no redraw after an operation ([Keyboard](docs/src/guides/keyboard.md)) | iced asks for a redraw after an operation, or offers a way to |
+| GitHub's "require SHA pinning" for Actions and "Immutable releases" on this repository (owner, 2026-11-28): each is one switch in the repository's settings, the owner's. Not needed now: one account has write access, CI's `check-action-pins.sh` refuses an unpinned action on every push (RFC-140), and crates.io keeps every published version | any one of: a second account gets write access; a release tag is moved or deleted, by anyone; a release starts attaching files to its GitHub release |
 | Making the `design` feature default-on | an explicit size and build-cost review, then an RFC or a release decision: measurement alone does not flip a default |
 
 ## Toward 1.0

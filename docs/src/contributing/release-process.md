@@ -87,26 +87,6 @@ can no longer quietly contain work nobody signed for.
 genuinely unavailable and their work must land, whoever commits it **says so in
 the message** — whose work it is, and why they are committing it.
 
-## Deferrals waiting on a condition
-
-The checklist step *"Has any recorded conditional deferral's ending condition
-been met"* has existed since RFC-087 and had **nothing to read**. Answering it
-meant recalling which deferrals were open, which is the memory-based control this
-project keeps proving does not hold. This is the list it points at.
-
-**Add a row whenever a deferral is made.** A deferral with no row here is one
-nobody will re-check, which is the failure RFC-087 documented across three
-releases. When a row ends, move it to [the Record](#deferrals-that-ended).
-
-| Deferral | What is deferred | Ends when | Blocked on us first? |
-|---|---|---|---|
-| **Repository settings for the release path** (owner, 2026-11-28) | GitHub's "require SHA pinning" for Actions, and "Immutable releases" (a published release's tag cannot be moved or deleted) | **Any one of:** a second account gets write access to the repository; a release tag is moved or deleted, by anyone, for any reason; a release starts attaching files (binaries, archives) to its GitHub release. Not required now: the owner is the only account with write access, CI's `check-action-pins.sh` refuses an unpinned action on every push (RFC-140), and crates.io already makes each published version permanent | **No.** Each is one switch in the repository's settings, the owner's |
-
-**The last column is the part worth copying.** A condition that depends on someone
-else knowing something is unreachable until we tell them — so a deferral whose
-trigger is "a consumer asks" carries an obligation on *us*, and it belongs in the
-row rather than in whoever wrote it.
-
 ## Who cites what
 
 **Built 2026-09-02 from all six teams' answers to a direct question.** Before
@@ -290,8 +270,8 @@ restate the guide's content.
     but the guide is what reaches a future adopter who was never
     written to.
 [ ] Has any recorded conditional deferral's ending condition been met
-    (RFC-087)? **The open ones are listed under "Deferrals waiting on a
-    condition" below — read that table, do not rely on recalling them.**
+    (RFC-087)? **The open ones are the ROADMAP's "Wanted, not scheduled"
+    table — read it, do not rely on recalling them.**
     A deferral must name the condition that ends it; this line is what
     re-checks it, so it stops being renewed by habit instead. The `check-*` scripts' own manual-to-gate deferral was
     renewed three times (RFC-073, RFC-074, RFC-079) with its condition
@@ -775,6 +755,32 @@ Rewritten and force-pushed 2026-09-02 after the owner ruled: five tip commits, n
 tag inside the range, one worktree, no PRs, and the tree hash identical before and
 after. The two documents citing the old SHAs were updated in the same pass —
 rewriting history invalidates every reference to it, which is its real cost.
+
+### The deferral register, as it stood until 0.74
+
+Until 0.74 the open deferrals were listed on this page. They are now the ROADMAP's
+["Wanted, not scheduled"](https://github.com/nabbisen/snora/blob/main/ROADMAP.md#wanted-not-scheduled) (RFC-152 R-5), one list of everything that waits on a trigger. The section, as it was:
+
+#### Deferrals waiting on a condition
+
+The checklist step *"Has any recorded conditional deferral's ending condition
+been met"* has existed since RFC-087 and had **nothing to read**. Answering it
+meant recalling which deferrals were open, which is the memory-based control this
+project keeps proving does not hold. This is the list it points at.
+
+**Add a row whenever a deferral is made.** A deferral with no row here is one
+nobody will re-check, which is the failure RFC-087 documented across three
+releases. When a row ends, move it to [the Record](#deferrals-that-ended).
+
+| Deferral | What is deferred | Ends when | Blocked on us first? |
+|---|---|---|---|
+| **Repository settings for the release path** (owner, 2026-11-28) | GitHub's "require SHA pinning" for Actions, and "Immutable releases" (a published release's tag cannot be moved or deleted) | **Any one of:** a second account gets write access to the repository; a release tag is moved or deleted, by anyone, for any reason; a release starts attaching files (binaries, archives) to its GitHub release. Not required now: the owner is the only account with write access, CI's `check-action-pins.sh` refuses an unpinned action on every push (RFC-140), and crates.io already makes each published version permanent | **No.** Each is one switch in the repository's settings, the owner's |
+
+**The last column is the part worth copying.** A condition that depends on someone
+else knowing something is unreachable until we tell them — so a deferral whose
+trigger is "a consumer asks" carries an obligation on *us*, and it belongs in the
+row rather than in whoever wrote it.
+
 
 ### Deferrals that ended
 

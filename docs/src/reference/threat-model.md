@@ -138,7 +138,7 @@ to this repository could weaken a check in a commit, then tag that commit, and t
 the signing key. Today one account has write access, the maintainer's. GitHub's "require SHA pinning"
 and "Immutable releases" settings would add a platform-level lock. **They are deferred, with their
 triggers** (a second account with write access, a release tag moved or deleted, or files attached to a
-release), in `release-process.md`'s "Deferrals waiting on a condition". The crates themselves need no
+release), in the ROADMAP's ["Wanted, not scheduled"](https://github.com/nabbisen/snora/blob/main/ROADMAP.md#wanted-not-scheduled). The crates themselves need no
 setting: crates.io never lets a published version be replaced.
 
 **Advisory scanning:** the `supply-chain` workflow runs `cargo-deny`
