@@ -3,6 +3,10 @@
 > Replace this line with a one-sentence summary of the most important
 > change.
 
+*These sections are a starting point: keep the ones the release needs and delete the others.
+`scripts/check-migration-guides.sh` requires a guide for every minor, and that every row of the index's jump table
+links a guide that exists; it does not require a particular set of headings.*
+
 ## Who is affected
 
 Describe which applications, feature combinations, or usage patterns are

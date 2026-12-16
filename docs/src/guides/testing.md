@@ -100,8 +100,8 @@ Snora uses [`iced_test`](https://crates.io/crates/iced_test) — a
 headless renderer — to verify the engine's own behavioral contract. The
 engine's tests live in `crates/snora/tests/render_semantics.rs`, and
 the sidebar's rendered geometry is measured in
-`crates/snora/tests/side_bar_fit.rs` (RFC-099). `render_semantics.rs` has 20
-tests. Among them:
+`crates/snora/tests/side_bar_fit.rs` (RFC-099). `render_semantics.rs` holds
+the engine's contract tests. Among them:
 
 - skeleton body is reachable (layer 0 renders and handles clicks);
 - outside-click on a modal emits `on_close_modals` (layer 4 backdrop);
@@ -190,13 +190,14 @@ So:
 - **Pixels need not agree.** A frame hash or pixel sample describes the
   renderer that drew it. Check a pixel-level conclusion on both renderers
   before generalising it, as CI does for snora's own.
+- **The safer fix is to stop depending on a primitive the renderers disagree
+  on**, rather than asserting what one of them draws. snora no longer uses a
+  shadow for anything a user must see.
 
 *(Corrected 2026-11-28, from the 0.67 audit: this said every pixel a snora test
 reads comes from tiny-skia. CI has run the rendered tests on wgpu too since
 2026-10-20.)*
-- **The safer fix is to stop depending on a primitive the renderers disagree
-  on**, rather than asserting what one of them draws. snora no longer uses a
-  shadow for anything a user must see.
+
 ## Widget identifiers for external observation (RFC-047)
 
 snora attaches a stable `iced::widget::Id` to the surfaces it renders

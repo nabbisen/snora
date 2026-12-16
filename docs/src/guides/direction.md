@@ -126,8 +126,9 @@ internal contents, only the surrounding layout.
   direction, and offers no setting to move it. Under right-to-left, the
   scrollbars of a sheet, a menu and a select's list are therefore on the
   edge where a line ends, not where it starts. They still work with the
-  pointer, and every one of them scrolls from the keyboard. snora will
-  mirror them once iced can.
+  pointer, and every one of them scrolls from the keyboard. iced 0.14 offers
+  no setting to move a scrollbar, so snora does not mirror it. It is in the
+  ROADMAP's "Wanted, not scheduled", for when iced does.
 
 ABDD is a layout discipline, not a complete i18n stack. snora gets the
 skeleton right; you bring the rest of the i18n story.

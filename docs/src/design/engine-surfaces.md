@@ -63,13 +63,13 @@ firms its border against its own shadow on `light` and `light_aaa`
 (RFC-135); the dialog has no shadow, so it keeps the role. *(Corrected 2026-11-30, from the 0.68 coverage triage: this
 said the dialog uses the card's exact fill, border and radius.)*
 
-**Border-defined, not shadow-defined**, deliberately. Three of the six
+**Border-defined, not shadow-defined**, deliberately. Three of the eight
 built-in presets (`light`, `light_aaa`, `high_contrast_light`) have `surface_raised ==
 background` — the card's fill is *bitwise identical* to the page behind
 it in those presets, by the token data's own design. Shadows are also
 close to meaningless in the high-contrast presets (a light shadow on a
 near-white background, or a barely-there shadow on near-black), so a
-border is the one visual signal that works uniformly across all four —
+border is the one visual signal that works uniformly in every preset —
 that motivation for choosing a border over a shadow stands regardless of
 what follows below.
 
@@ -91,9 +91,9 @@ Measured border-vs-background contrast, all four presets (re-derived at
 0.38.1, RFC-071 — the figures below stood stale since 0.34.0):
 
 *(Corrected 2026-11-15, from the 0.63 audit: **the tables on this page list the four presets that existed at
-0.38.1.** `light_aaa` and `dark_aaa` (0.53, RFC-118) keep their parents' background, surfaces and
+0.38.1.** `light_aaa` and `dark_aaa` (0.54, RFC-118) keep their parents' background, surfaces and
 border, so each of these rows holds for them as for `light` and `dark`. Where this page says
-"all four presets", read it as those four and their two AAA children.)*
+"all four presets", read it as those four and their two AAA children. The soft pair (0.69) has its own surfaces and is not in these tables; the tests named below run over all eight presets.)*
 
 | Preset | Contrast |
 |---|---|

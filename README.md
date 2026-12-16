@@ -17,7 +17,7 @@
 
 Snora gives an iced application a small, opinionated **skeleton**
 (header, sidebar, body, footer) plus the overlay surfaces it almost
-certainly needs (dialog, bottom sheet, context menu, toasts) — and
+certainly needs (dialog, sheet, context menu, toasts) — and
 then steps back. Every slot accepts any `iced::Element`, so your UI
 code stays your UI code.
 
@@ -134,7 +134,7 @@ demos are in the
 | [`snora-design`](https://crates.io/crates/snora-design) | Iced-free design tokens (opt-in) | [![snora-design](https://img.shields.io/crates/v/snora-design?label=snora-design)](https://crates.io/crates/snora-design) | [![snora-design Docs](https://docs.rs/snora-design/badge.svg?version=latest)](https://docs.rs/snora-design) | [![snora-design Deps Status](https://deps.rs/crate/snora-design/latest/status.svg)](https://deps.rs/crate/snora-design) |
 | [`snora-style`](https://crates.io/crates/snora-style) | Iced style bridge for those tokens (opt-in) | [![snora-style](https://img.shields.io/crates/v/snora-style?label=snora-style)](https://crates.io/crates/snora-style) | [![snora-style Docs](https://docs.rs/snora-style/badge.svg?version=latest)](https://docs.rs/snora-style) | [![snora-style Deps Status](https://deps.rs/crate/snora-style/latest/status.svg)](https://deps.rs/crate/snora-style) |
 | [`snora-interaction`](https://crates.io/crates/snora-interaction) | Internal: how the reader operates snora (the focusable control, focus after a removal), renamed from `snora-control` in 0.57.0 — depend on `snora`, not on this | [![snora-interaction](https://img.shields.io/crates/v/snora-interaction?label=snora-interaction)](https://crates.io/crates/snora-interaction) | [![snora-interaction Docs](https://docs.rs/snora-interaction/badge.svg?version=latest)](https://docs.rs/snora-interaction) | [![snora-interaction Deps Status](https://deps.rs/crate/snora-interaction/latest/status.svg)](https://deps.rs/crate/snora-interaction) |
-| [`snora-widgets`](https://crates.io/crates/snora-widgets) | Prefab UI parts — header, footer, sidebar, menu, icon (optional) | [![snora-widgets](https://img.shields.io/crates/v/snora-widgets?label=snora-widgets)](https://crates.io/crates/snora-widgets) | [![snora-widgets Docs](https://docs.rs/snora-widgets/badge.svg?version=latest)](https://docs.rs/snora-widgets) | [![snora-widgets Deps Status](https://deps.rs/crate/snora-widgets/latest/status.svg)](https://deps.rs/crate/snora-widgets) |
+| [`snora-widgets`](https://crates.io/crates/snora-widgets) | Prefab UI parts — header, footer, sidebar, tab bar, breadcrumb, menu, icon; with `design`, buttons, chips, notices, progress and form controls (optional) | [![snora-widgets](https://img.shields.io/crates/v/snora-widgets?label=snora-widgets)](https://crates.io/crates/snora-widgets) | [![snora-widgets Docs](https://docs.rs/snora-widgets/badge.svg?version=latest)](https://docs.rs/snora-widgets) | [![snora-widgets Deps Status](https://deps.rs/crate/snora-widgets/latest/status.svg)](https://deps.rs/crate/snora-widgets) |
 
 ## Read more
 

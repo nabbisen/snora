@@ -407,12 +407,12 @@ The threshold stays at ~10%. Raising it after a reading that crossed it would mo
 and the re-measurement keeps a crossing cheap to settle.
 
 
-No CI failures are triggered by compile time in the first iteration.
+No CI step fails on compile time.
 
 **Trend — watch `design_overhead_ratio`, not the absolute columns.** It is far
 steadier than they are, but not as steady as first measured: its spread on the
 five RFC-050 rows was ~2.5%, zero-code moves since have reached 6.35%, and
-consecutive moves have reached 18.22% (0.60.0). So read a single move against
+consecutive moves have reached 22.9% (0.69.0). So read a single move against
 the ~10% threshold above, and a trend over several releases. The absolute
 columns cannot distinguish a real 50% regression from ordinary runner variance
 (see the note above). Investigate
@@ -420,7 +420,7 @@ a step-change in the ratio without a corresponding, explicable change to
 `example_workbench_ms`'s or `example_hello_ms`'s own dependency graph.
 
 **No absolute ceiling on `build_widgets_ms`.** A 30 000 ms ceiling stood here,
-mapped to indicator 1. A cold build exceeds it on 55 of the 56 rows, so it
+mapped to indicator 1. A cold build exceeds it on 62 of the 63 rows (0.73.0), so it
 warned on every release and told nobody anything, and RFC-062 had already
 moved indicator 1 to its own measurement. It is retired here, and the warning
 in `build-cost.yaml` goes with it in 0.67.
@@ -448,7 +448,7 @@ Do not hand-edit the CSV; let the script and the CI workflow manage it.
 ## Binary size budget
 
 See [`binary-size-budget.md`](binary-size-budget.md) for the binary-size
-tracking policy and the 150 KB `diff_bytes` threshold.
+tracking policy and the 150 KiB `diff_bytes` threshold.
 
 ## Related: render-cost budget
 

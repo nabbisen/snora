@@ -4,7 +4,7 @@ Snora is six crates with a strict dependency direction. `snora-core`
 and `snora-design` are independent, iced-free leaves; `snora-style`
 depends only on `snora-design` and `iced`; `snora-interaction` (how the
 reader operates snora: the focusable control, focus, Escape, covered
-layers) depends on `iced` and `iced_core` only and is internal (RFC-116; named
+layers) depends on `iced`, `iced_core` and `iced_graphics` and is internal (RFC-116; named
 `snora-control` until 0.57, whose last release is a deprecation notice);
 `snora-widgets` depends on `snora-core` and `snora-interaction`, and on
 `snora-design` and `snora-style` behind its own `design` feature; `snora` depends on
@@ -26,7 +26,7 @@ your application
        │        │
        │        └──► snora-design
        │
-       ├──► snora-interaction (pointer, keyboard, focus — internal, always present; iced and iced_core only)
+       ├──► snora-interaction (pointer, keyboard, focus — internal, always present; iced, iced_core and iced_graphics only)
        │
        └──► snora-widgets   (optional, prefab UI parts — depends on iced)
                 │

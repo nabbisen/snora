@@ -6,12 +6,13 @@ accents desaturated. Every declared text pair is still held at AA.
 
 | | `text_primary` on the three surfaces | `text_muted` |
 |---|---|---|
-| `light` / `dark` (Standard) | 16.9 to 17.8:1, or 15 and more | |
+| `light` (Standard) | 16.4 to 17.8:1 | |
+| `dark` (Standard) | 14.0 to 16.9:1 | |
 | `soft_light` | 10.3 to 11.9:1 | 5.5 to 6.4:1 |
 | `soft_dark` | 10.1 to 11.7:1 | 5.4 to 6.3:1 |
 
 **Soft keeps body text between 4.5:1 and 13:1.** No standard sets a ceiling; 13:1 is snora's, chosen so that Soft is
-clearly softer than Standard (16.9 to 17.8:1). The ceiling is checked for this pair only: it is not in
+clearly softer than Standard (14.0 to 17.8:1). The ceiling is checked for this pair only: it is not in
 `Palette::check()`, which holds floors.
 
 ## Choosing one
@@ -25,8 +26,9 @@ let tokens = appearance.tokens(); // soft_dark
 ```
 
 `ContrastLevel` is `Soft`, `Standard`, `Enhanced` (the AAA presets) or `High` (high contrast), and is
-`#[non_exhaustive]`. The starter's Settings tab is the whole recipe: two `design::radio_group`s (one Tab stop each;
-the arrow keys choose) and `.theme(|app| snora::design::theme(&app.tokens))`. Its labels are the application's own.
+`#[non_exhaustive]`. The starter's Settings tab shows it: two `design::radio_group`s for this (one Tab stop each;
+the arrow keys choose), two more for [text size and target size](text-and-target-size.md), and
+`.theme(|app| snora::design::theme(&app.tokens))`. Its labels are the application's own.
 
 <!-- The heading said "colour" until 0.72; the old anchor still works. -->
 <a id="what-the-soft-pair-changes-beyond-colour"></a>

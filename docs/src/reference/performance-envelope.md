@@ -70,7 +70,7 @@ For binary size and compile time of the framework crates themselves, see
 
 ## Reference scenarios
 
-These are the six scenarios checked qualitatively before each release:
+These six scenarios are worth checking by hand when a change touches them. None is a release step: a release is held by tests (the owner, 2026-12-16):
 
 1. Base skeleton (header + body + footer, no overlays).
 2. Skeleton + menu backdrop.
@@ -99,7 +99,7 @@ Do not hand-edit the CSV.
 
 ## Watch points
 
-No CI gate exists yet. Investigate if:
+No CI gate exists for the build-time proxies. Investigate if:
 
 - `workbench_ms` exceeds 3× `hello_ms` unexpectedly.
 - Either number grows step-change between releases without a corresponding

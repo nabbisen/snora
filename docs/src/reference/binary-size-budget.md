@@ -25,7 +25,7 @@ each adds a minimal, representative *use* of the feature it measures —
 between two consecutive probes is meant to read as the **marginal cost** of
 actually *adopting* that feature, not merely compiling it in. It is a
 difference of two whole binaries, so it moves with more than the feature:
-`design_diff_bytes` has been negative since 0.66.0 (see the note below).
+`design_diff_bytes` was negative at 0.66.0 and 0.67.0 and positive again from 0.68.0 (see the note below).
 
 Tracking the number across releases gives us **drift detection**:
 if 0.10 → 0.11 grows the binary by 200 KB without a corresponding
@@ -62,7 +62,7 @@ RFC-052). Per RFC-041 N-1 no historical row is edited or back-filled — it is
 recorded, not repaired. **`widgets_diff_bytes` and `design_diff_bytes` are not
 comparable across the 0.39.1 / 0.39.2 boundary.**
 
-### Data integrity note (a negative `design_diff_bytes`, from 0.66.0)
+### Data integrity note (a negative `design_diff_bytes`, at 0.66.0 and 0.67.0)
 
 **`design_diff_bytes` is −31,616 in the 0.66.0 row and in the 0.67.0 row:** the
 design probe's binary is smaller than the widgets probe's, though it calls more.
@@ -146,7 +146,7 @@ Each CSV row records:
 | `widgets_bytes` | Stripped size of `snora-size-probe-widgets` (default features). |
 | `widgets_diff_bytes` | `widgets_bytes − engine_bytes`. Marginal binary cost of `snora-widgets`. |
 | `design_bytes` | Stripped size of `snora-size-probe-design` (`features = ["widgets", "design"]`). |
-| `design_diff_bytes` | `design_bytes − widgets_bytes`. Meant as the marginal binary cost of `snora-design`; negative from 0.66.0 (see the note above). |
+| `design_diff_bytes` | `design_bytes − widgets_bytes`. Meant as the marginal binary cost of `snora-design`; negative at 0.66.0 and 0.67.0, positive again from 0.68.0 (see the note above). |
 | `rustc` | Rust toolchain version, e.g. `rustc_1.96.0_(ac68faa20_2026-05-25)`. |
 | `runner_os` | CI runner OS, e.g. `ubuntu-latest`. |
 | `date` | UTC date of the measurement (`YYYY-MM-DD`). |

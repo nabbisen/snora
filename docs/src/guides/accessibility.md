@@ -14,14 +14,17 @@ contributor-facing documents linked below, not duplicated here.
   written for LTR readers also works for RTL readers without a
   per-screen rewrite. See [Direction and ABDD](direction.md).
 - **Contrast-tested design tokens.** When the `design` feature is
-  active, every built-in preset is WCAG AA–verified. Since 0.54 there are
-  three families (`Tokens::presets()` lists them all):
+  active, every built-in preset is WCAG AA–verified. Since 0.69 there are
+  four families (`Tokens::presets()` lists them all):
   - `light` and `dark` hold text at AA, 4.5:1;
   - `light_aaa` and `dark_aaa` hold **every declared text pair at AAA,
     7:1**, with their parent's character (RFC-118);
   - `high_contrast_light` and `high_contrast_dark` are for maximum
     contrast, with text at 8.38:1 or more and borders at 21:1 against the
-    page (19.80:1 on `high_contrast_dark`'s raised surface).
+    page (19.80:1 on `high_contrast_dark`'s raised surface);
+  - `soft_light` and `soft_dark` hold every declared text pair at AA, 4.5:1,
+    with body text under 13:1 against each surface: low glare, not low
+    contrast ([Soft presets](../design/soft-presets.md)).
   - **What is measured, and how (0.63):** every **word** snora draws on the
     design path holds its palette's level, 4.5:1 or 7:1, at rest, hovered
     and pressed, on every neutral surface, in both directions. Every

@@ -71,9 +71,9 @@ plan, L-8).
   start to end. Under `Rtl` that is right to left on screen. `Ctrl+Tab` goes to the declared next
   tab, which is the one on the left under `Rtl` (RFC-132). Before 0.63, Tab and `Ctrl+Tab` went
   left to right on screen under `Rtl`, which was reading order reversed.
-- **Horizontal arrows, if snora ever answers them, follow the screen:** → moves right under both
-  directions, as platforms do. snora answers no ← or → today, so a text field keeps them
-  (RFC-132 R-5).
+- **Horizontal arrows follow the screen:** → moves right under both directions, as platforms do.
+  Only a focused radio group or slider answers ← and →, and a focused text field keeps every arrow
+  (RFC-132 R-5; see [Form controls](#form-controls)).
 
 ## The rules
 
@@ -255,7 +255,7 @@ The limits:
 
 - **A focus task of yours that completes later, with no message in front of it, is not drawn until
   the next event:** no ring, and no scroll. iced asks for no redraw after an operation. (`traverse`
-  and `focus_zone` ask for one.) snora will look again when iced does.
+  and `focus_zone` ask for one.) It is in the ROADMAP's "Wanted, not scheduled", for when iced does.
 - **`focus(id)` on an input that has taken the focused one's place does not scroll, where the inputs
   have no id that stays the same:** you swapped or re-sorted inputs and named the one now where focus
   already was, and the old one is still on the page. snora cannot tell that from rows added. Inputs with

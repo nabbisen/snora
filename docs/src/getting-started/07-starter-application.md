@@ -28,26 +28,30 @@ cargo run -p snora-example-starter
 
 ## Code walkthrough
 
-The source is split into five sections with inline comments: State,
-Message, Update, View and Main.
+The source is split into six sections with inline comments: State,
+Appearance, Message, Update, View and Main.
 
-1. **State** (`struct App`) — only overlay flags, navigation state, and
-   the toast queue. Nothing Snora-specific beyond `LayoutDirection` and the
-   toasts.
-2. **Message** — one variant per user action. `CloseMenus` / `CloseModals`
+1. **State** (`struct App`) — overlay flags, navigation state, the toast
+   queue, and what the reader chose for appearance, text size and target size.
+   Nothing Snora-specific beyond `LayoutDirection` and the toasts.
+2. **Appearance** — the choices a reader makes, labelled in the application's
+   own words.
+3. **Message** — one variant per user action. `CloseMenus` / `CloseModals`
    are the Snora close-sink messages; everything else is app logic.
-3. **Update** — pure state mutation. Shows the Law 2 pattern (clear menus
+4. **Update** — pure state mutation. Shows the Law 2 pattern (clear menus
    before opening a modal), and routes Tab with `snora::keyboard::traverse`.
    Escape needs no code: the engine closes a menu or dialog that has a close
    message.
-4. **View** — builds slots with prefab widgets, assembles `AppLayout`,
+5. **View** — builds slots with prefab widgets, assembles `AppLayout`,
    hands it to `snora::design::render::render` with the tokens (the design
    path, since 0.71, so that the text scale reaches everything). The comment on `direction` explains why
    one field drives all mirroring.
-5. **Main** — `iced::application`, with the subscriptions.
+6. **Main** — `iced::application`, with the subscriptions.
 
 *(Corrected 2026-11-28, from the 0.67 audit: this gave a line count and
-four sections, and said `LayoutDirection` was the only snora state.)*
+four sections, and said `LayoutDirection` was the only snora state.
+Corrected again, from the 0.73 book review: the source has six sections, and
+the state also holds the reader's appearance, text size and target size.)*
 
 ## Following the system's appearance (recommended)
 

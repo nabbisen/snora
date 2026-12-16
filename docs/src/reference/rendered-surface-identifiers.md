@@ -17,7 +17,7 @@ for what that would require.
 
 ## Compatibility
 
-**From this release, the identifiers below are a compatibility
+**The identifiers below are a compatibility
 surface.** Renaming or removing one is a **minor** version bump, not a
 patch — see the [versioning policy](../contributing/versioning-policy.md#rendered-surface-identifiers).
 Once a downstream test asserts on `snora-modal-dim`, renaming it breaks

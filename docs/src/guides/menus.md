@@ -134,11 +134,11 @@ that has focus. snora cannot know what opened a context menu, so it binds neithe
 `snora::design::render`), as Escape does. **A `render_menu` you draw outside `snora::render`
 gets Tab, Enter and Space, but no arrows.**
 
-**Not in 0.60:**
+**Not offered:**
 - **type-ahead** (a letter jumping to the item that starts with it);
 - **arrow keys in the tab bar.**
 
-Both are "future wanted" (RFC-116's long-term plan, L-10 and L-11).
+Both are in the [ROADMAP](https://github.com/nabbisen/snora/blob/main/ROADMAP.md) as wanted, built when an adopter asks.
 
 **If you build the dropdown yourself,** passing your own element to
 `AppLayout::header_menu` or `AppLayout::context_menu`, arrow-key traversal is yours to add:

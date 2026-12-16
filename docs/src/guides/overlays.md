@@ -1,6 +1,6 @@
 # Overlays
 
-snora has three overlay surfaces. They differ in how modal they are
+snora has four overlay slots. They differ in how modal they are
 and how the user dismisses them.
 
 | Surface | Modal? | Default dismiss | Layer |
@@ -22,8 +22,7 @@ place per channel.
 
 **A press outside (a click or a tap) and Escape publish them. A wheel does not** (0.60):
 a scroll that strays off a dialog's card does nothing, and the page beneath a dialog or an
-open menu shows no hover and does not scroll. Until 0.60, a wheel over the dim closed the
-dialog.
+open menu shows no hover and does not scroll.
 
 If you set an overlay but leave its sink `None`, the overlay still
 renders. The framework simply omits the click-outside-to-close
@@ -135,11 +134,6 @@ configurable size along the perpendicular axis.
 `Start` and `End` mirror automatically under
 [`LayoutDirection::Rtl`](direction.md), like every other axis-aligned
 piece of snora vocabulary.
-
-> **Known defect, 0.4 to 0.61, fixed in 0.62:** a sheet on the **right** (`End` under LTR,
-> `Start` under RTL) is given the spacer's share of the width. `OneThird` draws two thirds, and
-> `TwoThirds` draws one third. `Half` and `Pixels` are right, and so are `Top`, `Bottom` and a
-> sheet on the left. Found by the 0.62 audit.
 
 The engine rounds only the *inside-facing* corners — the corners that
 sit against the application content, not against the window edge. So

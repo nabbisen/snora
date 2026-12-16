@@ -34,6 +34,21 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   - the accessibility checklist said the pointer-target test covers "all four presets": it covers all eight;
   - it also said following the system's contrast setting is not implemented: the opt-in `system-appearance` feature
     has done it since 0.72. Reduced motion is still not followed.
+- **Seventeen more sentences of the book were false**, on pages an application reads (found by RFC-152's second pass,
+  which read every page against the source; no team was told them):
+  - **Counts and versions:** the AAA presets arrived in 0.54, not 0.53; there are eight presets, not six or four, in the
+    accessibility and readability guides; Standard text on `light` and `dark` is 16.4 to 17.8:1 and 14.0 to 16.9:1;
+    `snora-interaction` also depends on `iced_graphics`; the starter has six sections, not five; the overlays guide said three surfaces
+    and lists four; the testing guide's count of `render_semantics.rs` tests was wrong (it is no longer given); the
+    vocabulary page covers the enums of `snora-core` only.
+  - **Behavior:** `snora::lucide` also needs the `widgets` feature, so `lucide-icons` alone (an engine-only build) gives
+    `Icon::Lucide` and not the re-exports; a radio group and a slider answer ← and →; a selected card's border is also
+    thicker (2 px against 1 px).
+  - **Numbers in the budgets:** `design_diff_bytes` was negative at 0.66.0 and 0.67.0 only; the largest move of the
+    build-cost ratio was 22.9% (0.69.0); the threshold is 150 KiB; the six performance scenarios are checked by hand,
+    not at each release.
+  - **The migration index** now lists 0.72 in its table of releases that can stop your code compiling
+    (`snora_interaction::Keyed` was removed).
 
 ### Removed
 

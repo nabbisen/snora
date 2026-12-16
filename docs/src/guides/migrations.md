@@ -29,6 +29,7 @@ order, but expect code changes only here:
 | [0.64](migration-0.63-to-0.64.md) | `next_zone`, `FocusZone`, `ZonePresence` removed; eight widget functions take a required `direction`; `Shortcuts::routes()` takes no argument |
 | [0.67](migration-0.66-to-0.67.md) | `Icon` is `#[non_exhaustive]`: a `match` on it without a `_` arm |
 | [0.70](migration-0.69-to-0.70.md) | `design::button`'s variants and `chip::filter`, `chip::removable` return `Button`, `Chip`, `Removable`, not an `Element`: add `.into()` where you returned, stored or collected one |
+| [0.72](migration-0.71-to-0.72.md) | `snora_interaction::Keyed` removed (if you depend on `snora-interaction` directly) |
 | [0.73](migration-0.72-to-0.73.md) | `on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `Holds`, `Toast::with_created_at`, `Toast::is_expired` removed |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
@@ -50,6 +51,8 @@ missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; 
 no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
+
+Each guide below is a record of its own release: it says what was true then, and is not rewritten to match later releases. A correction to a guide is a note beneath its sentence.
 
 - [0.72 → 0.73](migration-0.72-to-0.73.md) — **a break only for code that still names the toast relay**, deprecated
   in 0.70 and removed. A disabled checkbox, toggle, radio group, select or slider is drawn legibly with a slash, not
@@ -201,9 +204,7 @@ no "Per-version guides" heading for the instruction below to point at.)*
   a direct `snora-core` dependency; and our explanation of what makes the dialog
   card visible against the modal dim was wrong and is corrected. No value, no
   rendered output, no API removed.
-- **0.37 → 0.38 — known gap, guide not yet written** (RFC-079). Predates
-  this page's rule being enforced; not backfilled, per the owner's
-  ruling — deferred, not forgotten.
+- **0.37 → 0.38: no guide.** Not written, by the owner's ruling (RFC-079).
 - [0.36 → 0.37](migration-0.36-to-0.37.md) — the `design`-path modal dim's
   alpha repaired for WCAG 2.1 SC 1.4.11 (was 2.85:1 in `light`, now
   >= 3.0:1 in all four presets) — an accessibility fix, not a restyle;
@@ -212,8 +213,7 @@ no "Per-version guides" heading for the instruction below to point at.)*
   button gained a fixed minimum width — a WCAG 2.5.8 pointer-target-size
   repair (measured 15.0px wide against the shipped font, now ~24.8px
   square); an appearance change, not an API change.
-- **0.34 → 0.35 — known gap, guide not yet written** (RFC-079). Same
-  status as 0.37 → 0.38 above.
+- **0.34 → 0.35: no guide.** Not written, by the owner's ruling (RFC-079).
 - [0.33 → 0.34](migration-0.33-to-0.34.md) — `light`/`dark`'s `border` color
   repaired for WCAG 2.1 SC 1.4.11 (was 1.19-1.43:1 against surfaces, now
   >= 3.0:1) — an accessibility fix, not a restyle; `high_contrast_*`
@@ -222,10 +222,9 @@ no "Per-version guides" heading for the instruction below to point at.)*
   theme}` removed; use `snora_style::*` directly, or
   `snora::design::style::*`/`snora::design::theme` (unaffected — the
   documented consumer route already pointed at `snora-style`).
-- **0.31 → 0.32, 0.30 → 0.31, 0.29 → 0.30 — known gaps, guides not yet
-  written** (RFC-079). Crossed by a real jump this month (knotra,
-  0.25 → 0.39), so not merely historical — but not urgent, and nobody
-  is blocked; deferred by the owner, same as the other gaps above.
+- **0.31 → 0.32, 0.30 → 0.31 and 0.29 → 0.30: no guide.** One adopting
+  team crossed them (0.25 → 0.39, August 2026). Not written, by the
+  owner's ruling (RFC-079).
 - [0.28 → 0.29](migration-0.28-to-0.29.md) — `snora-dialog-card` was
   attached to the wrong element since v0.27.0; re-pointed to the actual
   card, with a new `snora-dialog` identifier for the centring container
@@ -266,6 +265,7 @@ no "Per-version guides" heading for the instruction below to point at.)*
   (`snora-core` / `snora-widgets` / `snora`).
 - [0.4 → 0.5](migration-0.4-to-0.5.md) — `ToastPosition` introduced and
   defaulted to `TopEnd`; long-form documentation tree established.
+- **0.1 → 0.4, 0.7 → 0.10 and 0.11 → 0.18: no guide.** Before the rule existed (RFC-079).
 
 If you are jumping more than one minor — for example 0.5 directly to
 0.7 — apply each guide in order. The deprecation pattern means doing
@@ -293,7 +293,7 @@ The full pre-1.0 versioning policy is summarized at the top of
 ## Writing a migration guide
 
 Copy [`migration-template.md`](migration-template.md) to
-`migration-X.Y-to-X.Z.md`, fill in the seven sections, add a link to the
+`migration-X.Y-to-X.Z.md`, fill in the sections the release needs, add a link to the
 "Per-version guides" list above, and add the page to `docs/src/SUMMARY.md`.
 
 The [versioning policy](../contributing/versioning-policy.md) defines

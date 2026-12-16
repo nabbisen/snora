@@ -38,7 +38,7 @@ renderer's own default, so calling it changes nothing observable — see
 its own doc comment. See [Readability](../guides/readability.md) for
 what this means in practice when picking a role for text that wraps.
 
-**These are defaults a preset supplies, not constants.** All six built-in
+**These are defaults a preset supplies, not constants.** All eight built-in
 presets (`Tokens::presets()`) share
 `Typography::default_roles()`, but `Typography` is a plain, non-`#[non_exhaustive]`
 struct — an application supplying its own `Tokens` can set every field to

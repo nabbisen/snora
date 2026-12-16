@@ -97,7 +97,7 @@ at roughly twice what it needed (knotra, 2026-08-19).
 **What's actually asserted, and what isn't (RFC-081).**
 `text_size_meets_12px_floor_for_every_role` in
 `crates/snora-design/src/tests.rs` asserts every role's `size` clears
-12.0 in all six **built-in presets** — it proves the presets snora
+12.0 in every **built-in preset** (`Tokens::presets()`) — it proves the presets snora
 ships comply, and would catch a future preset edit that dropped a role
 below the floor. **It cannot enforce this on your own `Tokens`.**
 `Typography`'s fields are public and stay that way (RFC-036's
