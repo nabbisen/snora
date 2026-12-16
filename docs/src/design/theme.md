@@ -323,9 +323,10 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
     1.35:1 against its fill.
   - **From 0.74, snora's own text input** draws a 3:1 edge, a readable hint and a legible disabled value with no styling
     (RFC-151). snora's theme cannot do this for iced's widgets: it hands iced colors, not styles, and the colors that
-    would fix them break other widgets (RFC-151, Unit 0). **iced's inputs used directly stay as named here.** **A disabled form control is not exempt** (0.73): a disabled checkbox, toggle, radio group, select and slider
+    would fix them break other widgets (RFC-151, Unit 0). **iced's inputs used directly stay as named here.** **A disabled form control is not exempt** (0.73), **and from 0.74 neither is a disabled button or chip:** a disabled checkbox, toggle, radio group, select and slider
     are drawn legibly, their labels hold the preset's muted level (at least 4.5:1) and their marks and fills hold 3:1, read from the
-    drawn pixels like an enabled one's. See [Form controls](../guides/keyboard.md#form-controls).
+    drawn pixels like an enabled one's. A disabled button or chip has no fill (a selected chip keeps a muted one), the palette's `border` as its edge (a ghost keeps none), a `text_muted`
+    label and a slash beside the label, with no fade (from 0.74): see [Buttons](buttons.md#disabled-state) and [Chips](chips.md). See [Form controls](../guides/keyboard.md#form-controls).
 - **Nothing is stronger than the body text, under Soft.** `Soft` keeps `text_primary` at most 13:1 against the page, and
   a mark iced draws in a derived tier must not be stronger than that: a derived tier that the shift would take further
   from the page than `text_primary` is mixed back toward its base until it is not. In the six earlier presets no tier

@@ -27,8 +27,32 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Added
+
+- **`snora::Control::mark_alone()`** says a control's content is a mark alone (an icon, a ×), not words (RFC-151). A disabled control
+  has the slash **beside** its content, in room it keeps on both sides, unless it says so: then it keeps its own size and the slash
+  lies across the mark. It changes only where the slash goes, never whether it is drawn.
+- **`.direction(LayoutDirection)`** on `snora::Control`, `snora::design::button::Button` and `snora::design::chip::Chip`, which says
+  which edge the slash of a disabled control is at (the start edge: the right under right to left). Left to right is the default.
+- **A recipe**, *Say what is missing, instead of disabling*, and the book's guidance: a button that stays enabled and names
+  what is missing, when pressed, is usually better than a disabled one.
+
 ### Changed
 
+- **Disabled buttons and chips can be read** (RFC-151). `design::button::{primary, secondary, ghost, danger}_maybe(.., None)`, a
+  `chip::filter`, `removable` and `removable_with_tooltip` with no handler, and `snora::design::control` with none (and any
+  `snora::control` given one of snora's styles), are no longer faded to about 45 %: **no fill** (a selected chip keeps a muted one: filled means on), **the palette's `border`
+  as the edge** (a ghost keeps none, so it is never louder than an enabled one), **a `text_muted` label** of at least 4.5:1, and **a
+  slash** beside the label that says "unavailable" by shape. The pointer over one is `NotAllowed`. `snora_style::button::*` and
+  `snora_style::chip::*` draw this for `button::Status::Disabled`.
+- **Buttons and chips with words are wider in every state, enabled too: by about 40 px at 100 % text and 80 px at 200 %.** They keep
+  the slash's room on both sides of the label, so the label is centered and nothing moves when a button is enabled or disabled.
+  **Screenshots and tight layouts change.** This includes every `snora::control` and `snora::design::control`, which keep the room by
+  default; a control that is only a mark (the removable chip's ×) keeps its size, and says so with `.mark_alone()`. A `snora::control`
+  with no style of its own is still drawn in iced's `button::primary`, whose disabled look is iced's: it has the slash and the room,
+  and iced's fade.
+- **Disabled buttons and chips are held to the contrast floors** by the drawn sweeps: the label at 4.5:1 and the edge at 3:1, in every
+  preset, at 100 % and 200 % text. (Disabled text inputs are still exempt until snora's own text input.)
 - **Two pages of the book moved.** The Feature flags page is now in Reference, with one table that says what each flag adds
   and when to turn it on, and names the eight features iced turns on by default; the install page keeps the default set
   and links to it. The "v0.21 Primitives" page is gone: what only it said (no role is exposed for a notice or a chip; the

@@ -106,6 +106,7 @@
   - [Friendly error recovery notice](design/recipes/error-recovery.md)
   - [Result card](design/recipes/result-card.md)
   - [An option that cannot be chosen yet](design/recipes/unavailable-option.md)
+  - [Say what is missing, instead of disabling](design/recipes/say-whats-missing.md)
 
 # Reference
 

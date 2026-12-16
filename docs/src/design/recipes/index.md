@@ -16,6 +16,7 @@ nine-section format, promotion criteria, and the dogfood feedback template.
 | [Friendly error recovery notice](error-recovery.md) | `notice::Notice` (its `action` and `dismiss`) | Recipe | v0.23 |
 | [Result card](result-card.md) | `card::surface`, `card::selected`, `design::control`, `chip::tag` | Recipe | v0.23 |
 | [An option that cannot be chosen yet](unavailable-option.md) | `radio_group` (its `disabled_options`) | Recipe | v0.71 |
+| [Say what is missing, instead of disabling](say-whats-missing.md) | `button::primary` | Recipe | v0.74 |
 
 ## Status key
 

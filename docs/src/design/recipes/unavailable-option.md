@@ -68,6 +68,9 @@ same state: no accent, a label of at least 4.5:1, and the slash (RFC-150).
 - A disabled checkbox, toggle, select or slider needs its reason as much as an option does: a line after it,
   "Turn Notifications on to change these", is enough.
 
+- **For a button, say what is missing instead** (from 0.74): a "Save" that stays enabled and names the empty field when
+  pressed tells the reader more than a disabled one. See [Say what is missing, instead of disabling](say-whats-missing.md).
+
 ## 9. Promotion status
 
 **Recipe.** `disabled_options` and the disabled state of the five controls are the primitives. The reason

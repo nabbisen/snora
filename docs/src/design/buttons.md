@@ -62,7 +62,27 @@ destination is unavailable, show plain text, or nothing.
 
 Each variant except `link` has a `*_maybe` counterpart that accepts
 `Option<Message>`. Passing `None` produces a disabled button. A disabled button
-is not a focus target: Tab skips it.
+is not a focus target: Tab skips it, a click does nothing, and the pointer over it is the
+"not allowed" sign.
+
+**From 0.74 a disabled button is drawn to be read, and is no longer faded.** Every variant has one look:
+
+- **no fill, the palette's `border` as its edge, a `text_muted` label, and a slash** beside the label. The label is at least
+  4.5:1 against what it sits on and the edge at least 3:1.
+- **A disabled control keeps the boundary it had.** `primary` and `danger` turn their fill into the edge, `secondary` keeps its
+  edge, and **`ghost` keeps none**: a muted word and the slash, so a disabled ghost is never louder than an enabled one.
+- **The slash is beside the words and never across them.** The button keeps room for it **on both sides of its label in every
+  state**, so the label is centered, and nothing moves when the button is enabled or disabled. That room makes every button
+  with words **about 40 px wider at 100 % text (80 px at 200 %) in every state**, enabled too: screenshots and tight layouts
+  change. The slash sits at the start edge: left to right on the left, right to left on the right (`.direction(..)` says which).
+- **A control that is only a mark** (an icon, a ×) keeps its own size and, if disabled, has the slash across the mark. Say so with
+  `snora::control(..).mark_alone()`; snora's own removable chip's × does. **An icon alone cannot say why it is unavailable:**
+  leave it enabled and say why, or remove it.
+
+**A button that stays enabled and says what is missing is usually better than a disabled one.** A "Save" that, pressed, names
+the empty field tells the reader what to do; a disabled one only says "no". See the recipe
+[Say what is missing, instead of disabling](recipes/say-whats-missing.md). snora still offers the disabled state, drawn legibly,
+for what some applications need.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/design_pages.rs:buttons_maybe}}
@@ -122,7 +142,9 @@ iced's default look and the theme's ring.
   `targets.min` is 24 in every preset; raise it to grow every control.
 - The `danger` variant uses `palette.danger_text` on `palette.danger`; this
   pair is mandatory and tested by `cargo test -p snora-design`.
-- Disabled buttons pass the WCAG 1.4.3 exception for low-contrast states.
+- **A disabled button is read, from 0.74** (before, it was faded under 4.5:1 and relied on WCAG 1.4.3's exception for inactive
+  components): the label holds 4.5:1, the edge 3:1, and the slash says "unavailable" by shape, so color is not the only cue
+  (WCAG 1.4.1). The drawn sweeps hold this for every variant on every preset at 100 % and 200 % text.
 
 See [Semantic accessibility](../contributing/semantic-accessibility.md) for
 the full policy.

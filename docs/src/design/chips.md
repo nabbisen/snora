@@ -15,8 +15,12 @@ A simple toggle chip. Shows a solid accent background with `accent_text` foregro
 ```
 
 Pass `None` (or `Option::<Message>::None`) to render a disabled chip. **A disabled
-chip is not a read-only tag:** it is drawn faded, because nobody needs to read a
-control that cannot be used. For a label that is information, use `chip::tag`.
+chip is not a read-only tag.** From 0.74 it is drawn to be read and not faded: no fill when it is
+unselected, and **a muted fill when it is selected** (for a chip, as for a checkbox, *filled means on*); the palette's
+`border` as its edge; a `text_muted` label (the page's color on a muted fill); and **a slash beside the label**, which says
+"unavailable" by shape. The chip keeps the slash's room on both sides of its label **in every state**, so it is about 40 px wider
+at 100 % text than in 0.73, enabled or not, and nothing moves when it is disabled. A removable chip's × keeps its size and has the
+slash across it. For a label that is information, use `chip::tag`.
 
 ### `chip::tag` (0.67)
 
