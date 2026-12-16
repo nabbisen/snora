@@ -252,7 +252,11 @@ accepted."
   - **A control that is only a mark** has the slash across the mark, with the gap the slider's thumb has, and keeps no
     room. The book says: an icon alone cannot say why it is unavailable, so leave it enabled and say why (R-9), or
     remove it.
-  - **A text input's room, at the start or at the end:** not yet ruled; Round 4 draws both.
+  - **A text input keeps the slash's room at its start,** beside the words, as a button does (owner, 2026-12-16,
+    L-Q6'). L-2 is unchanged. An enabled field's text therefore starts about 21 px in (37 px at 200 %), so that the
+    slash, when drawn, is beside the words at every width and size and nothing moves. The end was weighed and not
+    taken: there the slash can sit up to 490 px from the words at 200 %, out of view for a reader at large text, and
+    the select's slash at its end is not a precedent, because it replaces the select's chevron, its mark.
 - **L-3. A press shows an inner ring:** 2 px wide, 3 px inside the edge, in the label's color, the same for pointer,
   touch and key.
   - A key press shows it from key-down to key-up, in Unit 0 §4's "cleared" form: set on a key-down that is not a

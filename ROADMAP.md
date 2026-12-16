@@ -40,7 +40,7 @@ route ruled 2026-12-15 and the look 2026-12-16): a button, chip or text input sh
   by one rule: no fill, a muted label, and the slash beside its words. It keeps the boundary it had (a ghost has
   none), and a selected chip keeps a muted fill.
 - **Unit 1b, snora's own text input:** it carries a 3:1 edge, an italic hint and a legible disabled value.
-  - **It starts when the owner has ruled where the input keeps the slash's room,** the one look still open.
+  - It keeps the slash's room at its start, beside the words, as a button does (ruled 2026-12-16). It can start now.
   - It moves the examples and book snippets that use iced's `text_input` to snora's, and the book recommends snora's
     alone. iced's own inputs stay iced's, named in the book.
   - Measured: the hint in an empty iced `text_input` reads 1.00 to 1.10:1 on every preset.
