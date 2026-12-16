@@ -265,6 +265,23 @@ pub(crate) fn design_control<'a, Message>(
     )
 }
 
+/// The face of a design-path button or chip (RFC-151): the room for the slash on both sides of its label, and the slash drawn in
+/// the colors `style_fn` gives **disabled**: the edge's, or the page's where the disabled look keeps a fill (a selected chip), so the
+/// slash is cut out of it. `page` is the palette role the control sits on.
+#[cfg(feature = "design")]
+pub(crate) fn disabled_face<'a>(
+    tokens: &snora_design::Tokens,
+    style_fn: fn(&snora_design::Tokens, button::Status) -> button::Style,
+    page: snora_design::Color,
+) -> snora_interaction::SlashFace<'a> {
+    let (ink, ground) = snora_interaction::slash_colors(
+        &style_fn(tokens, button::Status::Disabled),
+        snora_style::color::to_iced_color(page),
+    );
+    snora_interaction::SlashFace::new(move |_| ink, move |_| ground)
+        .label_size(snora_style::text::label_size(tokens).0)
+}
+
 #[cfg(test)]
 mod ring_pin {
     //! **The ring's color, pinned** (RFC-122 review, 3.4). The rule that picks it

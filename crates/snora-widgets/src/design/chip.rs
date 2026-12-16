@@ -90,12 +90,12 @@ use iced::{
 };
 use snora_core::LayoutDirection;
 use snora_design::Tokens;
-use snora_interaction::Control;
+use snora_interaction::{Control, SlashFace};
 
 use snora_style as style;
 
 use crate::direction::LogicalRow;
-use crate::style::design_control;
+use crate::style::{design_control, disabled_face};
 
 // ---------------------------------------------------------------------------
 // Private helpers
@@ -198,9 +198,19 @@ pub(super) fn with_close_tooltip<'a, Message: 'a>(
 #[must_use]
 pub struct Chip<'a, Message> {
     control: Control<'a, Message>,
+    /// The slash's room (RFC-151).
+    face: SlashFace<'a>,
 }
 
 impl<'a, Message> Chip<'a, Message> {
+    /// **Which edge is the start, for the slash a disabled chip draws** (RFC-151): under [`LayoutDirection::Rtl`] the slash is at
+    /// the right of the label. The room is on both sides in every state and the label stays centered, so this moves nothing
+    /// else. Default [`LayoutDirection::Ltr`].
+    pub fn direction(mut self, direction: LayoutDirection) -> Self {
+        self.face = self.face.mirrored(direction == LayoutDirection::Rtl);
+        self
+    }
+
     /// Names this chip, as `snora::control(..).id(..)` names a control: `focus(id)` reaches it, and **focus stays on
     /// it when chips arrive, leave or move, if the id stays the same** (RFC-149). Make the id once, in your state,
     /// from the chip's own key; an id made anew in every `view` counts as none.
@@ -212,7 +222,7 @@ impl<'a, Message> Chip<'a, Message> {
 
 impl<'a, Message: Clone + 'a> From<Chip<'a, Message>> for Element<'a, Message> {
     fn from(chip: Chip<'a, Message>) -> Self {
-        chip.control.into()
+        chip.control.face(chip.face).into()
     }
 }
 
@@ -304,6 +314,7 @@ pub fn filter<'a, Message: Clone + 'a>(
             crate::sound::length(tokens.spacing.xs),
             crate::sound::length(tokens.spacing.sm),
         ]),
+        face: disabled_face(tokens, style_fn, tokens.palette.background),
     }
 }
 
@@ -317,8 +328,8 @@ pub fn filter<'a, Message: Clone + 'a>(
 /// ([`snora_style::chip::tag`], derived from it), so its label is held at the palette's
 /// [`text_contrast`](snora_design::Palette::text_contrast) against its fill, and its boundary at 3:1 against every neutral
 /// surface, as a chip's is. **It never looks selected**, because that would claim a state it does not have. A chip
-/// with no handler is *disabled* (`filter`'s `None`), which is drawn at reduced contrast that the text floor exempts:
-/// not a tag.
+/// with no handler is *disabled* (`filter`'s `None`), which is drawn muted, with a slash beside its label (from 0.74): not a
+/// tag.
 ///
 /// It has the same padding as [`filter`], so a row of tags and filter chips lines up. **It is as tall as its label and
 /// that padding, and does not grow to `targets.min`**: the minimum target is for what the pointer must hit, and a tag is
@@ -449,7 +460,12 @@ fn build_removable<'a, Message: Clone + 'a>(
     .padding([
         crate::sound::length(tokens.spacing.xs),
         crate::sound::length(tokens.spacing.sm),
-    ]);
+    ])
+    // Words: the room for the slash on both sides, in every state (RFC-151).
+    .face(
+        disabled_face(tokens, style_fn, tokens.palette.background)
+            .mirrored(direction == LayoutDirection::Rtl),
+    );
 
     // Pointer-target size (RFC-061): the glyph's own advance width is
     // not token-derivable (font/shaping-dependent — measured at 15.0px
@@ -476,7 +492,13 @@ fn build_removable<'a, Message: Clone + 'a>(
     .padding([
         crate::sound::length(tokens.spacing.xs),
         crate::sound::length(tokens.spacing.xs),
-    ]);
+    ])
+    // A mark alone (RFC-151 L-5): it keeps its size and, disabled, has the slash across it.
+    .face(
+        disabled_face(tokens, style_fn, tokens.palette.background)
+            .mirrored(direction == LayoutDirection::Rtl)
+            .mark_alone(),
+    );
 
     Removable {
         tokens: tokens.clone(),

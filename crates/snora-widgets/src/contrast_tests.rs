@@ -54,16 +54,13 @@
 //! (`menu.rs`, `header.rs`/`footer.rs`, `sidebar.rs`, `tab.rs`,
 //! `crumb.rs`) and recorded per case below.
 //!
-//! # The `Disabled` exemption
+//! # `Disabled` is not a hover or press state
 //!
-//! WCAG 2.1 SC 1.4.3 explicitly exempts text that is part of an
-//! **inactive** user interface component from any contrast requirement.
-//! None of the six functions here currently give `Disabled` a distinct,
-//! dimmed treatment (it falls through the same match arm as `Active`),
-//! so testing it would only assert that the *active* pairing holds,
-//! under a different name. Excluded from the contrast-checked status
-//! set; still constructed (to confirm the function does not panic) via
-//! [`ALL_STATUSES`], just not asserted on.
+//! The rules here are for the states an enabled control moves through. A disabled button or chip is **not exempt from reading**
+//! from 0.74 (RFC-151): it has its own look, and its label (4.5:1) and edge (3:1) are held from the drawn pixels by the sweeps
+//! (`text_sweep.rs`, `nontext_sweep.rs`), with the slash held by `disabled_button_look.rs`. Here it is excluded from the
+//! contrast-checked status set; still constructed (to confirm the function does not panic) via [`ALL_STATUSES`], just not
+//! asserted on.
 //!
 //! # Cost accepted (Q-3)
 //!

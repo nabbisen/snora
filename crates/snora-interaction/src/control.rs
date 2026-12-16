@@ -25,6 +25,7 @@ use iced_core::{Clipboard, Shell, Widget, overlay, widget::Id};
 
 use iced::widget::button;
 
+use crate::slash_face::SlashFace;
 use crate::tag::{Role, Tag, TagReport};
 
 /// WCAG 2.5.8's minimum pointer target, in logical pixels.
@@ -388,6 +389,9 @@ pub struct Control<'a, Message> {
     keys: Option<KeyFn<'a, Message>>,
     /// The pointer is the "not allowed" one over a control that is disabled (RFC-150 R-9).
     not_allowed: bool,
+    /// How the control says it cannot be used: the slash, in its room or across a mark (RFC-151). Applied to the content when
+    /// the control becomes an element, when whether it has a handler is known.
+    face: Option<SlashFace<'a>>,
 }
 
 impl<Message> Control<'_, Message> {
@@ -442,6 +446,7 @@ impl<'a, Message> Control<'a, Message> {
             tag: None,
             keys: None,
             not_allowed: false,
+            face: None,
         }
     }
 
@@ -565,6 +570,19 @@ impl<'a, Message> Control<'a, Message> {
     /// pointer of its own.
     #[must_use]
     pub fn not_allowed_when_disabled(mut self) -> Self {
+        self.not_allowed = true;
+        self
+    }
+
+    /// **The slash** (RFC-151): the content gets [`SlashFace`]'s room on both sides, in every state, and the slash in it while the
+    /// control is disabled; or, if the face says so, the slash across a mark alone. A disabled control with a face **shows the
+    /// "not allowed" pointer** (RFC-150 R-9): the pointer is wherever the slash is drawn.
+    ///
+    /// The face is applied when the control becomes an element, so it does not matter whether the handler is given before or
+    /// after.
+    #[must_use]
+    pub fn face(mut self, face: SlashFace<'a>) -> Self {
+        self.face = Some(face);
         self.not_allowed = true;
         self
     }
@@ -1134,7 +1152,12 @@ impl<'a, Message> From<Control<'a, Message>> for Element<'a, Message>
 where
     Message: Clone + 'a,
 {
-    fn from(control: Control<'a, Message>) -> Self {
+    fn from(mut control: Control<'a, Message>) -> Self {
+        if let Some(face) = control.face.take() {
+            let disabled = control.on_press.is_none();
+            let content = std::mem::replace(&mut control.content, iced::widget::space().into());
+            control.content = face.apply(content, disabled);
+        }
         Element::new(control)
     }
 }

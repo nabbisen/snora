@@ -94,6 +94,7 @@ mod router;
 mod scrollbar;
 mod sequence;
 mod sheet;
+mod slash_face;
 mod slider_bar;
 mod sound;
 mod tag;
@@ -118,6 +119,7 @@ pub use router::{KeyMatch, Route, Router};
 pub use scrollbar::scrollbar_style;
 pub use sequence::sequential_focus;
 pub use sheet::{SheetLength, SheetMeasure, SheetSide, sheet_layer};
+pub use slash_face::{SlashFace, slash_colors};
 pub use slider_bar::{BarColors, SliderBar};
 pub use tag::{Role, Tag};
 #[allow(deprecated)] // `ToastReport`, deprecated in 0.73.0 and removed in 0.76.0

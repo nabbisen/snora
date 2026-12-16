@@ -26,9 +26,9 @@
 //! | Menu open | `Shape` — the dropdown is rendered | `crates/snora/tests/menu_dropdown.rs` |
 //! | Breadcrumb leaf | `Position` — last, and plain text | documentation (RFC-103 Q-3) |
 //! | Chip selected | `Luminance` ≥ 3.0 against unselected | this module |
-//! | Chip selected, disabled | `Luminance` ≥ 2.6 against enabled | this module |
-//! | Chip unselected, disabled | **none** | **nothing** — see "Gaps" |
-//! | Design button disabled | `Luminance` ≥ 2.9 against enabled | this module |
+//! | Chip selected, disabled | `Shape` — the slash beside the label, and a muted fill (RFC-151) | `crates/snora/tests/disabled_button_look.rs` |
+//! | Chip unselected, disabled | `Shape` — the slash beside the label, and no fill (RFC-151) | `crates/snora/tests/disabled_button_look.rs` |
+//! | Design button disabled | `Shape` — the slash beside the label (RFC-151) | `crates/snora/tests/disabled_button_look.rs` |
 //!
 //! **The removable chip's remove control** is styled by the same two
 //! functions as the chip body ([`snora_style::chip::selected`] /
@@ -44,19 +44,13 @@
 //! # Gaps this register records
 //!
 //! A register that only listed the states with cues would be a list of
-//! good news. This one is the reason it exists:
-//!
-//! - **A disabled *unselected* chip has no cue at all.** Measured below:
-//!   its fill differs from the enabled one by **1.00–1.05:1**, because
-//!   `surface` at half alpha over a page that is nearly `surface` is
-//!   nearly `surface`. Its text color and border do not change either.
-//!   A disabled unselected chip is indistinguishable from an enabled one.
-//!   Closing that is a change to `snora_style::chip::unselected`, which is a
-//!   design decision rather than a test one.
-//!
-//! [`states_without_a_cue`] pins it, so that closing it fails this
-//! module and forces the register to be updated rather than silently
-//! drifting back into good news.
+//! good news. This one is the reason it exists. **It records none today:** a
+//! disabled *unselected* chip had no cue at all until RFC-106 (its fill differed
+//! from the enabled one by 1.00–1.05:1), carried one in its label's luminance
+//! until RFC-151, and **now draws the slash** as every disabled button and chip
+//! does: *by its shape, not only by its color*. [`states_without_a_cue`] stays,
+//! so that the next gap fails this module and is recorded here rather than
+//! left to be discovered.
 //!
 //! **The menu's cue was the second gap**, until RFC-103's review
 //! required it closed: `crates/snora/tests/menu_dropdown.rs` now asserts
@@ -65,7 +59,6 @@
 use iced::widget::button::{self, Status};
 use iced::{Background, Color};
 use snora_design::{Tokens, contrast};
-use snora_style::color::to_iced_color;
 
 use snora_style::chip;
 
@@ -150,16 +143,6 @@ pub(crate) enum Cue {
 pub(crate) enum Channel {
     /// The control's own fill.
     Fill,
-    /// The control's label. The cue for a control whose fill cannot
-    /// carry one — an unselected chip's fill is `surface` over a page
-    /// that is nearly `surface`, so dimming it changes nothing a user
-    /// can see (RFC-106).
-    Label,
-    /// The channel differs by style family, and the assertion names each
-    /// one: `primary` and `danger` fill their button, so their cue is the
-    /// fill; `secondary` and `ghost` are transparent in both states, so
-    /// theirs is the label.
-    PerFamily,
 }
 
 /// The register itself. Exhaustive on purpose: a new [`State`] cannot be
@@ -183,26 +166,17 @@ pub(crate) const fn cue(state: State) -> Cue {
             min: 3.0,
             channel: Channel::Fill,
         },
-        // Measured 2.64 (dark) .. 3.59 (hc_light); floor is the minimum
-        // rounded down to one decimal. RFC-106 dimmed this chip's label
-        // and border too; the fill remains the registered cue, and the
-        // label's own numbers are in the assertion's comment.
-        State::ChipSelectedDisabled => Cue::Luminance {
-            min: 2.6,
-            channel: Channel::Fill,
-        },
-        // Measured 2.92 (danger, light) .. 4.05; same rule.
-        State::DesignButtonDisabled => Cue::Luminance {
-            min: 2.9,
-            channel: Channel::PerFamily,
-        },
-        // RFC-106. Its fill cannot carry a cue — `surface` at half alpha
-        // over a page that is nearly `surface` measured 1.00-1.05:1 — so
-        // the cue is the label, dimmed by the same factor disabled
-        // buttons use. Floor is the measured minimum rounded down.
-        State::ChipUnselectedDisabled => Cue::Luminance {
-            min: 3.0,
-            channel: Channel::Label,
+        // RFC-151 L-1, L-2: **the slash**, drawn beside the label in room the control keeps in every state: a shape, not a
+        // luminance step, so the state is told apart by more than color (WCAG 1.4.1). The three states share one drawing
+        // (one look: no fill, the palette's `border` edge, a muted label), and one test holds it: the slash is drawn, wholly
+        // on the start side of the label, for every variant and both chips, in every preset, both directions.
+        State::ChipSelectedDisabled
+        | State::ChipUnselectedDisabled
+        | State::DesignButtonDisabled => Cue::Shape {
+            asserted_by: Some((
+                "the_slash_is_beside_the_label_and_never_across_it",
+                DISABLED_BUTTON_LOOK_SRC,
+            )),
         },
         State::BreadcrumbLeaf => Cue::Position,
         // RFC-109. `Position` was the leaf's cue and, by omission, the
@@ -230,6 +204,7 @@ const TAB_BAR_EDGES_SRC: &str = include_str!("../../snora/tests/tab_bar_edges.rs
 const MENU_DROPDOWN_SRC: &str = include_str!("../../snora/tests/menu_dropdown.rs");
 const BREADCRUMB_ANCESTOR_RULE_SRC: &str =
     include_str!("../../snora/tests/breadcrumb_ancestor_rule.rs");
+const DISABLED_BUTTON_LOOK_SRC: &str = include_str!("../../snora/tests/disabled_button_look.rs");
 
 // RFC-118: every preset, from the one public source. A preset that
 // passed `snora-design`'s own suite and then failed a widget-level
@@ -251,56 +226,11 @@ fn fill(style: &button::Style) -> Color {
     }
 }
 
-/// A color as it reaches the eye: composited over the page, because a
-/// half-alpha fill is not a color until something is behind it.
-fn over_page(color: Color, tokens: &Tokens) -> snora_design::Color {
-    contrast::composite_over(sn(color), sn(to_iced_color(tokens.palette.background)))
-}
-
-fn ratio_over_page(a: Color, b: Color, tokens: &Tokens) -> f32 {
-    contrast::contrast_ratio(over_page(a, tokens), over_page(b, tokens))
-}
-
-/// How different a control's **label** looks between two styles, each
-/// read on the fill it is actually drawn on.
-///
-/// Compositing a label over the *page* is wrong wherever the control has
-/// a fill of its own: a selected chip's label is white on a strong
-/// accent, and white at 45% over a white page is still white, which
-/// measures 1.00:1 and reports "no cue" where a user plainly sees one.
-/// Each label is composited over its own style's fill, and that over the
-/// page.
-fn label_ratio_on_own_fill(
-    enabled: &button::Style,
-    disabled: &button::Style,
-    tokens: &Tokens,
-) -> f32 {
-    let on = |style: &button::Style| {
-        contrast::composite_over(
-            sn(style.text_color),
-            contrast::composite_over(
-                sn(fill(style)),
-                sn(to_iced_color(tokens.palette.background)),
-            ),
-        )
-    };
-    contrast::contrast_ratio(on(enabled), on(disabled))
-}
-
 /// The floor a [`Cue::Luminance`] entry carries, for the states this
 /// module asserts itself.
 fn luminance_min(state: State) -> f32 {
     match cue(state) {
         Cue::Luminance { min, .. } => min,
-        other => panic!("{state:?} is registered as {other:?}, not a luminance cue"),
-    }
-}
-
-/// The channel a state's luminance cue is registered on, so an
-/// assertion reads the register rather than repeating it.
-fn luminance_channel(state: State) -> Channel {
-    match cue(state) {
-        Cue::Luminance { channel, .. } => channel,
         other => panic!("{state:?} is registered as {other:?}, not a luminance cue"),
     }
 }
@@ -380,116 +310,5 @@ fn chip_selected_differs_from_unselected_by_luminance() {
              under the {min}:1 floor — the only thing distinguishing a selected chip would be \
              its hue",
         );
-    }
-}
-
-/// A disabled chip differs from an enabled one, when it is selected.
-///
-/// Measured against the enabled fill, both composited over the page:
-/// 2.82 (light) / 2.64 (dark) / 3.59 (hc_light) / 3.48 (hc_dark). The
-/// floor is the minimum rounded down, so it holds the measured margin
-/// without pinning it to one preset's exact value.
-///
-/// **The fill stays the registered channel after RFC-106**, which dimmed
-/// this chip's label and border too. Re-measured, the label on its own
-/// fill moves only **1.56 / 1.59 / 1.70 / 1.72**: the disabled fill
-/// lightens at the same time as the label, so the two move together and
-/// the pair is a weaker cue than the fill alone. The dimmed label is
-/// there to make both chip states read alike, not to carry this one's
-/// cue.
-#[test]
-fn chip_selected_disabled_differs_from_enabled() {
-    let min = luminance_min(State::ChipSelectedDisabled);
-    for (name, tokens) in presets() {
-        let enabled = fill(&chip::selected(&tokens, Status::Active));
-        let disabled = fill(&chip::selected(&tokens, Status::Disabled));
-        let ratio = ratio_over_page(enabled, disabled, &tokens);
-        assert!(
-            ratio >= min,
-            "{name}: a disabled selected chip differs from an enabled one by {ratio:.2}:1, \
-             under the {min}:1 floor",
-        );
-    }
-}
-
-/// A disabled **unselected** chip differs from an enabled one — in its
-/// label, because its fill cannot carry the cue (RFC-106).
-///
-/// Its fill is `surface` at half alpha over a page that is nearly
-/// `surface`, which measured **1.00-1.05:1** and is why this state was
-/// registered as having no cue at all until RFC-106. The label is dimmed
-/// by `CHIP_DISABLED_ALPHA` instead, and measures **3.84 / 3.18 / 6.03 /
-/// 4.50** across the four presets, each label read on the fill it is
-/// drawn on. The floor is 3.0, the non-text floor, which the lowest
-/// preset clears with room.
-///
-/// **The disabled label's own contrast against its fill is not asserted
-/// here**, and is below AA in some presets: WCAG 1.4.3 exempts inactive
-/// components, and the cue is that it dimmed.
-#[test]
-fn chip_unselected_disabled_differs_from_enabled() {
-    let min = luminance_min(State::ChipUnselectedDisabled);
-    assert_eq!(
-        luminance_channel(State::ChipUnselectedDisabled),
-        Channel::Label,
-        "this state's cue is registered on a channel this test does not measure",
-    );
-    for (name, tokens) in presets() {
-        let enabled = chip::unselected(&tokens, Status::Active);
-        let disabled = chip::unselected(&tokens, Status::Disabled);
-        let ratio = label_ratio_on_own_fill(&enabled, &disabled, &tokens);
-        assert!(
-            ratio >= min,
-            "{name}: a disabled unselected chip's label differs from an enabled one by \
-             {ratio:.2}:1, under the {min}:1 floor — and its fill cannot carry the cue, so a \
-             user has nothing to tell the two apart by",
-        );
-    }
-}
-
-/// A disabled prefab button differs from an enabled one — in the channel
-/// that carries its cue.
-///
-/// The channel differs by family, and naming it is the point: `primary`
-/// and `danger` fill their button, so their cue is the fill;
-/// `secondary` and `ghost` are transparent in both states, so theirs is
-/// the label. Asserting "whichever channel happens to differ" would pass
-/// on a change that moved the cue somewhere a user does not look.
-///
-/// Measured on each family's own channel: 2.92 (danger, light) through
-/// 4.05 (hc_light).
-#[test]
-fn design_button_disabled_differs_from_enabled() {
-    /// Which channel carries each family's disabled cue.
-    enum Channel {
-        Fill,
-        Label,
-    }
-    /// One of `snora_style::button`'s style functions.
-    type StyleFn = fn(&Tokens, Status) -> button::Style;
-
-    let families: [(&str, StyleFn, Channel); 4] = [
-        ("primary", snora_style::button::primary, Channel::Fill),
-        ("secondary", snora_style::button::secondary, Channel::Label),
-        ("ghost", snora_style::button::ghost, Channel::Label),
-        ("danger", snora_style::button::danger, Channel::Fill),
-    ];
-
-    let min = luminance_min(State::DesignButtonDisabled);
-    for (preset, tokens) in presets() {
-        for (family, style, channel) in &families {
-            let enabled = style(&tokens, Status::Active);
-            let disabled = style(&tokens, Status::Disabled);
-            let (a, b, what) = match channel {
-                Channel::Fill => (fill(&enabled), fill(&disabled), "fill"),
-                Channel::Label => (enabled.text_color, disabled.text_color, "label"),
-            };
-            let ratio = ratio_over_page(a, b, &tokens);
-            assert!(
-                ratio >= min,
-                "{preset}/{family}: a disabled button's {what} differs from an enabled one by \
-                 {ratio:.2}:1, under the {min}:1 floor",
-            );
-        }
     }
 }

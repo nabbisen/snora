@@ -27,7 +27,10 @@
 //! # Disabled state
 //!
 //! Pass `on_press: None` to disable the button: it draws with the `Disabled`
-//! status, ignores the pointer and the keyboard, and is skipped by Tab.
+//! status, ignores the pointer and the keyboard, and is skipped by Tab. **From 0.74 it is drawn to be read** (RFC-151): no
+//! fill, the palette's `border` as its edge (a ghost keeps none), a `text_muted` label, and **a slash beside the label**, in
+//! room the button keeps on both sides of its label in every state, so that nothing moves when it is disabled. The pointer over
+//! it is the "not allowed" sign. `.direction(..)` says which edge the slash is at.
 //!
 //! # Usage
 //!
@@ -56,10 +59,11 @@ use iced::{
     Element, Padding, Theme,
     widget::{Id, button, text},
 };
+use snora_core::LayoutDirection;
 use snora_design::Tokens;
-use snora_interaction::Control;
+use snora_interaction::{Control, SlashFace};
 
-use crate::style::{BUTTON_DEFAULT_PADDING, design_control};
+use crate::style::{BUTTON_DEFAULT_PADDING, design_control, disabled_face};
 
 use snora_style as style;
 
@@ -84,6 +88,7 @@ fn make_button<'a, Message: Clone + 'a>(
         )
         .padding(BUTTON_DEFAULT_PADDING)
         .on_press_maybe(on_press),
+        face: Some(disabled_face(tokens, style_fn, tokens.palette.background)),
     }
 }
 
@@ -98,9 +103,21 @@ fn make_button<'a, Message: Clone + 'a>(
 #[must_use]
 pub struct Button<'a, Message> {
     control: Control<'a, Message>,
+    /// The slash's room (RFC-151): `None` for a [`link`], which cannot be disabled.
+    face: Option<SlashFace<'a>>,
 }
 
 impl<'a, Message> Button<'a, Message> {
+    /// **Which edge is the start, for the slash a disabled button draws** (RFC-151): under [`LayoutDirection::Rtl`] the slash is
+    /// at the right of the label. The room is on both sides in every state and the label stays centered, so this moves nothing
+    /// else. Default [`LayoutDirection::Ltr`]. A [`link`] has no disabled state and ignores it.
+    pub fn direction(mut self, direction: LayoutDirection) -> Self {
+        self.face = self
+            .face
+            .map(|face| face.mirrored(direction == LayoutDirection::Rtl));
+        self
+    }
+
     /// Names this button, as `snora::control(..).id(..)` names a control: `focus(id)` reaches it, and **focus stays
     /// on it when rows arrive, leave or move, if the id stays the same** (RFC-149). Make the id once, in your
     /// state, from the row's own key; an id made anew in every `view` counts as none.
@@ -112,7 +129,10 @@ impl<'a, Message> Button<'a, Message> {
 
 impl<'a, Message: Clone + 'a> From<Button<'a, Message>> for Element<'a, Message> {
     fn from(button: Button<'a, Message>) -> Self {
-        button.control.into()
+        match button.face {
+            Some(face) => button.control.face(face).into(),
+            None => button.control.into(),
+        }
     }
 }
 
@@ -290,6 +310,7 @@ pub fn link<'a, Message: Clone + 'a>(
             ..BUTTON_DEFAULT_PADDING
         })
         .on_press(on_press),
+        face: None,
     }
 }
 

@@ -3,8 +3,9 @@
 
 use iced::widget::{self, button};
 use iced::{Color, Element, Length, Padding, Theme};
+use snora_core::LayoutDirection;
 use snora_interaction::contrast::readable_text;
-use snora_interaction::{Ring, StyleFn};
+use snora_interaction::{Ring, SlashFace, StyleFn, slash_colors};
 
 /// What a press publishes: the message itself, or a way to make it.
 enum OnPress<'a, Message> {
@@ -162,6 +163,10 @@ pub struct Control<'a, Message> {
     id: Option<widget::Id>,
     /// Declared with [`keeps_focus`](Control::keeps_focus) (RFC-137).
     keeps_focus: bool,
+    /// Declared with [`mark_alone`](Control::mark_alone) (RFC-151).
+    mark_alone: bool,
+    /// Set with [`direction`](Control::direction) (RFC-151).
+    direction: LayoutDirection,
 }
 
 /// Make `content` a control the keyboard can reach. The **engine path**: no tokens.
@@ -205,6 +210,8 @@ pub fn control<'a, Message: Clone + 'a>(
         text_size: None,
         id: None,
         keeps_focus: false,
+        mark_alone: false,
+        direction: LayoutDirection::Ltr,
     }
 }
 
@@ -236,6 +243,8 @@ pub(crate) fn designed<'a, Message: Clone + 'a>(
         text_size: Some(snora_style::text::label_size(tokens).0),
         id: None,
         keeps_focus: false,
+        mark_alone: false,
+        direction: LayoutDirection::Ltr,
     }
 }
 
@@ -367,6 +376,44 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
         self
     }
 
+    /// **This control's content is a mark alone** (an icon, a ×), not words (RFC-151).
+    ///
+    /// A disabled control says so by a slash. **By default the slash goes beside the content, in room the control keeps on both
+    /// sides of it in every state** (a square of 1.25 × the text size at each end), so the slash never crosses a word and nothing
+    /// moves when the control is enabled or disabled. A control that is **only a mark** has no words to keep clear of, and the room
+    /// would make it twice as wide: say so with this, and it **keeps its own size** and, while disabled, has the slash across the
+    /// mark, with a gap around the slash so the mark stays readable.
+    ///
+    /// **It changes only where the slash goes, never whether it is drawn:** a disabled control always shows it, and always shows
+    /// the "not allowed" pointer.
+    ///
+    /// An icon alone cannot say why it is unavailable. Leave it enabled and say why, or remove it (see *An option that cannot be
+    /// chosen*, in the book).
+    ///
+    /// ```
+    /// # use iced::widget::text;
+    /// # #[derive(Clone)] enum Message { Close }
+    /// # fn view<'a>() -> iced::Element<'a, Message> {
+    /// snora::control(text("×"))
+    ///     .mark_alone()
+    ///     .on_press_maybe(None::<Message>)
+    ///     .into()
+    /// # }
+    /// ```
+    pub fn mark_alone(mut self) -> Self {
+        self.mark_alone = true;
+        self
+    }
+
+    /// **Which edge is the start**, for the slash a disabled control draws beside its content (RFC-151): under
+    /// [`LayoutDirection::Rtl`] the slash is at the right. The room is on both sides in every state and the content stays centered,
+    /// so this moves nothing else. Default [`LayoutDirection::Ltr`]. A control that is a [`mark_alone`](Self::mark_alone) has the
+    /// slash across it, which has no side, so it ignores this.
+    pub fn direction(mut self, direction: LayoutDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
     /// Padding between the control's bounds and its content. Defaults to
     /// `[5, 10]`, what `iced::widget::button` pads with.
     ///
@@ -417,15 +464,40 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
 impl<'a, Message: Clone + 'a> From<Control<'a, Message>> for Element<'a, Message> {
     fn from(control: Control<'a, Message>) -> Self {
         let ring = control.ring;
+        // The style is read twice: to draw the control, and for the slash's colors, which are the ones the style draws a **disabled**
+        // control in (RFC-151): the edge's, or the page's where the style keeps a fill, so the slash is cut out of it.
+        let style = std::rc::Rc::new(control.style);
+        let drawn = style.clone();
+        let page = move |theme: &Theme| {
+            ring.behind
+                .unwrap_or(theme.extended_palette().background.base.color)
+        };
+        let (for_ink, for_ground) = (style.clone(), style);
+        let mut face = SlashFace::new(
+            move |theme: &Theme| {
+                slash_colors(&for_ink(theme, button::Status::Disabled), page(theme)).0
+            },
+            move |theme: &Theme| {
+                slash_colors(&for_ground(theme, button::Status::Disabled), page(theme)).1
+            },
+        )
+        .mirrored(control.direction == LayoutDirection::Rtl);
+        if let Some(size) = control.text_size {
+            face = face.label_size(size);
+        }
+        if control.mark_alone {
+            face = face.mark_alone();
+        }
         let mut inner = snora_interaction::Control::new(
             control.content,
-            control.style,
+            Box::new(move |theme: &Theme, status| drawn(theme, status)),
             Ring {
                 color: Box::new(move |theme: &Theme| ring.color(theme)),
                 width: ring.width,
                 offset: ring.offset,
             },
         )
+        .face(face)
         .min_target(control.min_target)
         .padding(control.padding)
         .width(control.width)
