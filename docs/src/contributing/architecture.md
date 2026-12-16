@@ -6,71 +6,21 @@ shorter and stops at the public surface.
 
 ## Source layout
 
-```text
-crates/
-├── snora-core/                  # vocabulary (no iced dep)
-│   src/
-│     lib.rs                     # re-exports only
-│     direction.rs               # LayoutDirection, Edge
-│     crumb.rs                   # Crumb / BreadcrumbAction
-│     icon.rs                    # Icon enum + From conversions
-│     layout.rs                  # AppLayout struct + builder
-│     menu.rs                    # Menu / MenuItem / MenuAction
-│     overlay.rs                 # Dialog / Sheet / SheetEdge / SheetSize
-│     sidebar.rs                 # SideBar / SideBarItem
-│     tab.rs                     # Tab / TabBar / TabAction
-│     toast.rs                   # Toast / ToastIntent / ToastLifetime
-│                                # / ToastPosition
-├── snora-design/                # design tokens (no iced dep)
-│   src/
-│     lib.rs                     # re-exports
-│     color.rs                   # Color + conversions
-│     contrast.rs                # WCAG AA contrast utilities
-│     focus.rs                   # focus ring tokens
-│     palette.rs                 # Palette (18 semantic roles)
-│     presets.rs                 # preset selection
-│     presets/                   # light / dark / high-contrast presets
-│     radius.rs                  # corner-radius tokens
-│     spacing.rs                 # spacing scale
-│     tokens.rs                  # Tokens bundle
-│     typography.rs              # type scale
-│     variants.rs                # status/intent variants
-├── snora-widgets/               # optional prefab widgets
-│   src/
-│     lib.rs                     # re-exports
-│     direction.rs               # row_dir / row_dir_three
-│     style.rs                   # shared style functions
-│     crumb.rs                   # app_breadcrumb
-│     footer.rs                  # app_footer
-│     header.rs                  # app_header
-│     icon.rs                    # icon_element / icon_element_sized
-│     menu.rs                    # render_menu
-│     sidebar.rs                 # app_side_bar
-│     tab.rs                     # app_tab_bar
-│     design.rs                  # module declaration (feature = "design")
-│     design/                    # style bridge + shallow primitives
-│       style.rs                 # style bridge module declaration
-│       style/                   # per-widget style functions (&Tokens -> iced style)
-│       button.rs                # design::button
-│       card.rs                  # design::card
-│       notice.rs                # design::notice
-│       chip.rs                  # design::chip
-│       progress.rs              # design::progress
-└── snora/                       # iced engine
-    src/
-      lib.rs                     # vocabulary re-exports + widget bridge
-      render.rs                  # the only entry point: render(layout)
-      toast.rs                   # toast layer + lifecycle helpers
-      overlay.rs                 # module declaration
-      overlay/
-        sheet.rs                 # render_sheet (all 4 edges)
-        dialog.rs                # render_dialog
-      design.rs                  # module declaration (feature = "design")
-      design/                    # re-exports snora-design + snora-widgets::design
-```
+Six crates under `crates/`. Each crate's own rustdoc (`cargo doc -p <crate>`, or docs.rs) lists its modules, so this
+page does not copy them.
 
-No `mod.rs` files; we use the `my_module.rs + my_module/` layout
-introduced in Rust 2018.
+| Crate | Holds | Depends on |
+|---|---|---|
+| `snora-core` | vocabulary: layout, edges and direction, overlays, toasts, menus, tabs, icons (no iced) | no iced |
+| `snora-design` | design tokens: palette, typography, spacing, radius, focus, elevation, targets, the eight presets, contrast utilities (no iced) | no iced |
+| `snora-style` | the style bridge: a token to an iced style (`&Tokens` to `iced::*::Style`) | `snora-design`, `iced` |
+| `snora-interaction` | how the reader operates snora: the focusable control, focus, Escape, covered layers (internal) | `iced`, `iced_core`, `iced_graphics` |
+| `snora-widgets` | optional prefab widgets, and with `design` the design primitives and the form controls | `snora-core`, `snora-design`, `snora-style`, `snora-interaction`, `iced` |
+| `snora` | the engine: `render`, the overlays, the toast layer, and the re-exports | the five above, `iced` |
+
+No `mod.rs` files under `src/`; we use the `my_module.rs + my_module/` layout introduced in Rust 2018. (A helper
+directory under `tests/`, such as `tests/common/mod.rs`, keeps the file name: `tests/common.rs` would be built as a
+test crate of its own.)
 
 ## Crate boundaries — what goes where
 
@@ -86,7 +36,7 @@ When in doubt, ask: *can this be done without iced?*
   a color, a spacing scale, a contrast calculation, a radius or
   typography token — it belongs in `snora-design`, not `snora-core`
   and not `snora-widgets`. The style *bridge* that turns a token into
-  an `iced::*::Style` belongs in `snora-widgets/src/design/style/`.
+  an `iced::*::Style` belongs in `snora-style` (`crates/snora-style/src/`).
 
 There are no exceptions. `snora-core`'s and `snora-design`'s
 `Cargo.toml` files do not list iced as a dependency, and
@@ -148,8 +98,8 @@ policy from `b7af344` ("remove Cargo.lock from vcs") until RFC-042. The
 workspace is also a measurement harness, and that second role is what
 changed the calculus:
 
-- **Measurement attributability.** The workspace carries 17 example and
-  size-probe binaries feeding the binary-size and build-cost budgets,
+- **Measurement attributability.** The workspace carries 23 example and
+  probe crates; the size probes among them feed the binary-size and build-cost budgets,
   which exist to track drift *between releases*. With no lockfile, CI
   resolves dependencies fresh on every run, so a measured delta mixes
   snora's own change with whatever upstream published in the interim — the

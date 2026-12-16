@@ -47,7 +47,7 @@ reconsideration trigger, in
 
 **Most of iced 0.14's form controls are not Tab stops.** Measured: `checkbox`, `toggler`,
 `radio`, `pick_list`, `slider` and `combo_box` register no focus target, so Tab never reaches
-them. Only `text_input` does. `button` takes no keyboard input either, which is why snora's
+them. Only `text_input` and `text_editor` do. `button` takes no keyboard input either, which is why snora's
 controls are its own `control`, and why snora has its own checkbox, toggle, radio group, select and
 slider from 0.65 (RFC-134). See [Keyboard § Form controls](../guides/keyboard.md#form-controls).
 *(Corrected 2026-11-15, from logolig's report: this page recommended iced's checkbox, pick_list and slider as
@@ -200,18 +200,14 @@ iced 0.14.
 
 ## Keyboard ownership table
 
-**Rewritten for RFC-060, not amended** — the previous "Out of v0.20 scope
-(deferred, RFC-014-B)" row for focus trapping is retired below, not left
-beside a new one.
-
 | Behavior | Owner |
 |---|---|
 | Moving focus between controls (Tab / Shift+Tab) | **Application, in one line**: iced binds no Tab key, so `update` calls `snora::keyboard::traverse(key, modifiers)`. Tab past the last control leaves the group; it does not wrap |
 | Activation via Enter / Space | **Snora**, for every control it draws (`control`, from 0.55). **Nobody** for an application's own iced `button`, which takes no keyboard input in iced 0.14. *(Corrected 2026-11-04: this row said "iced (inherited)".)* |
-| Frame-level zone navigation (Header/SideBar/Body/Footer) | **Snora**, from 0.61 (RFC-126): `snora::keyboard::focus_zone(cycle)` moves focus, from the zone that holds focus, read from the tree. The application routes the key (`cycle_zones`, F6 / Shift+F6), as it routes Tab, and keeps no zone state. Snora installs no subscription. *(Until 0.61: `next_zone`, a decision the application held state for, which moved no focus; deprecated in 0.61, removed in 0.64.0.)* |
+| Frame-level zone navigation (Header/SideBar/Body/Footer) | **Snora**, from 0.61 (RFC-126): `snora::keyboard::focus_zone(cycle)` moves focus, from the zone that holds focus, read from the tree. The application routes the key (`cycle_zones`, F6 / Shift+F6), as it routes Tab, and keeps no zone state. Snora installs no subscription. |
 | Snora visual focus ring | **Snora**: `control` draws it, from `Tokens::focus` on the design path, at ≥ 3:1 (0.55). An application that owns focus as its own state can still style its own `container` with `FocusTokens` (RFC-059). |
 | Application keyboard shortcuts | Application |
-| Escape-key overlay dismissal | **Snora**: the overlay's escape message (`AppLayout::escape`, 0.57), or else its click-outside close message (Law 7, RFC-119). `dismiss_on_escape` was removed in 0.60.0 |
+| Escape-key overlay dismissal | **Snora**: the overlay's escape message (`AppLayout::escape`, 0.57), or else its click-outside close message (Law 7, RFC-119). |
 | Keyboard shortcuts for snora's controls | **Snora, opt-in** (RFC-116 R-2): `Shortcuts`, through `AppLayout::shortcuts`. A shortcut does what a click does. See the [Keyboard map](../guides/keyboard.md) |
 | Keyboard beneath an overlay; modal focus | **Snora**, from 0.55 (RFC-119, Law 8): the keyboard reaches only what the pointer can press. Tab inside a modal is bounded to the modal and the toasts (with iced's one empty press before it starts again), focus returns to the opener on closing, and the page's state survives. A strict trap with no gap is not built (RFC-060 Q-1, restated). Where focus starts in a modal is the application's |
 | Screen-reader announcements | **None.** iced 0.14 has no accessibility tree and no AccessKit integration ([accessibility](../guides/accessibility.md)). *(Corrected 2026-11-04: this row named an "iced accessibility layer", which does not exist.)* |

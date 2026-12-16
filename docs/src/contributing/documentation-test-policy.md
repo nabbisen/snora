@@ -73,15 +73,9 @@ test failing. That is why the rule changed.
 Snippets under `guides/migration-*.md` show the APIs of their time on purpose. Compiling them against
 today's would make them false, so they are neither compiled nor marked.
 
-### Counts (0.66.0)
+### Counts
 
-| | Snippets |
-|---|---|
-| Compiled, through `\{{#include}}` | 90 |
-| Marked, with a reason | 10 |
-| Migration guides (out of scope) | 39 |
-
-The check counts them on every run of the Docs job. **A change to the API that a compiled snippet
+`scripts/check-book-snippets.py` prints the counts on every run of the Docs job (94 compiled and 13 marked, at 0.73). **A change to the API that a compiled snippet
 calls fails the workspace build,** and that was shown by planting one (RFC-136, K06).
 
 ## Crate doctests
@@ -142,7 +136,7 @@ summary lines. Against 0.72.0: `snora-core` −2, the two examples on the toast 
 | `snora-interaction` | 0 | 0 |
 | `snora-widgets` | 14 | 0 |
 | `snora` | 19 | 2 |
-| **Total** | **84** | **3** |
+| **Total** | **82** | **3** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the

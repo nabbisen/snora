@@ -32,7 +32,7 @@ empirical re-check.
 | Default `ToastPosition` is `TopEnd` | Accepted | User research showing another default is more ergonomic | 2026-08-20 |
 | Application owns toast `Vec` | Firm boundary | Framework-owned queue that apps cannot control | 2026-08-20 |
 | No `snora-test` crate | Firm boundary | A test need the `pub` fields + pure `update` pattern cannot serve | 2026-08-20 |
-| Six crates (`-core`, `-design`, `-style`, `-control`, `-widgets`, engine) | Accepted | A layer gains a second consumer that does not fit its crate, as the style bridge did (RFC-055) and the focusable control did (RFC-116: the engine's toast close and the widgets' rail both stand on it) | 2026-08-20 |
+| Six crates (`-core`, `-design`, `-style`, `-interaction`, `-widgets`, engine) | Accepted | A layer gains a second consumer that does not fit its crate, as the style bridge did (RFC-055) and the focusable control did (RFC-116: the engine's toast close and the widgets' rail both stand on it) | 2026-08-20 |
 | `Tab` and `Crumb` are separate vocabulary | Accepted | A combined type that handles both cleanly | 2026-08-20 |
 | Coarse `widgets` feature gate | Accepted — trigger checked, not fired (RFC-062) | Two of the five feature-gating indicators are met; at most one is | 2026-08-20 — matches [feature-gating-criteria.md's own re-derivation](feature-gating-criteria.md#current-status), same date |
 | `AppLayout` has both fields and builder | Firm boundary | — (the `#[non_exhaustive]` decision below) | 2026-08-20 |
@@ -172,7 +172,7 @@ inspector, mock AppLayout). Decided against:
 
 If the pattern becomes painful in practice, we will revisit.
 
-## Why five crates
+## Why six crates
 
 In 0.4 and 0.5, snora was a two-crate workspace
 (`snora-core` + `snora`). In 0.6 we carved out the prefab widgets
@@ -198,7 +198,7 @@ The cost is one more `Cargo.toml` to maintain and one extra crate
 in publish order. In exchange we get clean dependency edges and a
 clear ownership boundary.
 
-The 3-crate split is invisible to applications that depend only
+The three-crate split of 0.6 is invisible to applications that depend only
 on `snora` — `snora`'s lib re-exports `snora-widgets` under the
 familiar `snora::widget` path when the `widgets` feature is on
 (the default).
@@ -254,10 +254,19 @@ outside it that does not depend on that crate.* That is what happened here
 twice — `snora-design` in 0.19 and `snora-style` in 0.32 — and it is the
 signal to check layering rather than to add a re-export.
 
-The five-crate split remains invisible to applications that depend only on
+### A sixth crate: `snora-interaction`
+
+RFC-116 carved a sixth crate out of what would otherwise have been `snora-widgets` code: the focusable,
+key-activatable control, and with it how the reader operates snora (focus, Escape, covered layers). It was named
+`snora-control` until 0.57.0. The trigger is the one named above: a layer gained a second consumer that does not fit
+its crate. The engine's toast close and the widgets' rail both stand on the control, and neither crate can depend on
+the other for it. The crate depends on `iced`, `iced_core` and `iced_graphics` and on no snora crate. Applications
+depend on `snora`, not on it.
+
+The six-crate split remains invisible to applications that depend only on
 `snora` — the `design` feature (opt-in) re-exports `snora-design`'s types and
-`snora-style`'s bridge under `snora::design`, and every pre-0.32 import path
-still resolves through compatibility re-exports in `snora-widgets`.
+`snora-style`'s bridge under `snora::design`. (The compatibility re-exports in
+`snora-widgets` that kept pre-0.32 import paths working were removed in RFC-056.)
 
 ## Why `Tab` and `Crumb` are separate vocabulary, not one navigation type
 
@@ -282,8 +291,7 @@ rather than collapsing them into a single `Navigation` enum.
   Tabs do not have a leaf concept; one of them is "active", but
   pressing any of them is symmetric.
 
-The cost of two types is two short modules. Each is around 60
-lines of vocabulary and 80 lines of widget code. We are not at
+The cost of two types is two short modules. We are not at
 risk of vocabulary explosion in this corner of the API.
 
 ## Why widget feature gating is coarse, not per-widget
@@ -362,7 +370,9 @@ Rule: any future PR adding a field to `AppLayout` must add a matching
 Style preference. `my_module.rs + my_module/` is the Rust-2018+ idiom,
 keeps the file tree shallow, and matches how documentation generators
 present the module hierarchy (the file name appears alongside the
-directory name).
+directory name). The rule is for `src/`: a helper directory under `tests/`,
+such as `tests/common/mod.rs`, keeps the file name, because `tests/common.rs`
+would be built as a test crate of its own.
 
 ## Why English-only comments
 
@@ -375,8 +385,8 @@ are welcome as a separate effort.
 
 `SideBarItem.tooltip: String` is the only typed tooltip-like field in
 the current API. A shared `Tooltip { text: String, side: Edge }` type
-would be justified when a second consumer appears. As of v0.12 no second
-consumer exists. The trigger and the proposed type are documented in
+would be justified when a second consumer appears. No second
+consumer exists (checked in the index row above). The trigger and the proposed type are documented in
 RFC-013-C. When the trigger is met, `SideBarItem.tooltip` changes from
 `String` to `Tooltip` — a minor-release breaking change with a migration
 guide.
@@ -385,7 +395,7 @@ guide.
 
 `Toast::new(…).persistent()` is the current idiom. A `persistent_ack`
 named constructor would be justified when two separate examples or apps
-repeat this exact pattern. As of v0.12 no example calls `.persistent()`.
+repeat this exact pattern. No example needs `.persistent()` twice (checked in the index row above).
 The trigger is documented in RFC-013-C. If/when met, `persistent_ack` is
 a small additive constructor with a doctest — no migration needed.
 
@@ -436,8 +446,9 @@ feature-gating. (4) Does it affect binary size? Measure.
 
 ## Why focus trapping is deferred (v0.14)
 
-Snora's modal dim provides visual modality and pointer blocking. It does
-not trap keyboard focus (Law 8, RFC-011-E).
+Snora's modal dim provides visual modality, pointer blocking and keyboard blocking beneath it (Law 8,
+RFC-119), and Tab inside a modal is bounded to the modal and the toasts. It does not build a strict focus trap (a
+wrap with no gap).
 
 **Corrected (RFC-060):** the previous text here said iced 0.14's
 `operate` machinery and `widget::Id` "make programmatic focus queries
@@ -568,8 +579,8 @@ had separately told ourselves never to use.
 nothing else — zero iced, zero winit, zero `advanced`. A CI gate
 (matching `snora-design`'s iced-free enforcement, RFC-021/022 Q3) now
 holds `snora-core` to the same property going forward, so this cannot
-silently recur — see `.github/workflows/ci.yaml`'s `snora-core-iced-free`
-job.
+silently recur — see the step "snora-core has no iced dependency, under any feature (RFC-083)" of the
+`design-isolation` job in `.github/workflows/ci.yaml`.
 
 **Corrected governance statement: as of 0.40.0, iced's `advanced`
 feature is enabled by snora in no feature combination, for any
@@ -632,9 +643,11 @@ still report an honestly small number).
 A downstream team preparing UX acceptance sessions asked directly
 whether snora has a position on AccessKit, which iced has discussed
 integrating, or considers assistive technology out of scope in favour of
-visual accessibility. Verified before answering:
+visual accessibility. Verified before answering, at 0.27:
 `grep -rniE "accesskit|accessibility_tree|widget::Id|semantic_id"
-crates/*/src/` returned nothing. There is no accessibility tree, no
+crates/*/src/` returned nothing. (Since 0.54 `widget::Id` appears as iced's
+focus-operation id, which is not a semantic identifier; the check that answers
+the trigger is the `cargo tree` line below.) There is no accessibility tree, no
 AccessKit integration, and no semantic identifiers anywhere in the
 crates — a screen reader sees nothing an application does not supply
 itself.

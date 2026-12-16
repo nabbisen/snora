@@ -60,5 +60,5 @@ vocabulary adjustments if a concrete need appears.
 ## Related
 
 - [Internal architecture](architecture.md)
-- [Design decisions](design-decisions.md) — "Why five crates"
+- [Design decisions](design-decisions.md) — "Why six crates"
 - RFC-016-A in `rfcs/done/`

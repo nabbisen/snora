@@ -38,24 +38,26 @@ version.
 That covers a **patch** bump completely: the one-edit
 `[workspace.package].version` change is the whole release. A **minor**
 bump is not one edit, though — `[workspace.dependencies]` at the
-workspace root carries its own five `version = "0.38"` pins (one per
+workspace root carries its own six `version = "0.NN"` pins (one per
 internal crate), centralised rather than absent, and a minor must move
-all of them, plus three example manifests that can't use workspace
+all of them, plus five example manifests that can't use workspace
 inheritance at all. See the release checklist below for the specific
 files and the exact failure mode of missing one.
 
 ## GitHub Actions workflows
 
-Six workflows run automatically; they have distinct responsibilities:
+Eight workflows run automatically; they have distinct responsibilities:
 
 | Workflow | File | Trigger | Responsibility |
 |---|---|---|---|
-| **CI** | `ci.yaml` | PR, push to `main` | Rust quality gate: `rust-quality`, `feature-matrix`, `design-isolation`, `docs` jobs. A red run now **blocks publishing mechanically** — see Release below. |
-| **Release** | `release.yaml` | push of a bare `X.Y.Z` tag | Publishes the workspace to crates.io over Trusted Publishing (OIDC). Refuses before any upload if the tag disagrees with `[workspace.package].version`, or if the tagged commit has no completed, successful CI run (RFC-090). |
-| **Unpinned build** | `unpinned-build.yaml` | `workflow_dispatch` | Builds against unpinned dependencies; run on `main` before tagging (RFC-041). |
+| **CI** | `ci.yaml` | PR, push to `main` | The full matrix: the jobs of `ci.yaml` (this page does not copy the list). A red run **blocks publishing mechanically** — see Release below. |
+| **Release** | `release.yaml` | push of a bare `X.Y.Z` tag | Publishes the workspace to crates.io over Trusted Publishing (OIDC). Refuses before any upload if the tag disagrees with `[workspace.package].version`, if the tagged commit has no completed, successful CI run (RFC-090), or if the tag is not signed by the release key (RFC-140 R-7). |
+| **Unpinned build** | `unpinned-build.yaml` | weekly (Monday) and by hand | Builds against unpinned dependencies; run on `main` before tagging (RFC-041). |
 | **Docs** | `docs.yaml` | Push to `main` | Build and deploy mdBook to GitHub Pages. |
 | **Binary size** | `binary-size.yaml` | PR, push, tags | Measure stripped binary size; append a row to the CSV on release tags. |
 | **Build cost** | `build-cost.yaml` | Push to `main`, tags | Measure compile time; append a row to the CSV on release tags. |
+| **Supply chain** | `supply-chain.yaml` | weekly (Tuesday) and by hand | Scans the resolved dependency graph against the RustSec advisory database (RFC-097). |
+| **Workflow lint** | `workflow-lint.yaml` | push to `main`, PR, by hand | Checks the workflow files themselves. |
 
 One more runs only by hand and is not part of any release: **System appearance probe** (`system-appearance-probe.yaml`, `workflow_dispatch`). It sets the color scheme and the contrast on an Ubuntu, a macOS and a Windows runner and reads what snora's `system-appearance` feature would read, so that the accessibility guide's per-platform table says only what ran. Run it again when mundy, iced or winit moves.
 
@@ -68,8 +70,8 @@ them in sync is a release-process invariant.
 **Nobody commits changes they did not make.** The rule binds every role
 symmetrically — the architect as much as the dev team.
 
-- **Implementation work is committed by whoever implemented it**, one commit per
-  RFC, when the submission is accepted. They wrote it; they can describe it.
+- **Implementation work is committed by whoever implemented it**, in commits that
+  each compile, when the submission is accepted. They wrote it; they can describe it.
 - **The architect commits** review results, RFCs, handoffs, and the release
   mechanics — version bump, CHANGELOG roll, RFC folder moves, tag.
 
@@ -256,6 +258,7 @@ the list.
 | **tekstide** | Focus-ring documentation only. **Not a snora consumer** — no dependency, none planned | Asked to be dropped from *compatibility* letters; the design correspondence is a separate list and worth keeping |
 | **aaai** | Nothing. No conformance record, no VPAT | None |
 | **apimokka** | Nothing. No conformance record | None |
+| **stikk** | Not yet asked (corresponded with since 0.72) | Not known |
 
 **Keep this current by asking, not by inferring.** Every entry above came from a
 team answering a direct question; none of it was derivable from our side. Three
@@ -362,7 +365,7 @@ restate the guide's content.
       Security, with measurement left to the RFC each bullet names;
     - the version's compare link at the bottom, and [Unreleased]
       repointed to compare the new tag ...HEAD;
-    - run scripts/check-changelog.sh (once RFC-107's script lands).
+    - run scripts/check-changelog.sh.
 [ ] If the version is 0.X0.0 (a new series): move the closed series
     (0.(X-1)0 – 0.(X-1)9) out of CHANGELOG.md into
     changelog/0.(X-1)x.md, with its compare links, rebasing relative
@@ -371,7 +374,7 @@ restate the guide's content.
     change; verify it entry by entry against the tag.
     # RFC-107: series, not size. A reader on 0.27 knows the entry is in
     # changelog/0.2x.md without looking, and a closed file never moves.
-[ ] If minor: write docs/guides/migration-X.Y-to-X.Z.md, AND its entry in
+[ ] If minor: write docs/src/guides/migration-X.Y-to-X.Z.md, AND its entry in
     docs/src/guides/migrations.md and SUMMARY.md (the index missed 0.62 and
     0.63 until the 0.64 book work). **Unconditional
     — no exceptions for "nothing broke."** A guide for a minor that
@@ -571,9 +574,8 @@ restate the guide's content.
     # On this machine every window, a nested X server included, joins the owner's
     # desktop (the 0.73 cut). The 0.73 map: 11 items guarded, 6 in part (the
     # example's own buttons; a toast held by pointer and keyboard at once), 1 not
-    # (the example's own label). The coverage RFC of 0.74 closes the gaps, with a
-    # headless end-to-end flow of the workbench on every commit; this line then
-    # names it.
+    # (the example's own label). The plan to close the gaps is the ROADMAP's; this
+    # line is rewritten at the 0.74 cut.
 [ ] cargo package --workspace
     # A heavy local step: run it under the owner's Local Machine Resource
     # Rules -- `nice -n 19 ionice -c 3`, at most half the cores
@@ -749,7 +751,9 @@ Before any upload it refuses if:
 
 1. the tag does not match `[workspace.package].version` in `Cargo.toml`, or
 2. the tagged commit has no **completed, successful** CI run — including when
-   it has no run at all, which is a refusal and not a pass.
+   it has no run at all, which is a refusal and not a pass, or
+3. the tag is not an annotated tag whose signature verifies against the release key kept in this repository
+   (RFC-140 R-7).
 
 Watch the run. If it refuses, the message names what disagreed.
 
@@ -833,17 +837,6 @@ finished.
 **not** skip dependency resolution. It is occasionally useful for
 inspecting a `.crate` archive's contents in isolation, but it is not part
 of the normal release path.
-
-## Tarball releases (if used)
-
-For local release artifacts shipped outside crates.io, name them
-with a version suffix:
-
-```text
-snora-X.Y.Z.tar.gz
-```
-
-This was the convention adopted from 0.4.2 onward.
 
 ## Examples are not published
 

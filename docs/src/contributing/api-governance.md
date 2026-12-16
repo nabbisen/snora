@@ -99,7 +99,7 @@ experimental instead and keep it until the replacement is ready.
 
 A design API change is recorded under the CHANGELOG's own headings: *Added* (a new primitive, helper or style-bridge
 function), *Changed*, *Deprecated* (with the release that removes it) and *Removed* (with the release that
-deprecated it). Those are the only headings `scripts/check-changelog.sh` allows, from 0.53.0 (RFC-107).
+deprecated it). `scripts/check-changelog.sh` allows those four, *Fixed* and *Security*, from 0.53.0 (RFC-107).
 
 *(Corrected 2026-11-28, from the 0.67 audit: this required a `### Design API changes` block in every design-track
 minor. It was written once, in 0.23.0, and the changelog check has refused any other heading since 0.53.0.)*
@@ -273,8 +273,9 @@ matching entry in `usages` fails to compile (`E0027: pattern does not
 mention field ...`) — this is what closed the class of defect RFC-058
 found twice (`border`, `text_muted`: values existed, contrast was never
 asserted, because nothing forced anyone to add them to the old
-hand-written pair list). The declaration is crate-private and
-`#[cfg(test)]`: the enforcement is about *measuring* a new role, not about permission to add one. **Permission is
+hand-written pair list). The declaration is public
+(`Palette::usages` returns each role's `RoleUsage`), but the compiler enforcement is inside `snora-design`: it is
+about *measuring* a new role, not about permission to add one. **Permission is
 the rule below: a new color role is not a breaking change (`Palette` is `#[non_exhaustive]`), but it reopens D-3
 and D-4.** *(Corrected 2026-11-28, from the 0.67 audit: the page said a new field on a `#[non_exhaustive]` type was
 permitted, that role additions were "otherwise unconstrained", and that adding a role was forbidden without

@@ -136,6 +136,6 @@ skeleton right; you bring the rest of the i18n story.
 ## Contributing direction-sensitive changes
 
 When adding or modifying any direction-sensitive surface, follow the
-[ABDD compliance checklist](../contributing/abdd-checklist.md). The
+[Direction checklist (ABDD: logical edges)](../contributing/abdd-checklist.md). The
 checklist covers logical-edge API, RTL examples, tests, and wording
 conventions.

@@ -26,7 +26,7 @@ feature bridge), not a gate on whether a guide is written at all.
 
 **Which enums are exhaustive.** On `main`, 11 of `snora-core`'s 16 public enums are exhaustive (the five
 `#[non_exhaustive]` ones are `Icon`, `Platform`, `Digits`, `ShortcutAction` and `TargetRole`).
-`snora-design`'s `Tone`, `Density` and `TextContrast` are exhaustive too. `Icon` became `#[non_exhaustive]` in
+`snora-design`'s `Tone`, `Density`, `TextContrast`, `Scheme` and `TextScale` are exhaustive too. `Icon` became `#[non_exhaustive]` in
 0.67 (RFC-142), because a feature turned on elsewhere adds a variant. Whether the others stay exhaustive is part of
 the owner's 1.0 review (`api-freeze-review.md`). No variant has been added to an exhaustive `snora-core` enum since
 0.40. *(Corrected 2026-11-28, from the 0.67 audit: the table called any new variant additive.)*
@@ -72,7 +72,7 @@ rename of a rendered-surface identifier with known adopters on the old
 name should retire the string rather than repurpose it, precisely to
 avoid this risk.
 
-**The premise was subsequently confirmed, and has since expired.** It was
+**The premise was subsequently confirmed, and has not expired.** It was
 an inference when v0.29.0 shipped. Days later a downstream team reported
 independently that the v0.28.0 identifiers were inert for them — no
 `iced_test`, no `widget::Id` usage, nothing walking or snapshotting a

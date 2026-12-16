@@ -82,18 +82,9 @@ One of:
 
 ---
 
-## Candidate recipes
+## The catalog
 
-The following recipes were published in v0.23. See the
-[recipe index](../design/recipes/index.md) for the full catalog with
-promotion status.
-
-| Recipe | Status |
-|---|---|
-| [Empty state](../design/recipes/empty-state.md) | Recipe |
-| [Background task card](../design/recipes/background-task.md) | Recipe |
-| [Friendly error recovery notice](../design/recipes/error-recovery.md) | Recipe |
-| [Result card](../design/recipes/result-card.md) | Recipe |
+The catalog, with each recipe's status, is the [recipe index](../design/recipes/index.md).
 
 Adding a recipe does not require an RFC. Open a PR with the doc page and
 the nine sections filled in. The PR reviewer checks:
@@ -150,7 +141,7 @@ Should any recipe become a primitive? If so, which one and why:
 
 ```text
 docs/src/design/recipes/
-  README.md          ← index of all recipes with promotion status
+  index.md           ← index of all recipes with promotion status
   empty-state.md
   background-task.md
   error-recovery.md
@@ -159,5 +150,5 @@ docs/src/design/recipes/
 ```
 
 Each recipe is a single Markdown file following the nine-section format.
-The `README.md` index lists all recipes, their promotion status, and the
+The `index.md` index lists all recipes, their promotion status, and the
 version they were first published in.

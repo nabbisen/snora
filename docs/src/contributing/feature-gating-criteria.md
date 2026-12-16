@@ -1,12 +1,14 @@
 ## Supported feature combinations (CI matrix)
 
-**The supported combinations are the rows of `ci.yaml`'s `feature-matrix` job.** It runs `cargo check` on each, on
-every push to `main` and every pull request. This page does not copy the list, because a copy has drifted twice.
+**The supported combinations are the rows of `ci.yaml`'s `feature-matrix` job.** It runs `cargo check` on each (with `-D warnings`), on
+every push to `main` and every pull request, and on the engine-only, design-only and icons-without-widgets rows also the
+tests and doc-tests that show what the combination does not have. This page does not copy the list, because a copy has drifted twice.
 What the rows cover, in summary:
 
 - `snora` by default, with `--all-features`, and engine-only (`--no-default-features --features iced-default`);
 - `widgets` alone, and with each icon feature;
 - `design` alone, with `widgets`, and with `widgets` and each icon feature;
+- `system-appearance` alone, and with `widgets`;
 - `snora-interaction` with and without its default features.
 
 **Every `--no-default-features` row also turns on `iced-default`** (RFC-112). Without it the build has no renderer
@@ -15,7 +17,7 @@ and no windowing, and winit refuses to compile; an application's own `iced` line
 **`lucide-icons` and `svg-icons` are mostly about `widgets`, not only about it.** Without `widgets` they still add
 the `Icon::Lucide` and `Icon::Svg` variants to `snora-core` (reachable as `snora::Icon`), and `svg-icons` still turns
 on iced's `svg`. Drawing those variants is `snora-widgets`' job, so the matrix tests each icon feature with
-`widgets`, not alone (see RFC-014-D for the planned v2 icon-gating policy).
+`widgets`, not alone (see RFC-014-D for the v2 icon-gating policy).
 
 *(Corrected 2026-11-28, from the 0.67 audit: this table listed six of CI's twelve rows, gave the engine-only commands
 without `iced-default`, left out `design`, and said the icon features have no effect without `widgets`.)*

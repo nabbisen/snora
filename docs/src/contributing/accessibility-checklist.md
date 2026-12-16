@@ -114,7 +114,7 @@ Snora Design does not and cannot guarantee:
 [ ] If the primitive uses an alpha/translucent color, it is composited over
     the tested background before the contrast ratio is computed.
     **This rule is correct and stays armed, but untested by anything
-    snora ships (RFC-061, tekstide Q3): every color across all four
+    snora ships (RFC-061, tekstide Q3): every color across all eight
     built-in presets is `Color::rgb(...)`, not one `rgba` — verified by
     `grep -rn "rgba" crates/snora-design/src/presets/` returning
     nothing. The compositing path applies to applications introducing
@@ -122,8 +122,10 @@ Snora Design does not and cannot guarantee:
     this primitive is the first to introduce one, `composite_over` is
     correct but has no prior in-repo exercise to point to as proof — it
     is your primitive that first tests it for real.
-[ ] Disabled states are noted as exempt from mandatory contrast
-    (WCAG 1.4.3 exception) but are still legible.
+[ ] The disabled state is drawn legibly and without a fade: its label holds
+    the preset's muted level (4.5:1 or more), its mark or edge 3:1, and it
+    carries the slash (form controls from 0.73; buttons and chips from 0.74;
+    RFC-150, RFC-151).
 ```
 
 ### High contrast
@@ -140,8 +142,9 @@ Snora Design does not and cannot guarantee:
 
 ```text
 [ ] A snora control is built on `control` (snora-interaction, RFC-116), which
-    draws its own focus ring: Tokens::focus on the design path, the 2/2
-    literals and the theme's text color on the unstyled path.
+    draws its own focus ring: Tokens::focus on the design path; on the
+    unstyled path a 2 px ring with its outer edge 4 px out, in the theme's
+    text color.
 [ ] The ring clears 3:1 against what it sits on, in every stock theme and
     every preset (crates/snora/tests/every_control.rs adds the control as
     a subject).
@@ -310,20 +313,21 @@ should meet knowingly, not discover by a red CI run.
 ### Reduced motion
 
 ```text
-[ ] Any animation or transition in this primitive (hover fade, toast slide,
-    progress pulse) is noted as not yet gated on an OS reduced-motion
+[ ] Snora draws no animation or transition today. If this primitive
+    introduces one, it is noted as not gated on an OS reduced-motion
     preference.
 [ ] The limitation is recorded in this checklist if relevant.
-    (OS reduced-motion synchronization is not implemented yet.)
+    (OS reduced-motion synchronization is not implemented.)
 ```
 
 ### Disabled state readability
 
 ```text
-[ ] The disabled visual state is distinct from the active state (typically:
-    reduced alpha on background and text).
-[ ] The disabled text color, while not required to meet body-contrast ratios
-    (WCAG 1.4.3 exception), remains visually identifiable as a control.
+[ ] The disabled visual state is distinct from the active state: no fill (or
+    the fill that means "on"), the boundary the control had, a muted label, and
+    the slash (form controls from 0.73; buttons and chips from 0.74).
+[ ] The disabled label meets the preset's muted level, 4.5:1 or more, read
+    from the drawn pixels: a disabled control is not exempt from contrast.
 ```
 
 ### Loading, empty, and error states

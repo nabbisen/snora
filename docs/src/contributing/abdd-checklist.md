@@ -1,4 +1,4 @@
-# ABDD compliance checklist
+# Direction checklist (ABDD: logical edges)
 
 **ABDD — Accessible By Default and by Design** — is Snora's first
 principle. Every layout surface uses logical edges (`Edge::Start`,
@@ -85,5 +85,5 @@ ABDD covers **layout direction** only. Snora does not own:
   Laws 7 and 8);
 - icon mirroring for RTL — use direction-aware Lucide icon variants.
 
-The getting-started [direction guide](../guides/direction.md) explains
+The [direction guide](../guides/direction.md) explains
 the full ABDD picture for application developers.

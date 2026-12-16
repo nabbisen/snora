@@ -8,7 +8,7 @@ you are here.
 
 | Page | What it covers |
 |---|---|
-| [Architecture](architecture.md) | Three-crate layout, dependency rules, z-stack, why snora-core is iced-free |
+| [Architecture](architecture.md) | Crate layout (six crates), dependency rules, z-stack, why snora-core is iced-free |
 | [Design decisions](design-decisions.md) | Why the API looks the way it does; status and reconsideration triggers for each decision |
 | [Alternate engine boundary](alternate-engine-boundary.md) | What snora-core's iced-free boundary means in practice |
 
@@ -16,7 +16,7 @@ you are here.
 
 | Page | What it covers |
 |---|---|
-| [ABDD compliance checklist](abdd-checklist.md) | Direction-sensitivity review gate for any PR touching layout |
+| [Direction checklist (ABDD: logical edges)](abdd-checklist.md) | Direction-sensitivity review gate for any PR touching layout |
 | [Accessibility checklist](accessibility-checklist.md) | Required checklist for every Snora Design primitive (contrast, focus, keyboard, semantics) |
 | [Semantic accessibility policy](semantic-accessibility.md) | Primitive construction rules; iced 0.14 focus-state limitation documented |
 | [Recipes and dogfood process](recipes.md) | Recipe format, contribution guide, dogfood validation requirement, feedback template |
@@ -33,16 +33,17 @@ you are here.
 | [Versioning policy](versioning-policy.md) | Change-type table, Fixed vs Changed rule, deprecation bridge rules |
 | [Documentation test policy](documentation-test-policy.md) | Code fence classification rules; no bare `rust` fence policy |
 | [Feedback and scope](feedback-and-scope.md) | Feature-request triage; what belongs in Snora vs application code |
+| [Consumer requirements](consumer-requirements.md) | The register of one team's written requirements, with status and evidence |
 
 ## Pre-1.0 readiness
 
 | Page | What it covers |
 |---|---|
-| [API freeze review](api-freeze-review.md) | Living 1.0 gate tracker — current status of all ten gates |
+| [API freeze review](api-freeze-review.md) | Living 1.0 gate tracker: the core gates and the design-track D-gates, with their evidence |
 
 ## Recommended reading order for first-time contributors
 
-1. Architecture — understand the three-crate split and the z-stack
+1. Architecture — understand the crate split and the z-stack
 2. Design decisions — read the rationale before proposing changes
 3. ABDD checklist — required before any layout-affecting PR
 4. Release process — needed before any release

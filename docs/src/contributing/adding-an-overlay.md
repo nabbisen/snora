@@ -78,7 +78,7 @@ struct. Use *logical* terms (`Start` / `End`) for axis-aligned
 variants — never `Left` / `Right` directly.
 
 If the new overlay is direction-sensitive, complete the
-[ABDD compliance checklist](abdd-checklist.md) before opening
+[Direction checklist (ABDD: logical edges)](abdd-checklist.md) before opening
 a PR. Every direction-sensitive addition must demonstrate logical-edge
 correctness under both LTR and RTL.
 
@@ -140,23 +140,21 @@ In the new overlay's `tests` module:
 
 ### 6. Document
 
-- `docs/reference/vocabulary.md` — add the new enums.
-- `docs/guides/overlays.md` — add a section to the table at top and
+- `docs/src/reference/vocabulary.md` — add the new enums.
+- `docs/src/guides/overlays.md` — add a section to the table at top and
   a paragraph below explaining when to reach for it.
 - If it changes behavior of close sinks, update
-  `docs/guides/overlays.md`'s "one close sink, two channels" section.
+  `docs/src/guides/overlays.md`'s "one close sink, two channels" section.
 
 ### 7. Add an example
 
 Under `examples/<n>/` create a tiny crate that demonstrates
-the overlay in isolation. Existing examples are 100–200 lines each;
-follow the same length budget.
+the overlay in isolation. Existing single-surface examples are 140–240
+lines each; follow the same length budget.
 
-Add the new example to:
-
-- The workspace `Cargo.toml` `members` list.
-- The "Examples" section of the root `README.md`.
-- `docs/README.md` if it is something a beginner should see early.
+A new directory under `examples/` is a workspace member without an edit
+(`members` takes `examples/*`). The root `README.md` links the examples
+directory once, in its Quick start, and needs no entry per example.
 
 ## Things to *not* do
 
