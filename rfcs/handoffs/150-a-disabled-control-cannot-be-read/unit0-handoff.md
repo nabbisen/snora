@@ -1,6 +1,6 @@
 # RFC-150, Unit 0: how a disabled control should look (a measurement)
 
-**RFC.** `rfcs/accepted/150-a-disabled-control-cannot-be-read.md`, revision 2, accepted by the owner 2026-12-13.
+**RFC.** [RFC-150](../../done/150-a-disabled-control-cannot-be-read.md), revision 2, accepted by the owner 2026-12-13.
 **Release.** During 0.72. The build is 0.73, after the owner rules on the look.
 **Nothing in a published crate changes.** Probes are throwaway, in a worktree of your own.
 **Start:** now, alongside the list build (`../149-rows-that-arrive-leave-focus-on-another-control/list-build-handoff.md`).

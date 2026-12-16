@@ -77,7 +77,9 @@ takes a `PathBuf` does not tell you which of the two situations you are in.
 
 ## 3. The snora → dependency boundary
 
-**310 packages** resolve under `--all-features`. snora contributes a small
+**About 270 third-party packages** reach an application on Linux under `--all-features`, and about 400
+across every platform (273 and 402 at 0.73.0, counted with `cargo tree --workspace --all-features -e normal,build`,
+then `--target all`; snora's own crates left out). snora contributes a small
 fraction of the code that ends up in your binary; `iced`, `wgpu` and the
 SVG stack contribute most of it.
 
@@ -97,6 +99,7 @@ said no gate checks the attribute, and that the gate was 0.67's to come.)*
 
 *(Corrected 2026-11-28, from the 0.67 audit: this said five crates, and did not
 say the attribute itself is unchecked.)*
+*(Corrected 2026-12-16, at the 0.73 cut: this said 310 packages, a figure from 0.48 with no method stated.)*
 Our dependencies contain a great deal of `unsafe`, as any GPU-backed
 renderer must.
 

@@ -1,6 +1,6 @@
 # RFC-150, Unit 1: legible disabled controls (the build)
 
-**RFC.** `rfcs/accepted/150-a-disabled-control-cannot-be-read.md`, with the look the owner ruled on 2026-12-14. **R-1's
+**RFC.** [RFC-150](../../done/150-a-disabled-control-cannot-be-read.md), with the look the owner ruled on 2026-12-14. **R-1's
 table is the specification.**
 
 **Release.** 0.73.

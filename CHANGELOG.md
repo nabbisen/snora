@@ -27,21 +27,25 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-### Removed
+Nothing yet.
 
-**A break:** code that still names one of these does not compile. All were deprecated in 0.70, when the toast stack
-began to keep each toast's time itself (RFC-148); [Migration 0.69 → 0.70](docs/src/guides/migration-0.69-to-0.70.md)
-has the lines.
+## [0.73.0] — 2026-12-16
 
-- `AppLayout::on_toast_attention`, the method **and the public field** of the same name: delete the call.
-- `ToastAttention`: delete the message arm that took it.
-- `snora::toast::subscription`: delete it from your `subscription`, with the tick message.
-- `snora::toast::Holds`, with `Holds::attend` and `Holds::sweep`: delete the value and the calls, and remove a toast
-  on its `on_dismiss`.
-- `Toast::with_created_at`: delete the call; the stack keeps each toast's time, from when it is first shown. Code of
-  your own that reads `Toast::created_at` can assign that public field.
-- `Toast::is_expired`: test your `update` on the toast's `on_dismiss` message instead. `Toast::created_at` stays;
-  snora does not read it.
+**Upgrading from 0.72:** read the [0.72 → 0.73 migration guide](docs/src/guides/migration-0.72-to-0.73.md).
+
+> **In short:** **a disabled form control can be read** (RFC-150): the checkbox, toggle, radio group, select and slider
+> are no longer faded, and say "unavailable" with a slash. **The toast relay is removed**, as announced in 0.70
+> (RFC-148). **A build that draws in software only** is supported, and CI checks it.
+>
+> **Code:** a break only for code that still names the toast relay, tick or `Holds`, deprecated in 0.70: delete them
+> (see Removed). Nothing else changes for an application. For a direct user of `snora-interaction`: `ToastReport`,
+> `ToastStack::report` and `Control::on_focus_change` are deprecated, and removed in 0.76.
+>
+> **Appearance:** disabled checkboxes, toggles, radio groups, selects and sliders change, and so do screenshots of them;
+> the pointer over one is `NotAllowed`. Disabled buttons, chips and text inputs are unchanged until 0.74.
+>
+> **Security:** unchanged. No advisory is new, and the same seven are accepted; `lru`'s fix is still out of reach (its
+> parent, `cryoglyph`, has one release). Nothing new reads a file, the network or a system setting.
 
 ### Added
 
@@ -65,6 +69,31 @@ has the lines.
   that comes through snora's own text input, new in 0.74;** iced's `text_input` used directly is not changed, because
   snora's theme hands iced colors, not styles, and the colors that would fix it break other widgets (RFC-151, amended
   2026-12-15). The book names it, with the style that fixes it.
+- **The text scale's rustdoc says plainly** that a size or padding you set by hand does not follow the scale, and how to
+  scale it: multiply it by `tokens.text_scale().factor()` (`Tokens::with_text_scale`, `TextScale`). Nothing in the code
+  changed.
+
+### Deprecated
+
+- **In `snora-interaction`, for its direct users only:** `ToastReport`, `ToastStack::report` and
+  `Control::on_focus_change` (not `snora::Control`), which only the toast relay used. They work as before, and are
+  removed in 0.76.0. `snora` and `snora-widgets` do not use them.
+
+### Removed
+
+**A break:** code that still names one of these does not compile. All were deprecated in 0.70, when the toast stack
+began to keep each toast's time itself (RFC-148); [Migration 0.69 → 0.70](docs/src/guides/migration-0.69-to-0.70.md)
+has the lines.
+
+- `AppLayout::on_toast_attention`, the method **and the public field** of the same name: delete the call.
+- `ToastAttention`: delete the message arm that took it.
+- `snora::toast::subscription`: delete it from your `subscription`, with the tick message.
+- `snora::toast::Holds`, with `Holds::attend` and `Holds::sweep`: delete the value and the calls, and remove a toast
+  on its `on_dismiss`.
+- `Toast::with_created_at`: delete the call; the stack keeps each toast's time, from when it is first shown. Code of
+  your own that reads `Toast::created_at` can assign that public field.
+- `Toast::is_expired`: test your `update` on the toast's `on_dismiss` message instead. `Toast::created_at` stays;
+  snora does not read it.
 
 ## [0.72.0] — 2026-12-14
 
@@ -321,7 +350,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.72.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.73.0...HEAD
+[0.73.0]: https://github.com/nabbisen/snora/compare/0.72.0...0.73.0
 [0.72.0]: https://github.com/nabbisen/snora/compare/0.71.0...0.72.0
 [0.71.0]: https://github.com/nabbisen/snora/compare/0.70.0...0.71.0
 [0.70.0]: https://github.com/nabbisen/snora/compare/0.69.0...0.70.0

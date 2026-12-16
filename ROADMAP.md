@@ -284,14 +284,14 @@ owner's philosophy): **0.70 ships the two built pieces alone, as soon as they la
   reporting frame cost with a list, or the bounded-work step failing.
 **Scoped by the owner on 2026-12-15** (`.git-exclude/tasks/architect/scope-0-73.md`, each ruling verified against the
 owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accepted again):
-- **0.73, legible disabled controls and the relay removed:**
+- **0.73 (done, 2026-12-16), legible disabled controls and the relay removed:**
   - checkbox, toggle, radio group, select and slider are drawn legibly with a slash instead of an alpha, by
-    [RFC-150](rfcs/accepted/150-a-disabled-control-cannot-be-read.md) (landed `a5295cf`);
+    [RFC-150](rfcs/done/150-a-disabled-control-cannot-be-read.md) (landed `a5295cf`);
   - RFC-148's deprecated relay is removed, by the versioning policy
     ([handoff](rfcs/handoffs/148-a-toast-holds-only-if-the-application-remembers-to-wire-it/removal-handoff.md)).
     **Breaks compiling** for an application that still calls it; most calls are deleted.
-  - **Cut as soon as the removal lands.** Nothing else gates it.
-- **0.74, a control's state can be read:** [RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) (accepted 2026-12-15; Unit 0 measures during 0.73), for buttons and chips (disabled, and pressed:
+  - Cut as soon as the removal landed. See Recently shipped.
+- **0.74, a control's state can be read:** [RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) (accepted 2026-12-15; after Unit 0, the route ruled 2026-12-15 and the look 2026-12-16; one question left, where a text input keeps the slash's room), for buttons and chips (disabled, and pressed:
   on `light_aaa` and `dark_aaa` a press now looks like a hover), and for text inputs (empty, typed, disabled).
   - **The hint in an empty `text_input` reads 1.00 to 1.10:1 on every preset** (measured 2026-12-15; the book states
     it).
@@ -304,18 +304,20 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
 - **During 0.74, an RFC on the first frame following the system** (stikk's letter, owner 2026-12-15): our runs show
   macOS answering 0.5 to 0.8 s after every start, so a reader who chose dark may see a light default. It must need no
   extra call, and never make an application slow to start where the system has no answer.
-- **During 0.73, an RFC on the token groups:** `Palette::check` measures `palette.focus`, but the ring is drawn from
+- **During 0.74, an RFC on the token groups** (scheduled for 0.73, not written then; carried): `Palette::check` measures `palette.focus`, but the ring is drawn from
   `focus.ring_color`, so a focus color an application sets is approved and not drawn. No preset is affected (measured).
   The `new(x)` constructors of three `#[non_exhaustive]` groups are not deprecated in advance. The trigger is recorded:
   the first field added to one of them.
 - **Gating no release:**
   - Coverage tranche 4 (the public API's shape, 161 rows, with the 0.69 rustdoc audit's accepted tests) is complete,
     and landed before 0.72.
-  - Coverage tranche 5 (the rest, 188 rows) has its handoff written during 0.73. The rows in the two RFCs' areas are
+  - Coverage tranche 5 (the rest, 188 rows), scheduled for 0.73 and not written then, is carried to 0.74 **as an RFC
+    whose Unit 0 is the measurement** (the owner's design-first rule, 2026-12-16), not a standalone handoff. The rows in the two RFCs' areas are
     held until those RFCs are ruled: buttons, chips, text inputs, iced's `secondary` color, and the token groups.
   - "Alongside" means running during, not finished by.
 - **Deprecated items are removed in the third minor after their deprecation** (the versioning policy):
-  `snora_interaction::Keyed` in 0.72 (done), RFC-148's relay in 0.73, `Control::on_key` in 0.74.
+  `snora_interaction::Keyed` in 0.72 (done), RFC-148's relay in 0.73 (done), `Control::on_key` in 0.74, and `snora-interaction`'s `ToastReport`,
+  `ToastStack::report` and `Control::on_focus_change` (deprecated in 0.73, only the relay used them) in 0.76.
 - **Letters to every team at 0.69 and at 0.72 only** (both written; from here, only by the correspondence bar).
 - **Deferred, with a trigger:** a target floor on the engine path above `max(24, 1.5 × text)`. The design path's
   `targets.min` already raises every floor (to AAA's 44, say), and the accessibility guide says the engine path has no such
@@ -346,6 +348,14 @@ owner's philosophy; Q-2 amended and Q-4 narrowed by that verification, and accep
   arriving above a focused notice.
 
 ## Recently shipped
+
+- **0.73.0** — disabled form controls that can be read, and the toast relay removed.
+  - **A disabled checkbox, toggle, radio group, select or slider can be read** (RFC-150): no fade; a label of at least
+    4.5:1, marks of at least 3:1, and a slash that says "unavailable" by shape. The pointer over one is `NotAllowed`.
+    Screenshots of disabled controls change.
+  - **The toast relay, tick and `Holds`, deprecated in 0.70, are removed** (RFC-148). Breaks compiling only for code
+    that still names them; most calls are deleted.
+  - **A build that draws in software only** (no `wgpu`) is supported, and CI checks that it resolves and links.
 
 - **0.72.0** — following the system, and rows that keep their own state. No code change for an application.
   - **`snora::list`** (RFC-149 part 2): each row is paired with a key the application gives, so focus, a caret, a

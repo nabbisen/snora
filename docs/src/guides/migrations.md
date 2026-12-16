@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.72, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.73, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -29,6 +29,7 @@ order, but expect code changes only here:
 | [0.64](migration-0.63-to-0.64.md) | `next_zone`, `FocusZone`, `ZonePresence` removed; eight widget functions take a required `direction`; `Shortcuts::routes()` takes no argument |
 | [0.67](migration-0.66-to-0.67.md) | `Icon` is `#[non_exhaustive]`: a `match` on it without a `_` arm |
 | [0.70](migration-0.69-to-0.70.md) | `design::button`'s variants and `chip::filter`, `chip::removable` return `Button`, `Chip`, `Removable`, not an `Element`: add `.into()` where you returned, stored or collected one |
+| [0.73](migration-0.72-to-0.73.md) | `on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `Holds`, `Toast::with_created_at`, `Toast::is_expired` removed |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -41,7 +42,8 @@ each with a *"Re-check if you acted on…"* table), **0.66** (the icons page: a 
 Lucide font, an SVG icon's colors), **0.67** (the third audit of the book, with a *"Re-check if you acted on…"* table),
 **0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table),
 **0.69** (the examples and the book's recipes used a button no key could press, and three examples held no toast),
-and **0.71** (the rustdoc audit: `header_menu`'s page told you to set it while no menu is open, which covers the page).
+**0.71** (the rustdoc audit: `header_menu`'s page told you to set it while no menu is open, which covers the page),
+and **0.73** (what 0.74 changes for text inputs: snora's own, not iced's used directly).
 
 *(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
 missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
@@ -49,6 +51,10 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
+- [0.72 → 0.73](migration-0.72-to-0.73.md) — **a break only for code that still names the toast relay**, deprecated
+  in 0.70 and removed. A disabled checkbox, toggle, radio group, select or slider is drawn legibly with a slash, not
+  faded: screenshots change. A build that draws in software only is supported. A correction: iced's own text inputs
+  are not changed in 0.74.
 - [0.71 → 0.72](migration-0.71-to-0.72.md) — **no code change for an application.** New on request: `snora::list`,
   whose rows keep their own state through every change, and the `system-appearance` feature, which follows the person's
   color scheme and contrast setting. A bad number no longer panics snora's own controls. `snora_interaction::Keyed` is

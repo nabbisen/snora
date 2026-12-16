@@ -195,8 +195,9 @@ Numbers remain stable forever and are never reused.
 | 145 | [snora's own tick, chevron and × depend on the machine's fonts](./done/145-snoras-own-marks-depend-on-the-machines-fonts.md) | **v0.69.0** — from logolig's letter on 0.67.0: with no font for "✓", "▾" or "×", snora drew nothing. snora draws them from a font of its own, about 2 KB, identical on both renderers, no smaller than DejaVu's — **accepted 2026-12-04** |
 | 146 | [A `radio_group` option cannot be disabled on its own](./done/146-a-radio-group-option-cannot-be-disabled-on-its-own.md) | **v0.71.0** — from orbok's letter on 0.67.0: `disabled_options`, by value; an unavailable option is legible and differs by more than color; one look for "cannot be chosen" (amendment A); the recipe says why (amendment B) — **accepted 2026-12-07** |
 | 147 | [Tab can focus a control that is scrolled out of view](./done/147-tab-can-focus-a-control-scrolled-out-of-view.md) | **v0.69.0** — from aaai's letter on 0.67.0: focus that moves without the pointer is scrolled into view, with nothing to call; a pointer press never scrolls; a focus task asks for a redraw — **accepted 2026-12-04** |
-| 148 | [A toast is held only if the application remembers to wire it](./done/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md) | **v0.70.0** — the stack keeps each countdown itself and publishes `on_dismiss`; `Holds::sweep` and `Holds::attend` do nothing from 0.70 — **accepted 2026-12-04** |
+| 148 | [A toast is held only if the application remembers to wire it](./done/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md) | **v0.70.0** — the stack keeps each countdown itself and publishes `on_dismiss`; `Holds::sweep` and `Holds::attend` do nothing from 0.70; the relay removed in v0.73.0 — **accepted 2026-12-04** |
 | 149 | [Rows that arrive leave focus on another control](./done/149-rows-that-arrive-leave-focus-on-another-control.md) | **v0.70.0 / v0.72.0** — part 1: focus follows an id the application keeps, with a debug warning where snora cannot tell; part 2 (v0.72.0): `snora::list`, rows keyed by the application, whose state follows the key — **accepted 2026-12-05** |
+| 150 | [A disabled control cannot be read](./done/150-a-disabled-control-cannot-be-read.md) | **v0.73.0** — the checkbox, toggle, radio group, select and slider drawn legibly with a slash instead of a fade, and the `NotAllowed` pointer; disabled buttons, chips and text inputs by RFC-151 — **accepted 2026-12-13** |
 
 ## Accepted
 
@@ -206,7 +207,6 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 150 | [A disabled control cannot be read](./accepted/150-a-disabled-control-cannot-be-read.md) | **0.73** — the checkbox, toggle, select, slider and radio drawn legibly faded with a slash of one size (revision 2, 2026-12-13); measured during 0.72; disabled buttons, chips and text inputs by an RFC in 0.73, built in 0.74 — **accepted 2026-12-13** |
 | 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
 
 ## Proposed

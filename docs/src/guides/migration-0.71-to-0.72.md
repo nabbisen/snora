@@ -62,5 +62,5 @@ It is for snora's own crates. If you use it all the same: **`Keyed`, deprecated 
 used it; the engine's toast stack is `ToastStack`. For your own list whose rows keep their state, use `snora::list` (§1).
 
 **Coming in 0.73:** disabled form controls (checkbox, toggle, radio group, select, slider) are drawn legibly, with a
-slash, and no longer faded ([RFC-150](https://github.com/nabbisen/snora/blob/main/rfcs/accepted/150-a-disabled-control-cannot-be-read.md)).
+slash, and no longer faded ([RFC-150](https://github.com/nabbisen/snora/blob/main/rfcs/done/150-a-disabled-control-cannot-be-read.md)).
 Screenshots of disabled controls will change. Also in 0.73: RFC-148's deprecated `on_toast_attention` relay is removed.

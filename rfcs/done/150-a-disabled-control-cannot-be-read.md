@@ -1,6 +1,6 @@
 # RFC-150 — A disabled control cannot be read
 
-**Status.** **Accepted 2026-12-13 (owner): "Accepted."** Every question as suggested in revision 2. Unit 0:
+**Status.** Done — shipped v0.73.0. **Accepted 2026-12-13 (owner): "Accepted."** Every question as suggested in revision 2. Unit 0:
 `rfcs/handoffs/150-a-disabled-control-cannot-be-read/unit0-handoff.md`.
 **The look was ruled by the owner on 2026-12-14** ("Yes. Accepted."), after four rounds of crops: A-apart, with K2 for
 the checkbox. R-1, R-2 and R-3 below are amended to match. Unit 1 (the build, 0.73):
