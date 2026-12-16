@@ -120,11 +120,10 @@ demos are in the
 - *Skeleton first, optional design defaults.* Snora positions and stacks.
   The look of your dialog card and header typography are your decisions
   by default. Opt in to **Snora Design** (`features = ["widgets",
-  "design"]`) for an iced-free token vocabulary — four built-in presets,
+  "design"]`) for an iced-free token vocabulary — eight built-in presets,
   WCAG AA–tested palettes, a six-role typography scale (size **and**
-  line-height) for your own text — that also supplies, incrementally
-  (chrome colors as of v0.26), a coherent default for snora's own
-  rendered surfaces, not only the primitives you build.
+  line-height) for your own text — that also supplies a coherent default
+  for snora's own rendered surfaces, not only the primitives you build.
 
 ## Crates
 

@@ -44,8 +44,9 @@ Snora Design does not and cannot guarantee:
 
 - that arbitrary application content is accessible;
 - full screen-reader semantics (beyond what iced exposes);
-- OS accessibility-setting synchronization (reduced motion, system contrast
-  mode) — this is not implemented yet;
+- OS reduced-motion synchronization — not implemented. (The system's color
+  scheme and "more contrast" are followed on request, by the opt-in
+  `system-appearance` feature, from 0.72.)
 - complete keyboard navigation of custom application flows;
 - translation, locale formatting, and bidirectional text shaping.
 
@@ -189,7 +190,7 @@ property that makes the contrast suite possible without a renderer, so
 the **height axis is mechanically asserted**:
 `pointer_target_height_meets_24px_for_every_role_and_padding_step` in
 `crates/snora-design/src/tests.rs` checks every `TextRole` × `Spacing`
-step combination (36 combinations, all four presets), not only the ones
+step combination (36 combinations in each of the eight presets), not only the ones
 a prefab control actually uses — enumerating "the ones a control uses"
 would re-derive a hand-maintained list of call sites, the same failure
 mode RFC-058/059/060 each hit once this cycle.

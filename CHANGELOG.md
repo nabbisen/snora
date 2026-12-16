@@ -27,6 +27,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Three sentences of the book were false** (found by RFC-152's inventory of every page; no team was told them):
+  - the README, which is every crate's crates.io page, said Snora Design has four built-in presets: it has eight;
+  - the accessibility checklist said the pointer-target test covers "all four presets": it covers all eight;
+  - it also said following the system's contrast setting is not implemented: the opt-in `system-appearance` feature
+    has done it since 0.72. Reduced motion is still not followed.
+
 ### Removed
 
 - **In `snora-interaction`, for its direct users only:** `Control::on_key`, deprecated in 0.71.0, as announced. Use
