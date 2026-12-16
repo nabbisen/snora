@@ -47,9 +47,9 @@ route ruled 2026-12-15 and the look 2026-12-16): a button, chip or text input sh
 - **The press** (an inner ring, L-3) ships at the first cut after it is ready, and never holds 0.74.
 - `Control::on_key` is removed, as announced (done).
 
-**[RFC-152](rfcs/proposed/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md)** (proposed 2026-12-16; the
-plan authorized by the owner the same day): the whole book audited for what is current.
-- Unit 0, an inventory of every page, runs beside Unit 1a.
+**[RFC-152](rfcs/accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md)** (accepted 2026-12-16): the
+whole book audited for what is current.
+- Unit 0, an inventory of every page, runs beside Unit 1a: **started.**
 - **Its corrections land before the cut.** A reorganization follows the owner's ruling on the inventory.
 
 **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**

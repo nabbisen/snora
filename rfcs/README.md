@@ -208,12 +208,14 @@ state.
 | ID | Title | Target |
 |----|-------|--------|
 | 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
+| 152 | [The book is not checked as a whole for what is current](./accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md) | **0.74**: Unit 0 (an inventory of every page) during 0.74, corrections before the cut; a reorganization when ruled |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 152 | [The book is not checked as a whole for what is current](./proposed/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md) | **0.74**: Unit 0 (an inventory of every page) during 0.74, corrections before the cut; a reorganization when ruled |
+
+_(none yet)_
 
 ## Archive
 

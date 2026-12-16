@@ -1,6 +1,8 @@
 # RFC-152 — The book is not checked as a whole for what is current
 
-**Status.** Proposed 2026-12-16 (architect).
+**Status.** **Accepted 2026-12-16 (owner): "Yes. Accepted."** Every question as suggested (Q-1 to Q-3). Unit 0:
+`rfcs/handoffs/152-the-book-is-not-checked-as-a-whole-for-what-is-current/unit0-handoff.md`.
+Proposed 2026-12-16 (architect).
 
 **Raised.** By the owner, 2026-12-16: "audit the whole documentation. Are they modular and organized? Does it reflect
 the latest situation? Are they kept without any stale, old, or wrong statements? To proceed on it, we may be able to
@@ -32,8 +34,8 @@ Measured on `main` at `adacd99`, 2026-12-16.
 | reference | 9 | 2,363 |
 | getting-started | 7 | 561 |
 
-Outside the book, a reader also meets the repository's `README.md`, each crate's README (shown on crates.io) and the
-rustdoc.
+Outside the book, a reader also meets the repository's `README.md` (every crate publishes it as its crates.io page),
+`docs/README.md`, and the rustdoc.
 
 **What is checked today, and what is not.**
 
@@ -66,8 +68,8 @@ rustdoc.
 
 **Reading and searching only.** No heavy runs, except `mdbook build` through the heat guard. Nothing is changed.
 
-**Scope:** the 127 pages; the repository `README.md`; each crate's README. The rustdoc only for the search of names
-(below): its claims were audited in 0.69.
+**Scope:** the 127 pages; the repository `README.md` (every crate's crates.io page) and `docs/README.md`. The rustdoc
+only for the search of names (below): its claims were audited in 0.69.
 
 **Not in scope:** `CHANGELOG.md`, `changelog/`, the RFCs, and the ROADMAP (H-1).
 
