@@ -130,14 +130,13 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.72.0**, re-counted at the cut (`cargo test --workspace --all-features
---doc`). Against 0.71.0: `snora` +3 (`snora::list`, RFC-149 part 2, and two in
-`snora::system`, RFC-144 step 3) and one new `ignore` (`snora::system`'s application
-fragment, whose `subscription` belongs to an application's `impl`).
+As of **0.73.0**, read from CI's Rust quality gate on the release commit (`b031914`): the sum of each crate's doc-test
+summary lines. Against 0.72.0: `snora-core` −2, the two examples on the toast relay's items removed with them
+(RFC-148). Nothing else moved.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
-| `snora-core` | 28 | 0 |
+| `snora-core` | 26 | 0 |
 | `snora-design` | 16 | 0 |
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 0 | 0 |
