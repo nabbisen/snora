@@ -61,7 +61,7 @@ destination is unavailable, show plain text, or nothing.
 ## Disabled state
 
 Each variant except `link` has a `*_maybe` counterpart that accepts
-`Option<Message>`. Passing `None` produces a disabled button. A disabled button
+`Option<Message>` and, **last, a `LayoutDirection` (from 0.74, required, with no default)**. Passing `None` produces a disabled button. A disabled button
 is not a focus target: Tab skips it, a click does nothing, and the pointer over it is the
 "not allowed" sign.
 
@@ -74,9 +74,9 @@ is not a focus target: Tab skips it, a click does nothing, and the pointer over 
 - **The slash is beside the words and never across them.** The button keeps room for it **on both sides of its label in every
   state**, so the label is centered, and nothing moves when the button is enabled or disabled. That room makes every button
   with words **about 40 px wider at 100 % text (80 px at 200 %) in every state**, enabled too: screenshots and tight layouts
-  change. The slash sits at the start edge: left to right on the left, right to left on the right (`.direction(..)` says which).
+  change. The slash sits at the start edge: left to right on the left, right to left on the right: **the `direction` argument says which**, so a disabled button is mirrored by the application's own direction and not by a default.
 - **A control that is only a mark** (an icon, a ×) keeps its own size and, if disabled, has the slash across the mark. Say so with
-  `snora::control(..).mark_alone()`; snora's own removable chip's × does. **An icon alone cannot say why it is unavailable:**
+  `snora::control(.., direction).mark_alone()`; snora's own removable chip's × does. **An icon alone cannot say why it is unavailable:**
   leave it enabled and say why, or remove it.
 
 **A button that stays enabled and says what is missing is usually better than a disabled one.** A "Save" that, pressed, names
@@ -108,7 +108,7 @@ for a dialog's starting focus say ([Overlays](../guides/overlays.md#where-focus-
 **The variants above take an id too** (0.70): `button::danger(t, "Delete", msg).id(row_key)`. They return a
 `Button`, which takes only that and converts with `.into()`. To make a control of your own content, build it this
 way, and draw its label at the label size, `text(label).size(t.typography.label.size)`, to draw exactly as a
-variant does. The padding is already the same. On the engine path, `snora::control(content)` is the same, with
+variant does. The padding is already the same. On the engine path, `snora::control(content, direction)` is the same, with
 iced's default look and the theme's ring.
 
 ## Accessibility notes

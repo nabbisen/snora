@@ -234,13 +234,18 @@ fn buttons_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
             column![
                 note(t, "Disabled (on_press = None)"),
                 row![
-                    button::primary_maybe(t, "Primary", None::<Msg>)
+                    button::primary_maybe(t, "Primary", None::<Msg>, snora::LayoutDirection::Ltr)
                         .id(iced::widget::Id::new("button-primary-disabled")),
-                    button::secondary_maybe(t, "Secondary", None::<Msg>)
-                        .id(iced::widget::Id::new("button-secondary-disabled")),
-                    button::ghost_maybe(t, "Ghost", None::<Msg>)
+                    button::secondary_maybe(
+                        t,
+                        "Secondary",
+                        None::<Msg>,
+                        snora::LayoutDirection::Ltr
+                    )
+                    .id(iced::widget::Id::new("button-secondary-disabled")),
+                    button::ghost_maybe(t, "Ghost", None::<Msg>, snora::LayoutDirection::Ltr)
                         .id(iced::widget::Id::new("button-ghost-disabled")),
-                    button::danger_maybe(t, "Danger", None::<Msg>)
+                    button::danger_maybe(t, "Danger", None::<Msg>, snora::LayoutDirection::Ltr)
                         .id(iced::widget::Id::new("button-danger-disabled")),
                 ]
                 .spacing(g),
@@ -381,11 +386,14 @@ fn chips_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
                 "Inspect: selected vs unselected tint at HC, tap target size."
             ),
             iced::widget::row![
-                chip::filter(t, "All", true, Msg::Noop).id(iced::widget::Id::new("chip-all")),
-                chip::filter(t, "Draft", false, Msg::Noop).id(iced::widget::Id::new("chip-draft")),
-                chip::filter(t, "Active", false, Msg::Noop)
+                chip::filter(t, "All", true, Msg::Noop, snora::LayoutDirection::Ltr)
+                    .id(iced::widget::Id::new("chip-all")),
+                chip::filter(t, "Draft", false, Msg::Noop, snora::LayoutDirection::Ltr)
+                    .id(iced::widget::Id::new("chip-draft")),
+                chip::filter(t, "Active", false, Msg::Noop, snora::LayoutDirection::Ltr)
                     .id(iced::widget::Id::new("chip-active")),
-                chip::filter(t, "Done", false, Msg::Noop).id(iced::widget::Id::new("chip-done")),
+                chip::filter(t, "Done", false, Msg::Noop, snora::LayoutDirection::Ltr)
+                    .id(iced::widget::Id::new("chip-done")),
             ]
             .spacing(t.spacing.sm),
             iced::widget::row![

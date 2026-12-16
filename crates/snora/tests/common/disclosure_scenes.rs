@@ -53,8 +53,9 @@ pub const DIRECTIONS: [LayoutDirection; 2] = [LayoutDirection::Ltr, LayoutDirect
 /// A control around `content` on `path`, publishing `name`.
 fn control(path: Path, name: &str, content: Element<'static, Msg>) -> snora::Control<'static, Msg> {
     match path {
-        Path::Engine => snora::control(content).on_press(msg(name)),
-        Path::Design => snora::design::control(tokens(), content).on_press(msg(name)),
+        Path::Engine => snora::control(content, snora::LayoutDirection::Ltr).on_press(msg(name)),
+        Path::Design => snora::design::control(tokens(), content, snora::LayoutDirection::Ltr)
+            .on_press(msg(name)),
     }
 }
 

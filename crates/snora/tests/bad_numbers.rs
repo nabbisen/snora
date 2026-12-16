@@ -271,11 +271,11 @@ fn size_rule(name: &str, icon: Icon) -> Case {
 }
 
 fn open() -> snora::Control<'static, ()> {
-    snora::control(text("Open")).on_press(())
+    snora::control(text("Open"), snora::LayoutDirection::Ltr).on_press(())
 }
 
 fn design_open() -> snora::Control<'static, ()> {
-    snora::design::control(tokens(), text("Open")).on_press(())
+    snora::design::control(tokens(), text("Open"), snora::LayoutDirection::Ltr).on_press(())
 }
 
 fn row() -> LogicalRow<'static, ()> {

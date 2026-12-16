@@ -399,7 +399,9 @@ pub fn scenes() -> Vec<Scene> {
         directional: false,
         states: true,
         runs: &[("Filter", Word)],
-        make: Box::new(|t, _| chip::filter(t, "Filter", true, Msg::Go).into()),
+        make: Box::new(|t, _| {
+            chip::filter(t, "Filter", true, Msg::Go, snora::LayoutDirection::Ltr).into()
+        }),
     });
     v.push(Scene {
         name: "filter chip, unselected",
@@ -408,7 +410,9 @@ pub fn scenes() -> Vec<Scene> {
         directional: false,
         states: true,
         runs: &[("Filter", Word)],
-        make: Box::new(|t, _| chip::filter(t, "Filter", false, Msg::Go).into()),
+        make: Box::new(|t, _| {
+            chip::filter(t, "Filter", false, Msg::Go, snora::LayoutDirection::Ltr).into()
+        }),
     });
     // RFC-151: the buttons and chips **while they cannot be used**, read by every sweep as an enabled one is: the label at 4.5:1
     // and the boundary at 3:1, from the drawn pixels, with the slash as a glyph, in every preset, on every surface, in both
@@ -425,9 +429,7 @@ pub fn scenes() -> Vec<Scene> {
             states: false,
             runs: &[("Filter", Word), SLASH],
             make: Box::new(move |t, dir| {
-                chip::filter(t, "Filter", selected, None::<Msg>)
-                    .direction(dir)
-                    .into()
+                chip::filter(t, "Filter", selected, None::<Msg>, dir).into()
             }),
         });
     }
@@ -494,19 +496,19 @@ pub fn scenes() -> Vec<Scene> {
             make: Box::new(move |t, _| make(t, "Save", Msg::Go)),
         });
     }
-    type Maybe = fn(&Tokens, &str, Option<Msg>) -> button::Button<'static, Msg>;
+    type Maybe = fn(&Tokens, &str, Option<Msg>, LayoutDirection) -> button::Button<'static, Msg>;
     let disabled_buttons: [(&str, Maybe); 4] = [
-        ("button, primary, disabled", |t, l, m| {
-            button::primary_maybe(t, l, m)
+        ("button, primary, disabled", |t, l, m, dir| {
+            button::primary_maybe(t, l, m, dir)
         }),
-        ("button, secondary, disabled", |t, l, m| {
-            button::secondary_maybe(t, l, m)
+        ("button, secondary, disabled", |t, l, m, dir| {
+            button::secondary_maybe(t, l, m, dir)
         }),
-        ("button, ghost, disabled", |t, l, m| {
-            button::ghost_maybe(t, l, m)
+        ("button, ghost, disabled", |t, l, m, dir| {
+            button::ghost_maybe(t, l, m, dir)
         }),
-        ("button, danger, disabled", |t, l, m| {
-            button::danger_maybe(t, l, m)
+        ("button, danger, disabled", |t, l, m, dir| {
+            button::danger_maybe(t, l, m, dir)
         }),
     ];
     for (name, make) in disabled_buttons {
@@ -517,7 +519,7 @@ pub fn scenes() -> Vec<Scene> {
             directional: true,
             states: false,
             runs: &[("Save", Word), SLASH],
-            make: Box::new(move |t, dir| make(t, "Save", None).direction(dir).into()),
+            make: Box::new(move |t, dir| make(t, "Save", None, dir).into()),
         });
     }
     for (name, selected) in [

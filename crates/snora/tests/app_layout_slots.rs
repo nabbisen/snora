@@ -27,7 +27,7 @@ type Layout = AppLayout<Element<'static, Msg>, Msg>;
 
 /// A focusable control that publishes its own word when pressed: `snora::control`, so each slot's content is one focus target.
 fn part(word: &'static str) -> Element<'static, Msg> {
-    snora::control(text(word))
+    snora::control(text(word), snora::LayoutDirection::Ltr)
         .on_press(Msg::Pressed(word))
         .into()
 }

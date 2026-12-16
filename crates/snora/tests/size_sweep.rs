@@ -482,7 +482,7 @@ fn planted(kind: &str, step: f32) -> Element<'static, Msg> {
         // A control with text and a box under the floor. `.mark_alone()`: with words a control keeps the slash's room (RFC-151),
         // and the plant is a box too small for its text, not one too small for its text and the room.
         "target under its floor" => container_for(
-            snora::control(text("Open").size(14.0 * step))
+            snora::control(text("Open").size(14.0 * step), snora::LayoutDirection::Ltr)
                 .mark_alone()
                 .width(Length::Fixed(14.0))
                 .height(Length::Fixed(14.0))
@@ -493,7 +493,8 @@ fn planted(kind: &str, step: f32) -> Element<'static, Msg> {
         "control out of reach" => container_for(
             iced::widget::column![
                 iced::widget::Space::new().height(Length::Fixed(2000.0)),
-                snora::control(text("Out").size(14.0 * step)).on_press(Msg::Go)
+                snora::control(text("Out").size(14.0 * step), snora::LayoutDirection::Ltr)
+                    .on_press(Msg::Go)
             ]
             .into(),
         ),
@@ -501,7 +502,8 @@ fn planted(kind: &str, step: f32) -> Element<'static, Msg> {
         _ => container_for(
             row![
                 text("A label").size(14.0 * step),
-                snora::control(text("Go").size(14.0 * step)).on_press(Msg::Go)
+                snora::control(text("Go").size(14.0 * step), snora::LayoutDirection::Ltr)
+                    .on_press(Msg::Go)
             ]
             .spacing(12)
             .into(),
@@ -522,12 +524,15 @@ fn planted_below_the_fold(kind: &str, step: f32) -> Element<'static, Msg> {
         // A button squeezed to nothing by what stands before it in its row.
         "target squeezed" => row![
             iced::widget::Space::new().width(Length::Fixed(600.0)),
-            snora::control(text("Squeezed").size(14.0 * step))
-                .mark_alone()
-                .on_press(Msg::Go)
+            snora::control(
+                text("Squeezed").size(14.0 * step),
+                snora::LayoutDirection::Ltr
+            )
+            .mark_alone()
+            .on_press(Msg::Go)
         ]
         .into(),
-        _ => snora::control(text("Whole").size(14.0 * step))
+        _ => snora::control(text("Whole").size(14.0 * step), snora::LayoutDirection::Ltr)
             .on_press(Msg::Go)
             .into(),
     };
@@ -739,8 +744,12 @@ fn dialog_body_in(t: Option<&'static Tokens>, wrapped: bool) -> Element<'static,
                 text("Delete this file?").size(24),
                 text("This cannot be undone. The file is removed from every device that syncs it."),
                 buttons([
-                    snora::control(text("Cancel")).on_press(Msg::Go).into(),
-                    snora::control(text("Delete")).on_press(Msg::Go).into()
+                    snora::control(text("Cancel"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg::Go)
+                        .into(),
+                    snora::control(text("Delete"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg::Go)
+                        .into()
                 ]),
             ]
             .spacing(12),
@@ -837,7 +846,9 @@ fn extra_items() -> Vec<Item> {
                 c.push(text(format!("A line of the sheet's content, number {i}")))
             });
             let content: Element<'static, Msg> = lines
-                .push(snora::control(text("Confirm")).on_press(Msg::Go))
+                .push(
+                    snora::control(text("Confirm"), snora::LayoutDirection::Ltr).on_press(Msg::Go),
+                )
                 .spacing(6)
                 // Clear of the sheet's border: see `planted_below_the_fold`.
                 .padding(12)
@@ -937,7 +948,11 @@ fn engine_widget_items() -> Vec<Item> {
                 vec![menu()],
                 &sweep::ON_MENU,
                 None,
-                Some(snora::control(text("Flip")).on_press(Msg::Go).into()),
+                Some(
+                    snora::control(text("Flip"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg::Go)
+                        .into(),
+                ),
                 d,
             )
         }),

@@ -50,7 +50,7 @@ use iced::{Element, Length, Padding, Pixels, alignment};
 ///         messages,
 ///         |message| Key::Message(message.id),
 ///         |message| {
-///             snora::control(text(&message.words))
+///             snora::control(text(&message.words), snora::LayoutDirection::Ltr)
 ///                 .on_press(Event::Open(message.id))
 ///                 .into()
 ///         },

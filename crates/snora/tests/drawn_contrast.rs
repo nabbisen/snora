@@ -1411,7 +1411,13 @@ fn chip_page(
     enabled: bool,
 ) -> Element<'static, ChipMsg> {
     let on_toggle = enabled.then_some(ChipMsg::Toggle);
-    let chip = snora::design::chip::filter(tokens, CHIP_LABEL, selected, on_toggle);
+    let chip = snora::design::chip::filter(
+        tokens,
+        CHIP_LABEL,
+        selected,
+        on_toggle,
+        snora::LayoutDirection::Ltr,
+    );
     column![chip, space().height(Length::Fill)].into()
 }
 

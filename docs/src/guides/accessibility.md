@@ -397,7 +397,7 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
 - **Your own pressable content: use `snora::control` (0.58, RFC-122).** An
   iced `button` you build yourself takes no keyboard input and registers no
   focus target, in iced 0.14. **Change its name to `snora::control`**, or to
-  `snora::design::control(&tokens, …)` on the design path, and keep the rest
+  `snora::design::control(&tokens, …, direction)` on the design path, and keep the rest
   (`on_press`, `padding`, `style`). It then gets everything above: Tab, Enter
   and Space once, no focus from a click, a focus ring, the target floor
   (`targets.min` on the design path), silence under an overlay, and focus to a

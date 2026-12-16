@@ -233,10 +233,15 @@ impl Workbench {
             },
             Some(
                 row![
-                    btn_id("direction", dir_label, Message::ToggleDirection),
-                    btn("Dialog", Message::OpenDialog),
-                    btn("Sheet", Message::OpenSheet),
-                    btn("Context menu", Message::OpenContextMenu),
+                    btn_id(
+                        self.direction,
+                        "direction",
+                        dir_label,
+                        Message::ToggleDirection
+                    ),
+                    btn(self.direction, "Dialog", Message::OpenDialog),
+                    btn(self.direction, "Sheet", Message::OpenSheet),
+                    btn(self.direction, "Context menu", Message::OpenContextMenu),
                 ]
                 .spacing(6)
                 .into(),
@@ -390,9 +395,9 @@ impl Workbench {
     fn build_file_menu_overlay(&self) -> Element<'_, Message> {
         container(
             column![
-                btn("New", Message::CloseMenus),
-                btn("Open", Message::CloseMenus),
-                btn("Close menu", Message::CloseMenus),
+                btn(self.direction, "New", Message::CloseMenus),
+                btn(self.direction, "Open", Message::CloseMenus),
+                btn(self.direction, "Close menu", Message::CloseMenus),
             ]
             .spacing(4)
             .padding(8),
@@ -404,9 +409,14 @@ impl Workbench {
     fn build_context_menu_overlay(&self) -> Element<'_, Message> {
         container(
             column![
-                btn("Action A", Message::CloseMenus),
-                btn("Action B", Message::CloseMenus),
-                btn_id("close-context-menu", "Close menu", Message::CloseMenus),
+                btn(self.direction, "Action A", Message::CloseMenus),
+                btn(self.direction, "Action B", Message::CloseMenus),
+                btn_id(
+                    self.direction,
+                    "close-context-menu",
+                    "Close menu",
+                    Message::CloseMenus
+                ),
             ]
             .spacing(4)
             .padding(8),
@@ -423,7 +433,7 @@ impl Workbench {
                 text("The dim layer (layer 4) blocks menu access while this is open."),
                 row![
                     space().width(Length::Fill),
-                    btn("Close", Message::CloseModals)
+                    btn(self.direction, "Close", Message::CloseModals)
                 ],
             ]
             .spacing(12)
@@ -439,7 +449,7 @@ impl Workbench {
             text("Anchored to the logical End edge (layer 6)."),
             text("Under RTL the sheet appears on the left — try toggling direction."),
             space().height(Length::Fill),
-            btn("Close sheet", Message::CloseModals),
+            btn(self.direction, "Close sheet", Message::CloseModals),
         ]
         .spacing(12)
         .padding(16)
@@ -467,8 +477,8 @@ impl Workbench {
             text("  • Dialog: layer 5. Sheet: layer 6. Toasts: layer 7."),
             text("  • Toast dismiss is reachable even while a modal is open."),
             row![
-                btn("Open dialog", Message::OpenDialog),
-                btn("Open sheet", Message::OpenSheet),
+                btn(self.direction, "Open dialog", Message::OpenDialog),
+                btn(self.direction, "Open sheet", Message::OpenSheet),
             ]
             .spacing(6),
         ]
@@ -478,21 +488,61 @@ impl Workbench {
 
     fn tab_toast_lab(&self) -> Element<'_, Message> {
         let intent_btns = row![
-            btn("Debug", Message::AddToast(ToastIntent::Debug)),
-            btn("Info", Message::AddToast(ToastIntent::Info)),
-            btn("Success", Message::AddToast(ToastIntent::Success)),
-            btn("Warning", Message::AddToast(ToastIntent::Warning)),
-            btn("Error", Message::AddToast(ToastIntent::Error)),
+            btn(
+                self.direction,
+                "Debug",
+                Message::AddToast(ToastIntent::Debug)
+            ),
+            btn(self.direction, "Info", Message::AddToast(ToastIntent::Info)),
+            btn(
+                self.direction,
+                "Success",
+                Message::AddToast(ToastIntent::Success)
+            ),
+            btn(
+                self.direction,
+                "Warning",
+                Message::AddToast(ToastIntent::Warning)
+            ),
+            btn(
+                self.direction,
+                "Error",
+                Message::AddToast(ToastIntent::Error)
+            ),
         ]
         .spacing(4);
 
         let pos_btns = row![
-            btn("↖", Message::SetToastPosition(ToastPosition::TopStart)),
-            btn("↑", Message::SetToastPosition(ToastPosition::TopCenter)),
-            btn("↗", Message::SetToastPosition(ToastPosition::TopEnd)),
-            btn("↙", Message::SetToastPosition(ToastPosition::BottomStart)),
-            btn("↓", Message::SetToastPosition(ToastPosition::BottomCenter)),
-            btn("↘", Message::SetToastPosition(ToastPosition::BottomEnd)),
+            btn(
+                self.direction,
+                "↖",
+                Message::SetToastPosition(ToastPosition::TopStart)
+            ),
+            btn(
+                self.direction,
+                "↑",
+                Message::SetToastPosition(ToastPosition::TopCenter)
+            ),
+            btn(
+                self.direction,
+                "↗",
+                Message::SetToastPosition(ToastPosition::TopEnd)
+            ),
+            btn(
+                self.direction,
+                "↙",
+                Message::SetToastPosition(ToastPosition::BottomStart)
+            ),
+            btn(
+                self.direction,
+                "↓",
+                Message::SetToastPosition(ToastPosition::BottomCenter)
+            ),
+            btn(
+                self.direction,
+                "↘",
+                Message::SetToastPosition(ToastPosition::BottomEnd)
+            ),
         ]
         .spacing(4);
 
@@ -517,7 +567,7 @@ impl Workbench {
         column![
             text("Direction Lab").size(16),
             text(lbl),
-            btn("Toggle LTR ↔ RTL", Message::ToggleDirection),
+            btn(self.direction, "Toggle LTR ↔ RTL", Message::ToggleDirection),
             text("After toggling, observe:"),
             text("  • Sidebar moves to the opposite edge."),
             text("  • Sheet End edge mirrors (right ↔ left)."),
@@ -550,12 +600,17 @@ fn menu_style(theme: &iced::Theme) -> iced::widget::container::Style {
 /// A button. **Its id stays the same** (RFC-149): the label names it, so focus stays on it when the
 /// page changes around it. Where the label changes with the state, or two buttons could show the
 /// same one, give the id yourself with [`btn_id`].
-fn btn<'a>(label: &'static str, msg: Message) -> Element<'a, Message> {
-    btn_id(label, label, msg)
+fn btn<'a>(direction: LayoutDirection, label: &'static str, msg: Message) -> Element<'a, Message> {
+    btn_id(direction, label, label, msg)
 }
 
-fn btn_id<'a>(id: &'static str, label: &'static str, msg: Message) -> Element<'a, Message> {
-    snora::control(text(label).size(13))
+fn btn_id<'a>(
+    direction: LayoutDirection,
+    id: &'static str,
+    label: &'static str,
+    msg: Message,
+) -> Element<'a, Message> {
+    snora::control(text(label).size(13), direction)
         .id(iced::widget::Id::new(id))
         .on_press(msg)
         .padding([4, 10])

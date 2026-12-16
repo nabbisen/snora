@@ -41,7 +41,7 @@ the dialog:
 const CANCEL: &str = "confirm-cancel";
 
 // view
-snora::design::control(&t, text("Cancel").size(t.typography.label.size))
+snora::design::control(&t, text("Cancel").size(t.typography.label.size), direction)
     .id(CANCEL)
     .on_press(Message::Cancel)
     .style(move |_, status| style::button::secondary(&tok, status))

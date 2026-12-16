@@ -131,9 +131,9 @@ impl App {
                         .size(13),
                         text("Direction").size(16),
                         row![
-                            snora::control(text("LTR").size(13))
+                            snora::control(text("LTR").size(13), self.direction)
                                 .on_press(Message::SetDirection(LayoutDirection::Ltr)),
-                            snora::control(text("RTL").size(13))
+                            snora::control(text("RTL").size(13), self.direction)
                                 .on_press(Message::SetDirection(LayoutDirection::Rtl)),
                         ]
                         .spacing(8),

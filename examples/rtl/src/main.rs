@@ -105,9 +105,10 @@ impl App {
         // Header — title on the start edge, a "Flip" button on the end
         // edge. The start / end resolution is done inside `app_header`
         // based on the direction we pass.
-        let end_controls: Element<'_, Message> = snora::control(text("Flip LTR ↔ RTL").size(12))
-            .on_press(Message::Flip)
-            .into();
+        let end_controls: Element<'_, Message> =
+            snora::control(text("Flip LTR ↔ RTL").size(12), self.direction)
+                .on_press(Message::Flip)
+                .into();
 
         let header = app_header(
             "snora — rtl",
@@ -156,7 +157,8 @@ impl App {
                 space().height(Length::Fixed(16.0)),
                 body_row,
                 space().height(Length::Fixed(16.0)),
-                snora::control(text("Show a toast").size(13)).on_press(Message::ShowToast),
+                snora::control(text("Show a toast").size(13), self.direction)
+                    .on_press(Message::ShowToast),
             ]
             .spacing(8),
         )

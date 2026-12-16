@@ -91,9 +91,27 @@ fn scenes() -> Vec<(&'static str, Make)> {
             Box::new(|t, _| {
                 padded(
                     row![
-                        snora::design::chip::filter(t, "Filter", true, Msg::Go),
-                        snora::design::chip::filter(t, "Other", false, Msg::Go),
-                        snora::design::chip::filter(t, "More", false, Msg::Go),
+                        snora::design::chip::filter(
+                            t,
+                            "Filter",
+                            true,
+                            Msg::Go,
+                            snora::LayoutDirection::Ltr
+                        ),
+                        snora::design::chip::filter(
+                            t,
+                            "Other",
+                            false,
+                            Msg::Go,
+                            snora::LayoutDirection::Ltr
+                        ),
+                        snora::design::chip::filter(
+                            t,
+                            "More",
+                            false,
+                            Msg::Go,
+                            snora::LayoutDirection::Ltr
+                        ),
                     ]
                     .spacing(t.spacing.sm)
                     .into(),

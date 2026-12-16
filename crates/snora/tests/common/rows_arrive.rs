@@ -157,7 +157,9 @@ fn label(kind: Kind, n: u32, change: Option<Change>) -> String {
 fn one(kind: Kind, n: u32, change: Option<Change>) -> Element<'static, Msg> {
     let name = label(kind, n, change);
     let id = Id::from(format!("c{n}"));
-    let control = |words: String| snora::control(text(words)).on_press(Msg::Press(n));
+    let control = |words: String| {
+        snora::control(text(words), snora::LayoutDirection::Ltr).on_press(Msg::Press(n))
+    };
     let input = |id: Option<Id>| {
         let mut input = text_input(&name, "")
             .on_input(Msg::Typed)
@@ -286,7 +288,9 @@ fn with_dialog(
     if !dialog {
         return snora::render(layout);
     }
-    let ok: Element<'static, Msg> = snora::control(text("OK")).on_press(Msg::Press(999)).into();
+    let ok: Element<'static, Msg> = snora::control(text("OK"), snora::LayoutDirection::Ltr)
+        .on_press(Msg::Press(999))
+        .into();
     snora::render(layout.dialog(Dialog::new(ok)))
 }
 
@@ -457,7 +461,7 @@ fn the_input(field: Field) -> Element<'static, Msg> {
 fn message(rows: Rows, n: u32) -> Element<'static, Msg> {
     match rows {
         Rows::Text => text(format!("message {n}")).into(),
-        Rows::Controls => snora::control(text(format!("message {n}")))
+        Rows::Controls => snora::control(text(format!("message {n}")), snora::LayoutDirection::Ltr)
             .on_press(Msg::Press(n))
             .into(),
     }

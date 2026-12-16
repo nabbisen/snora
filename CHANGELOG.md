@@ -32,13 +32,21 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **`snora::Control::mark_alone()`** says a control's content is a mark alone (an icon, a ×), not words (RFC-151). A disabled control
   has the slash **beside** its content, in room it keeps on both sides, unless it says so: then it keeps its own size and the slash
   lies across the mark. It changes only where the slash goes, never whether it is drawn.
-- **`.direction(LayoutDirection)`** on `snora::Control`, `snora::design::button::Button` and `snora::design::chip::Chip`, which says
-  which edge the slash of a disabled control is at (the start edge: the right under right to left). Left to right is the default.
 - **A recipe**, *Say what is missing, instead of disabling*, and the book's guidance: a button that stays enabled and names
   what is missing, when pressed, is usually better than a disabled one.
 
 ### Changed
 
+- **Breaking: a `LayoutDirection` is a required last argument, with no default (RFC-151, RFC-133 Q-1).** A control that can be
+  drawn disabled draws a slash at the start of its content, and which edge that is depends on the writing direction, so each
+  constructor that can make one takes it, as `checkbox`, `toggler`, `radio_group`, `select` and `removable` do. **Add the
+  application's direction as the last argument** to:
+  - `snora::design::button::primary_maybe`, `secondary_maybe`, `ghost_maybe` and `danger_maybe`;
+  - `snora::design::chip::filter`;
+  - `snora::control`, and `snora::design::control` (a control with no `on_press` is disabled).
+
+  `primary`, `secondary`, `ghost`, `danger`, `link` and `chip::tag` take none: they are never disabled. `removable` and
+  `removable_with_tooltip` already took one.
 - **Disabled buttons and chips can be read** (RFC-151). `design::button::{primary, secondary, ghost, danger}_maybe(.., None)`, a
   `chip::filter`, `removable` and `removable_with_tooltip` with no handler, and `snora::design::control` with none (and any
   `snora::control` given one of snora's styles), are no longer faded to about 45 %: **no fill** (a selected chip keeps a muted one: filled means on), **the palette's `border`

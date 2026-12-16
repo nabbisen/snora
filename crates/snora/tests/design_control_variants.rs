@@ -40,7 +40,7 @@ fn control_as(
         Some(size) => text("Save").size(size),
         None => text("Save"),
     };
-    let control = snora::design::control(t, label)
+    let control = snora::design::control(t, label, snora::LayoutDirection::Ltr)
         .on_press(Msg::Press)
         .style(move |_theme, status| style(t, status));
     // A link keeps no room for the slash (it cannot be disabled), so the ghost it is held against keeps none either (RFC-151).
@@ -235,9 +235,13 @@ fn a_design_control_with_no_style_draws_as_ghost() {
     for (preset, t) in presets() {
         let label = t.typography.label.size;
         let unstyled: Make = |t, size| {
-            snora::design::control(t, text("Save").size(size.expect("a size")))
-                .on_press(Msg::Press)
-                .into()
+            snora::design::control(
+                t,
+                text("Save").size(size.expect("a size")),
+                snora::LayoutDirection::Ltr,
+            )
+            .on_press(Msg::Press)
+            .into()
         };
         let ghost: Make = |t, size| control_as(t, size, variant::ghost, false);
         let primary: Make = |t, size| control_as(t, size, variant::primary, false);

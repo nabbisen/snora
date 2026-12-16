@@ -19,7 +19,7 @@ chip is not a read-only tag.** From 0.74 it is drawn to be read and not faded: n
 unselected, and **a muted fill when it is selected** (for a chip, as for a checkbox, *filled means on*); the palette's
 `border` as its edge; a `text_muted` label (the page's color on a muted fill); and **a slash beside the label**, which says
 "unavailable" by shape. The chip keeps the slash's room on both sides of its label **in every state**, so it is about 40 px wider
-at 100 % text than in 0.73, enabled or not, and nothing moves when it is disabled. A removable chip's × keeps its size and has the
+at 100 % text than in 0.73, enabled or not, and nothing moves when it is disabled. `chip::filter` takes, **last, a `LayoutDirection`** (from 0.74, required, with no default): it says which edge the slash is at, the right under right to left. A removable chip's × keeps its size and has the
 slash across it. For a label that is information, use `chip::tag`.
 
 ### `chip::tag` (0.67)

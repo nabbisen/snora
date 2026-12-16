@@ -401,10 +401,10 @@ fn a_disabled_control_with_the_declaration_is_not_a_focus_target() {
     let build = || -> iced::Element<'static, Msg> {
         snora::render(snora::AppLayout::new(
             column![
-                snora::control(text("off"))
+                snora::control(text("off"), snora::LayoutDirection::Ltr)
                     .on_press_maybe(None)
                     .keeps_focus("off"),
-                snora::control(text("on"))
+                snora::control(text("on"), snora::LayoutDirection::Ltr)
                     .on_press(common::removal_scenes::msg("on"))
                     .keeps_focus("on"),
             ]
@@ -430,13 +430,13 @@ fn an_id_set_after_keeps_focus_is_the_one_looked_for() {
         let mut col = column![];
         if open {
             col = col.push(
-                snora::control(text("decoy"))
+                snora::control(text("decoy"), snora::LayoutDirection::Ltr)
                     .on_press(msg("decoy"))
                     .id("first"),
             );
         }
         col = col.push(
-            snora::control(text("header"))
+            snora::control(text("header"), snora::LayoutDirection::Ltr)
                 .on_press(msg("header"))
                 .keeps_focus("first")
                 .id("second"),

@@ -228,9 +228,12 @@ fn position_row() -> Element<'static, Message> {
 }
 
 fn labeled_button(label: &str, msg: Message) -> Element<'static, Message> {
-    snora::control(text(label.to_string()).size(13))
-        .on_press(msg)
-        .into()
+    snora::control(
+        text(label.to_string()).size(13),
+        snora::LayoutDirection::Ltr,
+    )
+    .on_press(msg)
+    .into()
 }
 
 fn main() -> iced::Result {

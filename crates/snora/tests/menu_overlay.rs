@@ -44,7 +44,7 @@ fn menu(items: u8) -> Menu<u8, u8> {
 }
 
 fn page() -> Element<'static, Msg> {
-    column![snora::control(text("page")).on_press(Msg::Page)].into()
+    column![snora::control(text("page"), snora::LayoutDirection::Ltr).on_press(Msg::Page)].into()
 }
 
 /// How `menus.md` wires a header menu: `app_header`, `on_close_menus`, and an empty
@@ -470,7 +470,7 @@ fn the_empty_space_is_harmless() {
 #[test]
 fn the_starters_wiring_still_works() {
     let header = snora::widget::app_header("App", vec![menu(0)], &ON_MENU, Some(&0), None, LTR);
-    let content: Element<'static, Msg> = snora::control(text("Open…"))
+    let content: Element<'static, Msg> = snora::control(text("Open…"), snora::LayoutDirection::Ltr)
         .on_press(Msg::Menu(MenuAction::MenuItemPressed {
             menu_id: 0,
             menu_item_id: 9,
@@ -1086,7 +1086,7 @@ fn a_dropdown_stays_inside_the_window_at_every_edge() {
                 });
                 let list = iced::widget::scrollable(column(items));
                 let anchor = snora_interaction::MenuAnchor::new(
-                    snora::control(text("File")).on_press(Msg::Page),
+                    snora::control(text("File"), snora::LayoutDirection::Ltr).on_press(Msg::Page),
                     Some(list.into()),
                     end_aligned,
                     2.0,

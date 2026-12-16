@@ -44,9 +44,9 @@ mod disclosure {
     }
 
     #[rustfmt::skip]
-    fn node_row(node: &Node) -> Element<'_, Message> {
+    fn node_row(node: &Node, direction: snora::LayoutDirection) -> Element<'_, Message> {
 // ANCHOR: keeps_focus
-snora::control(text(node.name.as_str()))
+snora::control(text(node.name.as_str()), direction)
     .on_press(Message::Toggle(node.path.clone()))
     // The node's path names the node; a row number would name another one after a folder above opens.
     .keeps_focus(format!("node:{}", node.path))
@@ -71,9 +71,9 @@ mod rows {
     }
 
     #[rustfmt::skip]
-    fn row(row: &Row) -> Element<'_, Message> {
+    fn row(row: &Row, direction: snora::LayoutDirection) -> Element<'_, Message> {
 // ANCHOR: rows_id
-snora::control(text(row.title.as_str()))
+snora::control(text(row.title.as_str()), direction)
     .on_press(Message::Open(row.key))
     // The row's own key names it, not its place: focus stays on this row when rows arrive above it.
     .id(format!("row:{}", row.key))
@@ -106,12 +106,12 @@ mod rows_list {
     }
 
     #[rustfmt::skip]
-    fn rows<'a>(rows: &'a [Row], draft: &'a str) -> Element<'a, Message> {
+    fn rows<'a>(rows: &'a [Row], draft: &'a str, direction: snora::LayoutDirection) -> Element<'a, Message> {
 // ANCHOR: rows_list
 snora::list(
     rows,
     |row| Key::Row(row.key),
-    |row| snora::control(text(row.title.as_str())).on_press(Message::Open(row.key)).into(),
+    |row| snora::control(text(row.title.as_str()), direction).on_press(Message::Open(row.key)).into(),
 )
 // An input of the same list keeps its caret when rows arrive above it.
 .push(Key::Draft, text_input("Say something", draft).on_input(Message::Typed))

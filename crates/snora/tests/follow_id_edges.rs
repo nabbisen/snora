@@ -45,7 +45,7 @@ const KINDS: [Kind; 2] = [Kind::Control, Kind::Input];
 /// An item with an id that stays the same.
 fn item(kind: Kind, n: u32, value: &str) -> Element<'static, Msg> {
     match kind {
-        Kind::Control => snora::control(text(format!("item {n}")))
+        Kind::Control => snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
             .id(id(n))
             .on_press(Msg::Press(n))
             .into(),
@@ -282,10 +282,12 @@ fn an_id_made_in_view_behaves_as_it_did() {
         let view = move || -> Element<'static, Msg> {
             let rows = (0..10).map(|n| -> Element<'static, Msg> {
                 match kind {
-                    Kind::Control => snora::control(text(format!("item {n}")))
-                        .id(Id::unique())
-                        .on_press(Msg::Press(n))
-                        .into(),
+                    Kind::Control => {
+                        snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
+                            .id(Id::unique())
+                            .on_press(Msg::Press(n))
+                            .into()
+                    }
                     Kind::Input => text_input("t", "")
                         .id(Id::unique())
                         .on_input(move |s| Msg::Edited(n, s))
@@ -332,7 +334,7 @@ fn an_id_on_two_controls_focuses_nothing_rather_than_another() {
             .iter()
             .enumerate()
             .map(|(i, name)| -> Element<'static, Msg> {
-                snora::control(text(name.to_string()))
+                snora::control(text(name.to_string()), snora::LayoutDirection::Ltr)
                     .id(Id::from(name.to_string()))
                     .on_press(Msg::Press(i as u32))
                     .into()
@@ -384,7 +386,7 @@ fn the_caret_of_a_followed_input_goes_to_its_end() {
         let rows = ns.iter().map(|&n| -> Element<'static, Msg> {
             if above > 0 && n >= 100 {
                 // Controls above: another widget at the input's old place.
-                snora::control(text(format!("item {n}")))
+                snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
                     .on_press(Msg::Press(n))
                     .into()
             } else {

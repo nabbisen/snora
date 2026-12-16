@@ -264,10 +264,10 @@ fn controls() -> [(&'static str, Make); 11] {
             button::link(t, "Save", Msg::Press).into()
         }),
         ("chip::filter selected", |t| {
-            chip::filter(t, "Filter", true, Msg::Press).into()
+            chip::filter(t, "Filter", true, Msg::Press, snora::LayoutDirection::Ltr).into()
         }),
         ("chip::filter unselected", |t| {
-            chip::filter(t, "Filter", false, Msg::Press).into()
+            chip::filter(t, "Filter", false, Msg::Press, snora::LayoutDirection::Ltr).into()
         }),
         ("checkbox", |t| {
             snora::design::checkbox(t, false, Ltr)
@@ -465,22 +465,22 @@ fn a_disabled_control_differs_from_rest_as_drawn() {
     // it is left out of both lists here, by name.
     let disabled: [(&str, Off); 10] = [
         ("button::primary", |t| {
-            button::primary_maybe(t, "Save", None).into()
+            button::primary_maybe(t, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         ("button::secondary", |t| {
-            button::secondary_maybe(t, "Save", None).into()
+            button::secondary_maybe(t, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         ("button::ghost", |t| {
-            button::ghost_maybe(t, "Save", None).into()
+            button::ghost_maybe(t, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         ("button::danger", |t| {
-            button::danger_maybe(t, "Save", None).into()
+            button::danger_maybe(t, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         ("chip::filter selected", |t| {
-            chip::filter(t, "Filter", true, None::<Msg>).into()
+            chip::filter(t, "Filter", true, None::<Msg>, snora::LayoutDirection::Ltr).into()
         }),
         ("chip::filter unselected", |t| {
-            chip::filter(t, "Filter", false, None::<Msg>).into()
+            chip::filter(t, "Filter", false, None::<Msg>, snora::LayoutDirection::Ltr).into()
         }),
         ("checkbox", |t| {
             snora::design::checkbox(t, false, Ltr)

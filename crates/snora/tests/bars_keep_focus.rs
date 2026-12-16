@@ -110,7 +110,7 @@ impl Scene {
     fn view(&self) -> Element<'static, Msg> {
         let tokens = snora::design::Tokens::light();
         let page: Element<'static, Msg> = column((0..self.controls).map(|i| {
-            snora::control(text(format!("page {i}")))
+            snora::control(text(format!("page {i}")), snora::LayoutDirection::Ltr)
                 .on_press(Msg::Other)
                 .into()
         }))
@@ -167,7 +167,7 @@ impl Scene {
         };
         if let Some(count) = self.header {
             let end: Element<'static, Msg> = row((0..count).map(|i| {
-                snora::control(text(format!("head {i}")))
+                snora::control(text(format!("head {i}")), snora::LayoutDirection::Ltr)
                     .on_press(Msg::Other)
                     .into()
             }))
@@ -227,7 +227,9 @@ impl Scene {
             }
         }
         if self.dialog {
-            let ok: Element<'static, Msg> = snora::control(text("OK")).on_press(Msg::Other).into();
+            let ok: Element<'static, Msg> = snora::control(text("OK"), snora::LayoutDirection::Ltr)
+                .on_press(Msg::Other)
+                .into();
             layout = if self.sheet {
                 layout.sheet(Sheet::new(ok))
             } else {

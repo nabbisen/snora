@@ -533,14 +533,16 @@ fn dup_controls(keys: &[u32], dialog: bool) -> Element<'static, Msg> {
         |&(_, k)| k,
         |(i, _)| {
             let at = u32::try_from(i).unwrap();
-            snora::control(text(format!("row {at}")))
+            snora::control(text(format!("row {at}")), snora::LayoutDirection::Ltr)
                 .on_press(Msg::Press(at))
                 .into()
         },
     );
     let layout = snora::AppLayout::new(scrollable(list).into());
     if dialog {
-        let ok: Element<'static, Msg> = snora::control(text("OK")).on_press(Msg::Press(999)).into();
+        let ok: Element<'static, Msg> = snora::control(text("OK"), snora::LayoutDirection::Ltr)
+            .on_press(Msg::Press(999))
+            .into();
         snora::render(layout.dialog(snora::Dialog::new(ok)))
     } else {
         snora::render(layout)
@@ -583,7 +585,7 @@ fn long_page(first: u32, rows: u32, direction: snora::LayoutDirection) -> Elemen
         first..first + rows,
         |&n| n,
         |n| {
-            snora::control(text(format!("row {n}")))
+            snora::control(text(format!("row {n}")), snora::LayoutDirection::Ltr)
                 .on_press(Msg::Press(n))
                 .into()
         },

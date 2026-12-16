@@ -144,7 +144,7 @@ fn the_floor_is_24_by_default_and_44_with_the_token() {
             ),
             (
                 "a lone glyph",
-                snora::design::control(tokens, text("★"))
+                snora::design::control(tokens, text("★"), snora::LayoutDirection::Ltr)
                     .on_press(Msg("g"))
                     .into(),
             ),
@@ -174,7 +174,7 @@ fn the_design_floor_follows_the_label_size_not_the_hosts_text() {
     big.typography.label.size = 40.0;
     let big = leak(big);
     let b = boxes(
-        snora::design::control(big, text("x"))
+        snora::design::control(big, text("x"), snora::LayoutDirection::Ltr)
             .on_press(Msg("a"))
             .into(),
         16.0,
@@ -188,7 +188,7 @@ fn the_design_floor_follows_the_label_size_not_the_hosts_text() {
 
     let normal = leak(Tokens::light());
     let b = boxes(
-        snora::design::control(normal, text("x").size(14))
+        snora::design::control(normal, text("x").size(14), snora::LayoutDirection::Ltr)
             .on_press(Msg("a"))
             .into(),
         40.0,
@@ -223,7 +223,7 @@ fn the_floor_is_24_where_neither_the_text_nor_a_token_reaches_it() {
     let dot = || space().width(Length::Fixed(1.0)).height(Length::Fixed(1.0));
     // `.mark_alone()`: a dot is a mark, and a control with words keeps room for the slash on both sides (RFC-151), which would
     // make the box wider than the floor; this test holds the floor, and the room's width is held in `disabled_button_look.rs`.
-    let engine: Element<'static, Msg> = snora::control(dot())
+    let engine: Element<'static, Msg> = snora::control(dot(), snora::LayoutDirection::Ltr)
         .mark_alone()
         .padding(0)
         .on_press(Msg("engine"))
@@ -281,7 +281,7 @@ mod builder {
     }
 
     fn engine() -> snora::Control<'static, Msg> {
-        snora::control(text("go"))
+        snora::control(text("go"), snora::LayoutDirection::Ltr)
     }
 
     #[test]
@@ -293,10 +293,11 @@ mod builder {
     fn on_press_with_makes_its_message_when_the_press_happens() {
         let made = Rc::new(Cell::new(0));
         let counter = Rc::clone(&made);
-        let control = snora::control(text("go")).on_press_with(move || {
-            counter.set(counter.get() + 1);
-            Msg("made")
-        });
+        let control =
+            snora::control(text("go"), snora::LayoutDirection::Ltr).on_press_with(move || {
+                counter.set(counter.get() + 1);
+                Msg("made")
+            });
         assert_eq!(made.get(), 0, "the message was made before any press");
         assert_eq!(clicked(control), vec![Msg("made")]);
         assert_eq!(made.get(), 1, "the message is made once per press");
@@ -345,9 +346,11 @@ mod builder {
         let tokens = leak(Tokens::light());
         type Make = fn(&'static Tokens) -> snora::Control<'static, Msg>;
         let builders: [(&str, Make); 2] = [
-            ("snora::control", |_| snora::control(text("go"))),
+            ("snora::control", |_| {
+                snora::control(text("go"), snora::LayoutDirection::Ltr)
+            }),
             ("snora::design::control", |t| {
-                snora::design::control(t, text("go"))
+                snora::design::control(t, text("go"), snora::LayoutDirection::Ltr)
             }),
         ];
         for (name, make) in builders {
@@ -411,7 +414,7 @@ mod builder {
                 .wrapping(iced::widget::text::Wrapping::None)
                 .size(14);
             let page: Element<'static, Msg> = iced::widget::container(row![
-                snora::control(long)
+                snora::control(long, snora::LayoutDirection::Ltr)
                     .on_press(Msg("a"))
                     .width(Length::Fixed(60.0))
                     .height(Length::Fixed(30.0))
@@ -462,7 +465,7 @@ mod audit {
     #[test]
     fn the_builder_methods_reach_the_design_path_control_too() {
         let tokens = leak(Tokens::light());
-        let design = || snora::design::control(tokens, text("go"));
+        let design = || snora::design::control(tokens, text("go"), snora::LayoutDirection::Ltr);
         let clicked = |control: snora::Control<'static, Msg>| -> Vec<Msg> {
             let element: Element<'static, Msg> =
                 iced::widget::container(control).padding(24).into();
@@ -516,7 +519,7 @@ mod audit {
                 .wrapping(iced::widget::text::Wrapping::None)
                 .size(14);
             let page: Element<'static, Msg> = iced::widget::container(row![
-                snora::design::control(tokens, long)
+                snora::design::control(tokens, long, snora::LayoutDirection::Ltr)
                     .on_press(Msg("a"))
                     .width(Length::Fixed(60.0))
                     .height(Length::Fixed(30.0))
@@ -604,7 +607,9 @@ mod audit {
     #[test]
     fn the_ring_is_as_wide_and_as_far_out_as_the_path_says() {
         assert_eq!(
-            ring_left(|| page(snora::control(text("Ring")).on_press(Msg("r")))),
+            ring_left(|| page(
+                snora::control(text("Ring"), snora::LayoutDirection::Ltr).on_press(Msg("r"))
+            )),
             (4, 2),
             "the engine path: (outer edge, thickness)"
         );
@@ -636,7 +641,8 @@ mod audit {
             assert_eq!(
                 ring_left(|| page_on(
                     tokens,
-                    snora::design::control(tokens, text("Ring")).on_press(Msg("r"))
+                    snora::design::control(tokens, text("Ring"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg("r"))
                 )),
                 (offset as usize, width as usize),
                 "{name}: (outer edge, thickness) from the tokens"
@@ -649,7 +655,8 @@ mod audit {
         assert_eq!(
             ring_left(|| page_on(
                 wide,
-                snora::design::control(wide, text("Ring")).on_press(Msg("r"))
+                snora::design::control(wide, text("Ring"), snora::LayoutDirection::Ltr)
+                    .on_press(Msg("r"))
             )),
             (8, 5),
             "a token changed to 5 px wide at 8 px out"
@@ -732,7 +739,9 @@ mod audit {
             c.width(Length::Fixed(100.0)).height(Length::Fixed(40.0))
         };
         assert_eq!(
-            ring_sides(|| page(sized(snora::control(text("Ring")).on_press(Msg("r"))))),
+            ring_sides(|| page(sized(
+                snora::control(text("Ring"), snora::LayoutDirection::Ltr).on_press(Msg("r"))
+            ))),
             [(4, 2); 4],
             "the engine path: (outer edge, thickness) on left, right, top, bottom"
         );
@@ -745,7 +754,10 @@ mod audit {
             assert_eq!(
                 ring_sides(|| page_on(
                     tokens,
-                    sized(snora::design::control(tokens, text("Ring")).on_press(Msg("r")))
+                    sized(
+                        snora::design::control(tokens, text("Ring"), snora::LayoutDirection::Ltr)
+                            .on_press(Msg("r"))
+                    )
                 )),
                 [(offset, width); 4],
                 "{name}: (outer edge, thickness) on left, right, top, bottom, from the token"
@@ -758,7 +770,10 @@ mod audit {
         assert_eq!(
             ring_sides(|| page_on(
                 wide,
-                sized(snora::design::control(wide, text("Ring")).on_press(Msg("r")))
+                sized(
+                    snora::design::control(wide, text("Ring"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg("r"))
+                )
             )),
             [(8, 5); 4],
             "a token changed to 5 px wide at 8 px out"
@@ -893,7 +908,12 @@ mod audit {
                     || {
                         page_on(
                             tokens,
-                            snora::design::control(tokens, text("Ring")).on_press(Msg("r")),
+                            snora::design::control(
+                                tokens,
+                                text("Ring"),
+                                snora::LayoutDirection::Ltr,
+                            )
+                            .on_press(Msg("r")),
                         )
                     },
                     &theme,
@@ -925,7 +945,12 @@ mod audit {
                 }
             };
             let (got, sides) = ring_color_and_sides(
-                || page(snora::control(text("Ring")).on_press(Msg("r"))),
+                || {
+                    page(
+                        snora::control(text("Ring"), snora::LayoutDirection::Ltr)
+                            .on_press(Msg("r")),
+                    )
+                },
                 theme,
             );
             if got.iter().zip(want).any(|(a, b)| a.abs_diff(b) > 1) {
@@ -972,11 +997,13 @@ mod audit {
         type Make = fn(&'static Tokens, bool) -> snora::Control<'static, Msg>;
         let makes: [(&str, Make); 2] = [
             ("engine", |_, l| {
-                let c = snora::control(text("Loud")).on_press(Msg("l"));
+                let c =
+                    snora::control(text("Loud"), snora::LayoutDirection::Ltr).on_press(Msg("l"));
                 if l { loud_style(c) } else { c }
             }),
             ("design", |t, l| {
-                let c = snora::design::control(t, text("Loud")).on_press(Msg("l"));
+                let c = snora::design::control(t, text("Loud"), snora::LayoutDirection::Ltr)
+                    .on_press(Msg("l"));
                 if l { loud_style(c) } else { c }
             }),
         ];
@@ -1040,7 +1067,9 @@ mod audit {
     #[test]
     fn on_the_engine_path_the_floor_follows_the_hosts_text_not_the_content() {
         let b = boxes(
-            snora::control(text("x").size(14)).on_press(Msg("a")).into(),
+            snora::control(text("x").size(14), snora::LayoutDirection::Ltr)
+                .on_press(Msg("a"))
+                .into(),
             40.0,
         )[0];
         assert!(
@@ -1050,7 +1079,9 @@ mod audit {
             b.height
         );
         let b = boxes(
-            snora::control(text("x").size(80)).on_press(Msg("a")).into(),
+            snora::control(text("x").size(80), snora::LayoutDirection::Ltr)
+                .on_press(Msg("a"))
+                .into(),
             16.0,
         )[0];
         assert!(
@@ -1063,7 +1094,7 @@ mod audit {
     fn row_of(labels: &[&'static str]) -> Element<'static, Msg> {
         let mut c = iced::widget::column![].spacing(8);
         for l in labels {
-            c = c.push(snora::control(text(*l)).on_press(Msg(l)));
+            c = c.push(snora::control(text(*l), snora::LayoutDirection::Ltr).on_press(Msg(l)));
         }
         iced::widget::container(c).padding(30).into()
     }
@@ -1145,7 +1176,9 @@ mod audit {
             snora::render(
                 snora::AppLayout::new(row_of(&["page"]))
                     .sheet(snora::Sheet::new(
-                        snora::control(text("sheet")).on_press(Msg("sheet")).into(),
+                        snora::control(text("sheet"), snora::LayoutDirection::Ltr)
+                            .on_press(Msg("sheet"))
+                            .into(),
                     ))
                     .on_close_modals(Msg("close")),
             )
@@ -1201,8 +1234,30 @@ mod audit {
         };
         // filter
         for selected in [false, true] {
-            let live = || page(chip::filter(tokens, "Rust", selected, Msg("t")).into());
-            let dead = || page(chip::filter(tokens, "Rust", selected, None::<Msg>).into());
+            let live = || {
+                page(
+                    chip::filter(
+                        tokens,
+                        "Rust",
+                        selected,
+                        Msg("t"),
+                        snora::LayoutDirection::Ltr,
+                    )
+                    .into(),
+                )
+            };
+            let dead = || {
+                page(
+                    chip::filter(
+                        tokens,
+                        "Rust",
+                        selected,
+                        None::<Msg>,
+                        snora::LayoutDirection::Ltr,
+                    )
+                    .into(),
+                )
+            };
             let mut r = Rig::new(dead());
             assert!(
                 r.targets().is_empty(),
@@ -1305,8 +1360,8 @@ mod default_id {
     /// Two `snora::control`s with no `.id()`, as an application writes them.
     fn view() -> Element<'static, Msg> {
         column![
-            snora::control(text("Save")).on_press(Msg("save")),
-            snora::control(text("Cancel")).on_press(Msg("cancel")),
+            snora::control(text("Save"), snora::LayoutDirection::Ltr).on_press(Msg("save")),
+            snora::control(text("Cancel"), snora::LayoutDirection::Ltr).on_press(Msg("cancel")),
         ]
         .into()
     }
@@ -1377,10 +1432,10 @@ mod default_id {
         // Premise: the operation does reach a control that has a name.
         let mut named = Rig::new(
             column![
-                snora::control(text("Save"))
+                snora::control(text("Save"), snora::LayoutDirection::Ltr)
                     .id("save")
                     .on_press(Msg("save")),
-                snora::control(text("Cancel")).on_press(Msg("cancel")),
+                snora::control(text("Cancel"), snora::LayoutDirection::Ltr).on_press(Msg("cancel")),
             ]
             .into(),
         );

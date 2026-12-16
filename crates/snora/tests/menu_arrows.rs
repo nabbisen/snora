@@ -126,7 +126,7 @@ struct Counts {
 
 fn page(c: &Counts) -> Element<'static, Msg> {
     column![
-        snora::control(text("page")).on_press(Msg::Page),
+        snora::control(text("page"), snora::LayoutDirection::Ltr).on_press(Msg::Page),
         text_input("field", "").on_input(Msg::Typed),
         Element::new(Tap {
             keys: c.keys.clone(),
@@ -267,7 +267,9 @@ impl Scene {
         if self.dialog {
             l = l
                 .dialog(snora::Dialog::new(
-                    snora::control(text("OK")).on_press(Msg::Page).into(),
+                    snora::control(text("OK"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg::Page)
+                        .into(),
                 ))
                 .on_close_modals(Msg::Close);
         }
@@ -1344,8 +1346,8 @@ fn letter(c: &str) -> Event {
 fn own_menu(context: bool, dialog: bool) -> Element<'static, Msg> {
     let items = || -> Element<'static, Msg> {
         column![
-            snora::control(text("Own A")).on_press(Msg::Own(0)),
-            snora::control(text("Own B")).on_press(Msg::Own(1)),
+            snora::control(text("Own A"), snora::LayoutDirection::Ltr).on_press(Msg::Own(0)),
+            snora::control(text("Own B"), snora::LayoutDirection::Ltr).on_press(Msg::Own(1)),
         ]
         .into()
     };
@@ -1358,7 +1360,9 @@ fn own_menu(context: bool, dialog: bool) -> Element<'static, Msg> {
     if dialog {
         l = l
             .dialog(snora::Dialog::new(
-                snora::control(text("OK")).on_press(Msg::Page).into(),
+                snora::control(text("OK"), snora::LayoutDirection::Ltr)
+                    .on_press(Msg::Page)
+                    .into(),
             ))
             .on_close_modals(Msg::Close);
     }

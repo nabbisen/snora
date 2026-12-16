@@ -59,35 +59,19 @@ impl Func {
 }
 
 /// The widget functions with **no reading order**, each with why. A reader checks each reason once.
-const DIRECTION_FREE: [(&str, &str); 17] = [
+const DIRECTION_FREE: [(&str, &str); 12] = [
     (
         "design/button.rs::primary",
-        "one centred label in one button",
-    ),
-    (
-        "design/button.rs::primary_maybe",
         "one centred label in one button",
     ),
     (
         "design/button.rs::secondary",
         "one centred label in one button",
     ),
-    (
-        "design/button.rs::secondary_maybe",
-        "one centred label in one button",
-    ),
     ("design/button.rs::ghost", "one centred label in one button"),
-    (
-        "design/button.rs::ghost_maybe",
-        "one centred label in one button",
-    ),
     ("design/button.rs::link", "one centred label in one button"),
     (
         "design/button.rs::danger",
-        "one centred label in one button",
-    ),
-    (
-        "design/button.rs::danger_maybe",
         "one centred label in one button",
     ),
     (
@@ -102,7 +86,6 @@ const DIRECTION_FREE: [(&str, &str); 17] = [
         "design/card.rs::selected",
         "a container around the caller's content; it lays out nothing of its own",
     ),
-    ("design/chip.rs::filter", "one label in one button"),
     (
         "design/chip.rs::tag",
         "one label in a container; a single label has nothing to order",
@@ -673,7 +656,7 @@ fn a_planted_design_widget_with_no_tokens_is_found() {
 /// parameter is there, the layout is left-to-right under it, and nothing fails. This table is that step.
 ///
 /// One row per function the guard's own parser lists as taking a `LayoutDirection` (30 on the day it was
-/// written), as `(function, "file::test", call)`, **sorted by the function's file**, with a comment line before
+/// written, 35 from 0.74, when the four `*_maybe` buttons and `chip::filter` took one: RFC-151), as `(function, "file::test", call)`, **sorted by the function's file**, with a comment line before
 /// each file's group. It is a literal list, **not derived from the source it guards** (a table built from the
 /// functions would pass for a function with no test, which is the row). Reading it is a reviewer's job once.
 ///
@@ -690,8 +673,8 @@ fn a_planted_design_widget_with_no_tokens_is_found() {
 /// `assert_mirrored`, and then never calls it on that widget, passes. What the table stops is a widget with a
 /// signature and **no test at all**, and a test that is renamed, moved or emptied of its law. That the law is
 /// *applied to the widget* is what the planted-defect rows of each widget's own commit showed.
-/// `(function, "file::test", call)`: thirty rows.
-type MirrorTable = [(&'static str, &'static str, &'static str); 30];
+/// `(function, "file::test", call)`: thirty-five rows.
+type MirrorTable = [(&'static str, &'static str, &'static str); 35];
 
 const MIRROR_TESTS: MirrorTable = [
     // snora-widgets/src/crumb.rs
@@ -700,7 +683,33 @@ const MIRROR_TESTS: MirrorTable = [
         "mirrored_layout.rs::the_breadcrumb_is_a_mirror_image_and_its_separator_flips",
         "snora::widget::app_breadcrumb(",
     ),
+    // snora-widgets/src/design/button.rs
+    (
+        "design/button.rs::danger_maybe",
+        "disabled_button_look.rs::the_slash_is_beside_the_label_and_never_across_it",
+        "button::danger_maybe(",
+    ),
+    (
+        "design/button.rs::ghost_maybe",
+        "disabled_button_look.rs::the_slash_is_beside_the_label_and_never_across_it",
+        "button::ghost_maybe(",
+    ),
+    (
+        "design/button.rs::primary_maybe",
+        "disabled_button_look.rs::the_slash_is_beside_the_label_and_never_across_it",
+        "button::primary_maybe(",
+    ),
+    (
+        "design/button.rs::secondary_maybe",
+        "disabled_button_look.rs::the_slash_is_beside_the_label_and_never_across_it",
+        "button::secondary_maybe(",
+    ),
     // snora-widgets/src/design/chip.rs
+    (
+        "design/chip.rs::filter",
+        "disabled_button_look.rs::the_slash_is_beside_the_label_and_never_across_it",
+        "chip::filter(",
+    ),
     (
         "design/chip.rs::removable",
         "five_widgets_mirrored.rs::the_removable_chip_is_a_mirror_image",
@@ -1042,11 +1051,11 @@ fn every_direction_taking_widget_function_has_a_mirror_test() {
     // make an empty or short table pass.
     assert_eq!(
         taking.len(),
-        30,
-        "the parser lists {} direction-taking widget functions, and the table was written for 30: {taking:?}",
+        35,
+        "the parser lists {} direction-taking widget functions, and the table was written for 35: {taking:?}",
         taking.len()
     );
-    assert_eq!(MIRROR_TESTS.len(), 30);
+    assert_eq!(MIRROR_TESTS.len(), 35);
     let problems = mirror_table_problems(&MIRROR_TESTS, &taking, &test_source);
     assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
 }

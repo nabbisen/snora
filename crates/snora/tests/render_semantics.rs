@@ -1003,8 +1003,8 @@ mod header_menu_set_while_closed {
     /// The page: two `snora::control`s, each a focus target; the first publishes `BodyPressed`.
     fn page() -> Element<'static, Msg> {
         column![
-            snora::control(text("Page")).on_press(Msg::BodyPressed),
-            snora::control(text("Other")).on_press(Msg::DialogOk),
+            snora::control(text("Page"), snora::LayoutDirection::Ltr).on_press(Msg::BodyPressed),
+            snora::control(text("Other"), snora::LayoutDirection::Ltr).on_press(Msg::DialogOk),
         ]
         .spacing(8)
         .into()

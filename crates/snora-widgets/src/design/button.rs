@@ -30,11 +30,12 @@
 //! status, ignores the pointer and the keyboard, and is skipped by Tab. **From 0.74 it is drawn to be read** (RFC-151): no
 //! fill, the palette's `border` as its edge (a ghost keeps none), a `text_muted` label, and **a slash beside the label**, in
 //! room the button keeps on both sides of its label in every state, so that nothing moves when it is disabled. The pointer over
-//! it is the "not allowed" sign. `.direction(..)` says which edge the slash is at.
+//! it is the "not allowed" sign. The `direction` argument of each `*_maybe` (required, last) says which edge the slash is at.
 //!
 //! # Usage
 //!
 //! ```rust,no_run
+//! use snora_core::LayoutDirection;
 //! use snora_design::Tokens;
 //! use snora_widgets::design::button;
 //!
@@ -46,8 +47,8 @@
 //! // Enabled
 //! let save = button::primary(&tokens, "Save", Message::Save);
 //!
-//! // Disabled
-//! let save = button::primary_maybe(&tokens, "Save", None::<Message>);
+//! // Disabled: the direction the slash is drawn for is the last argument, and required (RFC-151).
+//! let save = button::primary_maybe(&tokens, "Save", None::<Message>, LayoutDirection::Ltr);
 //!
 //! // Among rows that arrive, leave or move: an id that stays the same keeps focus on it (RFC-149).
 //! let delete: iced::Element<'_, Message> = button::danger(&tokens, "Delete", Message::Save)
@@ -69,11 +70,14 @@ use snora_style as style;
 
 // ---- helpers ----------------------------------------------------------------
 
+/// `direction` is where a disabled button's slash is (RFC-151). **The four variants that are never disabled** (`primary`, `secondary`,
+/// `ghost`, `danger`) **pass `Ltr`**: their slash is never drawn, so it has no side, and they take no argument for it.
 fn make_button<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
     style_fn: fn(&Tokens, button::Status) -> button::Style,
+    direction: LayoutDirection,
 ) -> Button<'a, Message> {
     let t = tokens.clone();
     // RFC-116: `control` in place of `button`, so every variant is a focus
@@ -88,7 +92,10 @@ fn make_button<'a, Message: Clone + 'a>(
         )
         .padding(BUTTON_DEFAULT_PADDING)
         .on_press_maybe(on_press),
-        face: Some(disabled_face(tokens, style_fn, tokens.palette.background)),
+        face: Some(
+            disabled_face(tokens, style_fn, tokens.palette.background)
+                .mirrored(direction == LayoutDirection::Rtl),
+        ),
     }
 }
 
@@ -108,16 +115,6 @@ pub struct Button<'a, Message> {
 }
 
 impl<'a, Message> Button<'a, Message> {
-    /// **Which edge is the start, for the slash a disabled button draws** (RFC-151): under [`LayoutDirection::Rtl`] the slash is
-    /// at the right of the label. The room is on both sides in every state and the label stays centered, so this moves nothing
-    /// else. Default [`LayoutDirection::Ltr`]. A [`link`] has no disabled state and ignores it.
-    pub fn direction(mut self, direction: LayoutDirection) -> Self {
-        self.face = self
-            .face
-            .map(|face| face.mirrored(direction == LayoutDirection::Rtl));
-        self
-    }
-
     /// Names this button, as `snora::control(..).id(..)` names a control: `focus(id)` reaches it, and **focus stays
     /// on it when rows arrive, leave or move, if the id stays the same** (RFC-149). Make the id once, in your
     /// state, from the row's own key; an id made anew in every `view` counts as none.
@@ -149,19 +146,30 @@ pub fn primary<'a, Message: Clone + 'a>(
     label: impl Into<String>,
     on_press: Message,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, Some(on_press), style::button::primary)
+    make_button(
+        tokens,
+        label,
+        Some(on_press),
+        style::button::primary,
+        LayoutDirection::Ltr,
+    )
 }
 
 /// Filled accent button with optional press handler.
 ///
 /// `on_press: None` produces a disabled button styled with the `Disabled`
 /// status automatically.
+///
+/// **`direction` is required** (RFC-151, RFC-133 Q-1: no default): a disabled button draws a slash at the start of its label,
+/// and which edge that is depends on the writing direction. The button keeps room for the slash on both sides in every
+/// state, so the label stays centered and nothing moves; `direction` says only which side the slash is on.
 pub fn primary_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
+    direction: LayoutDirection,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, on_press, style::button::primary)
+    make_button(tokens, label, on_press, style::button::primary, direction)
 }
 
 /// Outlined accent button (secondary action).
@@ -175,16 +183,27 @@ pub fn secondary<'a, Message: Clone + 'a>(
     label: impl Into<String>,
     on_press: Message,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, Some(on_press), style::button::secondary)
+    make_button(
+        tokens,
+        label,
+        Some(on_press),
+        style::button::secondary,
+        LayoutDirection::Ltr,
+    )
 }
 
 /// Outlined accent button with optional press handler.
+///
+/// **`direction` is required** (RFC-151, RFC-133 Q-1: no default): a disabled button draws a slash at the start of its label,
+/// and which edge that is depends on the writing direction. The button keeps room for the slash on both sides in every
+/// state, so the label stays centered and nothing moves; `direction` says only which side the slash is on.
 pub fn secondary_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
+    direction: LayoutDirection,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, on_press, style::button::secondary)
+    make_button(tokens, label, on_press, style::button::secondary, direction)
 }
 
 /// Ghost button (no fill or border at rest; tertiary / low-emphasis action).
@@ -202,16 +221,27 @@ pub fn ghost<'a, Message: Clone + 'a>(
     label: impl Into<String>,
     on_press: Message,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, Some(on_press), style::button::ghost)
+    make_button(
+        tokens,
+        label,
+        Some(on_press),
+        style::button::ghost,
+        LayoutDirection::Ltr,
+    )
 }
 
 /// Ghost button with optional press handler.
+///
+/// **`direction` is required** (RFC-151, RFC-133 Q-1: no default): a disabled button draws a slash at the start of its label,
+/// and which edge that is depends on the writing direction. The button keeps room for the slash on both sides in every
+/// state, so the label stays centered and nothing moves; `direction` says only which side the slash is on.
 pub fn ghost_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
+    direction: LayoutDirection,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, on_press, style::button::ghost)
+    make_button(tokens, label, on_press, style::button::ghost, direction)
 }
 
 /// A link: the ghost button's colors, **underlined**, for something that
@@ -326,14 +356,25 @@ pub fn danger<'a, Message: Clone + 'a>(
     label: impl Into<String>,
     on_press: Message,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, Some(on_press), style::button::danger)
+    make_button(
+        tokens,
+        label,
+        Some(on_press),
+        style::button::danger,
+        LayoutDirection::Ltr,
+    )
 }
 
 /// Danger button with optional press handler.
+///
+/// **`direction` is required** (RFC-151, RFC-133 Q-1: no default): a disabled button draws a slash at the start of its label,
+/// and which edge that is depends on the writing direction. The button keeps room for the slash on both sides in every
+/// state, so the label stays centered and nothing moves; `direction` says only which side the slash is on.
 pub fn danger_maybe<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     on_press: Option<Message>,
+    direction: LayoutDirection,
 ) -> Button<'a, Message> {
-    make_button(tokens, label, on_press, style::button::danger)
+    make_button(tokens, label, on_press, style::button::danger, direction)
 }

@@ -26,18 +26,18 @@ enum Msg {
 static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
 
 fn ctl(label: &'static str) -> Element<'static, Msg> {
-    snora::control(text(label))
+    snora::control(text(label), snora::LayoutDirection::Ltr)
         .on_press(Msg::Press(label))
         .into()
 }
 
 /// A control with no handler: disabled, so it is not a focus target.
 fn disabled(label: &'static str) -> Element<'static, Msg> {
-    snora::control(text(label)).into()
+    snora::control(text(label), snora::LayoutDirection::Ltr).into()
 }
 
 fn ctl_id(label: &'static str, id: &'static str) -> Element<'static, Msg> {
-    snora::control(text(label))
+    snora::control(text(label), snora::LayoutDirection::Ltr)
         .on_press(Msg::Press(label))
         .id(id)
         .into()
@@ -557,7 +557,7 @@ fn rule_6_f6_never_presses_and_a_held_f6_moves_once_per_press() {
 fn the_design_path_walks_the_same_zones() {
     let t: &'static snora::design::Tokens = Box::leak(Box::new(snora::design::Tokens::light()));
     let dc = |label: &'static str| -> Element<'static, Msg> {
-        snora::design::control(t, text(label))
+        snora::design::control(t, text(label), snora::LayoutDirection::Ltr)
             .on_press(Msg::Press(label))
             .into()
     };

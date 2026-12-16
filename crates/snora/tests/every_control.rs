@@ -537,7 +537,7 @@ fn every_zone_is_reached_by_f6_with_its_ring_on_every_stock_theme() {
     for theme in Theme::ALL {
         failures.extend(zone_failures(&format!("stock {theme}"), theme, &|| {
             render(zone_layout(|label| {
-                snora::control(iced::widget::text(label))
+                snora::control(iced::widget::text(label), snora::LayoutDirection::Ltr)
                     .on_press(msg(label))
                     .into()
             }))
@@ -555,9 +555,13 @@ fn every_zone_is_reached_by_f6_with_its_ring_in_every_preset() {
         failures.extend(zone_failures(preset, &theme, &|| {
             snora::design::render(
                 zone_layout(move |label| {
-                    snora::design::control(tokens, iced::widget::text(label))
-                        .on_press(msg(label))
-                        .into()
+                    snora::design::control(
+                        tokens,
+                        iced::widget::text(label),
+                        snora::LayoutDirection::Ltr,
+                    )
+                    .on_press(msg(label))
+                    .into()
                 }),
                 tokens,
             )
@@ -585,7 +589,7 @@ fn id_subjects() -> Vec<IdSubject> {
             publishes: "plain",
             build: Box::new(|| {
                 iced::widget::container(
-                    snora::control(iced::widget::text("Open"))
+                    snora::control(iced::widget::text("Open"), snora::LayoutDirection::Ltr)
                         .on_press(msg("plain"))
                         .id("plain"),
                 )
@@ -628,9 +632,13 @@ fn designed_id_subjects(tokens: &'static snora::design::Tokens) -> Vec<IdSubject
             publishes: "plain",
             build: Box::new(move || {
                 iced::widget::container(
-                    snora::design::control(tokens, iced::widget::text("Open"))
-                        .on_press(msg("plain"))
-                        .id("plain"),
+                    snora::design::control(
+                        tokens,
+                        iced::widget::text("Open"),
+                        snora::LayoutDirection::Ltr,
+                    )
+                    .on_press(msg("plain"))
+                    .id("plain"),
                 )
                 .padding(24)
                 .into()
@@ -1792,9 +1800,13 @@ fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
                     }
                 }
                 // Nothing of its own to size it: exactly the floor.
-                let bare = snora::design::control(t, space().width(1).height(1))
-                    .mark_alone()
-                    .on_press(msg("bare"));
+                let bare = snora::design::control(
+                    t,
+                    space().width(1).height(1),
+                    snora::LayoutDirection::Ltr,
+                )
+                .mark_alone()
+                .on_press(msg("bare"));
                 let boxes = control_boxes(Element::from(bare), 12.0);
                 assert_eq!(
                     boxes.len(),
@@ -1817,7 +1829,7 @@ fn a_design_target_is_the_largest_of_the_token_24_and_one_and_a_half_labels() {
     // The engine path: the same rule with the host's text in place of the label token.
     for host in [10.0_f32, 16.0, 24.0, 40.0] {
         let floor = 24.0_f32.max(1.5 * host);
-        let bare = snora::control(space().width(1).height(1))
+        let bare = snora::control(space().width(1).height(1), snora::LayoutDirection::Ltr)
             .mark_alone()
             .on_press(msg("bare"));
         let boxes = control_boxes(Element::from(bare), host);
@@ -2228,7 +2240,14 @@ fn a_filter_chip_keeps_its_focus_when_it_becomes_selected() {
         assert_keeps_focus_after_its_press(
             &format!("{preset} chip::filter"),
             &move |selected| {
-                snora::design::chip::filter(tokens, "Rust", selected, msg("toggle")).into()
+                snora::design::chip::filter(
+                    tokens,
+                    "Rust",
+                    selected,
+                    msg("toggle"),
+                    snora::LayoutDirection::Ltr,
+                )
+                .into()
             },
             0,
             1,

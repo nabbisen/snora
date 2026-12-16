@@ -56,7 +56,7 @@ impl RingConfig {
 /// # #[derive(Clone)] enum Message { Open }
 /// # fn view<'a>() -> iced::Element<'a, Message> {
 /// // before: iced::widget::button(row![text("📂"), text("Open")]).on_press(Message::Open)
-/// snora::control(row![text("📂"), text("Open")])
+/// snora::control(row![text("📂"), text("Open")], snora::LayoutDirection::Ltr)
 ///     .on_press(Message::Open)
 ///     .padding([6, 12])
 ///     .into()
@@ -86,7 +86,7 @@ impl RingConfig {
 /// # use iced::widget::text;
 /// # #[derive(Clone)] enum Message { Save }
 /// # fn view<'a>(tokens: snora::design::Tokens) -> iced::Element<'a, Message> {
-/// snora::control(text("Save"))
+/// snora::control(text("Save"), snora::LayoutDirection::Ltr)
 ///     .on_press(Message::Save)
 ///     .style(move |_theme, status| snora::design::style::button::secondary(&tokens, status))
 ///     .into()
@@ -165,7 +165,8 @@ pub struct Control<'a, Message> {
     keeps_focus: bool,
     /// Declared with [`mark_alone`](Control::mark_alone) (RFC-151).
     mark_alone: bool,
-    /// Set with [`direction`](Control::direction) (RFC-151).
+    /// The writing direction, which the application gave (RFC-151, RFC-133 Q-1): which edge is the start, for the slash a disabled
+    /// control draws beside its content.
     direction: LayoutDirection,
 }
 
@@ -178,7 +179,7 @@ pub struct Control<'a, Message> {
 /// # #[derive(Clone)] enum Message { Open }
 /// # fn view<'a>() -> iced::Element<'a, Message> {
 /// // iced::widget::button(text("Open")).on_press(Message::Open)
-/// snora::control(text("Open")).on_press(Message::Open).into()
+/// snora::control(text("Open"), snora::LayoutDirection::Ltr).on_press(Message::Open).into()
 /// # }
 /// ```
 ///
@@ -186,8 +187,13 @@ pub struct Control<'a, Message> {
 /// control is disabled: it draws as `button::Status::Disabled`, Tab skips it and
 /// nothing presses it. See [`Control`] for everything that is built in, and for the ring's
 /// guarantee.
+///
+/// **`direction` is required, as the last argument** (RFC-151, RFC-133 Q-1: no default): a control with no press handler can
+/// always be disabled, a disabled control draws a slash at the start of its content, and which edge that is depends on the
+/// writing direction. Pass the one the application's [`AppLayout`](crate::AppLayout) has.
 pub fn control<'a, Message: Clone + 'a>(
     content: impl Into<Element<'a, Message>>,
+    direction: LayoutDirection,
 ) -> Control<'a, Message> {
     Control {
         content: content.into(),
@@ -211,7 +217,7 @@ pub fn control<'a, Message: Clone + 'a>(
         id: None,
         keeps_focus: false,
         mark_alone: false,
-        direction: LayoutDirection::Ltr,
+        direction,
     }
 }
 
@@ -221,6 +227,7 @@ pub fn control<'a, Message: Clone + 'a>(
 pub(crate) fn designed<'a, Message: Clone + 'a>(
     tokens: &snora_design::Tokens,
     content: impl Into<Element<'a, Message>>,
+    direction: LayoutDirection,
 ) -> Control<'a, Message> {
     let for_style = tokens.clone();
     Control {
@@ -244,7 +251,7 @@ pub(crate) fn designed<'a, Message: Clone + 'a>(
         id: None,
         keeps_focus: false,
         mark_alone: false,
-        direction: LayoutDirection::Ltr,
+        direction,
     }
 }
 
@@ -287,7 +294,7 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
     /// # impl App {
     /// // view: the dialog's safe choice has an id.
     /// fn cancel<'a>(&self) -> iced::Element<'a, Message> {
-    ///     snora::control(text("Cancel"))
+    ///     snora::control(text("Cancel"), snora::LayoutDirection::Ltr)
     ///         .id("confirm-cancel")
     ///         .on_press(Message::Cancel)
     ///         .into()
@@ -334,7 +341,7 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
     /// # use iced::widget::text;
     /// # #[derive(Clone)] enum Message { ToggleAdvanced }
     /// # fn view<'a>() -> iced::Element<'a, Message> {
-    /// snora::control(text("Advanced settings"))
+    /// snora::control(text("Advanced settings"), snora::LayoutDirection::Ltr)
     ///     .on_press(Message::ToggleAdvanced)
     ///     .keeps_focus("advanced-settings")
     ///     .into()
@@ -394,7 +401,7 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
     /// # use iced::widget::text;
     /// # #[derive(Clone)] enum Message { Close }
     /// # fn view<'a>() -> iced::Element<'a, Message> {
-    /// snora::control(text("×"))
+    /// snora::control(text("×"), snora::LayoutDirection::Ltr)
     ///     .mark_alone()
     ///     .on_press_maybe(None::<Message>)
     ///     .into()
@@ -402,15 +409,6 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
     /// ```
     pub fn mark_alone(mut self) -> Self {
         self.mark_alone = true;
-        self
-    }
-
-    /// **Which edge is the start**, for the slash a disabled control draws beside its content (RFC-151): under
-    /// [`LayoutDirection::Rtl`] the slash is at the right. The room is on both sides in every state and the content stays centered,
-    /// so this moves nothing else. Default [`LayoutDirection::Ltr`]. A control that is a [`mark_alone`](Self::mark_alone) has the
-    /// slash across it, which has no side, so it ignores this.
-    pub fn direction(mut self, direction: LayoutDirection) -> Self {
-        self.direction = direction;
         self
     }
 
@@ -548,8 +546,8 @@ mod tests {
     #[test]
     fn the_engine_default_is_iced_primary_and_style_replaces_it() {
         for theme in Theme::ALL {
-            let default = control::<Msg>(text("x"));
-            let replaced = control::<Msg>(text("x")).style(button::danger);
+            let default = control::<Msg>(text("x"), LayoutDirection::Ltr);
+            let replaced = control::<Msg>(text("x"), LayoutDirection::Ltr).style(button::danger);
             for status in STATUSES {
                 assert_eq!(
                     (default.style)(theme, status),
@@ -577,9 +575,9 @@ mod tests {
     fn the_design_default_is_ghost_and_style_replaces_it() {
         for (preset, tokens) in snora_design::Tokens::presets() {
             let theme = snora_style::theme::theme(&tokens);
-            let default = designed::<Msg>(&tokens, text("x"));
+            let default = designed::<Msg>(&tokens, text("x"), LayoutDirection::Ltr);
             let for_style = tokens.clone();
-            let replaced = designed::<Msg>(&tokens, text("x"))
+            let replaced = designed::<Msg>(&tokens, text("x"), LayoutDirection::Ltr)
                 .style(move |_theme, status| snora_style::button::primary(&for_style, status));
             for status in STATUSES {
                 assert_eq!(
@@ -617,7 +615,9 @@ mod tests {
     fn the_ring_guarantee_in_the_rustdoc_holds() {
         let mut misses = Vec::new();
         for theme in Theme::ALL {
-            let ring = control::<Msg>(text("x")).ring.color(theme);
+            let ring = control::<Msg>(text("x"), LayoutDirection::Ltr)
+                .ring
+                .color(theme);
             let b = &theme.extended_palette().background;
             for (tier, color) in [
                 ("base", b.base.color),
@@ -693,7 +693,9 @@ mod tests {
         let to_iced = snora_style::color::to_iced_color;
         for (preset, tokens) in snora_design::Tokens::presets() {
             let theme = snora_style::theme::theme(&tokens);
-            let ring = designed::<Msg>(&tokens, text("x")).ring.color(&theme);
+            let ring = designed::<Msg>(&tokens, text("x"), LayoutDirection::Ltr)
+                .ring
+                .color(&theme);
             let p = &tokens.palette;
             for (name, color) in [
                 ("background", p.background),

@@ -438,7 +438,7 @@ fn the_design_card_exists_only_with_a_dialog() {
 fn the_two_render_paths_compose_the_same_elements() {
     let layout = || -> Layout {
         AppLayout::new(
-            snora::control(text("page button"))
+            snora::control(text("page button"), snora::LayoutDirection::Ltr)
                 .on_press(Msg::CloseModals)
                 .into(),
         )
@@ -455,7 +455,7 @@ fn the_two_render_paths_compose_the_same_elements() {
             Msg::CloseModals,
         )])
         .dialog(Dialog::new(
-            snora::control(text("dialog button"))
+            snora::control(text("dialog button"), snora::LayoutDirection::Ltr)
                 .on_press(Msg::CloseModals)
                 .into(),
         ))
@@ -513,7 +513,7 @@ fn a_layer_exists_only_when_its_field_is_populated() {
             .collect::<Vec<_>>()
     };
     let page_button = || -> Element<'static, Msg> {
-        snora::control(text("page button"))
+        snora::control(text("page button"), snora::LayoutDirection::Ltr)
             .on_press(Msg::CloseModals)
             .into()
     };

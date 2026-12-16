@@ -407,18 +407,18 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
         }),
         // A disabled button is not a focus target: Tab skips it.
         subject("button::primary_maybe(None)", &[], move || {
-            button::primary_maybe(tokens, "Save", None).into()
+            button::primary_maybe(tokens, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         // The other three `*_maybe` constructors, which make their button through the same helper and could each drift
         // (0.68 F2): a `None` is no focus target, and Tab and Enter publish nothing.
         subject("button::secondary_maybe(None)", &[], move || {
-            button::secondary_maybe(tokens, "Save", None).into()
+            button::secondary_maybe(tokens, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         subject("button::ghost_maybe(None)", &[], move || {
-            button::ghost_maybe(tokens, "Save", None).into()
+            button::ghost_maybe(tokens, "Save", None, snora::LayoutDirection::Ltr).into()
         }),
         subject("button::danger_maybe(None)", &[], move || {
-            button::danger_maybe(tokens, "Delete", None).into()
+            button::danger_maybe(tokens, "Delete", None, snora::LayoutDirection::Ltr).into()
         }),
         subject(
             "notice action and dismiss",
@@ -468,7 +468,14 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
             },
         ),
         subject("chip::filter", &["toggle"], move || {
-            chip::filter(tokens, "Rust", false, msg("toggle")).into()
+            chip::filter(
+                tokens,
+                "Rust",
+                false,
+                msg("toggle"),
+                snora::LayoutDirection::Ltr,
+            )
+            .into()
         }),
         subject("chip::removable", &["toggle", "remove"], move || {
             chip::removable(
@@ -733,6 +740,7 @@ pub fn result_card_with(
         } else {
             card::surface(tokens, content)
         },
+        snora::LayoutDirection::Ltr,
     );
     let control = match id {
         Some(id) => control.id(id),

@@ -30,23 +30,23 @@ button::danger(t, "Delete", Message::Delete);
 
 impl App {
     #[rustfmt::skip]
-    fn buttons_maybe(&self) {
+    fn buttons_maybe(&self, direction: LayoutDirection) {
 let t = &self.tokens;
 use snora::design::button;
 // ANCHOR: buttons_maybe
-button::primary_maybe(t, "Save", self.can_save.then_some(Message::Save));
-button::danger_maybe(t, "Delete", self.can_delete.then_some(Message::Delete));
+button::primary_maybe(t, "Save", self.can_save.then_some(Message::Save), direction);
+button::danger_maybe(t, "Delete", self.can_delete.then_some(Message::Delete), direction);
 // ANCHOR_END: buttons_maybe
 }
 }
 
 impl App {
     #[rustfmt::skip]
-    fn buttons_control(&self, my_custom_content: Element<'static, Message>) -> impl Into<Element<'_, Message>> {
+    fn buttons_control(&self, my_custom_content: Element<'static, Message>, direction: LayoutDirection) -> impl Into<Element<'_, Message>> {
 use snora::design::style;
 let tok = self.tokens.clone();
 // ANCHOR: buttons_control
-snora::design::control(&self.tokens, my_custom_content)
+snora::design::control(&self.tokens, my_custom_content, direction)
     .on_press(Message::Save)
     .style(move |_theme, status| style::button::primary(&tok, status))
 // ANCHOR_END: buttons_control
@@ -122,13 +122,13 @@ container(my_content)
 
 impl App {
     #[rustfmt::skip]
-    fn chips_filter(&self) {
+    fn chips_filter(&self, direction: LayoutDirection) {
 let tokens = self.tokens.clone();
 // ANCHOR: chips_filter
 use snora::design::chip;
 
-chip::filter(&tokens, "Draft",   self.show_drafts, Message::ToggleDrafts);
-chip::filter(&tokens, "Active",  self.show_active, Message::ToggleActive);
+chip::filter(&tokens, "Draft", self.show_drafts, Message::ToggleDrafts, direction);
+chip::filter(&tokens, "Active", self.show_active, Message::ToggleActive, direction);
 // ANCHOR_END: chips_filter
 }
 
@@ -163,12 +163,12 @@ chip::removable(
 
 impl App {
     #[rustfmt::skip]
-    fn chips_loop(&self) {
+    fn chips_loop(&self, direction: LayoutDirection) {
 use snora::design::chip;
 let tokens = self.tokens.clone();
 // ANCHOR: chips_loop
 for tag in &self.active_tags {
-    chip::filter(&tokens, tag.as_str(), true, Message::RemoveTag(tag.clone()));
+    chip::filter(&tokens, tag.as_str(), true, Message::RemoveTag(tag.clone()), direction);
 }
 // ANCHOR_END: chips_loop
 }
@@ -280,7 +280,7 @@ let tokens = self.tokens.clone();
 // ANCHOR: v021_chips
 use snora::design::chip;
 
-chip::filter(&tokens, "Draft", self.show_drafts, Message::ToggleDrafts);
+chip::filter(&tokens, "Draft", self.show_drafts, Message::ToggleDrafts, direction);
 chip::removable(&tokens, "Tag: Rust", true, Message::Toggle, Message::Remove, direction);
 // ANCHOR_END: v021_chips
 }

@@ -192,7 +192,9 @@ fn menu(id: u8, label: &str, items: u8) -> Menu<u8, u8> {
 }
 
 fn flip_button() -> Element<'static, Msg> {
-    snora::control(text("Flip")).on_press(Msg::Go).into()
+    snora::control(text("Flip"), snora::LayoutDirection::Ltr)
+        .on_press(Msg::Go)
+        .into()
 }
 
 fn header(
@@ -215,8 +217,8 @@ fn header(
 
 fn page() -> Element<'static, Msg> {
     column![
-        snora::control(text("Body A")).on_press(Msg::Go),
-        snora::control(text("Body B")).on_press(Msg::Go)
+        snora::control(text("Body A"), snora::LayoutDirection::Ltr).on_press(Msg::Go),
+        snora::control(text("Body B"), snora::LayoutDirection::Ltr).on_press(Msg::Go)
     ]
     .into()
 }
@@ -241,7 +243,9 @@ fn skeleton(dir: LayoutDirection, labels: SideBarLabels) -> Element<'static, Msg
         .header(header(dir, false, 1, true, None))
         .side_bar(snora::widget::app_side_bar_with(rail(2), dir, labels))
         .footer(snora::widget::app_footer(
-            snora::control(text("Foot")).on_press(Msg::Go).into(),
+            snora::control(text("Foot"), snora::LayoutDirection::Ltr)
+                .on_press(Msg::Go)
+                .into(),
             snora::LayoutDirection::Ltr,
         ))
         .direction(dir);
@@ -334,7 +338,7 @@ fn an_unmirrored_row_is_the_row_it_wraps_to_the_pixel() {
         row![
             container(text("a")).width(Length::Fixed(60.0)),
             container(text("b")).width(Length::Fill),
-            snora::control(text("c")).on_press(Msg::Go),
+            snora::control(text("c"), snora::LayoutDirection::Ltr).on_press(Msg::Go),
         ]
         .spacing(5)
         .padding(9)

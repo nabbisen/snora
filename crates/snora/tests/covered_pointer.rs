@@ -726,7 +726,11 @@ fn a_header_menu_and_a_context_menu_together_are_both_live_and_close_once() {
     let view = || {
         snora::render(
             AppLayout::new(page_button())
-                .header_menu(snora::control(text("own")).on_press(Msg::Own).into())
+                .header_menu(
+                    snora::control(text("own"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg::Own)
+                        .into(),
+                )
                 // The menus draw where the application puts them; unpositioned, both sit at the
                 // top-left corner and one hides the other, so this one is placed.
                 .context_menu(placed(snora::widget::render_menu(
@@ -773,9 +777,13 @@ fn a_header_menu_and_a_context_menu_together_are_both_live_and_close_once() {
 #[test]
 fn a_sheet_with_no_close_message_blocks_the_pointer_the_wheel_and_tab() {
     let view = || {
-        snora::render(AppLayout::new(page_button()).sheet(Sheet::new(
-            snora::control(text("sheet")).on_press(Msg::SheetOk).into(),
-        )))
+        snora::render(
+            AppLayout::new(page_button()).sheet(Sheet::new(
+                snora::control(text("sheet"), snora::LayoutDirection::Ltr)
+                    .on_press(Msg::SheetOk)
+                    .into(),
+            )),
+        )
     };
     let mut r = Rig::new(view());
     assert_eq!(
@@ -824,7 +832,9 @@ fn menu_and_dialog(dialog_up: bool) -> Element<'static, Msg> {
     if dialog_up {
         l = l
             .dialog(Dialog::new(
-                snora::control(text("OK")).on_press(Msg::Own).into(),
+                snora::control(text("OK"), snora::LayoutDirection::Ltr)
+                    .on_press(Msg::Own)
+                    .into(),
             ))
             .on_close_modals(Msg::CloseModals);
     }
@@ -898,8 +908,11 @@ fn a_press_under_a_dialog_and_a_context_menu_closes_the_dialog_only() {
 /// menu is not a `Cover`: with no backdrop it covers nothing. A sinkless sheet is, and joins `Cover::ALL`.)
 #[test]
 fn every_overlay_gets_the_pointer_over_its_own_bounds_with_and_without_a_close_message() {
-    let own =
-        || -> Element<'static, Msg> { snora::control(text("mine")).on_press(Msg::Own).into() };
+    let own = || -> Element<'static, Msg> {
+        snora::control(text("mine"), snora::LayoutDirection::Ltr)
+            .on_press(Msg::Own)
+            .into()
+    };
     let item = Msg::Menu(MenuAction::MenuItemPressed {
         menu_id: 0,
         menu_item_id: 1,

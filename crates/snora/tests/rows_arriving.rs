@@ -32,7 +32,7 @@ enum Layout {
 }
 
 fn row(n: u32) -> Element<'static, Press> {
-    snora::control(text(format!("item {n}")))
+    snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
         .on_press(Press)
         .into()
 }

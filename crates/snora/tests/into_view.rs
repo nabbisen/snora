@@ -208,7 +208,7 @@ fn id(n: u32) -> Id {
 
 fn item(kind: Kind, n: u32) -> Element<'static, Msg> {
     match kind {
-        Kind::Control => snora::control(text(format!("item {n}")))
+        Kind::Control => snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
             .id(id(n))
             .on_press(Msg::Press(n))
             .into(),
@@ -634,7 +634,7 @@ fn a_new_input_focused_where_the_old_state_was_is_shown() {
 /// One focus target above a long space, with **an id made here, in `view`**.
 fn renamed_each_time(what: &str) -> Element<'static, Msg> {
     let target: Element<'static, Msg> = match what {
-        "control" => snora::control(text("a control"))
+        "control" => snora::control(text("a control"), snora::LayoutDirection::Ltr)
             .id(Id::unique())
             .on_press(Msg::Press(0))
             .into(),
@@ -701,7 +701,8 @@ fn rows(layout: Layout, added: u32, keeps: bool) -> Element<'static, Msg> {
         all
     };
     let one = |n: u32| -> Element<'static, Msg> {
-        let control = snora::control(text(format!("item {n}"))).on_press(Msg::Press(n));
+        let control = snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
+            .on_press(Msg::Press(n));
         if keeps && n == TARGET {
             control.keeps_focus("target").into()
         } else {
@@ -1019,7 +1020,7 @@ fn a_press_that_puts_as_many_back_as_it_took_scrolls_nothing() {
 /// One flat column; each item removes itself.
 fn removable(ids: &[u32]) -> Element<'static, Msg> {
     let items = ids.iter().map(|&n| {
-        snora::control(text(format!("item {n}")))
+        snora::control(text(format!("item {n}")), snora::LayoutDirection::Ltr)
             .on_press(Msg::Remove(n))
             .into()
     });
@@ -1365,9 +1366,12 @@ fn sideways(direction: LayoutDirection) -> Element<'static, Msg> {
         items = items.push(item(Kind::Control, n));
     }
     items = items.push(
-        snora::control(container(text("wide")).width(500))
-            .id(id(50))
-            .on_press(Msg::Press(50)),
+        snora::control(
+            container(text("wide")).width(500),
+            snora::LayoutDirection::Ltr,
+        )
+        .id(id(50))
+        .on_press(Msg::Press(50)),
     );
     for n in 13..24 {
         items = items.push(item(Kind::Control, n));
@@ -1410,9 +1414,12 @@ fn a_horizontal_scrollable_moves_and_a_control_too_wide_shows_its_start() {
 /// start side for a control too wide for its scrollable.
 #[test]
 fn a_part_laid_out_the_other_way_takes_the_pages_start_side() {
-    let wide = snora::control(container(text("wide")).width(500))
-        .id(id(50))
-        .on_press(Msg::Press(50));
+    let wide = snora::control(
+        container(text("wide")).width(500),
+        snora::LayoutDirection::Ltr,
+    )
+    .id(id(50))
+    .on_press(Msg::Press(50));
     let part = snora::direction::row_dir(
         LayoutDirection::Rtl,
         wide,
@@ -1434,9 +1441,12 @@ fn a_control_taller_than_its_viewport_shows_its_top() {
     let body = scrollable(
         column![
             container(text("above")).height(900),
-            snora::control(container(text("tall")).height(500))
-                .id(id(1))
-                .on_press(Msg::Press(1)),
+            snora::control(
+                container(text("tall")).height(500),
+                snora::LayoutDirection::Ltr
+            )
+            .id(id(1))
+            .on_press(Msg::Press(1)),
             container(text("below")).height(900),
         ]
         .padding(8),

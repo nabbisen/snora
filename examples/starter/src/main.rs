@@ -422,19 +422,22 @@ impl App {
         let actions = row![
             snora::design::control(
                 &self.tokens,
-                text("Toggle RTL").size(label_size(&self.tokens))
+                text("Toggle RTL").size(label_size(&self.tokens)),
+                self.direction,
             )
             .on_press(Message::ToggleDirection)
             .padding([4, 10]),
             snora::design::control(
                 &self.tokens,
-                text("Open dialog").size(label_size(&self.tokens))
+                text("Open dialog").size(label_size(&self.tokens)),
+                self.direction,
             )
             .on_press(Message::OpenDialog)
             .padding([4, 10]),
             snora::design::control(
                 &self.tokens,
-                text("Add toast").size(label_size(&self.tokens))
+                text("Add toast").size(label_size(&self.tokens)),
+                self.direction,
             )
             .on_press(Message::AddToast)
             .padding([4, 10]),
@@ -458,7 +461,8 @@ impl App {
                         text("Pin this view").size(body_text)
                     ]
                     .spacing(6)
-                    .align_y(Center)
+                    .align_y(Center),
+                    self.direction,
                 )
                 .on_press(Message::TogglePin)
                 .style(button::secondary),
@@ -559,7 +563,8 @@ impl App {
                     space().width(Length::Fill),
                     snora::design::control(
                         &self.tokens,
-                        text("Close").size(label_size(&self.tokens))
+                        text("Close").size(label_size(&self.tokens)),
+                        self.direction,
                     )
                     .on_press(Message::CloseModals)
                     .padding([4, 10])
@@ -574,13 +579,18 @@ impl App {
         // File menu overlay (app-owned element).
         let menu_el: Element<'_, Message> = container(
             column![
-                snora::design::control(&self.tokens, text("New").size(label_size(&self.tokens)))
-                    .on_press(Message::CloseMenus)
-                    .padding([4, 8])
-                    .width(Length::Fill),
                 snora::design::control(
                     &self.tokens,
-                    text("Close menu").size(label_size(&self.tokens))
+                    text("New").size(label_size(&self.tokens)),
+                    self.direction
+                )
+                .on_press(Message::CloseMenus)
+                .padding([4, 8])
+                .width(Length::Fill),
+                snora::design::control(
+                    &self.tokens,
+                    text("Close menu").size(label_size(&self.tokens)),
+                    self.direction,
                 )
                 .on_press(Message::CloseMenus)
                 .padding([4, 8])

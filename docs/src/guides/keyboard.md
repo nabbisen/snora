@@ -280,7 +280,7 @@ The limits:
 
 ## Your own content
 
-`snora::control(content)` (engine path) and `snora::design::control(&tokens, content)`
+`snora::control(content, direction)` (engine path) and `snora::design::control(&tokens, content, direction)`
 (design path) make any content of yours a control: Tab reaches it, Enter and Space press it,
 it draws the ring, it meets the target floor, and an open overlay puts it out of reach, as
 every snora control is. **While it has focus, your shortcuts still work** (rule 2: it uses

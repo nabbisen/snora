@@ -40,7 +40,9 @@ fn tree_row_content<'a, M: 'a>() -> iced::widget::Row<'a, M> {
 }
 
 pub fn glyph_label_engine<M: Clone + 'static>(m: M) -> Element<'static, M> {
-    control(glyph_and_label()).on_press(m).into()
+    control(glyph_and_label(), snora::LayoutDirection::Ltr)
+        .on_press(m)
+        .into()
 }
 
 #[cfg(feature = "design")]
@@ -48,7 +50,7 @@ pub fn glyph_label_design<M: Clone + 'static>(
     tokens: &'static Tokens,
     m: M,
 ) -> Element<'static, M> {
-    design_control(tokens, glyph_and_label())
+    design_control(tokens, glyph_and_label(), snora::LayoutDirection::Ltr)
         .on_press(m)
         .style(move |_theme, status| snora::design::style::button::primary(tokens, status))
         .into()
@@ -56,7 +58,7 @@ pub fn glyph_label_design<M: Clone + 'static>(
 
 pub fn tree_row_engine<M: Clone + 'static>(m: M) -> Element<'static, M> {
     container(
-        control(tree_row_content())
+        control(tree_row_content(), snora::LayoutDirection::Ltr)
             .on_press(m)
             .width(Length::Fill)
             .padding([6, 12]),
@@ -68,7 +70,7 @@ pub fn tree_row_engine<M: Clone + 'static>(m: M) -> Element<'static, M> {
 #[cfg(feature = "design")]
 pub fn tree_row_design<M: Clone + 'static>(tokens: &'static Tokens, m: M) -> Element<'static, M> {
     container(
-        design_control(tokens, tree_row_content())
+        design_control(tokens, tree_row_content(), snora::LayoutDirection::Ltr)
             .on_press(m)
             .width(Length::Fill)
             .padding([6, 12]),
@@ -80,9 +82,13 @@ pub fn tree_row_design<M: Clone + 'static>(tokens: &'static Tokens, m: M) -> Ele
 #[cfg(feature = "design")]
 pub fn suggestion_design<M: Clone + 'static>(tokens: &'static Tokens, m: M) -> Element<'static, M> {
     container(
-        design_control(tokens, text(SUGGESTION).wrapping(Wrapping::WordOrGlyph))
-            .on_press(m)
-            .width(Length::Fill),
+        design_control(
+            tokens,
+            text(SUGGESTION).wrapping(Wrapping::WordOrGlyph),
+            snora::LayoutDirection::Ltr,
+        )
+        .on_press(m)
+        .width(Length::Fill),
     )
     .width(Length::Fixed(260.0))
     .into()
@@ -95,10 +101,14 @@ pub fn suggestion_design_id<M: Clone + 'static>(
     id: &'static str,
 ) -> Element<'static, M> {
     container(
-        design_control(tokens, text(SUGGESTION).wrapping(Wrapping::WordOrGlyph))
-            .on_press(m)
-            .id(id)
-            .width(Length::Fill),
+        design_control(
+            tokens,
+            text(SUGGESTION).wrapping(Wrapping::WordOrGlyph),
+            snora::LayoutDirection::Ltr,
+        )
+        .on_press(m)
+        .id(id)
+        .width(Length::Fill),
     )
     .width(Length::Fixed(260.0))
     .into()
@@ -106,7 +116,7 @@ pub fn suggestion_design_id<M: Clone + 'static>(
 
 #[cfg(feature = "design")]
 pub fn disabled_design<M: Clone + 'static>(tokens: &'static Tokens) -> Element<'static, M> {
-    design_control(tokens, glyph_and_label())
+    design_control(tokens, glyph_and_label(), snora::LayoutDirection::Ltr)
         .on_press_maybe(None)
         .into()
 }
@@ -114,7 +124,10 @@ pub fn disabled_design<M: Clone + 'static>(tokens: &'static Tokens) -> Element<'
 // ---- the same controls given an id (RFC-127) ---------------------------------
 
 pub fn glyph_label_engine_id<M: Clone + 'static>(m: M, id: &'static str) -> Element<'static, M> {
-    control(glyph_and_label()).on_press(m).id(id).into()
+    control(glyph_and_label(), snora::LayoutDirection::Ltr)
+        .on_press(m)
+        .id(id)
+        .into()
 }
 
 #[cfg(feature = "design")]
@@ -123,7 +136,7 @@ pub fn glyph_label_design_id<M: Clone + 'static>(
     m: M,
     id: &'static str,
 ) -> Element<'static, M> {
-    design_control(tokens, glyph_and_label())
+    design_control(tokens, glyph_and_label(), snora::LayoutDirection::Ltr)
         .on_press(m)
         .id(id)
         .style(move |_theme, status| snora::design::style::button::primary(tokens, status))
@@ -132,7 +145,7 @@ pub fn glyph_label_design_id<M: Clone + 'static>(
 
 pub fn tree_row_engine_id<M: Clone + 'static>(m: M, id: &'static str) -> Element<'static, M> {
     container(
-        control(tree_row_content())
+        control(tree_row_content(), snora::LayoutDirection::Ltr)
             .on_press(m)
             .id(id)
             .width(Length::Fill)
@@ -149,7 +162,7 @@ pub fn tree_row_design_id<M: Clone + 'static>(
     id: &'static str,
 ) -> Element<'static, M> {
     container(
-        design_control(tokens, tree_row_content())
+        design_control(tokens, tree_row_content(), snora::LayoutDirection::Ltr)
             .on_press(m)
             .id(id)
             .width(Length::Fill)

@@ -835,7 +835,7 @@ fn a_disabled_form_control_has_no_accent_its_marks_are_the_outline_color() {
     );
     // RFC-151: a disabled `snora::control` draws the slash, so it shows the sign too (it showed none before 0.74).
     let mut generic = Rig::sized(
-        snora::control(text("Generic"))
+        snora::control(text("Generic"), snora::LayoutDirection::Ltr)
             .on_press_maybe(None::<Msg>)
             .into(),
         Size::new(300.0, 120.0),

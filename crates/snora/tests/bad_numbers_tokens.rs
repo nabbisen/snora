@@ -303,10 +303,11 @@ fn draw(step: Step, t: &'static Tokens) -> Vec<u8> {
         }
         Step::DesignControl => {
             use iced::widget::{container, text};
-            let el: iced::Element<'static, ()> =
-                container(snora::design::control(t, text("Open")).on_press(()))
-                    .padding(20)
-                    .into();
+            let el: iced::Element<'static, ()> = container(
+                snora::design::control(t, text("Open"), snora::LayoutDirection::Ltr).on_press(()),
+            )
+            .padding(20)
+            .into();
             let mut rig = Rig::sized(el, size);
             focus_first(&mut rig);
             rig.frame_scaled(&theme, 1.0)

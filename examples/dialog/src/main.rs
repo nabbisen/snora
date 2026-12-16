@@ -69,7 +69,8 @@ impl App {
                 text("Dialog demo").size(28),
                 text("Click the button to open a centered modal dialog.").size(14),
                 space().height(Length::Fixed(16.0)),
-                snora::control(text("Open dialog").size(13)).on_press(Message::Open),
+                snora::control(text("Open dialog").size(13), snora::LayoutDirection::Ltr)
+                    .on_press(Message::Open),
             ]
             .spacing(8),
         )
@@ -107,7 +108,8 @@ fn dialog_card() -> Element<'static, Message> {
             space().height(Length::Fixed(8.0)),
             row![
                 container(space()).width(Length::Fill),
-                snora::control(text("Close").size(13)).on_press(Message::CloseModals),
+                snora::control(text("Close").size(13), snora::LayoutDirection::Ltr)
+                    .on_press(Message::CloseModals),
             ]
             .align_y(Center),
         ]

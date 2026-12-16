@@ -57,7 +57,7 @@ fn id(name: &'static str) -> Id {
 
 /// The control above the subject, **named** (so the warning is never about it), saying `words`.
 fn above(words: &'static str) -> Element<'static, Msg> {
-    snora::control(iced::widget::text(words))
+    snora::control(iced::widget::text(words), snora::LayoutDirection::Ltr)
         .id(id("above"))
         .on_press(msg("above"))
         .into()
@@ -227,7 +227,8 @@ fn takes_an_id() -> Vec<(&'static str, Build)> {
             t,
             "Rust",
             false,
-            msg("toggle")
+            msg("toggle"),
+            snora::LayoutDirection::Ltr,
         )
         .id(id("chip"))
         .into()),
@@ -304,13 +305,13 @@ fn child() {
     }
     // THE PLANT, and its cure.
     let unnamed: &dyn Fn() -> Element<'static, Msg> = &|| {
-        snora::control(iced::widget::text("plant"))
+        snora::control(iced::widget::text("plant"), snora::LayoutDirection::Ltr)
             .on_press(msg("plant"))
             .into()
     };
     read("PLANT unnamed", unnamed);
     let named: &dyn Fn() -> Element<'static, Msg> = &|| {
-        snora::control(iced::widget::text("plant"))
+        snora::control(iced::widget::text("plant"), snora::LayoutDirection::Ltr)
             .id(id("plant"))
             .on_press(msg("plant"))
             .into()

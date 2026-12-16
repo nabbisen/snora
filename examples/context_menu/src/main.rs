@@ -119,7 +119,7 @@ impl App {
     fn view(&self) -> Element<'_, Message> {
         // A click opens it where this opener's keyboard route does.
         let opener = |i: usize, label: &'static str| {
-            snora::control(text(label).size(13))
+            snora::control(text(label).size(13), snora::LayoutDirection::Ltr)
                 .width(Length::Fixed(OPENER.0))
                 .height(Length::Fixed(OPENER.1))
                 .id(opener_id(i))

@@ -66,7 +66,7 @@
 //! // A chip takes an id: give it one that stays the same, and focus stays on it when chips arrive,
 //! // leave or move (RFC-149). The `Chip` converts with `.into()`.
 //! let _draft_chip: iced::Element<'_, Message> =
-//!     chip::filter(&tokens, "Draft", show_drafts, Message::ToggleDrafts)
+//!     chip::filter(&tokens, "Draft", show_drafts, Message::ToggleDrafts, LayoutDirection::Ltr)
 //!         .id(iced::widget::Id::new("drafts"))
 //!         .into();
 //! let _file_type: iced::Element<'_, Message> = chip::tag(&tokens, "PDF");
@@ -204,14 +204,6 @@ pub struct Chip<'a, Message> {
 }
 
 impl<'a, Message> Chip<'a, Message> {
-    /// **Which edge is the start, for the slash a disabled chip draws** (RFC-151): under [`LayoutDirection::Rtl`] the slash is at
-    /// the right of the label. The room is on both sides in every state and the label stays centered, so this moves nothing
-    /// else. Default [`LayoutDirection::Ltr`].
-    pub fn direction(mut self, direction: LayoutDirection) -> Self {
-        self.face = self.face.mirrored(direction == LayoutDirection::Rtl);
-        self
-    }
-
     /// Names this chip, as `snora::control(..).id(..)` names a control: `focus(id)` reaches it, and **focus stays on
     /// it when chips arrive, leave or move, if the id stays the same** (RFC-149). Make the id once, in your state,
     /// from the chip's own key; an id made anew in every `view` counts as none.
@@ -291,11 +283,16 @@ impl<'a, Message: Clone + 'a> From<Removable<'a, Message>> for Element<'a, Messa
 ///
 /// For a label that is information rather than a choice, use [`tag`]: a disabled
 /// filter chip has a slash beside its label (from 0.74; before, it was drawn faded), and is not read-only.
+///
+/// **`direction` is required** (RFC-151, RFC-133 Q-1: no default): a disabled chip draws a slash at the start of its label, and
+/// which edge that is depends on the writing direction. The chip keeps room for the slash on both sides in every state, so the
+/// label stays centered and nothing moves; `direction` says only which side the slash is on.
 pub fn filter<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     label: impl Into<String>,
     selected: bool,
     on_toggle: impl Into<Option<Message>>,
+    direction: LayoutDirection,
 ) -> Chip<'a, Message> {
     let t = tokens.clone();
     let style_fn = if selected {
@@ -315,7 +312,8 @@ pub fn filter<'a, Message: Clone + 'a>(
             crate::sound::length(tokens.spacing.xs),
             crate::sound::length(tokens.spacing.sm),
         ]),
-        face: disabled_face(tokens, style_fn, tokens.palette.background),
+        face: disabled_face(tokens, style_fn, tokens.palette.background)
+            .mirrored(direction == LayoutDirection::Rtl),
     }
 }
 

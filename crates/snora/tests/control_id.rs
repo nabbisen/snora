@@ -29,7 +29,7 @@ enum Msg {
 }
 
 fn ctl<'a>(label: &'static str, message: Msg) -> snora::Control<'a, Msg> {
-    snora::control(text(label)).on_press(message)
+    snora::control(text(label), snora::LayoutDirection::Ltr).on_press(message)
 }
 
 /// Three controls; the second has the id `"b"` (and the third too, if `dup`).
@@ -62,13 +62,19 @@ fn paths() -> Vec<(&'static str, Build)> {
             Box::new(move || {
                 snora::design::render(
                     AppLayout::new(Element::from(column![
-                        Element::from(snora::design::control(t, text("A")).on_press(Msg::A)),
                         Element::from(
-                            snora::design::control(t, text("B"))
+                            snora::design::control(t, text("A"), snora::LayoutDirection::Ltr)
+                                .on_press(Msg::A)
+                        ),
+                        Element::from(
+                            snora::design::control(t, text("B"), snora::LayoutDirection::Ltr)
                                 .on_press(Msg::B)
                                 .id("b")
                         ),
-                        Element::from(snora::design::control(t, text("C")).on_press(Msg::C)),
+                        Element::from(
+                            snora::design::control(t, text("C"), snora::LayoutDirection::Ltr)
+                                .on_press(Msg::C)
+                        ),
                     ])),
                     t,
                 )
@@ -87,7 +93,7 @@ fn dialog_card() -> Element<'static, Msg> {
 }
 
 fn page_control() -> Element<'static, Msg> {
-    snora::control(text("Page"))
+    snora::control(text("Page"), snora::LayoutDirection::Ltr)
         .on_press(Msg::Page)
         .id("page-b")
         .into()
@@ -104,7 +110,9 @@ fn with_dialog(open: bool) -> Element<'static, Msg> {
 
 /// The page (one control, `"page-b"`) under an open sheet.
 fn with_sheet() -> Element<'static, Msg> {
-    let side = snora::control(text("Side")).on_press(Msg::Side).id("side");
+    let side = snora::control(text("Side"), snora::LayoutDirection::Ltr)
+        .on_press(Msg::Side)
+        .id("side");
     snora::render(AppLayout::new(page_control()).sheet(Sheet::new(side.into())))
 }
 

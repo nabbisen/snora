@@ -119,7 +119,7 @@ fn near(a: f32, b: f32) -> bool {
 }
 
 fn control(label: &str) -> Element<'static, Msg> {
-    snora::control(text(label.to_owned()))
+    snora::control(text(label.to_owned()), snora::LayoutDirection::Ltr)
         .on_press(Msg::Go)
         .into()
 }
@@ -709,7 +709,7 @@ fn the_ring_of_a_control_at_the_edge_of_a_scrolling_sheet_is_whole() {
             let content: Element<'static, Msg> = (0..40)
                 .fold(column![], |c, i| {
                     c.push(
-                        snora::control(text(format!("item {i}")))
+                        snora::control(text(format!("item {i}")), snora::LayoutDirection::Ltr)
                             .width(Length::Fill)
                             .on_press(Msg::Go),
                     )
@@ -720,9 +720,13 @@ fn the_ring_of_a_control_at_the_edge_of_a_scrolling_sheet_is_whole() {
                 (0..40)
                     .fold(column![], |c, i| {
                         c.push(
-                            snora::design::control(&tokens, text(format!("item {i}")))
-                                .width(Length::Fill)
-                                .on_press(Msg::Go),
+                            snora::design::control(
+                                &tokens,
+                                text(format!("item {i}")),
+                                snora::LayoutDirection::Ltr,
+                            )
+                            .width(Length::Fill)
+                            .on_press(Msg::Go),
                         )
                     })
                     .into()

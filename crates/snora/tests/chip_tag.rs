@@ -173,7 +173,13 @@ fn a_tag_is_not_a_tab_stop() {
         );
         let mixed: Element<'static, Msg> = row![
             chip::tag::<Msg>(&t, "PDF"),
-            chip::filter::<Msg>(&t, "Draft", false, Some(Msg::Go)),
+            chip::filter::<Msg>(
+                &t,
+                "Draft",
+                false,
+                Some(Msg::Go),
+                snora::LayoutDirection::Ltr
+            ),
             chip::tag::<Msg>(&t, "Shared"),
         ]
         .into();
@@ -218,7 +224,16 @@ fn a_click_on_a_tag_publishes_nothing() {
             rig.messages.len()
         );
         // The control: the same clicks on a filter chip.
-        let mut chip_rig = Rig::new(chip::filter::<Msg>(&t, "Rust", false, Some(Msg::Go)).into());
+        let mut chip_rig = Rig::new(
+            chip::filter::<Msg>(
+                &t,
+                "Rust",
+                false,
+                Some(Msg::Go),
+                snora::LayoutDirection::Ltr,
+            )
+            .into(),
+        );
         let c = chip_rig.targets()[0].bounds;
         chip_rig.click_at(Point::new(c.x + c.width / 2.0, c.y + c.height / 2.0));
         assert_eq!(
@@ -234,7 +249,9 @@ fn a_click_on_a_tag_publishes_nothing() {
 /// A tag's and a filter chip's heights, from the layout: the tag's own container, and the chip's control.
 fn heights(t: &Tokens) -> (f32, f32) {
     let mut tag = Rig::new(chip::tag::<Msg>(t, "Rust"));
-    let mut chip_rig = Rig::new(chip::filter::<Msg>(t, "Rust", false, Some(Msg::Go)).into());
+    let mut chip_rig = Rig::new(
+        chip::filter::<Msg>(t, "Rust", false, Some(Msg::Go), snora::LayoutDirection::Ltr).into(),
+    );
     (
         containers(&mut tag)[0].height,
         chip_rig.targets()[0].bounds.height,
@@ -290,8 +307,20 @@ fn a_tag_is_not_drawn_as_selected() {
             label(&frame, boxed(&frame)).0
         };
         let tag = fill_of(chip::tag::<Msg>(&t, "Rust"));
-        let unselected = fill_of(chip::filter::<Msg>(&t, "Rust", false, Some(Msg::Go)).into());
-        let selected = fill_of(chip::filter::<Msg>(&t, "Rust", true, Some(Msg::Go)).into());
+        let unselected = fill_of(
+            chip::filter::<Msg>(
+                &t,
+                "Rust",
+                false,
+                Some(Msg::Go),
+                snora::LayoutDirection::Ltr,
+            )
+            .into(),
+        );
+        let selected = fill_of(
+            chip::filter::<Msg>(&t, "Rust", true, Some(Msg::Go), snora::LayoutDirection::Ltr)
+                .into(),
+        );
         assert_eq!(
             tag, unselected,
             "{name}: a tag's fill is an unselected chip's"

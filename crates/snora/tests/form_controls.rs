@@ -197,7 +197,7 @@ fn view(m: &Model, p: Path, t: &'static Tokens, dir: LayoutDirection) -> Element
         radio(p, t, m.size, dir).disabled(m.disabled),
         sl,
         se,
-        snora::control(text("after")).on_press(Msg::Other),
+        snora::control(text("after"), snora::LayoutDirection::Ltr).on_press(Msg::Other),
     ]
     .spacing(12)
     .into();
@@ -1222,8 +1222,11 @@ fn one_option(p: Path, selected: bool, dir: LayoutDirection) -> Rig<Msg> {
         Path::Engine => snora::radio_group(["Only"], sel.as_ref(), pick, dir),
         Path::Design => snora::design::radio_group(t, ["Only"], sel.as_ref(), pick, dir),
     };
-    let page: Element<'static, Msg> =
-        column![group, snora::control(text("after")).on_press(Msg::Other)].into();
+    let page: Element<'static, Msg> = column![
+        group,
+        snora::control(text("after"), snora::LayoutDirection::Ltr).on_press(Msg::Other)
+    ]
+    .into();
     let mut rig = Rig::new(snora::render(snora::AppLayout::new(page).direction(dir)));
     rig.focus_at(0);
     rig.redraw();
@@ -1697,8 +1700,11 @@ fn trees(
     }
     .disabled_options(unavailable.iter().copied())
     .disabled(disabled);
-    let page: Element<'static, Msg> =
-        column![group, snora::control(text("after")).on_press(Msg::Other)].into();
+    let page: Element<'static, Msg> = column![
+        group,
+        snora::control(text("after"), snora::LayoutDirection::Ltr).on_press(Msg::Other)
+    ]
+    .into();
     let mut rig = Rig::new(snora::render(snora::AppLayout::new(page).direction(dir)));
     rig.focus_at(0);
     rig.redraw();

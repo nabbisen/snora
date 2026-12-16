@@ -77,18 +77,23 @@ pub mod style {
 /// # use snora::design::Tokens;
 /// # #[derive(Clone)] enum Message { Open }
 /// # fn view<'a>(tokens: &Tokens) -> iced::Element<'a, Message> {
-/// snora::design::control(tokens, text("Open"))
+/// snora::design::control(tokens, text("Open"), snora::LayoutDirection::Ltr)
 ///     .on_press(Message::Open)
 ///     .into()
 /// # }
 /// ```
 ///
+/// **`direction` is required, as the last argument** (RFC-151, RFC-133 Q-1: no default, and not in `Tokens`): a disabled control
+/// draws a slash at the start of its content, and which edge that is depends on the writing direction. Pass the one the
+/// application's [`AppLayout`](crate::AppLayout) has.
+///
 /// Needs the `design` feature only, not `widgets`.
 pub fn control<'a, Message: Clone + 'a>(
     tokens: &Tokens,
     content: impl Into<iced::Element<'a, Message>>,
+    direction: crate::LayoutDirection,
 ) -> crate::Control<'a, Message> {
-    crate::control::designed(tokens, content)
+    crate::control::designed(tokens, content, direction)
 }
 
 /// Token-derived `iced::Theme` emission (RFC-038).

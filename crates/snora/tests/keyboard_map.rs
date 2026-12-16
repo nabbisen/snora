@@ -321,7 +321,9 @@ fn function_keys() -> BTreeSet<String> {
 
 /// What presses a focused `snora::control`, with Shift left out (it does not count).
 fn press_keys() -> BTreeSet<String> {
-    let body: Element<'static, Msg> = snora::control(text("Go")).on_press(Msg::Pressed).into();
+    let body: Element<'static, Msg> = snora::control(text("Go"), snora::LayoutDirection::Ltr)
+        .on_press(Msg::Pressed)
+        .into();
     let mut rig = Rig::new(snora::render(AppLayout::new(body)));
     rig.focus_at(0);
     let mut found = BTreeSet::new();

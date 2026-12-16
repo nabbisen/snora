@@ -44,15 +44,18 @@ enum Kind {
     Danger,
     ChipOn,
     ChipOff,
+    /// `snora::design::control(..)` around a label of its own: no `on_press` is disabled (RFC-151 R-1).
+    Control,
 }
 
-const KINDS: [Kind; 6] = [
+const KINDS: [Kind; 7] = [
     Kind::Primary,
     Kind::Secondary,
     Kind::Ghost,
     Kind::Danger,
     Kind::ChipOn,
     Kind::ChipOff,
+    Kind::Control,
 ];
 
 const SCALE: f32 = 2.0;
@@ -81,12 +84,20 @@ fn control(
 ) -> Element<'static, Msg> {
     let go = usable.then_some(Msg::Go);
     match kind {
-        Kind::Primary => button::primary_maybe(t, label, go).direction(dir).into(),
-        Kind::Secondary => button::secondary_maybe(t, label, go).direction(dir).into(),
-        Kind::Ghost => button::ghost_maybe(t, label, go).direction(dir).into(),
-        Kind::Danger => button::danger_maybe(t, label, go).direction(dir).into(),
-        Kind::ChipOn => chip::filter(t, label, true, go).direction(dir).into(),
-        Kind::ChipOff => chip::filter(t, label, false, go).direction(dir).into(),
+        Kind::Primary => button::primary_maybe(t, label, go, dir).into(),
+        Kind::Secondary => button::secondary_maybe(t, label, go, dir).into(),
+        Kind::Ghost => button::ghost_maybe(t, label, go, dir).into(),
+        Kind::Danger => button::danger_maybe(t, label, go, dir).into(),
+        Kind::ChipOn => chip::filter(t, label, true, go, dir).into(),
+        Kind::ChipOff => chip::filter(t, label, false, go, dir).into(),
+        Kind::Control => snora::design::control(
+            t,
+            text(label).size(snora::design::style::text::label_size(t)),
+            dir,
+        )
+        .on_press_maybe(go)
+        .padding([4, 10])
+        .into(),
     }
 }
 
@@ -173,6 +184,29 @@ fn inside(r: Rectangle, by: f32) -> Rectangle {
     }
 }
 
+/// **The mirror law for the slash** (the name `direction_guard.rs` reads): the slash's ink `(first, last)` is wholly on the start
+/// side of the label's box, so it is **before the label under left to right and after it under right to left**, never across it.
+/// Asserted as an order and not as two coordinates, so that a slash that stayed on the left in both directions fails the second.
+fn assert_beside_mirrors(
+    failures: &mut Vec<String>,
+    what: &str,
+    dir: LayoutDirection,
+    (first, last): (f32, f32),
+    label: Rectangle,
+) {
+    let beside = match dir {
+        Ltr => last <= label.x + 0.01,
+        Rtl => first >= label.x + label.width - 0.01,
+    };
+    if !beside {
+        failures.push(format!(
+            "{what}: the slash's ink spans x {first:.1}..{last:.1}, the label's box is {:.1}..{:.1}",
+            label.x,
+            label.x + label.width
+        ));
+    }
+}
+
 /// **The slash is beside the words and never across them** (RFC-151 L-2), and **the label is centered in every state** (R-4).
 ///
 /// The control is drawn **disabled with a blank label**, so the only ink inside its edge is the slash: its first and last column
@@ -228,17 +262,13 @@ fn the_slash_is_beside_the_label_and_never_across_it() {
                         continue;
                     };
                     read += 1;
-                    let beside = match dir {
-                        Ltr => last <= blank_label.x + 0.01,
-                        Rtl => first >= blank_label.x + blank_label.width - 0.01,
-                    };
-                    if !beside {
-                        failures.push(format!(
-                            "{name} {kind:?} {dir:?}: the slash's ink spans x {first:.1}..{last:.1}, the label's box is {:.1}..{:.1}",
-                            blank_label.x,
-                            blank_label.x + blank_label.width
-                        ));
-                    }
+                    assert_beside_mirrors(
+                        &mut failures,
+                        &format!("{name} {kind:?} {dir:?}"),
+                        dir,
+                        (first, last),
+                        blank_label,
+                    );
                     for (state, label) in [("enabled", on_label), ("disabled", off_label)] {
                         let c = (label.x + label.width / 2.0) - (target.x + target.width / 2.0);
                         if c.abs() > 1.0 {
@@ -338,7 +368,7 @@ fn what_a_disabled_control_keeps_of_its_boundary() {
                 let interior = mode(&frame, stride, inside(target, 4.0));
                 let (edge, fill) = (differs(top, page), differs(interior, page));
                 let want = match kind {
-                    Kind::Ghost => (false, false),
+                    Kind::Ghost | Kind::Control => (false, false),
                     Kind::Primary | Kind::Secondary | Kind::Danger | Kind::ChipOff => (true, false),
                     Kind::ChipOn => (true, true),
                 };
@@ -429,7 +459,8 @@ fn a_mark_alone_keeps_its_size_and_has_the_slash_across_it() {
             let content = iced::widget::container(text("×"))
                 .width(iced::Length::Fixed(80.0))
                 .height(iced::Length::Fixed(60.0));
-            let mut c = snora::control(content).on_press_maybe(usable.then_some(Msg::Go));
+            let mut c = snora::control(content, snora::LayoutDirection::Ltr)
+                .on_press_maybe(usable.then_some(Msg::Go));
             if alone {
                 c = c.mark_alone();
             }
@@ -456,7 +487,7 @@ fn a_mark_alone_keeps_its_size_and_has_the_slash_across_it() {
     }
 }
 
-/// **Over a disabled button or chip the pointer is "not allowed"** (RFC-151 L-1, RFC-150 R-9): `NotAllowed` over each of the six,
+/// **Over a disabled button or chip the pointer is "not allowed"** (RFC-151 L-1, RFC-150 R-9): `NotAllowed` over each of the seven,
 /// the pointer an enabled one has over it, and nothing off the control; a click on a disabled one publishes nothing.
 #[test]
 fn over_a_disabled_button_or_chip_the_pointer_is_not_allowed() {

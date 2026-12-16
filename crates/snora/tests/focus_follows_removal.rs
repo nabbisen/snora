@@ -338,7 +338,7 @@ fn a_plain_enter_that_removes_a_control_is_observed_and_a_chord_is_not() {
     let view = |labels: &[&'static str]| -> iced::Element<'static, M> {
         let mut c = iced::widget::column![].spacing(8);
         for l in labels {
-            c = c.push(snora::control(text(*l)).on_press(M(l)));
+            c = c.push(snora::control(text(*l), snora::LayoutDirection::Ltr).on_press(M(l)));
         }
         snora::render(AppLayout::new(
             iced::widget::container(c).padding(30).into(),
@@ -403,7 +403,7 @@ fn a_change_earlier_in_the_page_never_hands_focus_to_a_stranger_in_a_removal_eit
     const ABOVE: u8 = 100;
 
     let plain = |name: &str| -> iced::Element<'static, common::removal_scenes::Msg> {
-        snora::control(text(name.to_owned()))
+        snora::control(text(name.to_owned()), snora::LayoutDirection::Ltr)
             .on_press(msg(name))
             .into()
     };
@@ -495,7 +495,7 @@ fn a_control_replaced_by_one_of_its_kind_in_its_place_keeps_focus() {
     use iced::widget::text;
     let view = |playing: bool| -> iced::Element<'static, common::removal_scenes::Msg> {
         let plain = |name: &str| -> iced::Element<'static, common::removal_scenes::Msg> {
-            snora::control(text(name.to_owned()))
+            snora::control(text(name.to_owned()), snora::LayoutDirection::Ltr)
                 .on_press(msg(name))
                 .into()
         };

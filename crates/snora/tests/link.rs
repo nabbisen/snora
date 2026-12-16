@@ -97,6 +97,7 @@ fn ghost_of(tokens: &Tokens, label: &str) -> Element<'static, Msg> {
     let ghost = snora::design::control(
         tokens,
         iced::widget::text(label.to_owned()).size(snora::design::style::text::label_size(tokens)),
+        snora::LayoutDirection::Ltr,
     )
     .on_press(Msg("ghost"))
     .style(move |_theme, status| snora::design::style::button::ghost(tokens, status))

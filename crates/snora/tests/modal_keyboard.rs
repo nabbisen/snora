@@ -182,7 +182,7 @@ fn body(page: Page) -> Element<'static, Msg> {
         .into(),
         Page::Three => column![
             btn("Delete", Msg::Delete),
-            snora::control(text("Mid"))
+            snora::control(text("Mid"), snora::LayoutDirection::Ltr)
                 .id(Id::new("g3-mid"))
                 .on_press(Msg::Search),
             btn("Extra", Msg::MenuItem),

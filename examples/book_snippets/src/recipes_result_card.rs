@@ -3,6 +3,7 @@
 // ANCHOR: recipe_result_card
 use iced::widget::{column, row, text};
 use iced::{Element, Length};
+use snora::LayoutDirection;
 use snora::design::{Tokens, card, chip, style};
 
 fn result_card<'a, Message: Clone + 'a>(
@@ -12,6 +13,7 @@ fn result_card<'a, Message: Clone + 'a>(
     tags: &'a [&'a str],
     selected: bool,
     on_select: Message,
+    direction: LayoutDirection,
 ) -> Element<'a, Message> {
     let t = tokens;
     let text_primary = style::color::to_iced_color(t.palette.text_primary);
@@ -50,6 +52,7 @@ fn result_card<'a, Message: Clone + 'a>(
         } else {
             card::surface(t, content)
         },
+        direction,
     )
     .on_press(on_select)
     .padding(0)
