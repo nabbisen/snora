@@ -253,7 +253,7 @@ accepted."
     room. The book says: an icon alone cannot say why it is unavailable, so leave it enabled and say why (R-9), or
     remove it.
   - **A text input keeps the slash's room at its start,** beside the words, as a button does (owner, 2026-12-16,
-    L-Q6'). L-2 is unchanged. An enabled field's text therefore starts about 21 px in (37 px at 200 %), so that the
+    L-Q6'). L-2 is unchanged. An enabled field's text therefore starts about 22 px in (42 px at 200 %), so that the
     slash, when drawn, is beside the words at every width and size and nothing moves. The end was weighed and not
     taken: there the slash can sit up to 490 px from the words at 200 %, out of view for a reader at large text, and
     the select's slash at its end is not a precedent, because it replaces the select's chevron, its mark.
@@ -274,6 +274,28 @@ accepted."
 
 **The release is unchanged:** 0.74 builds L-1 and L-2 for buttons and chips, and snora's text input with R-5 to R-7.
 L-3, the press, ships at the first cut after it is ready.
+
+## Unit 1's decisions (architect, 2026-12-17)
+
+From Unit 1a's build and Unit 1b's Step 0. Each follows an earlier ruling; none is new policy.
+
+- **The room is one rule on every control:** a square of 1.25 × the text size, plus 2 px. That is about 22 px at 100 %
+  text and 42 px at 200 %, and it grows with the text. Round 4 drew the text input's room at 21.5 and 37 px; the
+  owner's ruling was the side, and its figures were approximate.
+- **The direction is a required argument** wherever a control can be drawn disabled, by RFC-133 Q-1 (owner,
+  2026-11-15: "a required `direction` parameter everywhere … No default"). That means the four `design::button::*_maybe`,
+  `design::chip::filter`, `snora::control`, `snora::design::control` and the text input. A control that can never be
+  disabled looks the same in either direction, so it takes no direction. **0.74 is therefore a breaking release** for
+  those call sites.
+- **The engine path's default carries the disabled look (R-8):** `snora::control` with no style draws snora's disabled
+  look, from the theme, by the same derivation as the five form controls (RFC-150).
+- **"Mark alone" is `Control::mark_alone()`** (L-5).
+- **The text input:**
+  - `snora::text_input(value, direction)` and `snora::design::text_input(tokens, value, direction)`, with `on_input`,
+    `on_input_maybe`, `hint`, `on_submit`, `id`, `width` and `secure`;
+  - no `on_input` means disabled;
+  - a disabled field is inert: no Tab stop, no selection, no copy, and the `NotAllowed` pointer;
+  - the hint is iced's own placeholder, drawn in the italic cut of the field's font.
 
 ## Review against snora's principles
 
