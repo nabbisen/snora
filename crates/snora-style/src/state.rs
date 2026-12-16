@@ -3,7 +3,7 @@
 //! > **A hovered or pressed control never takes its label under its palette's text level**
 //! > ([`Palette::text_contrast`]: 4.5:1 or 7:1), **on any neutral surface it is drawn on**
 //! > (`background`, `surface`, `surface_raised`). **It still draws visibly differently from rest**
-//! > (ΔE76 of at least 3.0). Disabled is exempt.
+//! > (ΔE76 of at least 3.0). This rule is for hover and press; a disabled control has its own, one look and a slash (RFC-151).
 //!
 //! Every variant's state moves **one** color, its *knob*: the fill of `primary`, `danger` and the
 //! chips; the label (and the border drawn in it) of `secondary` and `ghost`. Each has a shift it

@@ -2,7 +2,7 @@
 //! RFC-129 Q-5).
 //!
 //! Contrast requirement: selected chip text over its composited background must meet WCAG AA
-//! (≥4.5:1) for every status that is not `Disabled`; `Disabled` is exempt per WCAG 2.1 §1.4.3. The
+//! (≥4.5:1) for every status that is not `Disabled`; a disabled chip's label is read in the drawn sweeps (RFC-151). The
 //! exact sweep of both chips at each preset's own level, hovered and pressed, and their visible
 //! step from rest, is `state/tests.rs`, which holds every button and chip to one table.
 
@@ -105,28 +105,79 @@ fn chip_selected_text_hover_pressed_meets_aa_all_presets() {
 }
 
 // ---------------------------------------------------------------------------
-// Disabled treatment (RFC-106 Q-2)
+// Disabled treatment (RFC-151 L-1; it was RFC-106 Q-2's fade until 0.74)
 // ---------------------------------------------------------------------------
 
-/// Both chip states dim their label and border when disabled, by exactly the factor a disabled
-/// button's colors take (`button::disabled_alpha`, 0.45): RFC-129 Q-5 made it one function, where
-/// the chips had reproduced it for want of a shared home.
+fn rgba(c: snora_design::Color) -> iced::Color {
+    iced::Color::from_rgba(c.r, c.g, c.b, c.a)
+}
+
+fn fill_of(name: &str, s: &iced::widget::button::Style) -> iced::Color {
+    match s.background {
+        Some(iced::Background::Color(c)) => c,
+        other => panic!("{name}: a background that is not a color: {other:?}"),
+    }
+}
+
+/// **A disabled unselected chip has no fill, the palette's `border` as its edge and a `text_muted` label** (RFC-151 L-1: an
+/// unselected chip is "off", and "off" is empty). The expected colors are the palette roles written out here, exactly,
+/// alpha included, in every preset.
 ///
-/// **Why this is structural and not a contrast floor.** The register asserts each state's *cue*:
-/// the unselected chip's is its label, which measures 3.18-6.03 disabled against enabled, and the
-/// selected chip's is its fill at 2.64-3.59. The selected chip's label moves only 1.56-1.72,
-/// because its fill lightens at the same time — too little to be a floor, and not what tells a
-/// user the chip is disabled.
-///
-/// It is still ruled (Q-2) that both states dim alike, so that the two read as one treatment.
-/// Nothing else asserts that: with the selected chip's dim removed, every cue assertion still
-/// passes. This is what would notice.
+/// **What it does not hold:** that the label and edge are readable (the drawn sweeps hold the levels, from pixels), nor the slash.
 #[test]
-fn both_disabled_arms_dim_their_label_and_border() {
-    // The factor, stated here: 0.45 (a disabled button's, RFC-106 Q-2).
-    const FACTOR: f32 = 0.45;
+fn a_disabled_unselected_chip_has_no_fill_a_border_edge_and_a_muted_label() {
     for (name, t) in Tokens::presets() {
-        for (state, enabled, disabled) in [
+        let off = unselected(&t, Status::Disabled);
+        assert_eq!(
+            fill_of(name, &off).a,
+            0.0,
+            "{name}: a disabled unselected chip has a fill"
+        );
+        assert_eq!(
+            off.border.color,
+            rgba(t.palette.border),
+            "{name}: the edge is not `palette.border`"
+        );
+        assert_eq!(off.border.width, 1.0, "{name}: the edge is not 1 px");
+        assert_eq!(
+            off.text_color,
+            rgba(t.palette.text_muted),
+            "{name}: the label is not `text_muted`"
+        );
+    }
+}
+
+/// **A disabled selected chip keeps a muted fill, with the page's color on it** (RFC-151 L-1: for a chip, as for a checkbox, the
+/// fill means "on"): the fill is `text_muted` and the label is `palette.background`, exactly, in every preset. This is what tells a
+/// disabled selected chip from a disabled unselected one (`a_disabled_unselected_chip_..`), by shape and not only by color.
+#[test]
+fn a_disabled_selected_chip_keeps_a_muted_fill_with_the_pages_color_on_it() {
+    for (name, t) in Tokens::presets() {
+        let off = selected(&t, Status::Disabled);
+        assert_eq!(
+            fill_of(name, &off),
+            rgba(t.palette.text_muted),
+            "{name}: the fill is not `text_muted`"
+        );
+        assert_eq!(
+            off.text_color,
+            rgba(t.palette.background),
+            "{name}: the label is not the page's color"
+        );
+        assert_ne!(
+            fill_of(name, &off),
+            fill_of(name, &unselected(&t, Status::Disabled)),
+            "{name}: a disabled selected chip has the fill of a disabled unselected one"
+        );
+    }
+}
+
+/// **A disabled chip is not faded, and keeps the shape it had**: every color is at full strength (a fill, where it has one, is
+/// opaque, and otherwise transparent outright), and the edge is 1 px with the pill's radius, as enabled.
+#[test]
+fn a_disabled_chip_is_not_faded_and_keeps_its_shape() {
+    for (name, t) in Tokens::presets() {
+        for (state, on, off) in [
             (
                 "selected",
                 selected(&t, Status::Active),
@@ -138,29 +189,20 @@ fn both_disabled_arms_dim_their_label_and_border() {
                 unselected(&t, Status::Disabled),
             ),
         ] {
-            let expected = enabled.text_color.a * FACTOR;
+            assert_eq!(off.text_color.a, 1.0, "{name}/{state}: the label is faded");
+            assert_eq!(off.border.color.a, 1.0, "{name}/{state}: the edge is faded");
+            let fill = fill_of(name, &off).a;
             assert!(
-                (disabled.text_color.a - expected).abs() < 1e-6,
-                "{name}/{state}: the disabled label's alpha is {} against the expected {expected} \
-                 — both chip states must dim alike (RFC-106 Q-2)",
-                disabled.text_color.a,
+                fill == 0.0 || fill == 1.0,
+                "{name}/{state}: the fill is translucent ({fill})"
             );
-            let expected = enabled.border.color.a * FACTOR;
-            assert!(
-                (disabled.border.color.a - expected).abs() < 1e-6,
-                "{name}/{state}: the disabled border's alpha is {} against the expected \
-                 {expected}",
-                disabled.border.color.a,
-            );
-            // The fill is not part of this: it is the selected chip's own cue and keeps its half
-            // alpha.
             assert_eq!(
-                match disabled.background {
-                    Some(iced::Background::Color(c)) => c.a,
-                    other => panic!("{name}/{state}: background changed shape: {other:?}"),
-                },
-                0.5,
-                "{name}/{state}: the disabled fill's alpha moved; RFC-106 left it at 0.5",
+                off.border.width, on.border.width,
+                "{name}/{state}: the edge's width moved"
+            );
+            assert_eq!(
+                off.border.radius, on.border.radius,
+                "{name}/{state}: the radius moved"
             );
         }
     }
@@ -187,8 +229,8 @@ fn a_tag_is_an_unselected_chip_at_rest_in_every_preset() {
     }
 }
 
-/// **The tag is not drawn disabled**: its label is at full strength, not the half alpha a disabled chip's is
-/// (the recipe's read-only chip was this, 1.52 to 1.97:1).
+/// **The tag is not drawn disabled**: its label is `text_secondary`, not the `text_muted` a disabled chip's is (the recipe's
+/// read-only chip once was drawn faded, 1.52 to 1.97:1).
 #[test]
 fn a_tag_is_not_drawn_disabled() {
     for (name, t) in Tokens::presets() {

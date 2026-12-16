@@ -23,7 +23,9 @@
 //! label and border; `ghost` darkens its label when pressed), **keeps it where it holds that**, and
 //! takes another from a fixed list where it does not (a hovered `primary` on `light_aaa`, for
 //! example, darkens instead). The rule is one rule, shared with the chips ([`crate::chip`]).
-//! Disabled is exempt.
+//! **Disabled is not part of this rule, and is not exempt from reading** (RFC-151, from 0.74): it is one look for every variant:
+//! no fill, `palette.border` as the edge (a ghost keeps none), a `text_muted` label, and no fade. The slash that completes it is
+//! drawn by the control the style is given to, not by the style.
 //!
 //! # Usage
 //!
@@ -70,11 +72,21 @@ fn tint_in_state(tokens: &Tokens, accent: Color, alpha: f32, today: f32) -> Pair
     shifted(&tokens.palette, Knob::Label, today, rest, state)
 }
 
-/// Applies a standard disabled alpha reduction.
-pub(crate) fn disabled_alpha(color: Color) -> Color {
-    Color {
-        a: color.a * 0.45,
-        ..color
+/// The one look a disabled button has (RFC-151 L-1): **no fill, the palette's `border` as the edge, and a `text_muted` label**,
+/// all at full strength, so it can be read. A disabled control keeps the boundary it had: `primary`, `secondary` and `danger`
+/// have the edge (`edge`), and `ghost` has none. **The slash is the control's:** it draws it, beside the label, in the edge's color
+/// (see `snora-interaction`'s `SlashFace`).
+fn disabled(tokens: &Tokens, edge: bool) -> button::Style {
+    button::Style {
+        background: Some(Color::TRANSPARENT.into()),
+        text_color: to_iced_color(tokens.palette.text_muted),
+        border: Border {
+            color: to_iced_color(tokens.palette.border),
+            width: if edge { 1.0 } else { 0.0 },
+            radius: border_radius(tokens),
+        },
+        shadow: Shadow::default(),
+        snap: true,
     }
 }
 
@@ -97,7 +109,7 @@ pub fn primary(tokens: &Tokens, status: button::Status) -> button::Style {
         button::Status::Active => (accent, text),
         button::Status::Hovered => (fill_in_state(tokens, text, accent, 0.06), text),
         button::Status::Pressed => (fill_in_state(tokens, text, accent, -0.06), text),
-        button::Status::Disabled => (disabled_alpha(accent), disabled_alpha(text)),
+        button::Status::Disabled => return disabled(tokens, true),
     };
 
     button::Style {
@@ -127,11 +139,7 @@ pub fn secondary(tokens: &Tokens, status: button::Status) -> button::Style {
             let p = tint_in_state(tokens, accent, 0.14, -0.06);
             (p.fill, p.label, p.label)
         }
-        button::Status::Disabled => (
-            Color::TRANSPARENT,
-            disabled_alpha(accent),
-            disabled_alpha(accent),
-        ),
+        button::Status::Disabled => return disabled(tokens, true),
     };
 
     button::Style {
@@ -164,7 +172,7 @@ pub fn ghost(tokens: &Tokens, status: button::Status) -> button::Style {
             let p = tint_in_state(tokens, accent, 0.14, -0.06);
             (p.fill, p.label)
         }
-        button::Status::Disabled => (Color::TRANSPARENT, disabled_alpha(accent)),
+        button::Status::Disabled => return disabled(tokens, false),
     };
 
     button::Style {
@@ -192,7 +200,7 @@ pub fn danger(tokens: &Tokens, status: button::Status) -> button::Style {
         button::Status::Active => (bg_color, text),
         button::Status::Hovered => (fill_in_state(tokens, text, bg_color, 0.06), text),
         button::Status::Pressed => (fill_in_state(tokens, text, bg_color, -0.06), text),
-        button::Status::Disabled => (disabled_alpha(bg_color), disabled_alpha(text)),
+        button::Status::Disabled => return disabled(tokens, true),
     };
 
     button::Style {
@@ -257,7 +265,7 @@ mod tests {
     /// `text_primary` on it, or the `primary` fill, passed. Per preset, with the expected colors **read from the palette
     /// roles written out here**, not from the style's own helpers: at rest the fill is exactly `palette.danger` and the label
     /// exactly `palette.danger_text`; hovered and pressed move the **fill** (it differs from rest) and keep the label exactly
-    /// `danger_text`; disabled keeps both colors and takes 0.45 of their alpha.
+    /// `danger_text`. (Disabled is held by `a_disabled_button_..` below.)
     #[test]
     fn danger_paints_danger_text_on_danger_in_every_state_and_preset() {
         let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
@@ -289,22 +297,6 @@ mod tests {
                     "{name} {status:?}: the fill did not move from rest"
                 );
             }
-            let off = danger(&t, button::Status::Disabled);
-            let (f, l) = (fill_of(&off), off.text_color);
-            assert_eq!(
-                [f.r, f.g, f.b],
-                [danger_fill.r, danger_fill.g, danger_fill.b],
-                "{name}: a disabled danger changed the fill's color"
-            );
-            assert_eq!(
-                [l.r, l.g, l.b],
-                [danger_text.r, danger_text.g, danger_text.b],
-                "{name}: a disabled danger changed the label's color"
-            );
-            assert!(
-                f.a < danger_fill.a && l.a < danger_text.a,
-                "{name}: a disabled danger is not dimmed"
-            );
         }
     }
 
@@ -393,17 +385,88 @@ mod tests {
         assert!(checked >= 8, "only {checked} presets");
     }
 
-    /// **A disabled button takes 0.45 of each color's alpha**, and keeps the color (the register's V2-090; the chips assert
-    /// theirs in `chip/tests.rs`). For each of the four variants and every preset, Disabled's fill, label and border alphas are
-    /// 0.45 of Active's, the figure written here; a transparent one stays transparent. `disabled_reduces_alpha` below asks only
-    /// that the label's alpha goes down, which a factor of 0.5, or 0.9, passes.
-    #[test]
-    fn a_disabled_button_takes_0_45_of_each_alpha_in_every_variant_and_preset() {
-        const FACTOR: f32 = 0.45;
-        let fill = |s: &button::Style| match s.background {
-            Some(iced::Background::Color(c)) => c,
+    /// The palette roles a disabled button is drawn in, converted here (not the style's own helpers).
+    fn disabled_roles(t: &Tokens) -> (iced::Color, iced::Color) {
+        let rgba = |c: snora_design::Color| iced::Color::from_rgba(c.r, c.g, c.b, c.a);
+        (rgba(t.palette.border), rgba(t.palette.text_muted))
+    }
+
+    fn fill_alpha(s: &button::Style) -> f32 {
+        match s.background {
+            Some(iced::Background::Color(c)) => c.a,
+            None => 0.0,
             other => panic!("a background that is not a color: {other:?}"),
-        };
+        }
+    }
+
+    /// **A disabled `primary`, `secondary` and `danger` draw one look: no fill, the palette's `border` as a 1 px edge, and a
+    /// `text_muted` label** (RFC-151 L-1: "a disabled control keeps the boundary it had", and `primary` and `danger` turn their
+    /// fill into the edge). Per preset, the expected colors are the palette roles written out here, exactly (alpha included).
+    ///
+    /// **What it does not hold:** that the label and edge are *readable* (4.5:1 and 3:1: the drawn sweeps hold that, from
+    /// pixels), nor the slash, which the control draws.
+    #[test]
+    fn a_disabled_primary_secondary_and_danger_are_one_look_with_no_fill_a_border_edge_and_a_muted_label()
+     {
+        type Variant = fn(&Tokens, button::Status) -> button::Style;
+        let variants: [(&str, Variant); 3] = [
+            ("primary", primary),
+            ("secondary", secondary),
+            ("danger", danger),
+        ];
+        let mut checked = 0;
+        for (name, t) in Tokens::presets() {
+            let (border, muted) = disabled_roles(&t);
+            for (variant, style) in variants {
+                let off = style(&t, button::Status::Disabled);
+                assert_eq!(
+                    fill_alpha(&off),
+                    0.0,
+                    "{name} {variant}: a disabled button has a fill"
+                );
+                assert_eq!(
+                    off.border.color, border,
+                    "{name} {variant}: the edge is not `palette.border`"
+                );
+                assert_eq!(
+                    off.border.width, 1.0,
+                    "{name} {variant}: the edge is not 1 px"
+                );
+                assert_eq!(
+                    off.text_color, muted,
+                    "{name} {variant}: the label is not `text_muted`"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked >= 24, "only {checked} cells");
+    }
+
+    /// **A disabled `ghost` keeps no edge**: a muted word and the slash, so a disabled ghost is never louder than an enabled
+    /// one (RFC-151 L-1). No fill, no border (width 0), and a `text_muted` label.
+    ///
+    /// **What it does not hold:** the slash (the control draws it).
+    #[test]
+    fn a_disabled_ghost_has_no_fill_no_edge_and_a_muted_label() {
+        for (name, t) in Tokens::presets() {
+            let (_, muted) = disabled_roles(&t);
+            let off = ghost(&t, button::Status::Disabled);
+            assert_eq!(fill_alpha(&off), 0.0, "{name}: a disabled ghost has a fill");
+            assert_eq!(
+                off.border.width, 0.0,
+                "{name}: a disabled ghost draws an edge"
+            );
+            assert_eq!(
+                off.text_color, muted,
+                "{name}: the label is not `text_muted`"
+            );
+        }
+    }
+
+    /// **A disabled button is not faded**: every color it draws is at full alpha (the 0.45 factor, `disabled_alpha`, is gone,
+    /// RFC-151 L-1). A fill, where there is one, is transparent outright, not translucent.
+    #[test]
+    fn a_disabled_button_is_not_faded() {
         type Variant = fn(&Tokens, button::Status) -> button::Style;
         let variants: [(&str, Variant); 4] = [
             ("primary", primary),
@@ -413,43 +476,22 @@ mod tests {
         ];
         for (name, t) in Tokens::presets() {
             for (variant, style) in variants {
-                let on = style(&t, button::Status::Active);
                 let off = style(&t, button::Status::Disabled);
-                for (part, a, b) in [
-                    ("fill", fill(&on), fill(&off)),
-                    ("label", on.text_color, off.text_color),
-                    ("border", on.border.color, off.border.color),
-                ] {
-                    assert!(
-                        (b.a - FACTOR * a.a).abs() < 1e-6,
-                        "{name} {variant}: the disabled {part}'s alpha is {}, not {FACTOR} of {}",
-                        b.a,
-                        a.a
-                    );
-                    if a.a > 0.0 {
-                        assert_eq!(
-                            [b.r, b.g, b.b],
-                            [a.r, a.g, a.b],
-                            "{name} {variant}: the disabled {part} changed color"
-                        );
-                    }
-                }
+                assert_eq!(
+                    off.text_color.a, 1.0,
+                    "{name} {variant}: the label is faded"
+                );
+                assert!(
+                    off.border.width == 0.0 || off.border.color.a == 1.0,
+                    "{name} {variant}: the edge is faded"
+                );
+                let fill = fill_alpha(&off);
+                assert!(
+                    fill == 0.0 || fill == 1.0,
+                    "{name} {variant}: the fill is translucent ({fill})"
+                );
             }
         }
-    }
-
-    #[test]
-    fn disabled_reduces_alpha() {
-        let t = Tokens::light();
-        let active = primary(&t, button::Status::Active);
-        let disabled = primary(&t, button::Status::Disabled);
-        // Disabled text should be more transparent than active text.
-        assert!(
-            disabled.text_color.a < active.text_color.a,
-            "disabled alpha {:.2} should be < active alpha {:.2}",
-            disabled.text_color.a,
-            active.text_color.a
-        );
     }
 
     #[test]
