@@ -216,7 +216,7 @@ fn the_slash_is_beside_the_label_and_never_across_it() {
                     let theme = snora::design::theme(t);
                     let frame = blank.frame_scaled(&theme, SCALE);
                     // The middle half of the control's height, clear of its edge: a chip's round ends are the page's color in its corners.
-                    let margin = (blank_box.height * 0.12).max(3.0);
+                    let margin = (blank_box.height * 0.2).max(4.0);
                     let box_in = Rectangle {
                         y: blank_box.y + blank_box.height * 0.25,
                         height: blank_box.height * 0.5,
@@ -259,7 +259,7 @@ fn the_slash_is_beside_the_label_and_never_across_it() {
 }
 
 /// **Nothing moves** (RFC-151 R-4): the label's box, the text beside the control and the text below it are the same enabled,
-/// hovered (the pointer on the control) and disabled, for every variant and chip, in both directions of writing, at 100 % and
+/// hovered (the pointer on the control), pressed (and the button down) and disabled, for every variant and chip, in both directions of writing, at 100 % and
 /// 200 %. The room is there in every state, so a state changes only what is drawn in it.
 ///
 /// **What it would not catch:** a change of only the control's own ink (an edge, a fill: `what_a_disabled_control_keeps_of_its_boundary`).
@@ -270,19 +270,25 @@ fn nothing_moves_when_a_button_or_chip_is_disabled() {
         for (name, t) in tokens(big) {
             for kind in KINDS {
                 for dir in [Ltr, Rtl] {
-                    let read = |usable: bool, hover: bool| -> [Rectangle; 4] {
+                    // `pointer`: 0 none, 1 on the control, 2 on it with the button down (pressed).
+                    let read = |usable: bool, pointer: u8| -> [Rectangle; 4] {
                         let mut rig = scene(t, big, kind, "Save", usable, dir);
-                        if hover {
+                        if pointer > 0 {
                             let at = rig.targets().first().map(|t| t.bounds).expect("a target");
                             rig.point_at(Some(Point::new(at.center_x(), at.center_y())));
                             rig.redraw();
                         }
+                        if pointer > 1 {
+                            rig.left_button(true);
+                            rig.redraw();
+                        }
                         ["Save", "beside", "below", "anchor"].map(|w| run(&mut rig, w))
                     };
-                    let rest = read(true, false);
+                    let rest = read(true, 0);
                     for (state, got) in [
-                        ("hovered", read(true, true)),
-                        ("disabled", read(false, false)),
+                        ("hovered", read(true, 1)),
+                        ("pressed", read(true, 2)),
+                        ("disabled", read(false, 0)),
                     ] {
                         for (i, what) in ["label", "beside", "below", "anchor"].iter().enumerate() {
                             if got[i] != rest[i] {
