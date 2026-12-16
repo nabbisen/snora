@@ -452,7 +452,10 @@ wrap with no gap).
 
 The decision stays deferred. Trapping is not shipped. If it is built, it arrives additively, as a new optional
 `Dialog` or `Sheet` field (RFC-011-C), and `advanced`, which it would need to query focus, would sit behind its own
-opt-in feature and never be a default. No consumer is a demand signal for it today.
+opt-in feature and never be a default. No consumer is a demand signal for it today. Moving focus
+(`operation::focus_next()`, `focus_previous()`) and asking whether one known id has focus (`operation::is_focused(id)`) need
+no iced feature; `focusable::find_focused()`, which asks *which* widget has focus, is reachable only with iced's `advanced`
+feature, which snora does not enable.
 *Corrected; the history is in [Record](#record) below.*
 
 **Changed 2026-11-07 (RFC-116, RFC-119): the keyboard reached beneath a modal for

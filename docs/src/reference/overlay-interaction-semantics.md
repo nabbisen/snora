@@ -35,6 +35,8 @@ populated. Layer 7 is always evaluated but emits nothing when the toast
 queue is empty. It is composed above layers 0–6 as a whole, so that a menu or a
 modal coming or going does not rebuild the toasts (0.69).
 
+**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (5) against sheet (6), `sheet_renders_above_dialog_when_both_overlap`; sheet (6) against the modal dim (4), `sheet_content_button_reachable`; toast (7) against modal state (4–6), `toast_dismiss_reachable_above_modal`; menu backdrop (1) against the modal dim (4), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. **Not held:** the full 0–7 sequence as one ordered whole, and the relative order of layers 1–3 (menu backdrop, `header_menu`, `context_menu`): no test builds enough overlap between them to tell their push order. A test of the whole sequence would compare a constant with itself, because every push in `render_with_style` is guarded by a presence condition and none by a reordering one.
+
 ### Law 2 — Menus are lightweight and below modal state
 
 Header and context menus are lightweight overlays. If a modal exists, modal
@@ -42,11 +44,15 @@ state dominates menus visually and interactively. Recommended app behavior:
 close menus before opening a modal; do not intentionally keep menus open
 under a modal.
 
+**Held by:** `menu_and_modal_together_menu_is_dominated_but_dialog_still_works` (`render_semantics.rs`): with a header menu and a dialog together, a click aimed at the menu item is captured by the dim and produces `CloseModals`, not the menu's own message, and the dialog's button still fires.
+
 ### Law 3 — Dialog and sheet may coexist (advanced)
 
 If both `dialog` and `sheet` are present, both render and the sheet is above
 the dialog. This is supported (the z-stack guarantees it), but it is
 documented as **advanced**. Prefer one modal surface at a time.
+
+**Held by:** `dialog_and_sheet_coexist_sheet_content_reachable` (`render_semantics.rs`): with a dialog and a sheet both open, the sheet's button is findable and its click produces `SheetAction`, so both render; and `sheet_renders_above_dialog_when_both_overlap`, the test of Law 1's dialog and sheet boundary: a click aimed at the dialog's button, where the sheet covers it, is captured by the sheet and never reaches `DialogOk`, so the sheet is above the dialog.
 
 ### Law 4 — Close sinks are global per overlay class
 
@@ -61,6 +67,8 @@ Individual overlay values (`Dialog`, `Sheet`) do **not** carry their own
 outside-click close messages. This is intentional: it makes wiring
 impossible to get subtly wrong, and it means close behavior always has
 exactly two channels.
+
+**Held by:** `outside_click_on_menu_emits_close_menus` (an outside click with a menu open produces `CloseMenus`) and `outside_click_on_modal_emits_close_modals` (an outside click on the dim produces `CloseModals`), both in `render_semantics.rs`. **Not held by a test:** that an individual overlay carries no close message of its own. `Dialog` and `Sheet` (`crates/snora-core/src/overlay.rs`) have no such field, and the type signature enforces that at compile time.
 
 ### Law 5 — Missing close sink does not hide content
 
@@ -82,6 +90,8 @@ renders the content:
 
 Content is never silently dropped.
 
+**Held by:** `no_close_sink_means_no_dismiss_but_content_renders` (with no `on_close_modals`, a corner click produces no `CloseModals` and the dialog's button is still findable), `modal_with_no_close_sink_still_blocks_pointer_at_dim` and `modal_with_no_close_sink_also_blocks_wheel_scroll` (the dim still blocks a click and a wheel with no sink), and, for a menu, `menu_with_no_close_sink_still_renders` (with no `on_close_menus`, the menu's content is still findable), all in `render_semantics.rs`.
+
 ### Law 6 — Toasts are above modal state
 
 Toasts render above modals (layer 7). Operational feedback stays visible
@@ -91,6 +101,11 @@ visually compete with a simultaneously open modal.
 **When the toasts do not all fit the window (0.69),** "visible" holds for the
 newest: those that fit whole are shown and the older ones wait
 ([Toasts](../getting-started/04-toasts.md#when-the-stack-does-not-fit)).
+
+**Held by:** `toast_dismiss_reachable_above_modal` (`render_semantics.rs`): with a dialog open, a click on a toast's × produces its dismiss message. **A stack that does not fit** is held by `the_newest_toast_is_shown_and_can_be_closed_above_a_modal` (`crates/snora/tests/toast_overflow.rs`): fourteen toasts above a dialog, the newest drawn whole and closed by a click, at a top and a bottom position.
+*(Corrected 2026-12-03: until 0.69 this law was marked guarded and was false
+with a full stack, where at the bottom positions the newest toasts had no
+height.)*
 
 <a id="law-7--an-overlay-that-closes-on-a-click-outside-also-closes-on-escape"></a>
 
@@ -262,7 +277,7 @@ in your `update`; the [Keyboard map](../guides/keyboard.md#escape) shows it.
 
 ## Record
 
-What was checked for each law, and what the laws said before, kept as it was written (RFC-096, 2026-09-06, and earlier). The laws above are the current ones.
+How each law came to be checked, and what the laws said before, kept as it was written (RFC-096, 2026-09-06, and earlier). **What holds each law today is under the law, above.**
 
 ### Law 1 — Z-stack order
 
@@ -368,14 +383,6 @@ side; restored once the test caught it.
 toast layer is pushed after the modal layers" are the same fact. Swapping
 the push order (this RFC's evidence) makes the dim capture the toast's
 dismiss click instead of the toast's own button receiving it.
-
-**A stack that does not fit** is guarded by
-`the_newest_toast_is_shown_and_can_be_closed_above_a_modal`
-(`crates/snora/tests/toast_overflow.rs`): fourteen toasts above a dialog, the
-newest drawn whole and closed by a click, at a top and a bottom position.
-*(Corrected 2026-12-03: until 0.69 this law was marked guarded and was false
-with a full stack, where at the bottom positions the newest toasts had no
-height.)*
 
 
 ### Law 7 — Escape closes an overlay that has an escape or a close message
