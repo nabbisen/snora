@@ -832,40 +832,6 @@ fn a_kept_key_is_kept_only_while_the_control_has_focus_and_is_enabled() {
     );
 }
 
-/// **The deprecated `on_key` still does what it did until it is removed in 0.74.0**: `Some(message)` publishes and
-/// captures, `None` leaves the key ignored. It is `answer_keys` underneath.
-#[test]
-#[allow(deprecated)]
-fn the_deprecated_on_key_still_publishes_some_and_ignores_none() {
-    use iced::keyboard::key::Named;
-    use iced_core::event::Status;
-    let old = || {
-        control(Msg::A).on_key(|key, _| {
-            matches!(key, iced::keyboard::Key::Named(Named::ArrowRight)).then_some(Msg::B)
-        })
-    };
-    let mut rig = Rig::new(old());
-    focus_it(&mut rig);
-    assert_eq!(
-        status_of(
-            &mut rig,
-            key_event(Named::ArrowRight, false, keyboard::Modifiers::empty())
-        ),
-        Status::Captured
-    );
-    assert_eq!(rig.messages, vec![Msg::B]);
-    let mut rig = Rig::new(old());
-    focus_it(&mut rig);
-    assert_eq!(
-        status_of(
-            &mut rig,
-            key_event(Named::ArrowLeft, false, keyboard::Modifiers::empty())
-        ),
-        Status::Ignored
-    );
-    assert!(rig.messages.is_empty());
-}
-
 fn focus_it(rig: &mut Rig) {
     let _ = rig.run(iced_core::widget::operation::focusable::focus_next::<()>());
 }

@@ -589,33 +589,6 @@ impl<'a, Message> Control<'a, Message> {
         self
     }
 
-    /// What a key other than Enter and Space means while this control has focus, and the message
-    /// it makes: `None` leaves the key to whoever else wants it. A key it answers is **captured**,
-    /// and answered again while it is held (a held arrow keeps moving), and **it never presses**:
-    /// no handler here counts as the control being pressed, which is what the focus rule for a
-    /// removal reads (RFC-120).
-    ///
-    /// A disabled control answers no key. It is not offered through `snora`'s own `Control`,
-    /// which keeps Enter and Space only (RFC-134 ruling 1).
-    ///
-    /// **Deprecated in 0.71, removed in 0.74:** use [`answer_keys`](Self::answer_keys), which can
-    /// also keep a key and send nothing (RFC-146 Unit 1). `Some(message)` here is
-    /// `KeyAnswer::Publish(message)` there, and `None` is `KeyAnswer::Ignore`.
-    #[deprecated(
-        since = "0.71.0",
-        note = "use `answer_keys`, which can also keep a key and send nothing (RFC-146): `Some(message)` is `KeyAnswer::Publish(message)`, and `None` is `KeyAnswer::Ignore`. Removed in 0.74.0."
-    )]
-    #[must_use]
-    pub fn on_key(
-        self,
-        handler: impl Fn(&keyboard::Key, keyboard::Modifiers) -> Option<Message> + 'a,
-    ) -> Self {
-        self.answer_keys(move |key, modifiers| match handler(key, modifiers) {
-            Some(message) => KeyAnswer::Publish(message),
-            None => KeyAnswer::Ignore,
-        })
-    }
-
     /// The control's `widget::Id`, chosen by the caller instead of made when it is built
     /// (RFC-127), so that iced's `focus(id)` can reach it. Without one it keeps the unique
     /// id it was made with.

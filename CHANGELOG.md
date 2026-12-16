@@ -27,7 +27,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Removed
+
+- **In `snora-interaction`, for its direct users only:** `Control::on_key`, deprecated in 0.71.0, as announced. Use
+  `Control::answer_keys`: `Some(message)` there is `KeyAnswer::Publish(message)`, and `None` is `KeyAnswer::Ignore`.
+  `snora::Control` never had it.
 
 ## [0.73.0] — 2026-12-16
 
