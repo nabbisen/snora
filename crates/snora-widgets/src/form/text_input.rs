@@ -42,18 +42,12 @@ use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, renderer};
 use snora_core::LayoutDirection;
 use snora_interaction::contrast::readable_text;
-use snora_interaction::{MarkGlyph, SLASH_ADVANCE_EM, marks_font};
+use snora_interaction::{MarkGlyph, SLASH_ADVANCE_EM, SlashRoom, marks_font, slash_room};
 
 use super::{Colors, Look, Skin};
 
-/// The square the slash sits in, in ems of the text's size: **the one every control with a slash uses** (RFC-150).
-///
-/// These two numbers, and the 1.3 below, are `snora-interaction`'s `SlashFace`'s (`SQUARE`, `GAP`): they are kept **here, once**,
-/// and are read from there when the two units meet.
-const SQUARE: f32 = 1.25;
-/// Between the slash's square and the value, in pixels.
-const GAP: f32 = 2.0;
 /// A glyph's line is this many times its size, so the slash is drawn at `1 / LINE` of its square: one size on every control.
+/// (The room's square and gap are not here: `snora_interaction::slash_room` is the one place they are written, RFC-151 R-3.)
 const LINE: f32 = 1.3;
 /// The largest text size drawn, as everywhere in snora.
 const MAX_SIZE: f32 = 1000.0;
@@ -197,21 +191,18 @@ impl<'a, Message: Clone + 'a> From<TextInput<'a, Message>> for Element<'a, Messa
 // What the room is
 // ---------------------------------------------------------------------------
 
-/// The room at the start edge, in pixels, for text of `size`: **the slash's square (1.25 em) and 2 px**. The one rule: it
-/// grows with the text, and it is the same in every state.
-fn room(size: f32) -> f32 {
-    SQUARE * size + GAP
+// The room at the start edge is `snora_interaction::slash_room(size).total()`: **the slash's square (1.25 em) and 2 px**, the one
+// rule every control with a slash reads. It grows with the text, and it is the same in every state.
+
+/// The size the slash is drawn at, in the room: 1/1.3 of its square, as on every control.
+fn slash_size(room: SlashRoom) -> f32 {
+    room.square / LINE
 }
 
-/// The size the slash is drawn at, for text of `size`: 1/1.3 of its square, as on every control.
-fn slash_size(size: f32) -> f32 {
-    SQUARE * size / LINE
-}
-
-/// What iced's `icon` is given as `spacing`, so that the slash's advance and this make [`room`]. The slash's advance is
-/// [`SLASH_ADVANCE_EM`] of the size it is drawn at, which a test reads from the marks font.
-fn spacing(size: f32) -> f32 {
-    (room(size) - SLASH_ADVANCE_EM * slash_size(size)).max(0.0)
+/// What iced's `icon` is given as `spacing`, so that the slash's advance and this make the room's [`SlashRoom::total`]. The
+/// slash's advance is [`SLASH_ADVANCE_EM`] of the size it is drawn at, which a test reads from the marks font.
+fn spacing(room: SlashRoom) -> f32 {
+    (room.total() - SLASH_ADVANCE_EM * slash_size(room)).max(0.0)
 }
 
 // ---------------------------------------------------------------------------
@@ -414,6 +405,7 @@ impl<'a, Message: Clone + 'a> Field<'a, Message> {
         };
         let rtl = direction == LayoutDirection::Rtl;
         let for_style = skin.clone();
+        let room = slash_room(size);
         let mut input = iced_text_input(&hint, &value)
             .font(font)
             .size(Pixels(size))
@@ -423,8 +415,8 @@ impl<'a, Message: Clone + 'a> Field<'a, Message> {
             .icon(text_input::Icon {
                 font: marks_font(),
                 code_point: MarkGlyph::Slash.code_point(),
-                size: Some(Pixels(slash_size(size))),
-                spacing: spacing(size),
+                size: Some(Pixels(slash_size(room))),
+                spacing: spacing(room),
                 side: if rtl {
                     text_input::Side::Right
                 } else {
@@ -613,12 +605,13 @@ mod tests {
     #[test]
     fn the_room_is_a_square_of_1_25_em_and_2_px() {
         for size in [12.0_f32, 16.0, 24.0, 32.0] {
-            let room = SLASH_ADVANCE_EM * slash_size(size) + spacing(size);
+            let r = slash_room(size);
+            let room = SLASH_ADVANCE_EM * slash_size(r) + spacing(r);
             assert!(
                 (room - (1.25 * size + 2.0)).abs() < 0.001,
                 "at {size} px the room is {room}"
             );
-            assert!((slash_size(size) - size * 1.25 / 1.3).abs() < 0.001);
+            assert!((slash_size(r) - size * 1.25 / 1.3).abs() < 0.001);
         }
     }
 }
