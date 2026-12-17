@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Repo-wide relative Markdown link check (RFC-084 follow-up, 2026-09-01).
 
 Complements `check-built-links.py`, which reads the *built book* under
