@@ -214,8 +214,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none yet)_
+| 153 | [The focus color is checked in one field and drawn from another](./proposed/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md) | **0.75**: one field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new` deprecated in 0.75, removed in 0.78; D-3 and D-4 reopen |
 
 ## Archive
 

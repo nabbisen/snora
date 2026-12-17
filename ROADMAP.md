@@ -54,10 +54,12 @@ whole book audited for what is current.
   that become false then, and D-7's scope review.
 
 **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
-1. **The token groups** (carried from 0.73): `Palette::check` measures `palette.focus`, but the ring is drawn from
-   `focus.ring_color`, so a focus color an application sets is approved and not drawn. No preset is affected
-   (measured). The `new(x)` constructors of three `#[non_exhaustive]` groups are in the same RFC; their trigger stays
-   recorded (the first field added to one of them).
+1. **The token groups** (carried from 0.73): **proposed as
+   [RFC-153](rfcs/proposed/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md), 2026-12-18.**
+   `Palette::check` measures `palette.focus`, but the ring is drawn from `focus.ring_color`, and kept only at 4.5:1, so
+   a focus color an application sets can be approved and not drawn. No preset is affected (measured). `FocusTokens::new`
+   goes with `ring_color`; `TargetTokens::new` and `Elevation::new` (the two `#[non_exhaustive]` groups) keep their
+   recorded trigger, the first field added to either.
 2. **iced's `tokio` feature:** snora chooses every application's executor (iced's own default is `thread-pool`) and
    has used it for nothing since 0.73. Unit 0 measures what dropping it breaks and what keeping it costs. If it is
    ruled before the 0.74 cut, 0.74 announces the removal for 0.77, the third minor after the notice; if not, 0.74
