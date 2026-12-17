@@ -57,7 +57,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   as the edge** (a ghost keeps none, so it is never louder than an enabled one), **a `text_muted` label** of at least 4.5:1, and **a
   slash** beside the label that says "unavailable" by shape. The pointer over one is `NotAllowed`. `snora_style::button::*` and
   `snora_style::chip::*` draw this for `button::Status::Disabled`.
-- **Buttons and chips with words are wider in every state, enabled too: by about 40 px at 100 % text and 80 px at 200 %.** They keep
+- **Buttons and chips with words are wider in every state, enabled too: by 44 px at 100 % text and 84 px at 200 %.** They keep
   the slash's room on both sides of the label, so the label is centered and nothing moves when a button is enabled or disabled.
   **Screenshots and tight layouts change.** This includes every `snora::control` and `snora::design::control`, which keep the room by
   default; a control that is only a mark (the removable chip's ×) keeps its size, and says so with `.mark_alone()`. A `snora::control`

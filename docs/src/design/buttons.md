@@ -73,7 +73,7 @@ is not a focus target: Tab skips it, a click does nothing, and the pointer over 
   edge, and **`ghost` keeps none**: a muted word and the slash, so a disabled ghost is never louder than an enabled one.
 - **The slash is beside the words and never across them.** The button keeps room for it **on both sides of its label in every
   state**, so the label is centered, and nothing moves when the button is enabled or disabled. That room makes every button
-  with words **about 40 px wider at 100 % text (80 px at 200 %) in every state**, enabled too: screenshots and tight layouts
+  with words **44 px wider at 100 % text (84 px at 200 %) in every state**, enabled too: screenshots and tight layouts
   change. The slash sits at the start edge: left to right on the left, right to left on the right: **the `direction` argument says which**, so a disabled button is mirrored by the application's own direction and not by a default.
 - **A control that is only a mark** (an icon, a ×) keeps its own size and, if disabled, has the slash across the mark. Say so with
   `snora::control(.., direction).mark_alone()`; snora's own removable chip's × does. **An icon alone cannot say why it is unavailable:**

@@ -38,7 +38,7 @@ wrong and nothing about what. An enabled one, pressed, can tell them.
 - **A disabled button is drawn to be read, from 0.74:** no fill, the palette's border as its edge (a ghost keeps none), a muted
   label of at least 4.5:1, and **a slash** beside the label that says "unavailable" by shape, so color is not the only cue (WCAG
   1.4.1). It is not a Tab stop, a click does nothing, and the pointer over it is the "not allowed" sign. Every disabled button and
-  chip is wider by about 40 px at 100 % text than it was in 0.73, in every state: the slash's room is kept on both sides of the
+  chip is wider by 44 px at 100 % text than it was in 0.73, in every state: the slash's room is kept on both sides of the
   label so that nothing moves when the button is enabled or disabled.
 - **A screen reader is told none of the reason.** iced 0.14 has no accessibility tree; say it in text beside the control.
 
