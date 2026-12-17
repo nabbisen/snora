@@ -72,7 +72,7 @@ pub fn slash_room(text_size: f32) -> SlashRoom {
 
 type Ink<'a> = Rc<dyn Fn(&Theme) -> Color + 'a>;
 
-/// How a control says it cannot be used: the room for the slash, or the slash across a mark. See the [module](self).
+/// How a control says it cannot be used: the room for the slash, or the slash across a mark.
 ///
 /// **Not for applications.**
 #[derive(Clone)]
