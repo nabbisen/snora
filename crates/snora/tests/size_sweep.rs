@@ -944,15 +944,15 @@ fn engine_widget_items() -> Vec<Item> {
         "header",
         Box::new(|d| {
             snora::widget::app_header(
-                "App title",
+                // "App" and "Go", not "App title" and "Flip": a control with words is 44 px wider since RFC-151 (84 at
+                // 200 %), and on CI's fonts (DejaVu, wider than the Noto of the machine this was written on) the title, the menu
+                // and the button no longer fit the header's 480 px at 200 % text. The same as the design header's, in
+                // `common/sweep.rs`. The probe is unchanged: it still fails a target that is squeezed.
+                "App",
                 vec![menu()],
                 &sweep::ON_MENU,
                 None,
-                Some(
-                    snora::control(text("Flip"), snora::LayoutDirection::Ltr)
-                        .on_press(Msg::Go)
-                        .into(),
-                ),
+                Some(snora::control(text("Go"), d).on_press(Msg::Go).into()),
                 d,
             )
         }),
