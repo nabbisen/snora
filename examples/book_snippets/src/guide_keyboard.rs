@@ -85,7 +85,7 @@ snora::control(text(row.title.as_str()), direction)
 // RFC-149 part 2: a list keeps each row's state with its key, so no id is needed.
 mod rows_list {
     use iced::Element;
-    use iced::widget::{text, text_input};
+    use iced::widget::text;
 
     #[derive(Clone)]
     enum Message {
@@ -114,7 +114,7 @@ snora::list(
     |row| snora::control(text(row.title.as_str()), direction).on_press(Message::Open(row.key)).into(),
 )
 // An input of the same list keeps its caret when rows arrive above it.
-.push(Key::Draft, text_input("Say something", draft).on_input(Message::Typed))
+.push(Key::Draft, snora::text_input(draft, snora::LayoutDirection::Ltr).hint("Say something").on_input(Message::Typed))
 .into()
 // ANCHOR_END: rows_list
 }

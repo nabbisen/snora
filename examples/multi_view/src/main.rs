@@ -18,7 +18,7 @@
 use iced::{
     Alignment::Center,
     Element, Length, Padding, Subscription, Task,
-    widget::{column, container, row, space, text, text_input},
+    widget::{column, container, row, space, text},
 };
 use snora::{AppLayout, LayoutDirection, SideBar, SideBarItem, render, widget::app_side_bar};
 
@@ -162,10 +162,10 @@ fn home_view() -> Element<'static, Message> {
 }
 
 fn search_view<'a>(query: &'a str, last: Option<&'a str>) -> Element<'a, Message> {
-    let input = text_input("query…", query)
+    let input = snora::text_input(query, LayoutDirection::Ltr)
+        .hint("query…")
         .on_input(Message::SearchChanged)
-        .on_submit(Message::SubmitSearch)
-        .padding(8);
+        .on_submit(Message::SubmitSearch);
 
     let submit = snora::control(text("Submit").size(13), snora::LayoutDirection::Ltr)
         .on_press(Message::SubmitSearch);
