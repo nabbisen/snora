@@ -1,6 +1,7 @@
 # RFC-153 — The focus color is checked in one field and drawn from another
 
-**Status.** Proposed 2026-12-18 (architect).
+**Status.** **Accepted 2026-12-18 (owner): "Yes to Q-1 to Q-3. Q-4 is accepted."** Every question as suggested.
+Handoff: `rfcs/handoffs/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another/unit1-handoff.md`. Proposed 2026-12-18 (architect).
 
 **Raised.** By coverage tranche 4's measurement of bad numbers in `Tokens` (0.71), and carried from 0.73 (the 0.73
 scope's Q-4: "what you set is not drawn, and what is drawn is not checked"). It is the first of the four RFCs the
@@ -88,8 +89,10 @@ corrected in the commit that proposes this RFC.
 - **The recorded trigger has fired** (the 0.73 scope's Q-4: a change to a group's fields deprecates its constructor in
   the same commit). `new(ring_width, ring_offset, ring_color)` takes the field that goes, so it is deprecated in 0.75
   and removed in 0.78 with it.
-- **One way to build one remains,** the one the book gives for every group: copy a preset's and set its fields
-  (`let mut focus = Tokens::light().focus;`).
+- **snora offers one way to build one,** the one the book gives for every group: copy a preset's and set its fields
+  (`let mut focus = Tokens::light().focus;`). Rust's struct literal also builds it, because `FocusTokens` is not
+  `#[non_exhaustive]`, as it builds `Spacing`, `Radius` and `Typography`. That is the language's, not a second way of
+  snora's (see the ruling's verification, V-3).
 - **`TargetTokens::new` and `Elevation::new` do not change.** Their trigger stays recorded: the first field added to
   either.
 
@@ -147,6 +150,39 @@ now. The 0.75 guide carries the change, and a letter goes only by the correspond
 
 ---
 
+## The owner's ruling (2026-12-18), verified against the principles
+
+**"Yes to Q-1 to Q-3. Q-4 is accepted."** Each was checked again, against the source on `main` at `ab8405c`.
+
+- **V-1, Q-1 (one field), holds.**
+  - *Nobody can misunderstand:* the color set is the color checked and the color drawn.
+  - *Robust:* the presets keep filling `ring_color` with `palette.focus` until it is removed. A read of the deprecated
+    field on a preset returns the color drawn, so nothing moves under an application before it acts on the warning.
+  - *Earlier rulings:* no public item is added (0.71's P1).
+- **V-2, Q-2 (one floor, 4.5:1), holds, and now holds everywhere.**
+  - Every design-path ring is drawn over a surface the check measures:
+    - buttons and chips over `background` (`button.rs:87, 331`, `chip.rs:304, 448, 482`);
+    - the notice's buttons over `surface` (`notice.rs:240, 260`);
+    - `snora::design::control` over `background` (`control.rs:284`);
+    - the text input's focused edge over `background` (`form.rs:178`).
+  - So "a focus color the check approves is the one drawn" is true of every ring, not only of most.
+  - *Safe:* the ring stays above WCAG's floor, and a low-vision reader keeps the ring snora has drawn since RFC-114.
+  - **It also brings the ring in line with the owner's 0.71 ruling, "reported rather than silently repaired".** Today a
+    focus color under 4.5:1 is replaced when drawn, and nothing reports it. From 0.75 the check reports it. The
+    replacement stays as the safety net for a background no check has seen.
+- **V-3, Q-3 (`FocusTokens::new` deprecated), holds. One sentence was corrected.**
+  - P-3 said "one way to build one remains". A struct literal also builds `FocusTokens`, because it is not
+    `#[non_exhaustive]` (found by this proposal), as `Spacing`, `Radius` and `Typography` are built.
+  - That is Rust's, for every exhaustive group, and not a way snora adds. P-3 and the review now say so.
+  - **`#[non_exhaustive]` is not added** at 0.78. It would be a hardening with no trigger (2026-11-28), and it would
+    make `FocusTokens` unlike the three groups it resembles. *Less is more.*
+- **V-4, Q-4 (D-3 and D-4 reopen), holds.**
+  - *Predictable:* the reset is made in the 0.75 commit that changes what `ring_color` means, as the covenant requires.
+    The gates are re-earned at 0.80 at the earliest, two minors after the 0.78 removal.
+  - The design gates read two of eight (D-7, D-8) until then. D-7 is due again at the 0.74 cut.
+  - *Not by initial cost:* the gates are evidence for the owner's 1.0 judgment, not the judgment.
+  - It agrees with S-24, still open, under which the frozen surface is all public items of `snora-design`.
+
 ## Review against snora's principles
 
 - **Nobody can misunderstand:** one field and one floor. What you set is checked, and what is checked is drawn.
@@ -154,7 +190,7 @@ now. The 0.75 guide carries the change, and a letter goes only by the correspond
 - **Robust:** an application that sets or reads `ring_color` gets a warning at every use for three minors.
   - **The one change it can miss:** an application that ignores warnings stops having its `ring_color` drawn at 0.75.
     That is the defect being closed, and the guide names it.
-- **No two ways:** one field for the color, and one way to build `FocusTokens`.
+- **No two ways:** one field for the color, and no constructor of snora's beside the copy and set the book gives.
 - **Less is more:** this removes one field and one constructor, and adds nothing.
 - **Predictable:** each version is named: deprecated in 0.75, removed in 0.78, gates re-earned at 0.80 at the earliest.
 - **Not by initial cost:** it takes a reset of two 1.0 gates rather than keep a check that approves what it never draws.

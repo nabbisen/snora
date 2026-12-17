@@ -54,8 +54,10 @@ whole book audited for what is current.
   that become false then, and D-7's scope review.
 
 **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
-1. **The token groups** (carried from 0.73): **proposed as
-   [RFC-153](rfcs/proposed/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md), 2026-12-18.**
+1. **The token groups** (carried from 0.73): **[RFC-153](rfcs/accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md),
+   accepted 2026-12-18.** One field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new`
+   deprecated in 0.75 and removed in 0.78; D-3 and D-4 reopen at 0.75 (re-earned at 0.80 at the earliest). Its unit
+   can be built now and lands after the 0.74 tag.
    `Palette::check` measures `palette.focus`, but the ring is drawn from `focus.ring_color`, and kept only at 4.5:1, so
    a focus color an application sets can be approved and not drawn. No preset is affected (measured). `FocusTokens::new`
    goes with `ring_color`; `TargetTokens::new` and `Elevation::new` (the two `#[non_exhaustive]` groups) keep their
