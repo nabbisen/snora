@@ -117,6 +117,15 @@ impl Spec {
         }
     }
 
+    /// The focus ring's width, which is the focused edge's: `Tokens::focus` on the design path (3 px on the high-contrast presets,
+    /// scaled with the text), 2 px on the engine path.
+    pub fn ring(&self) -> f32 {
+        match &self.look {
+            Look::Engine { .. } => 2.0,
+            Look::Design(t) => t.focus.ring_width,
+        }
+    }
+
     /// The room the rule gives: the slash's square, 1.25 em, and 2 px.
     pub fn room(&self) -> f32 {
         1.25 * self.size() + 2.0
@@ -479,13 +488,20 @@ pub fn parts_by_rule(spec: &Spec, field: Rectangle) -> Parts {
     }
 }
 
-/// The color of the field's fill: a pixel just inside the edge, on the side the room is not (nothing is drawn there).
+/// The color of the field's fill: a pixel just inside the focused edge (the ring's width and 1 px), on the side the room is not
+/// (nothing is drawn there).
 pub fn fill_of(img: &Img, spec: &Spec, field: Rectangle) -> Px {
+    fill_inside(img, spec, field, spec.ring() + 1.0)
+}
+
+/// [`fill_of`] at `inset` logical pixels from the edge: a focused edge is as wide as the focus ring (3 px on the high-contrast
+/// presets, twice that at 200 % text), and 4 px inside would read the edge's own color.
+pub fn fill_inside(img: &Img, spec: &Spec, field: Rectangle, inset: f32) -> Px {
     let y = field.y + field.height * 0.5;
     let x = if spec.is_rtl() {
-        field.x + 4.0
+        field.x + inset
     } else {
-        field.x + field.width - 4.0
+        field.x + field.width - inset
     };
     img.at_logical(x, y)
 }

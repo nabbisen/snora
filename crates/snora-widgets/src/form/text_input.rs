@@ -8,7 +8,7 @@
 //!
 //! | | |
 //! |---|---|
-//! | **The edge** | 3:1 or more in every state (R-5): the control's outline color at rest and disabled, the accent hovered (1 px) and focused (2 px). A disabled field keeps its edge. |
+//! | **The edge** | 3:1 or more in every state (R-5): the control's outline color at rest and disabled, the accent hovered (1 px), and **the focus tokens' color and width when focused** (the ring every control draws, as an edge: 2 px, wider on the high-contrast presets). A disabled field keeps its edge. |
 //! | **The hint** | iced's own placeholder, **in italic at the value's size, in the muted level** (R-6, L-4), so it is told from typed text by shape and not by color alone. A font with no italic face draws it upright, with no error: iced 0.14 asks for no synthetic slant. **A hint in a script with no italic (Arabic, Hebrew, Chinese, Japanese and the rest) is drawn upright**: asked for an italic, iced 0.14 draws such a hint not at all. |
 //! | **The disabled value** | the muted level, 4.5:1 or more (R-7), with **the slash** (RFC-150's, the same color the five draw it in) in the room at the start. |
 //! | **The room** | at the **start** edge, in **every** state: 1.25 em plus 2 px, the one rule for every control that has a slash (RFC-151 L-2). The value, the hint and the caret all start after it, and a long value is clipped at its edge by iced: **nothing moves** between states (R-4). |
@@ -41,6 +41,7 @@ use iced_core::text::Renderer as _;
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, renderer};
 use snora_core::LayoutDirection;
+use snora_interaction::contrast::readable_text;
 use snora_interaction::{MarkGlyph, SLASH_ADVANCE_EM, marks_font};
 
 use super::{Colors, Look, Skin};
@@ -248,8 +249,13 @@ fn has_italic(hint: &str) -> bool {
 struct Ink {
     /// The edge at rest, and while disabled; **also the slash's color**, the one the five draw it in.
     edge: Color,
-    /// The edge hovered and focused: stronger, never weaker.
+    /// The edge hovered: stronger, never weaker.
     edge_strong: Color,
+    /// The edge focused: **the focus tokens' color** (`Tokens::focus` on the design path; the theme's text color on the engine path),
+    /// kept only where it holds 3:1 against the page and black or white where it does not, as every control's ring is (RFC-114
+    /// Unit 3b), and **their width** (2 px, 3 px on the high-contrast presets, growing with the text scale).
+    focus: Color,
+    focus_width: f32,
     fill: Color,
     value: Color,
     /// The hint, and a disabled value: the muted level, 4.5:1 or more.
@@ -264,12 +270,24 @@ impl Skin {
             border: edge, page, ..
         } = self.colors(theme, true);
         let muted = self.unavailable_label(theme);
+        // The ring's own rule, for the edge that stands in for the ring: the preferred color (the token, or on the engine path the
+        // theme's text color), readable against what is behind, at the ring's width. The edge is drawn inside the field's bounds,
+        // so a wider one moves nothing.
+        let focus = readable_text(
+            page,
+            self.geometry
+                .ring_preferred
+                .unwrap_or(theme.extended_palette().background.base.text),
+        );
+        let focus_width = self.geometry.ring_width;
         match &self.look {
             Look::Unstyled => {
                 let ep = theme.extended_palette();
                 Ink {
                     edge,
                     edge_strong: super::held_against(&[page], ep.primary.strong.color),
+                    focus,
+                    focus_width,
                     fill: page,
                     value: ep.background.base.text,
                     muted,
@@ -283,6 +301,8 @@ impl Skin {
                 Ink {
                     edge,
                     edge_strong: c(t.palette.accent),
+                    focus,
+                    focus_width,
                     fill: page,
                     value: c(t.palette.text_primary),
                     muted,
@@ -309,7 +329,7 @@ fn style(skin: &Skin, theme: &Theme, status: Status, enabled: bool) -> text_inpu
     let (edge, width) = match status {
         Status::Active | Status::Disabled => (ink.edge, 1.0),
         Status::Hovered => (ink.edge_strong, 1.0),
-        Status::Focused { .. } => (ink.edge_strong, 2.0),
+        Status::Focused { .. } => (ink.focus, ink.focus_width),
     };
     let disabled = status == Status::Disabled;
     text_input::Style {
