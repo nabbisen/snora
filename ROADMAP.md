@@ -36,11 +36,11 @@ Scoped by the owner on 2026-12-16, each part verified against the owner's philos
 
 **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md)** (accepted 2026-12-15; the
 route ruled 2026-12-15 and the look 2026-12-16): a button, chip or text input shows its state.
-- **Unit 1a, buttons and chips** (the look's L-1, L-2 and L-5): **in progress.** A disabled button or chip is drawn
+- **Unit 1a, buttons and chips** (the look's L-1, L-2 and L-5): **landed 2026-12-17.** A disabled button or chip is drawn
   by one rule: no fill, a muted label, and the slash beside its words. It keeps the boundary it had (a ghost has
   none), and a selected chip keeps a muted fill.
 - **Unit 1b, snora's own text input:** it carries a 3:1 edge, an italic hint and a legible disabled value.
-  - It keeps the slash's room at its start, beside the words, as a button does (ruled 2026-12-16). It can start now.
+  - **Landed 2026-12-17.** It keeps the slash's room at its start, beside the words, as a button does (ruled 2026-12-16).
   - It moves the examples and book snippets that use iced's `text_input` to snora's, and the book recommends snora's
     alone. iced's own inputs stay iced's, named in the book.
   - Measured: the hint in an empty iced `text_input` reads 1.00 to 1.10:1 on every preset.
@@ -49,9 +49,9 @@ route ruled 2026-12-15 and the look 2026-12-16): a button, chip or text input sh
 
 **[RFC-152](rfcs/accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md)** (accepted 2026-12-16): the
 whole book audited for what is current.
-- Unit 0, an inventory of every page: the first pass is reviewed, and its three false sentences are corrected. **Round
-  2, a front-to-back read of every page that is not a migration guide, is in progress.**
-- **Its corrections land before the cut,** with the structure the owner ruled on 2026-12-16 (B-1 to B-8).
+- Unit 0, an inventory of every page, read front to back: **done.** Its corrections and the structure the owner ruled on
+  2026-12-16 (B-1 to B-8, R-1 to R-6) **landed 2026-12-16 and 2026-12-17.** What is left is at the cut: the sentences
+  that become false then, and D-7's scope review.
 
 **Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
 1. **The token groups** (carried from 0.73): `Palette::check` measures `palette.focus`, but the ring is drawn from
