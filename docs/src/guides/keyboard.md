@@ -438,8 +438,7 @@ snora::text_input(&query, direction)
   - **The lean has a cost for some readers.** The British Dyslexia Association's *Dyslexia Style Guide* advises avoiding italics,
     because they make text appear to run together and cause crowding. Italic text can be harder to read in running text; a hint
     is a few words, and the lean is kept because the other way to tell a hint from a value is color alone (WCAG 1.4.1). Wanting
-    neither, use a hint-less field and a label. *(Cited by the guide's name: the guide's own PDF could not be opened when this
-    was written, and its advice is as quoted on its own resources page and on university accessibility pages.)*
+    neither, use a hint-less field and a label.
 - **A hint is not a label.** It goes when the reader types, so what the reader must know (what the field is for, its format) goes
   in a label beside the field, always shown.
 - **A disabled field is inert** (0.74): no Tab stop, a click does not focus it, nothing in it can be selected or copied, and the
