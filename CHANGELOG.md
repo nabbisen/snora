@@ -34,6 +34,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   lies across the mark. It changes only where the slash goes, never whether it is drawn.
 - **A recipe**, *Say what is missing, instead of disabling*, and the book's guidance: a button that stays enabled and names
   what is missing, when pressed, is usually better than a disabled one.
+- **In `snora-interaction`, for its direct users only** (`snora` and `snora-widgets` use them, applications need not):
+  `slash_room(text_size)` and `SlashRoom`, the room a control keeps for the slash (a square of 1.25 times the text size and a
+  2 px gap), written once; `SlashFace` and `slash_colors`, which draw the slash; and `engine_unavailable_label`, `engine_outline`,
+  `engine_behind` and `held_against`, the engine path's colors for a control that cannot be used (RFC-150, RFC-151).
 
 ### Changed
 

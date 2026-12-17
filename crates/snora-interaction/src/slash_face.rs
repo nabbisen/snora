@@ -26,10 +26,49 @@ use iced::{Alignment, Color, Element, Length, Theme, widget::button};
 use crate::em::{EmBox, MarkGlyph};
 use crate::mirror::MirroredRow;
 
-/// The square the slash sits in, in ems of the label's size (RFC-150: one size on every control).
+/// The square the slash sits in, in ems of the label's size (RFC-150: one size on every control). Read only through [`slash_room`].
 const SQUARE: f32 = 1.25;
-/// Between a room and the label, on each side (what Unit 0 measured).
+/// Between a room and the label, on each side (what Unit 0 measured). Read only through [`slash_room`].
 const GAP: f32 = 2.0;
+
+/// **The room a control keeps for the slash, on one side of its content** (RFC-151 R-3): the slash's square and the gap between
+/// the square and the content. See [`slash_room`].
+///
+/// **Not for applications:** public because `snora-widgets` (the design buttons and chips, and the text input) read it, and
+/// `SlashFace` reads it in this crate.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SlashRoom {
+    /// The side of the square the slash sits in, in pixels: 1.25 times the text size.
+    pub square: f32,
+    /// The gap between the square and the content, in pixels. It does **not** grow with the text size: 2 px at every size.
+    pub gap: f32,
+}
+
+impl SlashRoom {
+    /// What one side takes in all: [`square`](Self::square) plus [`gap`](Self::gap). A control with words has this on each side of
+    /// its content, in every state.
+    #[must_use]
+    pub fn total(self) -> f32 {
+        self.square + self.gap
+    }
+}
+
+/// **The slash's room, once** (RFC-151 R-3): for text of `text_size` pixels, a square of 1.25 times that and a 2 px gap. Every
+/// control that keeps room for the slash, the button and the chip through [`SlashFace`] and the text input beside them, takes the
+/// numbers from here, so that a field and a button are the same width of room at the same text size.
+///
+/// `text_size` of `1.0` gives the square in **ems** (`1.25`), for a layout that does not know the text size and scales with it
+/// (an [`EmBox`]); the gap is 2 px either way.
+///
+/// **Not for applications:** public because `snora-widgets`' text input lays out the room for the slash from it, and
+/// `SlashFace` (this crate) lays out the button's and the chip's from it.
+#[must_use]
+pub fn slash_room(text_size: f32) -> SlashRoom {
+    SlashRoom {
+        square: text_size * SQUARE,
+        gap: GAP,
+    }
+}
 
 type Ink<'a> = Rc<dyn Fn(&Theme) -> Color + 'a>;
 
@@ -117,25 +156,29 @@ impl<'a> SlashFace<'a> {
             .center_y(Length::Fill);
         match self.size {
             Some(px) => container(inner)
-                .width(Length::Fixed(px * SQUARE))
-                .height(Length::Fixed(px * SQUARE))
+                .width(Length::Fixed(slash_room(px).square))
+                .height(Length::Fixed(slash_room(px).square))
                 .into(),
-            None => EmBox::new(inner, SQUARE).into(),
+            None => EmBox::new(inner, slash_room(1.0).square).into(),
         }
     }
 
     /// One of the slash's glyphs filling its box, in the color `color` gives.
     fn layer<Message: 'a>(&self, glyph: MarkGlyph, color: Ink<'a>) -> Element<'a, Message> {
-        container(glyph.element(SQUARE / 1.3, self.size.map(|px| px * SQUARE / 1.3), None))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .center_x(Length::Fill)
-            .center_y(Length::Fill)
-            .style(move |theme: &Theme| container::Style {
-                text_color: Some(color(theme)),
-                ..container::Style::default()
-            })
-            .into()
+        container(glyph.element(
+            slash_room(1.0).square / 1.3,
+            self.size.map(|px| slash_room(px).square / 1.3),
+            None,
+        ))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .style(move |theme: &Theme| container::Style {
+            text_color: Some(color(theme)),
+            ..container::Style::default()
+        })
+        .into()
     }
 
     /// `content` in this face: with its room (and, `disabled`, the slash in it), or with the slash across it.
@@ -163,10 +206,43 @@ impl<'a> SlashFace<'a> {
             self.square(space().into())
         };
         let end: Element<'a, Message> = self.square(space().into());
-        let gap = || -> Element<'a, Message> { space().width(Length::Fixed(GAP)).into() };
+        let gap =
+            || -> Element<'a, Message> { space().width(Length::Fixed(slash_room(1.0).gap)).into() };
         let words = row![start, gap(), content, gap(), end]
             .spacing(0.0)
             .align_y(Alignment::Center);
         MirroredRow::new(words, self.mirrored).into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The room is 1.25 text sizes plus 2 px (the numbers Unit 0 measured), written as literals here and not read from the
+    /// constants, so that changing either fails; and the gap does not grow with the text.
+    #[test]
+    fn the_room_is_a_1_25_em_square_and_a_2_px_gap() {
+        assert_eq!(
+            slash_room(16.0),
+            SlashRoom {
+                square: 20.0,
+                gap: 2.0
+            }
+        );
+        assert_eq!(
+            slash_room(32.0),
+            SlashRoom {
+                square: 40.0,
+                gap: 2.0
+            }
+        );
+        assert_eq!(slash_room(16.0).total(), 22.0);
+        assert_eq!(slash_room(1.0).square, 1.25, "one em");
+        assert_eq!(
+            slash_room(1.0).gap,
+            slash_room(40.0).gap,
+            "the gap is in pixels"
+        );
     }
 }

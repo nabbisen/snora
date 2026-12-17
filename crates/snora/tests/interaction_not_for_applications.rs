@@ -37,9 +37,8 @@ const PAGES_FLOOR: usize = 45;
 const USES_FLOOR: usize = 30;
 
 /// A public item that neither `snora` nor `snora-widgets` imports, **with the reason**. Each entry is live: the item is
-/// public, and still unused; the day a crate uses it, or it goes, its entry fails and is removed. (`lib.rs`'s page lists the
-/// same three.)
-const ALLOWED_UNUSED: [(&str, &str); 3] = [
+/// public, and still unused; the day a crate uses it, or it goes, its entry fails and is removed. (`lib.rs`'s page lists the first three, which no crate will use; the last two are Unit 1b's to take off, and so are not on it.)
+const ALLOWED_UNUSED: [(&str, &str); 5] = [
     (
         "ToastReport",
         "deprecated in 0.73.0 and removed in 0.76.0: nothing in snora uses it since 0.73, when the toast relay it served was removed (`ToastStack::report` is its only use, and nothing calls that)",
@@ -51,6 +50,14 @@ const ALLOWED_UNUSED: [(&str, &str); 3] = [
     (
         "contrast::relative_luminance",
         "read by `contrast_ratio` inside its own module; neither crate names it",
+    ),
+    (
+        "slash_room",
+        "`SlashFace` reads it inside this crate (RFC-151 R-3); `snora-widgets`' text input (Unit 1b) is the other caller, and it takes this entry off the day it lands: the guard then fails the entry, by design",
+    ),
+    (
+        "SlashRoom",
+        "what `slash_room` returns; `snora-widgets`' text input (Unit 1b) names it or reads its fields, and takes this entry off the day it lands",
     ),
 ];
 
