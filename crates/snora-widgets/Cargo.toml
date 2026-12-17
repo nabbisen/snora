@@ -56,6 +56,10 @@ snora-design = { workspace = true, optional = true }
 # (`widgets` without `design`) from compiling any style code.
 snora-style = { workspace = true, optional = true }
 iced = { workspace = true }
+# The text input's thin widget (RFC-151 Unit 1b) implements `Widget`, which is public in `iced_core` with no feature gate
+# (iced's `advanced` feature only re-exports it). The same `0.14` requirement as `iced` and `snora-interaction`, so Cargo
+# unifies the three into one `iced_core` in the graph.
+iced_core = "0.14"
 # The focusable control every prefab widget is built on (RFC-116).
 # Non-optional: a sidebar item that cannot be focused is the gap this
 # closes, so there is no configuration in which it is absent.

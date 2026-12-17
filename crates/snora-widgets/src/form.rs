@@ -36,6 +36,10 @@
 //! by the one `on_close_menus` message an application gives the engine: with two selects, map it to
 //! "close whichever is open".
 
+mod text_input;
+
+pub use text_input::{TextInput, text_input};
+
 use std::rc::Rc;
 
 use iced::alignment::Horizontal;

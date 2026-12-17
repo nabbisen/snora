@@ -2351,6 +2351,7 @@ fn snora_re_exports_exactly_these() {
             "RadioGroup",
             "Select",
             "Slider",
+            "TextInput",
             "Toggler",
             "checkbox",
             "direction",
@@ -2359,10 +2360,11 @@ fn snora_re_exports_exactly_these() {
             "select",
             "slider",
             "style",
+            "text_input",
             "toggler",
         ]),
-        "the names snora's root re-exports from snora-widgets (architecture.md: direction, style, lucide and the five form \
-         controls with their types)"
+        "the names snora's root re-exports from snora-widgets (architecture.md: direction, style, lucide, the five form \
+         controls with their types, and the text input from 0.74)"
     );
     assert!(
         lib.public().any(|d| d.kind == "mod" && d.name == "widget"),

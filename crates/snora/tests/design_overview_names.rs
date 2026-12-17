@@ -500,7 +500,7 @@ const NOT_ON_THE_LINKED_PAGES: [(&str, &str); 1] = [("surfaces", "stability.md")
 /// **B2-038: "What it provides" as the list of what design provides.** Every `pub mod`, `pub fn` and `pub use` group of `design.rs`
 /// (the token types are the first two tests') is named in backticks on the overview, or on a design page the overview links
 /// (`aaa-presets.md`, `../reference/feature-flags.md`: the second lists the `snora::design::*` re-exports), or is in
-/// [`NOT_ON_THE_LINKED_PAGES`] with the page that does. The 18 groups are **written out**.
+/// [`NOT_ON_THE_LINKED_PAGES`] with the page that does. The 19 groups are **written out**.
 ///
 /// **What it would not catch:** that the page says anything true of a group; and a group that is a `pub mod` nested in another.
 #[test]
@@ -522,13 +522,14 @@ fn every_group_of_snora_design_is_named_on_the_overview_or_a_page_it_links() {
         "slider",
         "style",
         "surfaces",
+        "text_input",
         "theme",
         "toggler",
         "widget",
     ];
     assert_eq!(
         groups, groups_written_out,
-        "snora::design has other groups than the 18 this guard names"
+        "snora::design has other groups than the 19 this guard names"
     );
 
     let overview = read("docs/src/design/overview.md");

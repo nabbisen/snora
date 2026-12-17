@@ -189,6 +189,9 @@ pub const SLASH: (&str, Kind) = ("/", Glyph("slash"));
 /// run into the mark. It announces no text, so its run is empty.
 pub const SLASH_GAP: (&str, Kind) = ("", Kind::Gap("slash gap"));
 
+/// The width of the text input's box in the sweeps: what the non-text sweep finds the field by.
+pub const FIELD_WIDTH: f32 = 283.0;
+
 /// Every scene the sweep draws. **A new design widget adds a scene here** (tripwire 3 fails until it
 /// does), and a new text run in a scene adds a row to its `runs` (tripwire 1).
 pub fn scenes() -> Vec<Scene> {
@@ -826,6 +829,35 @@ pub fn scenes() -> Vec<Scene> {
             .into()
         }),
     });
+    // RFC-151 Unit 1b: the text input, at rest with a value (hovered and pressed apply: a press focuses it), with its hint, and
+    // while it cannot be used. The field is in a box of a width the non-text sweep finds it by.
+    for (name, covers, value, enabled) in [
+        ("text input", &["text_input"][..], "Holiday plans", true),
+        ("text input, hint", &[][..], "", true),
+        ("text input, disabled", &[][..], "Holiday plans", false),
+    ] {
+        v.push(Scene {
+            name,
+            covers,
+            own_page: false,
+            directional: true,
+            states: enabled,
+            runs: if enabled {
+                &[("Holiday plans", Word)]
+            } else {
+                &[("Holiday plans", Word), SLASH]
+            },
+            make: Box::new(move |t, dir| {
+                let field = snora::design::text_input(t, value, dir).hint("Holiday plans");
+                let field = if enabled {
+                    field.on_input(|_| Msg::Go)
+                } else {
+                    field
+                };
+                container(field).width(Length::Fixed(FIELD_WIDTH)).into()
+            }),
+        });
+    }
     v.push(Scene {
         name: "select, open",
         covers: &[],

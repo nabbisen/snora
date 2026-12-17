@@ -3259,6 +3259,7 @@ name = "snora-widgets"
 version = "0.73.0"
 dependencies = [
  "iced",
+ "iced_core",
  "lucide-icons",
  "snora-core",
  "snora-design",

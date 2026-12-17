@@ -211,16 +211,17 @@ pub use snora_widgets::style;
 #[cfg(feature = "widgets")]
 pub mod widget;
 
-/// The five form controls the keyboard can reach (RFC-134), on the engine path: colored by the
-/// host's iced theme. `snora::design::{checkbox, toggler, radio_group, select, slider}` are the
-/// same, drawn from the tokens.
+/// The five form controls the keyboard can reach (RFC-134), **and the text input (from 0.74)**, on the engine path: colored
+/// by the host's iced theme. `snora::design::{checkbox, toggler, radio_group, select, slider, text_input}` are the same, drawn
+/// from the tokens.
 ///
 /// Each is one focus target: Tab lands on it once, the focus ring shows, and a click and a key
 /// publish the same message. **Which keys act differs by control:** see [`checkbox`], [`toggler`],
-/// [`radio_group`], [`select`] and [`slider`] for each one's keys.
+/// [`radio_group`], [`select`], [`slider`] and [`text_input`] for each one's keys.
 #[cfg(feature = "widgets")]
 pub use snora_widgets::{
-    Checkbox, RadioGroup, Select, Slider, Toggler, checkbox, radio_group, select, slider, toggler,
+    Checkbox, RadioGroup, Select, Slider, TextInput, Toggler, checkbox, radio_group, select,
+    slider, text_input, toggler,
 };
 
 /// Convenience re-export of Lucide icon constants. Available when both

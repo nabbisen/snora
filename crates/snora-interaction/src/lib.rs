@@ -106,7 +106,7 @@ mod zones;
 
 pub use chord_text::ChordText;
 pub use control::{Control, KeyAnswer, Ring, StyleFn, keeps_place, target_floor, unwarned};
-pub use em::{EmBox, Glyph, MarkGlyph};
+pub use em::{EmBox, Glyph, MarkGlyph, SLASH_ADVANCE_EM, marks_font};
 pub use engine_unavailable::{
     engine_behind, engine_outline, engine_unavailable_label, held_against,
 };

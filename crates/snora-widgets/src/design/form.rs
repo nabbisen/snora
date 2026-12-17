@@ -11,7 +11,7 @@
 use snora_core::LayoutDirection;
 use snora_design::Tokens;
 
-use crate::form::{Checkbox, RadioGroup, Select, Skin, Slider, Toggler};
+use crate::form::{Checkbox, RadioGroup, Select, Skin, Slider, TextInput, Toggler};
 
 /// A checkbox drawn from `tokens`. See [`Checkbox`].
 pub fn checkbox<'a, Message>(
@@ -84,4 +84,16 @@ pub fn slider<'a, Message>(
     direction: LayoutDirection,
 ) -> Slider<'a, Message> {
     Slider::with_skin(Skin::designed(tokens), range, value, on_change, direction)
+}
+
+/// A text input drawn from `tokens`. See [`TextInput`].
+///
+/// The label's size, the edge, the hint and the room all come from the tokens: the field's text is `Typography::label`, its edge
+/// the palette's outline color (and the accent hovered and focused), its hint and a disabled value the muted level.
+pub fn text_input<'a, Message>(
+    tokens: &Tokens,
+    value: &str,
+    direction: LayoutDirection,
+) -> TextInput<'a, Message> {
+    TextInput::with_skin(Skin::designed(tokens), value, direction)
 }

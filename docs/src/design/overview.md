@@ -60,7 +60,7 @@ Enabled via the `design` feature (opt-in; the default is `["widgets", "iced-defa
   [Accessibility checklist](../contributing/accessibility-checklist.md)).
 - Provide field widgets, validation, data tables, charts, or domain-specific widgets.
   (It does provide five form controls the keyboard can reach: `checkbox`, `toggler`,
-  `radio_group`, `select` and `slider`, from 0.65.)
+  `radio_group`, `select` and `slider`, from 0.65, and a `text_input` from 0.74.)
 - Apply OS contrast or reduced-motion settings automatically.
 
 ## Three usage paths

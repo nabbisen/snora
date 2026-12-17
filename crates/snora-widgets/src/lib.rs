@@ -69,7 +69,8 @@ pub mod design;
 pub use crumb::app_breadcrumb;
 pub use footer::app_footer;
 pub use form::{
-    Checkbox, RadioGroup, Select, Slider, Toggler, checkbox, radio_group, select, slider, toggler,
+    Checkbox, RadioGroup, Select, Slider, TextInput, Toggler, checkbox, radio_group, select,
+    slider, text_input, toggler,
 };
 pub use header::app_header;
 pub use icon::{icon_element, icon_element_sized};

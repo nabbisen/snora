@@ -97,8 +97,8 @@ pub mod progress;
 
 /// The five form controls on the design path (RFC-134).
 ///
-/// See [`form::checkbox`], [`form::toggler`], [`form::radio_group`], [`form::select`] and
-/// [`form::slider`]: the engine path's controls, drawn from the tokens.
+/// See [`form::checkbox`], [`form::toggler`], [`form::radio_group`], [`form::select`],
+/// [`form::slider`] and [`form::text_input`] (from 0.74): the engine path's controls, drawn from the tokens.
 pub mod form;
 
 /// Token-derived chrome geometry — styled variants of the prefab chrome

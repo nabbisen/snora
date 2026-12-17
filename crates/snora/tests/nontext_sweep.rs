@@ -26,8 +26,8 @@
 //! * a **tooltip's border over colored content**: the tooltip floats over whatever is there and is
 //!   content, not a control; its text holds its level (`text_sweep.rs`). Over the three neutral surfaces
 //!   it is held to 3:1;
-//! * **a disabled text input**: exempt, as everywhere, until 0.74's own text input (RFC-151). **Neither the five form controls
-//!   nor, from 0.74, a disabled button or chip are**: a disabled checkbox, toggle, radio group, select and slider, and a disabled
+//! * **nothing disabled is exempt from 0.74**: **neither the five form controls, nor the text input (RFC-151 Unit 1b), nor a
+//!   disabled button or chip is**: a disabled checkbox, toggle, radio group, select, slider and text input, and a disabled
 //!   primary, secondary and danger button, filter chip and removable chip, are drawn here (their scenes are `common/sweep.rs`'s
 //!   `..., disabled`) and held to 3:1 like an enabled one, the slash included; their labels are held to 4.5:1 by
 //!   `text_sweep.rs` (RFC-150 R-8, RFC-151 R-10). **A disabled ghost has no boundary** (it keeps none, by design), so it has no
@@ -372,6 +372,18 @@ fn bar_part(els: &[(El, Rectangle)], keep: impl Fn(&Rectangle) -> bool) -> Optio
     els.iter()
         .find(|(k, r)| *k == El::Container && r.height < 10.0 && r.height > 3.0 && keep(r))
         .map(|x| x.1)
+}
+
+/// The text input's box in its scenes: the one container of the width `common/sweep.rs` gives it.
+fn field_box(els: &[(El, Rectangle)]) -> Option<Rectangle> {
+    sized(
+        els,
+        (
+            common::sweep::FIELD_WIDTH - 0.6,
+            common::sweep::FIELD_WIDTH + 0.6,
+        ),
+        (20.0, 120.0),
+    )
 }
 
 fn subjects() -> Vec<Subject> {
@@ -994,6 +1006,26 @@ fn subjects() -> Vec<Subject> {
                     .max_by(|a, b| a.width.total_cmp(&b.width))
                     .and_then(|r| all(r, None))
             },
+        },
+        // RFC-151 Unit 1b (R-5): the text input's edge, at rest, hovered and (pressed: a press focuses it) focused, with a value and
+        // with its hint, and while it cannot be used. The field is the one box of its width in the scene.
+        Subject {
+            name: "text input edge vs its surface",
+            row: "151",
+            scene: "text input",
+            pick: |e, _| field_box(e).and_then(|r| all(r, Some(0))),
+        },
+        Subject {
+            name: "text input edge (hint) vs its surface",
+            row: "151",
+            scene: "text input, hint",
+            pick: |e, _| field_box(e).and_then(|r| all(r, Some(0))),
+        },
+        Subject {
+            name: "text input edge (disabled) vs its surface",
+            row: "151",
+            scene: "text input, disabled",
+            pick: |e, _| field_box(e).and_then(|r| all(r, None)),
         },
         Subject {
             name: "progress::card border vs the page",

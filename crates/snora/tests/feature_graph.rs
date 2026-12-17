@@ -360,7 +360,7 @@ const GOOD_PAGE: &str = "\
 |---|---|---|
 | `widgets` | ✅ | `snora-widgets` crate; `snora::widget::*` re-exports |
 | `iced-default` | ✅ | iced's own default features |
-| `design` | ❌ | `snora-design`; and, only when `widgets` is *also* on, `widget`, `button`, `card`, `notice`, `chip`, `progress` and the five form controls |
+| `design` | ❌ | `snora-design`; and, only when `widgets` is *also* on, `widget`, `button`, `card`, `notice`, `chip`, `progress`, `text_input` and the five form controls |
 | `lucide-icons` | ❌ | `Icon::Lucide`. Independent of `design`. |
 | `svg-icons` | ❌ | `Icon::Svg`. Independent of `design`. |
 
@@ -399,7 +399,7 @@ pub mod chip {}
 #[cfg(feature = "widgets")]
 pub mod progress {}
 #[cfg(feature = "widgets")]
-pub use snora_widgets::design::form::{checkbox, radio_group, select, slider, toggler};
+pub use snora_widgets::design::form::{checkbox, radio_group, select, slider, text_input, toggler};
 "#;
 
 #[test]
@@ -476,7 +476,7 @@ fn the_list_rule_passes_a_good_pair_and_fails_each_edit_in_both_directions() {
             .iter()
             .any(|f| f.contains("lost \"the five form controls\""))
     );
-    let unlisted = GOOD_PAGE.replace("`progress` and", "and");
+    let unlisted = GOOD_PAGE.replace("`progress`, `text_input` and", "`text_input` and");
     assert!(
         only_with_widgets_problems(&unlisted, GOOD_DESIGN)
             .iter()

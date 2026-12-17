@@ -61,14 +61,15 @@ const TOKEN_TYPES: [&str; 22] = [
     "Typography",
 ];
 
-/// The items `snora::design` has **only with `widgets`**: the row's list, with its "five form controls" named.
-const WIDGETS_ONLY: [&str; 11] = [
+/// The items `snora::design` has **only with `widgets`**: the row's list (the six names, then `text_input`, from 0.74), with its "five form controls" named.
+const WIDGETS_ONLY: [&str; 12] = [
     "widget",
     "button",
     "card",
     "notice",
     "chip",
     "progress",
+    "text_input",
     "checkbox",
     "radio_group",
     "select",
@@ -219,7 +220,7 @@ fn the_design_surface_is_the_flag_tables() {
     for name in DESIGN_ALONE
         .iter()
         .filter(|n| **n != SURFACES)
-        .chain(&WIDGETS_ONLY[..6])
+        .chain(&WIDGETS_ONLY[..7])
         .chain(&["Tokens", "Palette", "Typography"])
     {
         assert!(
@@ -232,7 +233,7 @@ fn the_design_surface_is_the_flag_tables() {
         "the row must still say \"the five form controls\""
     );
     assert_eq!(
-        WIDGETS_ONLY[6..].len(),
+        WIDGETS_ONLY[7..].len(),
         5,
         "the row says five form controls: this list must name five"
     );
@@ -340,7 +341,7 @@ pub mod chip {}
 #[cfg(feature = "widgets")]
 pub mod progress {}
 #[cfg(feature = "widgets")]
-pub use snora_widgets::design::form::{checkbox, radio_group, select, slider, toggler};
+pub use snora_widgets::design::form::{checkbox, radio_group, select, slider, text_input, toggler};
 "#;
 
 /// The scanner: column-0 items only, cfgs through doc and comment lines, multi-line `pub use`, a comment inside it, `as`, `pub fn`.

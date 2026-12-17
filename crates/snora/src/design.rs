@@ -212,13 +212,13 @@ pub mod progress {
 }
 
 /// The five form controls on the design path (RFC-134): a checkbox, a toggle, a radio group, a
-/// select and a slider that the keyboard can reach, drawn from the tokens.
+/// select and a slider that the keyboard can reach, drawn from the tokens, **and the text input (from 0.74)**.
 ///
 /// The engine path's are `snora::checkbox`, `snora::toggler`, `snora::radio_group`,
-/// `snora::select` and `snora::slider`; these are the same types, made with the tokens first.
+/// `snora::select`, `snora::slider` and `snora::text_input`; these are the same types, made with the tokens first.
 /// `widgets`-gated.
 #[cfg(feature = "widgets")]
-pub use snora_widgets::design::form::{checkbox, radio_group, select, slider, toggler};
+pub use snora_widgets::design::form::{checkbox, radio_group, select, slider, text_input, toggler};
 
 #[cfg(test)]
 mod tests;

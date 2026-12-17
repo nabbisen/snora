@@ -38,6 +38,19 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   `slash_room(text_size)` and `SlashRoom`, the room a control keeps for the slash (a square of 1.25 times the text size and a
   2 px gap), written once; `SlashFace` and `slash_colors`, which draw the slash; and `engine_unavailable_label`, `engine_outline`,
   `engine_behind` and `held_against`, the engine path's colors for a control that cannot be used (RFC-150, RFC-151).
+- **A text input of snora's own** (RFC-151 Unit 1b): `snora::text_input(value, direction)` and
+  `snora::design::text_input(&tokens, value, direction)`, with the type `snora::TextInput` (and `snora_widgets::TextInput`,
+  `snora_widgets::text_input`, `snora_widgets::design::form::text_input`). It shows its state: an edge that holds 3:1 in every
+  state, stronger when the pointer is over it and at focus; a hint at the preset's text level, leaning where the font and script
+  have an italic; and, while it cannot be used, a legible value and the slash in a room at its start edge that every field
+  keeps (1.25 em and 2 px), so nothing moves between states. Methods: `.on_input`, `.on_input_maybe`, `.hint`, `.on_submit`,
+  `.id`, `.width`, `.secure`; no `on_input` means disabled. **Keyboard:** Tab reaches an enabled field and not a disabled one,
+  a focused field keeps typing and every arrow key, and Enter publishes `on_submit` if you gave one. **A disabled field is
+  inert:** no Tab stop, no pointer focus, nothing to select or copy, and the `NotAllowed` pointer. iced's own `text_input` is not
+  changed. See [Keyboard § The text input](docs/src/guides/keyboard.md#the-text-input-from-074).
+- **In `snora-interaction`, for its direct users only** (`snora` and `snora-widgets` use them, applications need not):
+  `marks_font()`, which loads the marks font once and returns its `Font`; `SLASH_ADVANCE_EM`, the slash's advance in ems
+  (1.0); and `MarkGlyph::code_point()`.
 
 ### Changed
 
