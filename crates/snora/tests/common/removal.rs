@@ -61,7 +61,7 @@ fn pool() -> std::sync::MutexGuard<'static, Vec<(u32, iced::Renderer)>> {
 /// iced's own default text size, and the one every rig has unless it asks for another.
 pub const STANDARD_HOST_TEXT: f32 = 16.0;
 
-struct Lent(Option<iced::Renderer>, u32);
+struct Lent(Option<iced::Renderer>, u32, bool);
 
 impl Lent {
     fn take(wanted: &str, host_text: f32) -> Self {
@@ -86,7 +86,25 @@ impl Lent {
             "another renderer drew: not the pixels under test"
         );
         iced_runtime::core::Renderer::reset(&mut renderer, Rectangle::with_size(WINDOW));
-        Self(Some(renderer), bits)
+        Self(Some(renderer), bits, true)
+    }
+
+    /// A renderer whose **default font** is `font`: made for this rig and **not pooled**, so no other rig is lent a font it did not
+    /// ask for.
+    fn with_font(wanted: &str, host_text: f32, font: Font) -> Self {
+        let mut renderer = iced::futures::executor::block_on(<iced::Renderer as Headless>::new(
+            font,
+            Pixels(host_text),
+            Some(wanted),
+        ))
+        .expect("the requested renderer starts");
+        assert_eq!(
+            Headless::name(&renderer),
+            wanted,
+            "another renderer drew: not the pixels under test"
+        );
+        iced_runtime::core::Renderer::reset(&mut renderer, Rectangle::with_size(WINDOW));
+        Self(Some(renderer), 0, false)
     }
 }
 
@@ -109,7 +127,9 @@ impl std::ops::DerefMut for Lent {
 
 impl Drop for Lent {
     fn drop(&mut self) {
-        if let Some(renderer) = self.0.take() {
+        if let Some(renderer) = self.0.take()
+            && self.2
+        {
             pool().push((self.1, renderer));
         }
     }
@@ -163,6 +183,41 @@ impl<M: Clone + 'static> Rig<M> {
         let mut rig = Self::built_with(root, size, host_text);
         rig.redraw();
         rig
+    }
+
+    /// A rig whose renderer's **default font** is `font` (and default text size `host_text`): what `renderer.default_font()` is
+    /// for a widget that derives its own font from the host's (the text input's italic hint).
+    pub fn sized_with_font(
+        root: Element<'static, M>,
+        size: Size,
+        host_text: f32,
+        font: Font,
+    ) -> Self {
+        let mut renderer = Lent::with_font(&backend(), host_text, font);
+        let ui = UserInterface::build(root, size, user_interface::Cache::default(), &mut renderer);
+        let mut rig = Self {
+            ui,
+            renderer,
+            messages: Vec::new(),
+            cursor: mouse::Cursor::Unavailable,
+            size,
+        };
+        rig.redraw();
+        rig
+    }
+
+    /// The interface laid out again **without rebuilding the view**, as a window resize or a widget's `invalidate_layout` does: the
+    /// same widgets, the same state, and what a widget keeps in itself (as opposed to in the tree) is what a relayout must not lose.
+    pub fn relaid_out(self) -> Self {
+        let mut renderer = self.renderer;
+        let ui = self.ui.relayout(self.size, &mut renderer);
+        Self {
+            ui,
+            renderer,
+            messages: self.messages,
+            cursor: self.cursor,
+            size: self.size,
+        }
     }
 
     fn built(root: Element<'static, M>, size: Size) -> Self {

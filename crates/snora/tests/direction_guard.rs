@@ -673,8 +673,8 @@ fn a_planted_design_widget_with_no_tokens_is_found() {
 /// `assert_mirrored`, and then never calls it on that widget, passes. What the table stops is a widget with a
 /// signature and **no test at all**, and a test that is renamed, moved or emptied of its law. That the law is
 /// *applied to the widget* is what the planted-defect rows of each widget's own commit showed.
-/// `(function, "file::test", call)`: thirty-five rows.
-type MirrorTable = [(&'static str, &'static str, &'static str); 35];
+/// `(function, "file::test", call)`: thirty-seven rows.
+type MirrorTable = [(&'static str, &'static str, &'static str); 37];
 
 const MIRROR_TESTS: MirrorTable = [
     // snora-widgets/src/crumb.rs
@@ -740,6 +740,11 @@ const MIRROR_TESTS: MirrorTable = [
         "design/form.rs::slider",
         "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
         "snora::design::slider(",
+    ),
+    (
+        "design/form.rs::text_input",
+        "text_input.rs::the_field_is_a_mirror_image_and_something_moves",
+        "snora::design::text_input(",
     ),
     (
         "design/form.rs::toggler",
@@ -836,6 +841,12 @@ const MIRROR_TESTS: MirrorTable = [
         "form.rs::toggler",
         "form_controls.rs::each_of_the_five_is_a_mirror_image_and_something_moves",
         "snora::toggler(",
+    ),
+    // snora-widgets/src/form/text_input.rs
+    (
+        "form/text_input.rs::text_input",
+        "text_input.rs::the_field_is_a_mirror_image_and_something_moves",
+        "snora::text_input(",
     ),
     // snora-widgets/src/header.rs
     (
@@ -1051,11 +1062,11 @@ fn every_direction_taking_widget_function_has_a_mirror_test() {
     // make an empty or short table pass.
     assert_eq!(
         taking.len(),
-        35,
-        "the parser lists {} direction-taking widget functions, and the table was written for 35: {taking:?}",
+        37,
+        "the parser lists {} direction-taking widget functions, and the table was written for 37: {taking:?}",
         taking.len()
     );
-    assert_eq!(MIRROR_TESTS.len(), 35);
+    assert_eq!(MIRROR_TESTS.len(), 37);
     let problems = mirror_table_problems(&MIRROR_TESTS, &taking, &test_source);
     assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
 }

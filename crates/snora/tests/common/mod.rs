@@ -45,6 +45,8 @@ pub mod aaai_cases;
 pub mod disclosure_scenes;
 
 #[cfg(all(feature = "widgets", feature = "design"))]
+pub mod field;
+#[cfg(all(feature = "widgets", feature = "design"))]
 pub mod mark_sites;
 pub mod marks;
 #[cfg(all(feature = "widgets", feature = "design"))]
