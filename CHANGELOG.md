@@ -41,7 +41,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **A text input of snora's own** (RFC-151 Unit 1b): `snora::text_input(value, direction)` and
   `snora::design::text_input(&tokens, value, direction)`, with the type `snora::TextInput` (and `snora_widgets::TextInput`,
   `snora_widgets::text_input`, `snora_widgets::design::form::text_input`). It shows its state: an edge that holds 3:1 in every
-  state, stronger when the pointer is over it and at focus; a hint at the preset's text level, leaning where the font and script
+  state, stronger when the pointer is over it, and at focus the focus ring's own color and width (wider on the high-contrast presets); a hint at the preset's text level, leaning where the font and script
   have an italic; and, while it cannot be used, a legible value and the slash in a room at its start edge that every field
   keeps (1.25 em and 2 px), so nothing moves between states. Methods: `.on_input`, `.on_input_maybe`, `.hint`, `.on_submit`,
   `.id`, `.width`, `.secure`; no `on_input` means disabled. **Keyboard:** Tab reaches an enabled field and not a disabled one,

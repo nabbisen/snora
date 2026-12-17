@@ -422,7 +422,7 @@ snora::text_input(&query, direction)
 - **Keys.** Tab and Shift+Tab reach an enabled field once; a disabled one is no stop. A focused field keeps typing and every arrow
   key, with any modifier, and Enter publishes `on_submit`. Inside a dialog, Tab stays in the dialog.
 - **The look is one shape in every state, and nothing moves.** A 1 px edge in the outline color (held at 3:1 against the page
-  and the field's fill), a stronger edge when the pointer is over it (1 px) and when it has focus (2 px, in the accent), and the
+  and the field's fill), a stronger edge when the pointer is over it (1 px, in the accent), and **when it has focus, the focus ring's color and width** (`Tokens::focus` on the design path, the theme's text color at 2 px on the engine path; wider on the high-contrast presets, and growing with the text scale, as every control's ring does; from 0.74), and the
   page's color for the fill. **At its start edge the field keeps a room** the size of the slash's square, 1.25 em, and 2 px
   (about 22 px at 100 % text and 42 px at 200 %); it is empty except while the field cannot be used, so enabled and disabled
   take the same width and the text starts at the same place. A long value never draws in the room. Right to left, the room is at
@@ -435,8 +435,11 @@ snora::text_input(&query, direction)
   - **a hint in a script with no italic** (Arabic, Hebrew, Chinese, Japanese, Thai, Devanagari and the rest) **is upright**, and
     a hint that mixes scripts is upright too. Asked for an italic, iced 0.14 drew an Arabic hint **not at all** on the machine
     where this was measured, so the field looked empty. For these the muted color tells the hint from a value.
-  - **The lean has a cost for some readers.** Slanted text can be harder to read for readers with dyslexia. It is kept because
-    the other way to tell a hint from a value is color alone (WCAG 1.4.1). Wanting neither, use a hint-less field and a label.
+  - **The lean has a cost for some readers.** The British Dyslexia Association's *Dyslexia Style Guide* advises avoiding italics,
+    because they make text appear to run together and cause crowding. Italic text can be harder to read in running text; a hint
+    is a few words, and the lean is kept because the other way to tell a hint from a value is color alone (WCAG 1.4.1). Wanting
+    neither, use a hint-less field and a label. *(Cited by the guide's name: the guide's own PDF could not be opened when this
+    was written, and its advice is as quoted on its own resources page and on university accessibility pages.)*
 - **A hint is not a label.** It goes when the reader types, so what the reader must know (what the field is for, its format) goes
   in a label beside the field, always shown.
 - **A disabled field is inert** (0.74): no Tab stop, a click does not focus it, nothing in it can be selected or copied, and the
@@ -448,7 +451,10 @@ snora::text_input(&query, direction)
   Hebrew may show the caret in the wrong place**; the field's layout follows `direction`, the text inside it does not (read from
   iced's source and not run: no right-to-left typing was done on a real keyboard). **Text being composed** (an input method's
   preedit): iced 0.14 does not draw it in the field (the system draws it); it only stops drawing the hint while one is composed.
-  Whether that is right on each platform was not run.
+  Whether that is right on each platform was not run. **A hint in a script with no italic is told from a value by color alone**
+  (from 0.74): the muted color still holds the preset's text level, but four of the presets ask for shape as well (RFC-151 R-6),
+  and for Arabic, Hebrew, Chinese, Japanese and the other scripts above the hint has none. A label beside the field is what says
+  what the field is for.
 - **iced's own inputs stay iced's, with their fixes.** `text_input`, `combo_box`, `text_editor` and `pick_list` used directly are
   **not** changed by 0.74: iced draws a `text_input`'s hint, edge and disabled value as [Theme § Not held, and named](../design/theme.md)
   says, a `combo_box` holds an iced `text_input`, **iced 0.14.2 never draws a `text_editor` as disabled**, and a `pick_list`'s hint
