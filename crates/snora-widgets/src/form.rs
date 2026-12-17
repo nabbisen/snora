@@ -53,6 +53,7 @@ use crate::menu::{dropdown_card, scrollbar_style};
 use crate::style::{BUTTON_DEFAULT_PADDING, ControlGeometry, control, page_background};
 
 use snora_interaction::contrast::readable_text;
+use snora_interaction::{engine_behind, engine_outline, engine_unavailable_label, held_against};
 
 // ---------------------------------------------------------------------------
 // The two paths: what differs, and nothing else
@@ -144,10 +145,11 @@ impl Skin {
                 let ep = theme.extended_palette();
                 // What a mark is drawn against: the page, and the tints a hovered and a pressed row
                 // put behind it (the theme's own `weak` and `strong` tiers, as `unstyled_row` draws).
-                let behind = [page, ep.background.weak.color, ep.background.strong.color];
+                let behind = engine_behind(theme);
                 // Each held against **all three** by the rule the ring uses: the theme's own color
-                // where it reads, and the stronger of black and white where it does not.
-                let border = held_against(&behind, ep.background.base.text);
+                // where it reads, and the stronger of black and white where it does not. The outline is
+                // `snora-interaction`'s, which a disabled `snora::control` reads too (RFC-151 R-2).
+                let border = engine_outline(theme);
                 let accent = held_against(&behind, ep.primary.strong.color);
                 Colors {
                     border,
@@ -273,79 +275,11 @@ impl Skin {
     /// - **Either way, a palette or theme snora has never seen cannot fail:** if even the strongest of those does not hold,
     ///   the stronger of black and white against the hardest of the three.
     fn unavailable_label(&self, theme: &Theme) -> Color {
-        use snora_interaction::contrast::{contrast_ratio, stronger_pole};
-        // A little above 4.5:1, so that 8-bit rounding and a tint's blending cannot take it under: at 4.55 the frame read
-        // 4.53:1 on `soft_dark`, pressed.
-        const FLOOR: f32 = 4.6;
-        let mix = |from: Color, to: Color, k: f32| Color {
-            r: from.r + (to.r - from.r) * k,
-            g: from.g + (to.g - from.g) * k,
-            b: from.b + (to.b - from.b) * k,
-            a: 1.0,
-        };
-        // A color as it is drawn on the page: one with an alpha is measured, and mixed, as the opaque color it shows.
-        let on = |page: Color, c: Color| Color {
-            r: c.r * c.a + page.r * (1.0 - c.a),
-            g: c.g * c.a + page.g * (1.0 - c.a),
-            b: c.b * c.a + page.b * (1.0 - c.a),
-            a: 1.0,
-        };
-        let holds =
-            |behind: &[Color; 3], c: Color| behind.iter().all(|b| contrast_ratio(c, *b) >= FLOOR);
-        let hardest = |behind: &[Color; 3], c: Color| {
-            behind
-                .iter()
-                .copied()
-                .min_by(|a, b| contrast_ratio(c, *a).total_cmp(&contrast_ratio(c, *b)))
-                .unwrap_or(c)
-        };
         match &self.look {
-            Look::Unstyled => {
-                let page = page_background(theme);
-                let ep = theme.extended_palette();
-                let behind = [page, ep.background.weak.color, ep.background.strong.color];
-                let ink = on(page, ep.background.base.text);
-                if !holds(&behind, ink) {
-                    return stronger_pole(hardest(&behind, ink));
-                }
-                // The faintest step toward the page that still holds: a hundredth of the way at a time.
-                (1..=100)
-                    .map(|step| mix(ink, page, step as f32 / 100.0))
-                    .take_while(|c| holds(&behind, *c))
-                    .last()
-                    .unwrap_or(ink)
-            }
+            // The one derivation, which a disabled `snora::control` reads too (RFC-151 R-2).
+            Look::Unstyled => engine_unavailable_label(theme),
             #[cfg(feature = "design")]
-            Look::Designed(t) => {
-                let c = snora_style::color::to_iced_color;
-                let page = c(t.palette.background);
-                let over = |status| {
-                    let fill = match snora_style::form::row(t, status).background {
-                        Some(Background::Color(fill)) => fill,
-                        _ => Color::TRANSPARENT,
-                    };
-                    Color {
-                        r: fill.r * fill.a + page.r * (1.0 - fill.a),
-                        g: fill.g * fill.a + page.g * (1.0 - fill.a),
-                        b: fill.b * fill.a + page.b * (1.0 - fill.a),
-                        a: 1.0,
-                    }
-                };
-                let behind = [
-                    page,
-                    over(button::Status::Hovered),
-                    over(button::Status::Pressed),
-                ];
-                let (muted, primary) = (
-                    on(page, c(t.palette.text_muted)),
-                    on(page, c(t.palette.text_primary)),
-                );
-                // The nearest step from muted toward primary that holds: a hundredth of the way at a time.
-                (0..=100)
-                    .map(|step| mix(muted, primary, step as f32 / 100.0))
-                    .find(|c| holds(&behind, *c))
-                    .unwrap_or_else(|| stronger_pole(hardest(&behind, primary)))
-            }
+            Look::Designed(t) => designed_unavailable_label(t),
         }
     }
 
@@ -417,26 +351,64 @@ impl Skin {
     }
 }
 
-/// The color a mark is drawn in: `preferred` where it holds 3:1 against **every** color in `behind` (the
-/// page and the tints a pointer state puts behind it), and otherwise the stronger of black and white against the
-/// weakest of them (at least 4.58:1 against an opaque fill, so a theme snora has never seen cannot fail).
-fn held_against(behind: &[Color], preferred: Color) -> Color {
+/// The design path's unavailable label: the preset's `text_muted`, moved toward `text_primary` only as far as 4.5:1 on everything
+/// it is drawn on needs (see [`Skin::unavailable_label`]).
+#[cfg(feature = "design")]
+fn designed_unavailable_label(t: &snora_design::Tokens) -> Color {
     use snora_interaction::contrast::{contrast_ratio, stronger_pole};
-    // A hair above 3:1, so that 8-bit rounding cannot take it under.
-    const FLOOR: f32 = 3.05;
-    if behind
-        .iter()
-        .all(|b| contrast_ratio(preferred, *b) >= FLOOR)
-    {
-        return preferred;
-    }
-    // The pole that reads against the one that is hardest to read against.
-    let hardest = behind
-        .iter()
-        .copied()
-        .min_by(|a, b| contrast_ratio(preferred, *a).total_cmp(&contrast_ratio(preferred, *b)))
-        .unwrap_or(preferred);
-    stronger_pole(hardest)
+    // A little above 4.5:1, so that 8-bit rounding and a tint's blending cannot take it under: at 4.55 the frame read
+    // 4.53:1 on `soft_dark`, pressed.
+    const FLOOR: f32 = 4.6;
+    let mix = |from: Color, to: Color, k: f32| Color {
+        r: from.r + (to.r - from.r) * k,
+        g: from.g + (to.g - from.g) * k,
+        b: from.b + (to.b - from.b) * k,
+        a: 1.0,
+    };
+    // A color as it is drawn on the page: one with an alpha is measured, and mixed, as the opaque color it shows.
+    let on = |page: Color, c: Color| Color {
+        r: c.r * c.a + page.r * (1.0 - c.a),
+        g: c.g * c.a + page.g * (1.0 - c.a),
+        b: c.b * c.a + page.b * (1.0 - c.a),
+        a: 1.0,
+    };
+    let holds =
+        |behind: &[Color; 3], c: Color| behind.iter().all(|b| contrast_ratio(c, *b) >= FLOOR);
+    let hardest = |behind: &[Color; 3], c: Color| {
+        behind
+            .iter()
+            .copied()
+            .min_by(|a, b| contrast_ratio(c, *a).total_cmp(&contrast_ratio(c, *b)))
+            .unwrap_or(c)
+    };
+    let c = snora_style::color::to_iced_color;
+    let page = c(t.palette.background);
+    let over = |status| {
+        let fill = match snora_style::form::row(t, status).background {
+            Some(Background::Color(fill)) => fill,
+            _ => Color::TRANSPARENT,
+        };
+        Color {
+            r: fill.r * fill.a + page.r * (1.0 - fill.a),
+            g: fill.g * fill.a + page.g * (1.0 - fill.a),
+            b: fill.b * fill.a + page.b * (1.0 - fill.a),
+            a: 1.0,
+        }
+    };
+    let behind = [
+        page,
+        over(button::Status::Hovered),
+        over(button::Status::Pressed),
+    ];
+    let (muted, primary) = (
+        on(page, c(t.palette.text_muted)),
+        on(page, c(t.palette.text_primary)),
+    );
+    // The nearest step from muted toward primary that holds: a hundredth of the way at a time.
+    (0..=100)
+        .map(|step| mix(muted, primary, step as f32 / 100.0))
+        .find(|c| holds(&behind, *c))
+        .unwrap_or_else(|| stronger_pole(hardest(&behind, primary)))
 }
 
 /// The engine path's row style: nothing at rest, the theme's own `weak` and `strong` tiers (with

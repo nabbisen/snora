@@ -77,6 +77,7 @@ mod chord_text;
 pub mod contrast;
 mod control;
 mod em;
+mod engine_unavailable;
 mod escape;
 mod follow;
 mod group;
@@ -106,6 +107,9 @@ mod zones;
 pub use chord_text::ChordText;
 pub use control::{Control, KeyAnswer, Ring, StyleFn, keeps_place, target_floor, unwarned};
 pub use em::{EmBox, Glyph, MarkGlyph};
+pub use engine_unavailable::{
+    engine_behind, engine_outline, engine_unavailable_label, held_against,
+};
 pub use escape::OnEscape;
 pub use group::Group;
 pub use inert::Inert;

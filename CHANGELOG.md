@@ -57,8 +57,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   the slash's room on both sides of the label, so the label is centered and nothing moves when a button is enabled or disabled.
   **Screenshots and tight layouts change.** This includes every `snora::control` and `snora::design::control`, which keep the room by
   default; a control that is only a mark (the removable chip's ×) keeps its size, and says so with `.mark_alone()`. A `snora::control`
-  with no style of its own is still drawn in iced's `button::primary`, whose disabled look is iced's: it has the slash and the room,
-  and iced's fade.
+  with no style of its own is still drawn in iced's `button::primary` (enabled, hovered and pressed), **but its disabled look is now
+  snora's** (below).
+- **A disabled `snora::control` with no `style` of yours is drawn to be read, not in iced's half-strength fade** (RFC-151). iced's fade
+  read 1.41:1 on iced's `Light` and 3.22:1 on `Dark`. It is now **no fill, a 1 px edge, the theme's text faded toward the page only
+  while the label holds 4.5:1, and the slash**: the label and the edge are derived from the theme **by the rule the five form controls
+  use on the engine path**, and not by a second one (`snora-interaction` holds it, and `snora-widgets` reads it too). Only the disabled
+  look changed. Held at 4.5:1 (label) and 3:1 (edge) on iced's `Light` and `Dark`, at 100 % and 200 % text, and the edge at 3:1 on all
+  22 stock themes. A control with a `style` of yours, iced's own included, draws the disabled look that style says.
 - **Disabled buttons and chips are held to the contrast floors** by the drawn sweeps: the label at 4.5:1 and the edge at 3:1, in every
   preset, at 100 % and 200 % text. (Disabled text inputs are still exempt until snora's own text input.)
 - **Two pages of the book moved.** The Feature flags page is now in Reference, with one table that says what each flag adds

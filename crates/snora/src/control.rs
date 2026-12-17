@@ -5,7 +5,9 @@ use iced::widget::{self, button};
 use iced::{Color, Element, Length, Padding, Theme};
 use snora_core::LayoutDirection;
 use snora_interaction::contrast::readable_text;
-use snora_interaction::{Ring, SlashFace, StyleFn, slash_colors};
+use snora_interaction::{
+    Ring, SlashFace, StyleFn, engine_outline, engine_unavailable_label, slash_colors,
+};
 
 /// What a press publishes: the message itself, or a way to make it.
 enum OnPress<'a, Message> {
@@ -139,10 +141,22 @@ impl RingConfig {
 /// # Two paths
 ///
 /// [`control()`](fn@control) is the **engine path**: no tokens, iced's own default style
-/// (`button::primary`, what `iced::widget::button` draws with), a 2 px ring whose outer edge is
+/// (`button::primary`, what `iced::widget::button` draws with, **except while disabled: from 0.74 that look is snora's own**, see
+/// *A disabled control on the engine path* below), a 2 px ring whose outer edge is
 /// 4 px out (the width plus a 2 px band, so it never touches the control) in the theme's text color, and no target token. With the `design` feature,
 /// `snora::design::control` takes the ring and the minimum target from your
 /// `Tokens` and draws as `ghost` until you say otherwise.
+///
+/// # A disabled control on the engine path
+///
+/// **From 0.74 a disabled `snora::control` with no `style` of yours is drawn to be read, not faded** (RFC-151): no fill, a 1 px
+/// edge, a label, and a slash beside the content, in room the control keeps on both sides (say
+/// [`mark_alone`](Control::mark_alone) for content that is a mark). The label and the edge are **the five form controls'**:
+/// the theme's text, faded toward the page only while the label holds 4.5:1 on the page and on the tints a pointer puts behind
+/// it, and the theme's text where it holds 3:1 for the edge (the stronger of black and white where it does not). Only the
+/// disabled look changes; enabled, hovered and pressed are iced's `button::primary`. Held at 4.5:1 and 3:1 on iced's `Light` and
+/// `Dark` at 100 % and 200 % text, and the edge at 3:1 on all 22 stock themes. A `style` of yours draws the disabled look it
+/// says, iced's own included (`button::primary` as a `style` is iced's half-strength fade).
 ///
 /// Made by [`control()`](fn@control) (engine path) or `snora::design::control` (design
 /// path). It is not a widget on its own: convert it with `.into()` or use it where an
@@ -168,6 +182,31 @@ pub struct Control<'a, Message> {
     /// The writing direction, which the application gave (RFC-151, RFC-133 Q-1): which edge is the start, for the slash a disabled
     /// control draws beside its content.
     direction: LayoutDirection,
+}
+
+/// **The engine path's default style** (RFC-151 R-2): iced's own `button::primary` in every status but one.
+///
+/// While disabled, iced draws `primary` at half strength, which reads 1.41:1 on iced's `Light` and 3.22:1 on `Dark`. From 0.74 the
+/// disabled look is the one the five form controls have on the engine path, **from the same two derivations**
+/// ([`snora_interaction::engine_unavailable_label`], [`snora_interaction::engine_outline`]): no fill, a 1 px edge in the outline
+/// color (at least 3:1), the theme's text faded toward the page only while it holds 4.5:1, and no shadow. Its shape (iced's
+/// radius) is the enabled one's.
+fn engine_default(theme: &Theme, status: button::Status) -> button::Style {
+    let primary = button::primary(theme, status);
+    if status != button::Status::Disabled {
+        return primary;
+    }
+    button::Style {
+        background: None,
+        text_color: engine_unavailable_label(theme),
+        border: iced::Border {
+            color: engine_outline(theme),
+            width: 1.0,
+            radius: primary.border.radius,
+        },
+        shadow: iced::Shadow::default(),
+        snap: primary.snap,
+    }
 }
 
 /// Make `content` a control the keyboard can reach. The **engine path**: no tokens.
@@ -203,8 +242,8 @@ pub fn control<'a, Message: Clone + 'a>(
         width: Length::Shrink,
         height: Length::Shrink,
         clip: false,
-        // iced's own default, so a move from `button` changes one name only.
-        style: Box::new(button::primary),
+        // iced's own default, so a move from `button` changes one name only; **while disabled it is snora's** (RFC-151 R-2).
+        style: Box::new(engine_default),
         ring: RingConfig {
             width: 2.0,
             // 4 out: the width plus the 2 px band of surface every preset leaves (a ring never touches its control).
@@ -449,7 +488,7 @@ impl<'a, Message: Clone + 'a> Control<'a, Message> {
     /// How the control looks in each state: iced's own `button::Status` in and
     /// `button::Style` out, so every existing `button` style closure, and
     /// `snora::design::style::button::*`, works unchanged. Replaces the default
-    /// (`button::primary` on the engine path, `ghost` on the design path).
+    /// (`button::primary` on the engine path, with snora's own disabled look; `ghost` on the design path).
     ///
     /// The ring is not part of the style: it is drawn by the control, at the
     /// guarantee in [`Control`]'s documentation, whatever the style says.
@@ -542,18 +581,42 @@ mod tests {
     ];
 
     /// The engine path draws as iced's own `button::primary`, so a move from `button`
-    /// changes one name; `style` replaces it.
+    /// changes one name; `style` replaces it. **Disabled is the one status that is snora's** (RFC-151 R-2): the five form
+    /// controls' derivation, and not iced's half-strength fade.
     #[test]
-    fn the_engine_default_is_iced_primary_and_style_replaces_it() {
+    fn the_engine_default_is_iced_primary_but_disabled_and_style_replaces_it() {
         for theme in Theme::ALL {
             let default = control::<Msg>(text("x"), LayoutDirection::Ltr);
             let replaced = control::<Msg>(text("x"), LayoutDirection::Ltr).style(button::danger);
             for status in STATUSES {
-                assert_eq!(
-                    (default.style)(theme, status),
-                    button::primary(theme, status),
-                    "{theme:?} / {status:?}: the engine default is not iced's primary"
-                );
+                if status == button::Status::Disabled {
+                    let own = (default.style)(theme, status);
+                    assert_eq!(
+                        own.background, None,
+                        "{theme:?}: a disabled default has a fill"
+                    );
+                    assert_eq!(
+                        own.text_color,
+                        engine_unavailable_label(theme),
+                        "{theme:?}: the disabled label is not the five's"
+                    );
+                    assert_eq!(
+                        (own.border.color, own.border.width),
+                        (engine_outline(theme), 1.0),
+                        "{theme:?}: the disabled edge is not the five's outline, 1 px"
+                    );
+                    assert_ne!(
+                        own,
+                        button::primary(theme, status),
+                        "{theme:?}: the disabled default is iced's fade"
+                    );
+                } else {
+                    assert_eq!(
+                        (default.style)(theme, status),
+                        button::primary(theme, status),
+                        "{theme:?} / {status:?}: the engine default is not iced's primary"
+                    );
+                }
                 assert_eq!(
                     (replaced.style)(theme, status),
                     button::danger(theme, status),

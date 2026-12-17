@@ -109,7 +109,10 @@ for a dialog's starting focus say ([Overlays](../guides/overlays.md#where-focus-
 `Button`, which takes only that and converts with `.into()`. To make a control of your own content, build it this
 way, and draw its label at the label size, `text(label).size(t.typography.label.size)`, to draw exactly as a
 variant does. The padding is already the same. On the engine path, `snora::control(content, direction)` is the same, with
-iced's default look and the theme's ring.
+iced's default look and the theme's ring. **From 0.74 its disabled look is snora's, and not iced's fade** (RFC-151): no fill,
+a 1 px edge, and a label, derived from the theme by the rule the five form controls use on the engine path; the label is at
+least 4.5:1 and the edge at least 3:1 on iced's `Light` and `Dark`, at 100 % and 200 % text, and the edge on all 22 stock
+themes. Enabled, hovered and pressed are iced's `button::primary`. A `.style(..)` of yours draws its own disabled look.
 
 ## Accessibility notes
 
