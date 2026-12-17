@@ -36,11 +36,14 @@ support; see [snora's position](../contributing/semantic-accessibility.md#positi
 
 You can ship with snora, but the framework gives you less leverage:
 
-- **Form-heavy applications.** snora has no field widgets of its own and no
-  validation primitives. From 0.65 it has a checkbox, a
-  toggle, a radio group, a select and a slider the keyboard can reach
-  ([Keyboard § Form controls](../guides/keyboard.md#form-controls)); iced 0.14's
-  own are not reachable. Text fields are iced's `text_input`, which is.
+- **Form-heavy applications.** snora has no validation primitives. From 0.65 it
+  has a checkbox, a toggle, a radio group, a select and a slider the keyboard can
+  reach ([Keyboard § Form controls](../guides/keyboard.md#form-controls)); iced 0.14's
+  own are not reachable. **From 0.74 it has a text input of its own** that shows its
+  state (a visible edge, a readable hint, a disabled value that reads) and is reached
+  by Tab ([Keyboard § The text input](../guides/keyboard.md#the-text-input-from-074));
+  iced's `text_input`, also reached by Tab, still works, drawn as iced draws it.
+  It has no other field widgets (no date picker, no numeric field, no text area).
 
 - **Multilingual apps with complex typography.** snora handles direction
   but not text shaping or i18n. Pair with

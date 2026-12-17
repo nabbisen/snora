@@ -353,9 +353,8 @@ no stop" are the ones every snora control has.
   the "not allowed" sign** (`NotAllowed`, 0.73); nothing else changes (no key, no click, no Tab stop).
   **A disabled button or chip is drawn the same way from 0.74** (RFC-151): no fill, a border edge (a ghost keeps none), a muted
   label at the preset's text level, and the slash beside the label, in room it keeps in every state, so nothing moves; the pointer over
-  it is `NotAllowed` ([Buttons](../design/buttons.md#disabled-state)). **A disabled text input is different until 0.74:** it is
-  still faded and its label is not held to 4.5:1 (RFC-150 Q-3); 0.74 changes snora's own text input (new then, RFC-151), not
-  iced's `text_input` used directly. Say why beside a disabled control, in words: see the recipe
+  it is `NotAllowed` ([Buttons](../design/buttons.md#disabled-state)). **A disabled text input of snora's own is drawn the same way from 0.74** (RFC-151), the
+  slash in its room ([The text input](#the-text-input-from-074)); iced's `text_input` used directly is not changed. Say why beside a disabled control, in words: see the recipe
   [An option that cannot be chosen yet](../design/recipes/unavailable-option.md).
 - **One option can be unavailable** (0.71): `radio_group(..).disabled_options([..])`, by value. It is
   shown with a slash (and, if it is the chosen one, as a filled disc with the slash cut out of it), a click does nothing, the
@@ -393,6 +392,69 @@ no stop" are the ones every snora control has.
   black or white, whichever reads. On iced's own Light and Dark it is black or white: there the
   accent reaches 3.7:1 against the page but only 2.0 to 2.8:1 against the tints.
 
+## The text input (from 0.74)
+
+**From 0.74, snora has a text input of its own** (RFC-151), on both paths: `snora::text_input(value, direction)` (styled from
+your iced theme) and `snora::design::text_input(&tokens, value, direction)` (from `Tokens`). It is **one** iced `text_input`,
+in the same shape in every state, with a look that shows its state: an edge that holds 3:1, a hint that holds the preset's text
+level, a value that is legible when the field cannot be used, and a slash that says so by shape.
+
+```text
+snora::text_input(&query, direction)
+    .hint("Search the library")
+    .on_input(Message::QueryChanged)
+    .on_submit(Message::Search)
+```
+
+| Method | What it does |
+|---|---|
+| `.on_input(Fn(String) -> M)` | the field can be used, and publishes what is typed. `.on_input_maybe(Option<..>)` is the same for a handler you may not have |
+| `.hint("..")` | the text drawn while the value is empty (below) |
+| `.on_submit(M)` | Enter publishes it; with none, Enter publishes nothing |
+| `.id(Id)` | for `focus(id)`, as iced's |
+| `.width(..)` | as iced's |
+| `.secure(bool)` | the value is drawn as dots, and is not announced to a selector |
+
+- **There is no `.disabled(bool)`:** a field with no `on_input` is disabled, as in iced and as a `snora::control` with no
+  `on_press` is. **What iced's input has and this one leaves out** (use iced's `text_input` for them): `on_paste`, `font`, `icon`,
+  `padding`, `size`, `line_height`, `align_x`, `style` and `class`. Its size is the page's one text size, as the five form
+  controls' labels are.
+- **Keys.** Tab and Shift+Tab reach an enabled field once; a disabled one is no stop. A focused field keeps typing and every arrow
+  key, with any modifier, and Enter publishes `on_submit`. Inside a dialog, Tab stays in the dialog.
+- **The look is one shape in every state, and nothing moves.** A 1 px edge in the outline color (held at 3:1 against the page
+  and the field's fill), a stronger edge when the pointer is over it (1 px) and when it has focus (2 px, in the accent), and the
+  page's color for the fill. **At its start edge the field keeps a room** the size of the slash's square, 1.25 em, and 2 px
+  (about 22 px at 100 % text and 42 px at 200 %); it is empty except while the field cannot be used, so enabled and disabled
+  take the same width and the text starts at the same place. A long value never draws in the room. Right to left, the room is at
+  the right.
+- **`.hint(..)` is not `select`'s `.placeholder(..)`.** `select(..).placeholder(..)` is what a select shows in its trigger while nothing
+  is chosen: an option's place. `.hint(..)` is drawn in the field while its **value is empty**, in a muted color held at the
+  preset's text level (4.5:1, or 7:1 on the AAA and high-contrast presets), and **leaning** (italic), so that it is told from a
+  typed value by shape and not by color alone. **Where the lean cannot be drawn it is upright:**
+  - a font with no italic face draws the hint upright, with no error;
+  - **a hint in a script with no italic** (Arabic, Hebrew, Chinese, Japanese, Thai, Devanagari and the rest) **is upright**, and
+    a hint that mixes scripts is upright too. Asked for an italic, iced 0.14 drew an Arabic hint **not at all** on the machine
+    where this was measured, so the field looked empty. For these the muted color tells the hint from a value.
+  - **The lean has a cost for some readers.** Slanted text can be harder to read for readers with dyslexia. It is kept because
+    the other way to tell a hint from a value is color alone (WCAG 1.4.1). Wanting neither, use a hint-less field and a label.
+- **A hint is not a label.** It goes when the reader types, so what the reader must know (what the field is for, its format) goes
+  in a label beside the field, always shown.
+- **A disabled field is inert** (0.74): no Tab stop, a click does not focus it, nothing in it can be selected or copied, and the
+  pointer over it is `NotAllowed`, as over the five. **A value people copy but cannot change is `text`, not a disabled field.** If
+  the field is focused when it becomes disabled, it loses its focus, and made usable again it is not focused. Its value
+  is drawn at 4.5:1 or more, with the slash in the room (`Filled means on, empty means off, the slash means unavailable`).
+  iced's own disabled `text_input` is different: it is a Tab stop, a click focuses it and its value can be copied.
+- **Not held, and named.** iced 0.14 places the caret and scrolls the value **as for left-to-right text**, so **editing Arabic or
+  Hebrew may show the caret in the wrong place**; the field's layout follows `direction`, the text inside it does not (read from
+  iced's source and not run: no right-to-left typing was done on a real keyboard). **Text being composed** (an input method's
+  preedit): iced 0.14 does not draw it in the field (the system draws it); it only stops drawing the hint while one is composed.
+  Whether that is right on each platform was not run.
+- **iced's own inputs stay iced's, with their fixes.** `text_input`, `combo_box`, `text_editor` and `pick_list` used directly are
+  **not** changed by 0.74: iced draws a `text_input`'s hint, edge and disabled value as [Theme § Not held, and named](../design/theme.md)
+  says, a `combo_box` holds an iced `text_input`, **iced 0.14.2 never draws a `text_editor` as disabled**, and a `pick_list`'s hint
+  is as that page says. snora's theme cannot fix iced's widgets (it hands iced colors, not styles); the fixes there are the
+  ones that page gives, or snora's own input instead.
+
 **iced 0.14's own form controls still cannot be reached by the keyboard** (measured, and a test
 reads iced's source, so an iced release that adds focus to one of them is noticed):
 
@@ -417,4 +479,4 @@ arrows, Page Up, Page Down, Home and End, and an open select's arrows, Home, End
 without that exception.)* **So `Ctrl+Enter` is yours even while a snora control has focus** (0.62, RFC-130; before, the control took it and
 pressed itself). Shift does not count: `Shift+Enter` presses. None of the shortcuts above is used
 by a snora control. A `text_input` or
-`text_editor` of yours uses what iced gives it, plus every arrow key, with any modifier.
+`text_editor` of yours, and snora's own text input (0.74), use what iced gives them, plus every arrow key, with any modifier.

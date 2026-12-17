@@ -83,7 +83,12 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   look changed. Held at 4.5:1 (label) and 3:1 (edge) on iced's `Light` and `Dark`, at 100 % and 200 % text, and the edge at 3:1 on all
   22 stock themes. A control with a `style` of yours, iced's own included, draws the disabled look that style says.
 - **Disabled buttons and chips are held to the contrast floors** by the drawn sweeps: the label at 4.5:1 and the edge at 3:1, in every
-  preset, at 100 % and 200 % text. (Disabled text inputs are still exempt until snora's own text input.)
+  preset, at 100 % and 200 % text. (A disabled text input of snora's own is held too (Added, above); iced's `text_input` used directly stays exempt.)
+- **The book and two examples use snora's text input** where they used iced's: `multi_view`'s search field and the keyboard
+  guide's list snippet. The keyboard guide has a new section, [The text input](docs/src/guides/keyboard.md#the-text-input-from-074);
+  the pages that said "text fields are iced's" or that a disabled text input is exempt from contrast (the accessibility guide,
+  "When to use snora", the architecture page, the high-contrast and theme pages) now say what holds from 0.74 and what stays
+  iced's.
 - **Two pages of the book moved.** The Feature flags page is now in Reference, with one table that says what each flag adds
   and when to turn it on, and names the eight features iced turns on by default; the install page keeps the default set
   and links to it. The "v0.21 Primitives" page is gone: what only it said (no role is exposed for a notice or a chip; the

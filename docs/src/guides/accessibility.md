@@ -36,10 +36,11 @@ contributor-facing documents linked below, not duplicated here.
     thin stroke is measured at its color. **Not held to 3:1, by design:** a
     hover or press tint (its label carries the state), a drop shadow, a
     tooltip's border over colored content, and a dialog's or sheet's border
-    alone (their fill is the boundary). Disabled text inputs are exempt, as WCAG
-    1.4.3 allows, until 0.74 (through snora's own text input; iced's `text_input` used directly stays
-    exempt); **a disabled form control is not** (0.73), **and from 0.74 neither is a disabled button or chip**: its label holds
-    4.5:1 and its edge 3:1, like an enabled one's. *(Before 0.62 only the declared color pairs at rest were
+    alone (their fill is the boundary). A disabled `text_input` of iced's, used directly, is exempt, as WCAG
+    1.4.3 allows; **a disabled form control is not** (0.73), **and from 0.74 neither is a disabled button or chip, nor a disabled
+    text input of snora's own** (RFC-151): its label or value holds
+    4.5:1 and its edge 3:1, like an enabled one's. **From 0.74 snora's own text input** holds a 3:1 edge in every state and a hint
+    at the preset's text level. *(Before 0.62 only the declared color pairs at rest were
     tested; 0.62 added the buttons, chips and notice actions as drawn.)*
   - **Every threshold is a floor, never a ceiling** — if a
   decision in your own code depends on a snora color staying *below*
@@ -307,12 +308,14 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
   because a default-on mark would double theirs (RFC-103 Q-1). **Disabled
   button and chip labels are read from 0.74** (RFC-151): no fill, the palette's `border` edge (a ghost keeps none), a muted label at
   least 4.5:1, and a slash beside the label that says "unavailable" by shape, so color is not the only cue (WCAG 1.4.1); a disabled
-  text input's value is dimmed below 4.5:1 until its own change (WCAG 1.4.3 exempts inactive controls). **The five form controls
+  value of iced's `text_input` used directly is dimmed below 4.5:1 (WCAG 1.4.3 exempts inactive controls); snora's own text input
+  holds 4.5:1 from 0.74. **The five form controls
   are drawn legibly too (0.73, RFC-150; the radio group since 0.71, RFC-146):** a disabled checkbox,
   toggle, radio group, select and slider, and an option listed in `disabled_options`, are drawn legibly: no accent, a label of
   at least 4.5:1, marks of at least 3:1, and a slash that says "unavailable" by shape, so color is not the only cue (WCAG
-  1.4.1). *Filled means on, empty means off, the slash means unavailable.* **Buttons and chips follow in 0.74;** text
-  inputs follow through snora's own text input, new then (RFC-151). iced's `text_input`, used directly, is not changed.
+  1.4.1). *Filled means on, empty means off, the slash means unavailable.* **Buttons and chips follow in 0.74;** **text inputs: from 0.74,
+  snora's own text input** (`snora::text_input`, new then, RFC-151) is drawn this way too, with the slash in its room; iced's
+  `text_input`, used directly, is not changed. See [The text input](keyboard.md#the-text-input-from-074).
 - **Keyboard (WCAG 2.1.1): met by snora's own controls from 0.55, once
   your application routes Tab with `snora::keyboard::traverse`** (above).
   Without that one line, Tab does nothing, as before. *(In 0.55.0 alone, a click

@@ -27,7 +27,8 @@ let tokens = appearance.tokens().with_text_scale(TextScale::Percent150);
 - **Text you draw with no size.** It keeps the host's default size, which iced fixes at start-up. Size your own text
   from the tokens instead, with `snora::design::style::text::body_size(&tokens)` and its siblings. **Otherwise your
   text stays at 100 % beside snora's at 200 %.**
-- **iced's own widgets,** such as `text_input`, for the same reason.
+- **iced's own widgets,** such as `text_input`, for the same reason. **snora's own text input (0.74) follows the scale:** its
+  text, its room (1.25 em and 2 px) and its slash are sized from the page's one text size, so they grow with it.
 - **The engine path.** Its text size is iced's `default_text_size`, which is set at start-up. An engine-path
   application can offer the setting, but it takes effect at the next start.
 

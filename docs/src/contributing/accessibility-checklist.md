@@ -124,8 +124,8 @@ Snora Design does not and cannot guarantee:
     is your primitive that first tests it for real.
 [ ] The disabled state is drawn legibly and without a fade: its label holds
     the preset's muted level (4.5:1 or more), its mark or edge 3:1, and it
-    carries the slash (form controls from 0.73; buttons and chips from 0.74;
-    RFC-150, RFC-151).
+    carries the slash (form controls from 0.73; snora's own text input and, in
+    0.74, buttons and chips; RFC-150, RFC-151).
 ```
 
 ### High contrast
@@ -325,7 +325,7 @@ should meet knowingly, not discover by a red CI run.
 ```text
 [ ] The disabled visual state is distinct from the active state: no fill (or
     the fill that means "on"), the boundary the control had, a muted label, and
-    the slash (form controls from 0.73; buttons and chips from 0.74).
+    the slash (form controls from 0.73; snora's own text input from 0.74, buttons and chips with it).
 [ ] The disabled label meets the preset's muted level, 4.5:1 or more, read
     from the drawn pixels: a disabled control is not exempt from contrast.
 ```

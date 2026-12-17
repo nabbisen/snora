@@ -234,9 +234,11 @@ a few hundred lines.)*
 
 ## What is not in any of these crates
 
-- Field widgets and validation. Use iced's `text_input`, which the
-  keyboard can reach. (snora has five form controls of its own from
-  0.65; see [Keyboard § Form controls](../guides/keyboard.md#form-controls).)
+- Validation, and field widgets other than the text input. (snora has five
+  form controls of its own from 0.65, and **a text input from 0.74**; see
+  [Keyboard § Form controls](../guides/keyboard.md#form-controls) and
+  [§ The text input](../guides/keyboard.md#the-text-input-from-074). For a text
+  area, use iced's `text_editor`, which draws as iced does.)
 - Data-table or chart components. Use iced's `canvas` or a
   data-visualization crate.
 - A theming system on the engine path. There, snora consumes the active

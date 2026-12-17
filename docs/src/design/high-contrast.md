@@ -66,10 +66,11 @@ When testing under a high-contrast preset in the workbench:
 - All card borders must be clearly visible.
 - All swatch backgrounds must be visually distinct.
 - Button text must meet 7:1 at rest, hovered and pressed (snora tests this on
-  the drawn pixels). **A disabled text input is exempt**
-  (WCAG 1.4.3) **until 0.74** (RFC-150 Q-3): its label reads 2.5–3.0:1 here, and it is told
-  apart by its dimming (RFC-106), not by readable text. For text inputs, 0.74 brings snora's own
-  text input (RFC-151); iced's `text_input` used directly stays as iced draws it ([theme](theme.md)). **From 0.74 a disabled button or
+  the drawn pixels). **A disabled `text_input` of iced's, used directly, is exempt**
+  (WCAG 1.4.3): its label reads 2.5–3.0:1 here, and it is told
+  apart by its dimming (RFC-106), not by readable text; it stays as iced draws it ([theme](theme.md)). **From 0.74 snora's own
+  text input is not exempt** (RFC-151): it keeps a value of at least 4.5:1 and a slash, and its edge holds 3:1 in every state.
+  **From 0.74 a disabled button or
   chip is not exempt** (RFC-151): its label holds the preset's level (7:1 here) and its edge 3:1, and it carries a slash. **A disabled
   form control is not exempt (0.73):** the checkbox, toggle, radio group, select and slider keep a label of
   at least 4.5:1 and a mark of at least 3:1, and carry a slash (RFC-146, RFC-150).

@@ -12,8 +12,9 @@ are entirely **optional**: any `iced::Element` works in an
 **Not on this page:** the controls for *your own* content and form input live
 at the crate root, not in `snora::widget`. (The prefab chrome on this page is
 reachable by the keyboard too.) They are `snora::control`, which makes
-your own content a control (0.58), and the five form controls,
-`snora::{checkbox, toggler, radio_group, select, slider}` (0.65). Each has a
+your own content a control (0.58), the five form controls,
+`snora::{checkbox, toggler, radio_group, select, slider}` (0.65), and the text input,
+`snora::text_input` (0.74). Each has a
 `snora::design::` twin. See [Keyboard](../guides/keyboard.md#your-own-content).
 The design path also has [buttons](../design/buttons.md), [cards](../design/cards.md),
 [chips](../design/chips.md), [notices](../design/notices.md) and
