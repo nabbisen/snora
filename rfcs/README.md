@@ -210,12 +210,14 @@ state.
 | 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
 | 152 | [The book is not checked as a whole for what is current](./accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md) | **0.74**: Unit 0 (an inventory of every page) during 0.74, corrections before the cut; a reorganization when ruled |
 | 153 | [The focus color is checked in one field and drawn from another](./accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md) | **0.75**: one field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new` deprecated in 0.75, removed in 0.78; D-3 and D-4 reopen |
+| 154 | [snora chooses every application's executor](./accepted/154-snora-chooses-every-applications-executor.md) | Unit 0 during 0.74; `tokio` dropped, `thread-pool` only with `system-appearance`, in the third minor after the notice (0.77 if noticed in 0.74) |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 154 | [snora chooses every application's executor](./proposed/154-snora-chooses-every-applications-executor.md) | Unit 0 during 0.74; `tokio` dropped, `thread-pool` only with `system-appearance`, in the third minor after the notice (0.77 if noticed in 0.74) |
+
+_(none yet)_
 
 ## Archive
 
