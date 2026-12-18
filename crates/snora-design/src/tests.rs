@@ -3,14 +3,17 @@
 //!
 //! Threshold policy:
 //! * normal/body text pairs: >= 4.5:1 (WCAG AA);
-//! * non-text boundary pairs (focus indicators, borders that identify a
-//!   component, e.g. the RFC-039 dialog card): >= 3.0:1 (WCAG 2.1 SC 1.4.11);
+//! * non-text boundary pairs (borders that identify a component, e.g. the
+//!   RFC-039 dialog card): >= 3.0:1 (WCAG 2.1 SC 1.4.11);
+//! * the focus color: >= 4.5:1 (from 0.75, RFC-153: the floor the ring is drawn
+//!   to, which is also `Palette::check`'s);
 //! * high-contrast presets are expected to exceed these comfortably.
 //!
-//! `NON_TEXT_MIN` and `FOCUS_MIN` are both `3.0` today (RFC-058); they are
-//! kept as separate constants rather than one shared name so focus and
-//! border contrast can diverge later without one silently following the
-//! other.
+//! `NON_TEXT_MIN` and `FOCUS_MIN` were both `3.0` (RFC-058) and were kept as
+//! separate constants rather than one shared name so focus and border
+//! contrast could diverge later without one silently following the other.
+//! They have: `FOCUS_MIN` is `4.5` from 0.75 (RFC-153), `NON_TEXT_MIN` stays
+//! `3.0`.
 //!
 //! All colors used in mandatory pairs must be fully opaque (the assertions
 //! check this); alpha roles would need compositing first.
@@ -30,13 +33,14 @@ use crate::{Palette, Tokens};
 /// *files* carrying these constants had drifted out of sync with each
 /// other about which constant has how many siblings.
 const AA_TEXT: f32 = 4.5;
-/// WCAG 2.1 SC 1.4.11 focus-indicator minimum. `3.0` today, same value
-/// as [`NON_TEXT_MIN`] but a deliberately separate constant (see module
-/// doc) — the only copy of this name under `crates/`, so it is not part
-/// of the duplication `NON_TEXT_MIN` and `AA_TEXT` have; still checked
-/// by `scripts/check-wcag-floors.sh` for symmetry, where it will only
-/// ever report one copy.
-const FOCUS_MIN: f32 = 3.0;
+/// The focus color's minimum: `4.5` from 0.75 (RFC-153), the floor the ring is
+/// drawn to and `Palette::check` holds `palette.focus` to; it was `3.0`
+/// (WCAG 2.1 SC 1.4.11, the same value as [`NON_TEXT_MIN`]) until then. A
+/// deliberately separate constant (see module doc) — the only copy of this
+/// name under `crates/`, so it is not part of the duplication `NON_TEXT_MIN`
+/// and `AA_TEXT` have; still checked by `scripts/check-wcag-floors.sh` for
+/// symmetry, where it will only ever report one copy.
+const FOCUS_MIN: f32 = 4.5;
 /// WCAG 2.1 SC 1.4.11 non-text minimum. **Four** copies of this name
 /// exist — this one, `snora-widgets/src/contrast_tests.rs`,
 /// `snora/src/toast/contrast_tests.rs`, and
@@ -71,10 +75,7 @@ fn constructors_produce_valid_colors() {
                 usage.fg
             );
         }
-        assert!(
-            t.focus.ring_color.is_valid(),
-            "{name}: focus ring color invalid"
-        );
+        // The focus ring's color is `palette.focus` (from 0.75, RFC-153), which the loop above reads as the `focus` usage.
     }
 }
 
@@ -989,8 +990,11 @@ fn light_aaa_focus_is_its_own_accent() {
         aaa.palette.focus, light.palette.focus,
         "light_aaa's focus is Light's own, but its accent darkened: they have diverged"
     );
+    // The deprecated field is still filled by the preset (0.75 to 0.78), so a read of it returns the color drawn.
+    #[allow(deprecated)]
+    let ring_color = aaa.focus.ring_color;
     assert_eq!(
-        aaa.focus.ring_color, aaa.palette.focus,
+        ring_color, aaa.palette.focus,
         "the focus-ring token does not follow the palette's focus"
     );
 }

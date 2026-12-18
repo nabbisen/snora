@@ -25,7 +25,14 @@ const SHADOW_ALPHA: f32 = 0.12;
 pub(crate) fn assemble(palette: Palette, ring_width: f32, shadow_alpha: f32) -> Tokens {
     // **A ring never touches its control** (0.68): the ring's outer edge is its width plus [`FOCUS_GAP`] from the control, so a
     // band of the surface (the control's own neighbour on that side) separates them, whatever the control's fill is.
-    let focus = FocusTokens::new(ring_width, ring_width + FOCUS_GAP, palette.focus);
+    // `ring_color` is deprecated (0.75, RFC-153) and not drawn; the presets keep filling it with `palette.focus` until it is removed
+    // in 0.78, so that a read of it on a preset returns the color drawn.
+    #[allow(deprecated)]
+    let focus = FocusTokens {
+        ring_width,
+        ring_offset: ring_width + FOCUS_GAP,
+        ring_color: palette.focus,
+    };
     Tokens {
         palette,
         spacing: Spacing::comfortable(),

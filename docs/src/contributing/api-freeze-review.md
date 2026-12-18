@@ -8,21 +8,21 @@ alongside the codebase: update it in any PR that changes a checked item.
 > including gate 3's "third-party" and "production-grade", are not open questions for
 > the architect.
 
-**Status (re-derived 2026-12-16, at 0.73.0).** **Core gates: nine of eleven met;** open: gate 1 (an iced major
-upgrade) and gate 3 (a confirmed third-party production app). **Design gates: four of eight met** (D-3, D-4, D-7,
-D-8; D-7's per-minor review was done at the 0.74 cut: see its row); open: D-1, D-2, D-5 and D-6. **This is the only place the counts are stated** (RFC-152 B-7); the tables below
+**Status (re-derived 2026-12-16, at 0.73.0; the design gates reopened at 0.75, RFC-153).** **Core gates: nine of eleven met;** open: gate 1 (an iced major
+upgrade) and gate 3 (a confirmed third-party production app). **Design gates: two of eight met** (D-7, D-8;
+D-7's per-minor review was done at the 0.74 cut: see its row); open: D-1, D-2, D-3, D-4, D-5 and D-6. **D-3 and D-4 were reopened at 0.75 (RFC-153) and are re-earned at 0.80 at the earliest.** **This is the only place the counts are stated** (RFC-152 B-7); the tables below
 say which gate is met and on what evidence. Gate 11, keyboard access, was added 2026-11-04 and met in 0.55.0 (RFC-116). *(Corrected
 2026-11-08: the 0.55.0 book said "eight of eleven", counting gate 5 as open. Gate 5
 was re-ticked on 2026-09-02, one day after RFC-084 reopened it. The count paragraph
 below had kept the reopened state since then, and the architect copied it instead of
 re-deriving it. "Eight of ten" at v0.47.0 was right.)*
 
-**All four remaining D-gates depend on something outside this project** —
+**Four of the six open D-gates depend on something outside this project** —
 D-1/D-2 on an upstream iced major, D-5 on an adopter reaching production, and
 D-6 on consumer usage evidence a recipe has not yet accumulated (see its row).
-The controllable part of the design track is now finished. The same is true of
-the core track's two blockers, and `ROADMAP.md`'s "Toward 1.0" says so rather than
-leaving 1.0 to read as a work queue.
+**The other two, D-3 and D-4, are open by a change snora made (0.75, RFC-153) and are earned by waiting:** two minors after the
+last change, 0.80 at the earliest. The core track's two open gates (1 and 3) also depend on something outside this project,
+and `ROADMAP.md`'s "Toward 1.0" says so rather than leaving 1.0 to read as a work queue.
 
 ## Crate-level surface
 
@@ -237,15 +237,15 @@ gates; they do not block snora core's 1.0 release.
 |---|---|
 | D-1. One iced major upgrade survived with design feature enabled | ⬜ (coupled to core Gate 1) |
 | D-2. Minimal path clean after iced upgrade | ⬜ (coupled to core Gate 1) |
-| D-3. Token model stable for ≥2 consecutive minors | ✅ **Holds at 0.73.0 (re-derived 2026-12-16):** since the 0.47.0 tag, `snora-design` and `snora-style` changed by addition only. No public item was removed and no public signature changed (the removed `pub` lines of `git diff 0.47.0 -- crates/snora-design/src crates/snora-style/src`: one, `pub use palette::Palette`, now in a grouped `pub use`); the new fields are on `#[non_exhaustive]` types; `Palette` still has 18 color roles. **Guarded since 0.71:** `snora-design`'s `book_figures.rs` (P11) pins the token surface and `snora`'s `frozen_surface.rs` the style bridge; each fails on a removed, renamed or retyped frozen item. Neither sees a change of meaning under the same name and type. **Re-earned 0.47.0**, having been reset 2026-09-06 (RFC-095) when `Emphasis` and `Size` were removed under RFC-036's reopening condition. Two consecutive stable minors, **verified mechanically rather than asserted**: `crates/snora-design/src/variants.rs` and `tokens.rs` are byte-unchanged since the 0.45.0 tag, and the only diff to `snora-design` across 0.46.0 → 0.47.0 is `#![forbid(unsafe_code)]` plus doc comments in a `#[cfg(test)]` module — neither a surface change. *(re-derived 2026-09-12)*
-| D-4. Style bridge stable for ≥2 consecutive minors | ✅ **Holds at 0.73.0** (re-derived 2026-12-16, as D-3). **Re-earned 0.47.0**, same two minors as D-3. The bridge never moved even at the reset — the covenant resets both gates together regardless of which frozen item changed — and `crates/snora-style/src` carries the same single `#![forbid(unsafe_code)]` line as its only diff across 0.46.0 → 0.47.0. `snora-style` exposes no public struct or enum at all, which is why its surface is stable by construction rather than by discipline. *(re-derived 2026-09-12)* **0.54.0 (RFC-112 Q-2):** `snora-style` gained a default-on Cargo feature, `iced-default`. The covenant's forbidden list covers items, signatures, `Palette` roles and token meanings, and a feature touches none of them; a default build is identical. **Not a forbidden change; D-3 and D-4 stay closed.** The one narrow case: `default-features = false` on `snora-style` now also drops iced's defaults. *(2026-11-07)*
+| D-3. Token model stable for ≥2 consecutive minors | ⬜ **Reopened at 0.75 (RFC-153)**, in the commit that makes the first change, as the covenant's reopening obligation requires. **Three forbidden changes** (the additive-only covenant, `api-governance.md`): **`FocusTokens::ring_color` is no longer drawn** (a change of meaning: the ring is `palette.focus`); **`ThresholdClass::Focus` moves from 3:1 to 4.5:1** (a change of meaning); and **`ring_color` and `FocusTokens::new` are removed at 0.78** (deprecated at 0.75). No pixel of any preset moves. **Re-earned at 0.80 at the earliest**, two minors after the last change (the 0.78 removal), as at 0.45 to 0.47. Held at 0.73.0 before this: the evidence is in the [Record](#d-3-and-d-4-as-they-held-at-0730-before-the-0750-reopening). |
+| D-4. Style bridge stable for ≥2 consecutive minors | ⬜ **Reopened at 0.75 (RFC-153), with D-3** (the covenant resets both gates together, whichever frozen item moved). The style bridge itself did not change: `snora-style` has no `ring_color` item. **Re-earned at 0.80 at the earliest**, as D-3. Held at 0.73.0 before this: the evidence is in the [Record](#d-3-and-d-4-as-they-held-at-0730-before-the-0750-reopening). |
 | D-5. ≥1 real app in serious production use of design tokens | ⬜ (coupled to core Gate 3) |
 | D-6. Promotion process used at least once with evidence | ⬜ **Open, and externally gated — re-derived 2026-09-12.** All four published recipes (empty state, background task, error recovery, result card) are still status *Recipe*; none has even reached *Candidate*. That is not neglect of the process: `api-governance.md`'s promotion criterion 1 requires **use in two real applications, or one strong dogfood app plus one documented external request**, and no consumer has reported using a recipe. **Promoting something to close this gate would prove the opposite of what the gate tests**, so nothing has been promoted. This gate therefore belongs with D-5 and gate 3 as adoption-dependent, not with the controllable work. |
 | D-7. No component catalog creep (scope review complete) | ✅ **Review performed 2026-09-12 — the first since v0.24**, 23 minors during which `snora-widgets/src` moved +1,897/−788 across 28 files, so the row's stated per-minor cadence had silently lapsed and the row was one of the two stale instances that fired the unswept-rows deferral. **Reviewed against `api-governance.md`'s permanent scope boundary** (*helpers ship only if direction-aware and semantics-light; forms, data grids, charts, routing, workflow engines and domain-specific cards are outside scope forever*). Full catalog enumerated: five `app_*` chrome prefabs (header, side_bar, footer, tab_bar, breadcrumb), `render_menu`, the design helpers (card, notice tones, button variants, chips, progress), three direction helpers (`row`, `row_dir`, `row_dir_three`) and the style hooks. **No form, data grid, chart, router, workflow engine or domain-specific card is present**; `card` is a generic surface container, which is the boundary's own distinction. Clean. *(re-derived 2026-09-12)* **Reviewed again 2026-12-22, at the 0.74 cut, against the corrected boundary** (layout-direction-aware and semantics-light; form validation and form layout, data grids, charts, routing, workflow engines and domain-specific cards out of scope). Added since 0.47: the five form controls (0.65) and the text input (0.74), each because iced's cannot meet snora's rules, with no validation, field or form layout; `control` (an application's own content made reachable); `list` (rows that keep their state: a column, not a data grid); the sidebar's labels (a form of an existing prefab); `system` (a reading of a setting, not a widget). Each that has a reading order takes a `LayoutDirection`. **None is out of scope. Clean.** The boundary's text did not name the text input, and now does. One point noted, not creep: `List::align_x` takes iced's physical alignment, as iced's column does. The next review is at the 0.75 cut. |
 | D-8. `snora-design` published (`publish = false` flipped) | ✅ v0.20.0 |
 
-D-3 and D-4 were reopened at 0.45.0 (RFC-095), the first time either had been, and re-earned at 0.47.0 (rows
-above). Why is in the [Record](#record).
+D-3 and D-4 were reopened at 0.45.0 (RFC-095), the first time either had been, and re-earned at 0.47.0; they were reopened a second time
+at 0.75 (RFC-153), and are open again (rows above). Why is in the [Record](#record).
 
 See `docs/src/contributing/api-governance.md` for the full promotion,
 deprecation, and release-review governance process.
@@ -380,6 +380,16 @@ enforced by CI gates that did not exist when their rows were written. Those rows
 moved from *verified once* to *cannot silently become false* — which is the
 distinction this project has spent RFC-090 to RFC-097 building, arriving in its
 own 1.0 register.
+
+### D-3 and D-4 as they held at 0.73.0, before the 0.75.0 reopening
+
+**Reopened at 0.75 (RFC-153)** by three forbidden changes (the row above names them): the focus ring is drawn from `palette.focus` and
+no longer from `FocusTokens::ring_color`, the focus floor of `Palette::check` is 4.5:1, and `ring_color` and `FocusTokens::new` are
+deprecated at 0.75 and removed at 0.78. **The rows below are the two as they stood at 0.73.0, kept as they were written.**
+
+D-3. Token model stable for ≥2 consecutive minors: ✅ **Holds at 0.73.0 (re-derived 2026-12-16):** since the 0.47.0 tag, `snora-design` and `snora-style` changed by addition only. No public item was removed and no public signature changed (the removed `pub` lines of `git diff 0.47.0 -- crates/snora-design/src crates/snora-style/src`: one, `pub use palette::Palette`, now in a grouped `pub use`); the new fields are on `#[non_exhaustive]` types; `Palette` still has 18 color roles. **Guarded since 0.71:** `snora-design`'s `book_figures.rs` (P11) pins the token surface and `snora`'s `frozen_surface.rs` the style bridge; each fails on a removed, renamed or retyped frozen item. Neither sees a change of meaning under the same name and type. **Re-earned 0.47.0**, having been reset 2026-09-06 (RFC-095) when `Emphasis` and `Size` were removed under RFC-036's reopening condition. Two consecutive stable minors, **verified mechanically rather than asserted**: `crates/snora-design/src/variants.rs` and `tokens.rs` are byte-unchanged since the 0.45.0 tag, and the only diff to `snora-design` across 0.46.0 → 0.47.0 is `#![forbid(unsafe_code)]` plus doc comments in a `#[cfg(test)]` module — neither a surface change. *(re-derived 2026-09-12)*
+
+D-4. Style bridge stable for ≥2 consecutive minors: ✅ **Holds at 0.73.0** (re-derived 2026-12-16, as D-3). **Re-earned 0.47.0**, same two minors as D-3. The bridge never moved even at the reset — the covenant resets both gates together regardless of which frozen item changed — and `crates/snora-style/src` carries the same single `#![forbid(unsafe_code)]` line as its only diff across 0.46.0 → 0.47.0. `snora-style` exposes no public struct or enum at all, which is why its surface is stable by construction rather than by discipline. *(re-derived 2026-09-12)* **0.54.0 (RFC-112 Q-2):** `snora-style` gained a default-on Cargo feature, `iced-default`. The covenant's forbidden list covers items, signatures, `Palette` roles and token meanings, and a feature touches none of them; a default build is identical. **Not a forbidden change; D-3 and D-4 stay closed.** The one narrow case: `default-features = false` on `snora-style` now also drops iced's defaults. *(2026-11-07)*
 
 ### Why D-3 and D-4 were reopened at 0.45.0
 

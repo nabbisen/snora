@@ -36,8 +36,8 @@
 //!   In Light the focus ring and the accent are one color, and that is
 //!   part of what makes the preset recognisably Light. The first
 //!   version of this preset left `focus` at Light's own value while the
-//!   accent darkened, which dropped the identity; focus has its own 3:1
-//!   floor and the darker accent clears it, so it follows the accent.
+//!   accent darkened, which dropped the identity; focus has its own
+//!   floor (3:1 then, 4.5:1 from 0.75) and the darker accent clears it, so it follows the accent.
 //!   Dark's focus was never its accent, so `dark_aaa` is unchanged here.
 //!
 //! The largest hue shift across both AAA presets is 5.442°, asserted in

@@ -90,7 +90,7 @@ in its own `container` style closure — an arbitrary `Fn(&iced::Theme) ->
 Style` — and set border color *and* width from it, exactly as it would for
 any other conditional style. That is not a snora capability; it is what
 `Fn` closures already let an application do, and `FocusTokens` supplies the
-color/width/offset vocabulary for it.
+width/offset vocabulary for it (the color is `palette.focus`, from 0.75).
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/iced_style_bridge.rs:bridge_own_focus_style}}

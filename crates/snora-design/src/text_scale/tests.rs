@@ -45,8 +45,8 @@ fn the_sizes_and_the_ring_width_follow_and_the_rest_does_not() {
             "{name}: ring width"
         );
         assert_eq!(
-            big.focus.ring_color, t.focus.ring_color,
-            "{name}: ring color"
+            big.palette.focus, t.palette.focus,
+            "{name}: ring color (palette.focus)"
         );
         assert_eq!(big.targets, t.targets, "{name}: targets.min");
         assert_eq!(big.spacing, t.spacing, "{name}: spacing");

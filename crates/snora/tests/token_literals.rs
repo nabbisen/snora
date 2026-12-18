@@ -10,6 +10,9 @@ use snora::design::{Color, FocusTokens, Radius, Spacing, TextRole, Typography};
 /// **P22.** Each of the four built by literal, field by field, and read back. Marking any of them `#[non_exhaustive]`, or adding a
 /// field, stops this file compiling: that is the change an application would meet first.
 #[test]
+// `ring_color` is deprecated since 0.75 (RFC-153) and removed in 0.78; the literal still names it until then, and this test is the
+// one that holds that a literal builds `FocusTokens` from outside the crate.
+#[allow(deprecated)]
 fn p22_the_plain_token_groups_are_built_by_literal_through_the_facade() {
     let focus = FocusTokens {
         ring_width: 2.0,

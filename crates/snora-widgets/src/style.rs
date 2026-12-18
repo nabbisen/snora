@@ -144,7 +144,7 @@ pub(crate) struct ControlGeometry {
     pub(crate) ring_width: f32,
     /// How far outside the control the ring is drawn.
     pub(crate) ring_offset: f32,
-    /// The ring color the design path prefers (`Tokens::focus`), kept
+    /// The ring color the design path prefers (`Tokens::palette.focus`, RFC-153), kept
     /// only where it is readable against what is behind the control. The
     /// unstyled path has none and uses the theme's own text color.
     pub(crate) ring_preferred: Option<Color>,
@@ -170,7 +170,7 @@ impl ControlGeometry {
             min_target: crate::sound::length(tokens.targets.min),
             ring_width: crate::sound::length(tokens.focus.ring_width),
             ring_offset: crate::sound::length(tokens.focus.ring_offset),
-            ring_preferred: Some(snora_style::color::to_iced_color(tokens.focus.ring_color)),
+            ring_preferred: Some(snora_style::color::to_iced_color(tokens.palette.focus)),
         }
     }
 }
@@ -179,7 +179,7 @@ impl ControlGeometry {
 ///
 /// # Why the caller says what is behind
 ///
-/// The ring has to clear 3:1 against **whatever is behind it**, and
+/// The ring has to be readable (4.5:1, the floor `Palette::check` holds `palette.focus` to) against **whatever is behind it**, and
 /// `control` cannot sample that. The rule is RFC-114 Unit 3b's: keep the
 /// preferred color where it is readable against `behind`, and fall back
 /// to the stronger of black and white where it is not. That fallback is at
@@ -329,7 +329,7 @@ mod ring_pin {
         ("design", "high_contrast_light", [0, 48, 176]),
         ("design", "high_contrast_dark", [255, 255, 255]),
         // The soft pair is new in 0.69 (RFC-144): recorded from the drawn code, since there is no earlier color to hold. The ring
-        // is the `focus` role (3:1 against the page is held by the contrast suite, not by this pin).
+        // is the `focus` role (4.5:1 against the page, from 0.75, is held by the contrast suite, not by this pin).
         ("design", "soft_light", [61, 92, 148]),
         ("design", "soft_dark", [168, 189, 228]),
     ];

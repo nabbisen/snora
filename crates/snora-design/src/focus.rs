@@ -8,10 +8,14 @@ use crate::Color;
 /// application that already owns focus as its own state (a focus-zone enum
 /// cycled by Tab, say) can read that state inside its own `container` style
 /// closure — an arbitrary `Fn(&iced::Theme) -> Style` — and set border
-/// color and width from these tokens. That is not blocked by iced 0.14.
+/// color and width from these tokens, with the color from
+/// [`Palette::focus`](crate::Palette::focus) (from 0.75: the ring's color is the palette's, and
+/// is **drawn and checked** there at 4.5:1). That is not blocked by iced 0.14.
 ///
-/// **Two of the three fields map directly; [`FocusTokens::ring_offset`] does
-/// not.** `iced::Border` carries exactly `color`, `width` and `radius` — there
+/// **The geometry is here; the color is `palette.focus`.** [`FocusTokens::ring_width`] and [`FocusTokens::ring_offset`] are the
+/// ring's width and offset. (`ring_color` is deprecated since 0.75 and removed in 0.78.)
+///
+/// **[`FocusTokens::ring_width`] maps directly; [`FocusTokens::ring_offset`] does not.** `iced::Border` carries exactly `color`, `width` and `radius` — there
 /// is no offset — so a ring drawn *outside* the control's edge is not
 /// expressible as a container border alone. Honour the offset with padding or
 /// a nested container, or accept an inset ring and decide that deliberately;
@@ -24,10 +28,14 @@ use crate::Color;
 /// widgets; snora's controls draw their own ring from these tokens, and
 /// applications with their own focus state are not affected.
 ///
+/// **To build your own:** copy a preset's and set its fields. The color is `palette.focus`, not a field here.
+///
 /// ```
-/// use snora_design::{Color, FocusTokens};
-/// let f = FocusTokens::new(2.0, 4.0, Color::rgb(0.11, 0.31, 0.85));
-/// assert_eq!(f.ring_width, 2.0);
+/// use snora_design::Tokens;
+/// let mut tokens = Tokens::light();
+/// tokens.focus.ring_width = 2.0;
+/// tokens.focus.ring_offset = 4.0; // the width plus 2: the ring never touches its control
+/// assert_eq!(tokens.focus.ring_width, 2.0);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FocusTokens {
@@ -48,17 +56,29 @@ pub struct FocusTokens {
     /// as its fill is the same button, a little larger. Measured in a frame, on both paths,
     /// by snora's own tests.
     pub ring_offset: f32,
-    /// Focus-ring color.
+    /// Focus-ring color. **Deprecated since 0.75, and not drawn: the ring is [`Palette::focus`](crate::Palette::focus).**
     ///
-    /// [`Palette::check`](crate::Palette::check) does not cover this color; `ring_color.is_valid()` does
-    /// ([`Color::is_valid`]). A channel outside `0.0..=1.0`, or NaN, is drawn clamped (NaN as `0.0`).
+    /// The presets still fill it with `palette.focus`, so a read of it on a preset returns the color drawn; setting it changes
+    /// nothing. It is removed in 0.78.
+    #[deprecated(
+        since = "0.75.0",
+        note = "Not drawn from 0.75: the ring is `palette.focus`. Removed in 0.78."
+    )]
     pub ring_color: Color,
 }
 
 impl FocusTokens {
     /// Constructs focus tokens from a width, offset, and ring color.
+    ///
+    /// **Deprecated since 0.75:** the color is `palette.focus`, and the ring's color given here is not drawn.
+    #[deprecated(
+        since = "0.75.0",
+        note = "Copy a preset's `focus` and set its fields; the color is `palette.focus`. Removed in 0.78."
+    )]
     #[must_use]
     pub const fn new(ring_width: f32, ring_offset: f32, ring_color: Color) -> Self {
+        // The deprecated field is still filled until it is removed.
+        #[allow(deprecated)]
         Self {
             ring_width,
             ring_offset,

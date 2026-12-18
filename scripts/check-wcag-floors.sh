@@ -63,6 +63,8 @@ cd "$(git rev-parse --show-toplevel)"
 # and the widgets') are replaced by one in `crates/snora-interaction/src/contrast.rs`,
 # below both crates: a third caller (the public `snora::control`) would have been a
 # third twin. The single case table is still asserted from both crates' suites.
+# 2026-12-19 (RFC-153): FOCUS_MIN's value 3.0 -> 4.5 (one floor for the focus color: the check's and the drawing's). The count stays
+# 1 and the script reads no value of its own (it fails on copies that disagree), so nothing else here moves.
 declare -A EXPECTED_COUNT=(
   [AA_TEXT]=5
   [NON_TEXT_MIN]=6

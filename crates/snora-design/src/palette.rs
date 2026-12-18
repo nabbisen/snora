@@ -64,7 +64,12 @@ pub struct Palette {
     /// Foreground used on top of `info`.
     pub info_text: Color,
 
-    /// Focus-ring color.
+    /// The focus ring's color: **drawn, and checked at 4.5:1** (from 0.75; `FocusTokens::ring_color` was drawn until then, and this
+    /// was only checked).
+    ///
+    /// Every snora control's ring and the text input's focused edge are this color where it holds 4.5:1 against what is behind
+    /// them, and black or white where it does not; [`Palette::check`] holds it to that 4.5:1 on the three neutral surfaces, so the
+    /// color the check approves is the color drawn.
     pub focus: Color,
 
     /// The contrast level snora holds **every hovered and pressed label** to (RFC-129): `Aa` is
@@ -99,7 +104,10 @@ pub struct Palette {
 pub enum ThresholdClass {
     /// WCAG AA body text, 4.5:1 (or the palette's own [`TextContrast`] level: 7:1 at AAA).
     Text,
-    /// A focus ring, 3:1 against what it sits on (WCAG 1.4.11, Non-text Contrast).
+    /// A focus ring, **4.5:1** against what it sits on (from 0.75; 3:1 before). 4.5:1 is the floor snora draws the ring to
+    /// (RFC-114: the ring is kept in its own color only where it reads at the text floor, and is black or white where it does
+    /// not), so what the check approves is what is drawn. It is above WCAG 1.4.11's 3:1 for non-text contrast, as the ring has been
+    /// since RFC-114.
     Focus,
     /// A non-text boundary other than focus, 3:1 (WCAG 1.4.11).
     NonText,
@@ -371,8 +379,10 @@ impl Palette {
 /// The floor for a non-text boundary, WCAG 1.4.11. Named apart from the contrast suite's own constants (which a script pins by name
 /// and count): this one is the runtime's, and the suite does not read it.
 const NON_TEXT_FLOOR: f32 = 3.0;
-/// The floor for a focus ring, 3:1 (WCAG 1.4.11, Non-text Contrast): separate from [`NON_TEXT_FLOOR`] for the reason the classes are.
-const FOCUS_FLOOR: f32 = 3.0;
+/// The floor for a focus ring, 4.5:1 (RFC-153): **the floor the ring is drawn to** (`snora_interaction::readable_text` keeps the
+/// preferred color only where it reads at the text floor), so the check approves what is drawn. Above WCAG 1.4.11's 3:1, and
+/// separate from [`NON_TEXT_FLOOR`] for the reason the classes are.
+const FOCUS_FLOOR: f32 = 4.5;
 
 /// What is wrong with one declared pair, in a [`PaletteReport`] (RFC-144 R-3).
 ///
@@ -408,7 +418,7 @@ pub struct PaletteFailure {
     /// floor (`4.496` is `4.49`, not `4.50` against a floor of `4.5`). `0.0` when no ratio could be read
     /// ([`PaletteProblem::NotOpaque`], [`PaletteProblem::OutOfRange`]).
     pub ratio: f32,
-    /// The floor: `4.5` or `7.0` for text (the palette's own [`TextContrast`]), `3.0` for the two non-text classes.
+    /// The floor: `4.5` or `7.0` for text (the palette's own [`TextContrast`]), `4.5` for a focus ring, `3.0` for a non-text boundary.
     pub needs: f32,
     /// What is wrong.
     pub problem: PaletteProblem,
@@ -494,8 +504,8 @@ impl Palette {
     /// Measures every declared pair of this palette ([`Palette::usages`]) against its floor, and reports each that falls short
     /// (RFC-144 R-3).
     ///
-    /// The floors are WCAG's: text at **the palette's own [`TextContrast`]** (4.5:1 at `Aa`, 7:1 at `Aaa`), a non-text boundary
-    /// and a focus ring at 3:1. A pair that cannot be measured (a translucent or out-of-range color) is a failure too, not a skip.
+    /// The floors are WCAG's, except one: text at **the palette's own [`TextContrast`]** (4.5:1 at `Aa`, 7:1 at `Aaa`), a non-text
+    /// boundary at 3:1, and **a focus ring at 4.5:1** (from 0.75: the floor the ring is drawn to, above WCAG's 3:1). A pair that cannot be measured (a translucent or out-of-range color) is a failure too, not a skip.
     ///
     /// **It never changes a color.** A user's explicit choice still wins: the application decides what to do with the report
     /// (warn, refuse, or accept), and snora has no "adjust to pass".

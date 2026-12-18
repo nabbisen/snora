@@ -15,6 +15,9 @@ future minor releases without breaking downstream code. So is
 `TargetTokens`. The other token sub-types (`Spacing`, `Radius`,
 `Typography`, `FocusTokens`) are constructible by struct literal and are not
 marked `#[non_exhaustive]`.
+(**From 0.75, a literal of `FocusTokens` must still name the deprecated `ring_color` until 0.78**, and says so as a warning:
+build one by copying a preset's `focus` and setting its fields, `let mut focus = Tokens::light().focus;`. The ring's color is
+`palette.focus`.)
 
 This entire surface is under a contractual additive-only covenant — see
 [Stability](stability.md) for what is and is not frozen.
@@ -56,15 +59,17 @@ Fields are `pub` — mutate what you need after cloning a preset:
 
 **When you change a color, check the palette.** `Palette::check()` (0.69) measures every pair
 the palette declares (its text, boundary and focus colors, each on the surfaces it is meant for): text at
-the palette's own [level](#the-palettes-text-level-062), the rest at 3:1. It returns a `PaletteReport`
+the palette's own [level](#the-palettes-text-level-062), **the focus color at 4.5:1 (from 0.75; it was 3:1)**, the rest at 3:1. It returns a `PaletteReport`
 that names each pair that falls short. It changes nothing: warn, refuse or accept, as your application needs.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/tokens.rs:tokens_reverify_contrast}}
 ```
 
-- **It does not cover** hovered and pressed states, the dim behind a dialog, or
-  `focus.ring_color`. snora's own tests hold those for the presets, not for a palette it has never seen.
+- **It does not cover** hovered and pressed states, or the dim behind a dialog. snora's own tests hold those for the
+  presets, not for a palette it has never seen. **The focus ring's color is `palette.focus` (from 0.75), and it is covered:** the color
+  `check` approves is the color drawn, and a focus color under 4.5:1 is reported (it was drawn as black or white before, and nothing said
+  so). `FocusTokens::ring_color` is deprecated since 0.75 and removed in 0.78: it is no longer drawn.
 - For a pair of your own, such as your text on your card, use
   `snora::design::contrast::contrast_ratio(text, background)`.
 

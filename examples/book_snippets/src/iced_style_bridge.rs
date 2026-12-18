@@ -65,8 +65,8 @@ fn typography_sizes(tokens: Tokens) -> iced::widget::Text<'static> {
 // RFC-155 C1 (B2-017): `FocusTokens` is "the color/width/offset vocabulary" for an application's own focus style
 // (`docs/src/design/iced-style-bridge.md`, "Focus-state limitation"): an application that owns its focus as state (a focus-zone enum
 // cycled by Tab) reads that state in its own `container` style closure, an arbitrary `Fn(&iced::Theme) -> Style`, and sets border
-// color and width from it. This is that closure, built from the three fields; it compiles with the crate, so a rename of a field
-// fails the build, and the test below draws the two states. The page does not include it yet (see the request's open question).
+// color and width from it. This is that closure, built from the ring's color (`palette.focus`, from 0.75, RFC-153) and the two fields of
+// `FocusTokens`; it compiles with the crate, so a rename of a field fails the build, and the test below draws the two states. The page does not include it yet (see the request's open question).
 // ANCHOR: bridge_own_focus_style
 fn own_focus_style(
     tokens: &Tokens,
@@ -75,11 +75,12 @@ fn own_focus_style(
     use snora::design::style::color::to_iced_color;
 
     let ring = tokens.focus;
+    let ring_color = tokens.palette.focus;
     move |_theme| {
         let mut style = iced::widget::container::Style::default();
         if zone_is_focused {
             style.border = iced::Border {
-                color: to_iced_color(ring.ring_color),
+                color: to_iced_color(ring_color),
                 width: ring.ring_width,
                 radius: 0.0.into(),
             };
@@ -108,7 +109,7 @@ mod own_focus_style_tests {
     use snora::design::style::color::to_iced_color;
 
     /// **B2-017: an application's own focus style, built from `tokens.focus`, draws the ring in the focused state and no border
-    /// in the other.** Held, for every preset: the closure's border color is `to_iced_color(ring_color)` and its width
+    /// in the other.** Held, for every preset: the closure's border color is `to_iced_color(palette.focus)` and its width
     /// `ring_width` when the zone is focused, and its width is 0 when it is not; `ring_offset` is used as the container's padding
     /// (the snippet compiles against the field; iced does not give a built container's padding back, so it is not read). **What
     /// it would not catch:** what iced draws for the style (iced's), and that an application's own focus state is right.
@@ -126,7 +127,7 @@ mod own_focus_style_tests {
             );
             assert_eq!(
                 focused.border.color,
-                to_iced_color(tokens.focus.ring_color),
+                to_iced_color(tokens.palette.focus),
                 "{}: the ring's color",
                 preset.0
             );

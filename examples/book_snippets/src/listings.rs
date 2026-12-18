@@ -446,7 +446,7 @@ pub struct Tokens {             // #[non_exhaustive]
     pub spacing:    Spacing,    // xs / sm / md / lg / xl / xxl
     pub typography: Typography, // body / title / heading / …
     pub radius:     Radius,     // sm / md / lg / pill
-    pub focus:      FocusTokens,// ring_width / ring_offset / ring_color
+    pub focus:      FocusTokens,// ring_width / ring_offset (the ring's color is palette.focus, from 0.75)
     pub targets:    TargetTokens,// the minimum pointer target (0.55, RFC-115)
     pub density:    Density,    // *spacing* density — Comfortable; Compact deferred
 }

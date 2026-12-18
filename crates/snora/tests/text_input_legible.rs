@@ -305,8 +305,8 @@ fn edge_pixels(img: &Img, b: Rectangle) -> (usize, [u8; 3]) {
 /// **A focused field draws the focus tokens' ring, not an accent of its own.** Every snora control's focus is `Tokens::focus` on
 /// the design path (the high-contrast presets draw it wider, for low vision) and the theme's text color at 2 px on the engine path;
 /// the field's focused edge is that ring's color and that ring's width, so a focused field shows no less than any focused control.
-/// The color is the token's where it holds 3:1 against the page, and black or white where it does not (the ring's own rule,
-/// RFC-114 Unit 3b), and the edge is as wide as `ring_width`, which grows with the text scale.
+/// The color is `palette.focus` where it holds 4.5:1 against the page, and black or white where it does not (the ring's own rule,
+/// RFC-114 Unit 3b; the color is `palette.focus` from 0.75, RFC-153, and was `focus.ring_color` before), and the edge is as wide as `ring_width`, which grows with the text scale.
 ///
 /// **The reader is shown able to fail** by `a_focused_edge_of_two_px_fails_the_ring_width` (below): the old 2 px accent edge reads
 /// 2 px on a 3 px preset, and the color of the accent on a preset whose ring is not the accent.
@@ -335,10 +335,9 @@ fn the_focused_edge_is_the_focus_tokens_ring() {
                 ));
             }
             let page = px_of(spec.page());
-            let token = px_of(snora::design::style::color::to_iced_color(
-                t.focus.ring_color,
-            ));
-            if ratio(token, page) >= 3.0 {
+            // 0.75 (RFC-153): the ring's color is `palette.focus`, kept where it holds 4.5:1 (the draw rule, `readable_text`).
+            let token = px_of(snora::design::style::color::to_iced_color(t.palette.focus));
+            if ratio(token, page) >= 4.5 {
                 if (0..3).any(|i| (i32::from(edge[i]) - i32::from(token[i])).abs() > 3) {
                     out.push(format!("{tag}: the focused edge is {edge:?}, the ring token is {token:?} and holds {:.2}:1 on the page", ratio(token, page)));
                 }
@@ -375,6 +374,85 @@ fn the_focused_edge_is_the_focus_tokens_ring() {
             "{name}: the focused edge is {edge:?}, the unstyled ring's color is the theme's text color {text:?}"
         );
     }
+}
+
+/// **T-3 (RFC-153): the focused edge is `palette.focus`.** Set to a color unlike the preset's that reads against the page (a dark
+/// red on a light page, a light red on a dark one), `palette.focus` is **the focused edge's color**, whether the field is reached by
+/// the application's own focus task or by **Tab**, at 100 % and 200 % text; and a focus color under 4.5:1 on the page is **not** the
+/// edge (black or white is drawn in its place, the rule the ring has), so the edge is drawn from the field the check measures.
+///
+/// **Shown failing on the code before this unit:** the edge was the preset's own ring color, whatever `palette.focus` said.
+///
+/// **What it would not catch:** the edge's width (the test above), and a field on a surface other than the page.
+#[test]
+fn the_focused_edge_is_palette_focus() {
+    let problems: Vec<Vec<String>> = par::by_preset(|name, tokens: Tokens| {
+        let mut out = Vec::new();
+        let page = tokens.palette.background;
+        let light = ratio(
+            px_of(iced::Color::from_rgb(page.r, page.g, page.b)),
+            [0, 0, 0],
+        ) > ratio(
+            px_of(iced::Color::from_rgb(page.r, page.g, page.b)),
+            [255, 255, 255],
+        );
+        let readable = if light {
+            snora::design::Color::rgb(0.45, 0.0, 0.0)
+        } else {
+            snora::design::Color::rgb(1.0, 0.62, 0.62)
+        };
+        // A color that is the page's own: under 4.5:1 on it, so the ring's rule draws a pole in its place.
+        let unreadable = page;
+        for scale in [TextScale::Percent100, TextScale::Percent200] {
+            for (what, color, by_tab) in [
+                ("a readable color, by focus task", readable, false),
+                ("a readable color, by Tab", readable, true),
+                ("the page's own color, by Tab", unreadable, true),
+            ] {
+                let mut t = tokens.clone().with_text_scale(scale);
+                t.palette.focus = color;
+                let premise = px_of(snora::design::style::color::to_iced_color(color));
+                let spec = Spec::design(t.clone()).value("Holiday plans");
+                let page_px = px_of(spec.page());
+                let mut c = cell(&spec);
+                if by_tab {
+                    c.tab();
+                } else {
+                    c.focus();
+                }
+                let b = c.bounds();
+                let img = c.image(SCALE);
+                let (_, edge) = edge_pixels(&img, b);
+                let tag = format!("{name} {scale:?} / {what}");
+                let own = px_of(snora::design::style::color::to_iced_color(
+                    tokens.palette.focus,
+                ));
+                if ratio(premise, page_px) >= 4.5 {
+                    // The premise: it is not the preset's own color.
+                    if (0..3).all(|i| (i32::from(own[i]) - i32::from(premise[i])).abs() <= 12) {
+                        out.push(format!(
+                            "{tag}: the color set is the preset's own, so the test reads nothing"
+                        ));
+                    }
+                    if (0..3).any(|i| (i32::from(edge[i]) - i32::from(premise[i])).abs() > 3) {
+                        out.push(format!(
+                            "{tag}: the focused edge is {edge:?}, palette.focus is {premise:?}"
+                        ));
+                    }
+                } else if !(edge == [0, 0, 0] || edge == [255, 255, 255]) {
+                    out.push(format!("{tag}: palette.focus holds {:.2}:1 on the page, so the edge should be black or white, and it is {edge:?}", ratio(premise, page_px)));
+                }
+            }
+        }
+        out
+    });
+    let problems: Vec<String> = problems.into_iter().flatten().collect();
+    assert!(
+        problems.is_empty(),
+        "{} edges that are not palette.focus:\n  {}",
+        problems.len(),
+        problems.join("\n  ")
+    );
 }
 
 /// The reader reads a narrower edge as narrower: the same measure on a field at rest (1 px) is not the ring's 2 px.

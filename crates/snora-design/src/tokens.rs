@@ -28,7 +28,7 @@ use crate::{
 /// 16 px, **at any text scale**: a scale applies to the sizes you set, not to the fallback. A line height that is not a finite
 /// number above 0 is drawn at 1.3 times the size. A size past 1000 px, or a line height past 100 times the size, is held there.
 /// These are fallbacks that keep the frame drawing, not a promise that it looks right: check tokens you build yourself.
-/// `Palette::check` does not cover `focus.ring_color`; `ring_color.is_valid()` does ([`Color::is_valid`](crate::Color::is_valid)).
+/// The focus ring's color is `palette.focus` (from 0.75), which `Palette::check` measures; `focus.ring_color` is deprecated and not drawn.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tokens {

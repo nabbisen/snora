@@ -280,7 +280,7 @@ pub(crate) fn designed<'a, Message: Clone + 'a>(
         ring: RingConfig {
             width: crate::sound::length(tokens.focus.ring_width),
             offset: crate::sound::length(tokens.focus.ring_offset),
-            preferred: Some(snora_style::color::to_iced_color(tokens.focus.ring_color)),
+            preferred: Some(snora_style::color::to_iced_color(tokens.palette.focus)),
             behind: Some(snora_style::color::to_iced_color(tokens.palette.background)),
         },
         min_target: crate::sound::length(tokens.targets.min),

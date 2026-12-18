@@ -8,7 +8,7 @@
 //!
 //! | | |
 //! |---|---|
-//! | **The edge** | 3:1 or more in every state (R-5): the control's outline color at rest and disabled, the accent hovered (1 px), and **the focus tokens' color and width when focused** (the ring every control draws, as an edge: 2 px, wider on the high-contrast presets). A disabled field keeps its edge. |
+//! | **The edge** | 3:1 or more in every state (R-5): the control's outline color at rest and disabled, the accent hovered (1 px), and **the focus ring's color and width when focused** (`palette.focus` from 0.75, and `Tokens::focus`'s width: the ring every control draws, as an edge: 2 px, wider on the high-contrast presets). A disabled field keeps its edge. |
 //! | **The hint** | iced's own placeholder, **in italic at the value's size, in the muted level** (R-6, L-4), so it is told from typed text by shape and not by color alone. A font with no italic face draws it upright, with no error: iced 0.14 asks for no synthetic slant. **A hint in a script with no italic (Arabic, Hebrew, Chinese, Japanese and the rest) is drawn upright**: asked for an italic, iced 0.14 draws such a hint not at all. |
 //! | **The disabled value** | the muted level, 4.5:1 or more (R-7), with **the slash** (RFC-150's, the same color the five draw it in) in the room at the start. |
 //! | **The room** | at the **start** edge, in **every** state: 1.25 em plus 2 px, the one rule for every control that has a slash (RFC-151 L-2). The value, the hint and the caret all start after it, and a long value is clipped at its edge by iced: **nothing moves** between states (R-4). |
@@ -242,9 +242,9 @@ struct Ink {
     edge: Color,
     /// The edge hovered: stronger, never weaker.
     edge_strong: Color,
-    /// The edge focused: **the focus tokens' color** (`Tokens::focus` on the design path; the theme's text color on the engine path),
-    /// kept only where it holds 3:1 against the page and black or white where it does not, as every control's ring is (RFC-114
-    /// Unit 3b), and **their width** (2 px, 3 px on the high-contrast presets, growing with the text scale).
+    /// The edge focused: **the ring's color** (`palette.focus` on the design path, from 0.75, RFC-153; the theme's text color on the
+    /// engine path), kept only where it holds 4.5:1 against the page and black or white where it does not, as every control's ring is
+    /// (RFC-114 Unit 3b), and **the ring's width** (`Tokens::focus`) (2 px, 3 px on the high-contrast presets, growing with the text scale).
     focus: Color,
     focus_width: f32,
     fill: Color,

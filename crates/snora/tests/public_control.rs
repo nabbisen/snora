@@ -853,11 +853,11 @@ mod audit {
 
     /// **The ring's color is the token where it reads, a pole where it does not, and the theme's own text on the engine path**
     /// (the 0.62 audit's B-008, B-010, B-012 and the 0.63's B3-034; 0.68 tranche 1). The sweeps read that a ring is there and clears
-    /// 3:1; none read **which color**, so a ring that ignored `ring_color` (always black) or took the wrong pole passes them on a
+    /// 3:1; none read **which color**, so a ring that ignored `palette.focus` (always black) or took the wrong pole passes them on a
     /// page where black happens to read. Read from the drawn ring, in every preset:
     ///
-    /// - a distinct `ring_color` that reads against the page (4.5:1) is **the ring**, and a second distinct color is followed;
-    /// - a `ring_color` equal to the page is not readable, so the ring is **black on a light page and white on a dark one**;
+    /// - a distinct `palette.focus` that reads against the page (4.5:1) is **the ring**, and a second distinct color is followed;
+    /// - a `palette.focus` equal to the page is not readable, so the ring is **black on a light page and white on a dark one**;
     /// - **the engine path** over the 22 stock themes: the theme's own text color where it reads against the page, else a pole.
     ///
     /// And, for every ring drawn here, **all four sides are present** (the rule that a ring never leaves a side bare).
@@ -865,7 +865,7 @@ mod audit {
     fn the_rings_color_is_the_token_where_it_reads_a_pole_where_it_does_not() {
         let tokens_ring = |tokens: &Tokens, color: snora::design::Color| {
             let mut t = tokens.clone();
-            t.focus.ring_color = color;
+            t.palette.focus = color;
             leak(t)
         };
         let mut failures = Vec::new();
