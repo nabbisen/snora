@@ -62,10 +62,11 @@ whole book audited for what is current.
    a focus color an application sets can be approved and not drawn. No preset is affected (measured). `FocusTokens::new`
    goes with `ring_color`; `TargetTokens::new` and `Elevation::new` (the two `#[non_exhaustive]` groups) keep their
    recorded trigger, the first field added to either.
-2. **iced's `tokio` feature:** snora chooses every application's executor (iced's own default is `thread-pool`) and
-   has used it for nothing since 0.73. Unit 0 measures what dropping it breaks and what keeping it costs. If it is
-   ruled before the 0.74 cut, 0.74 announces the removal for 0.77, the third minor after the notice; if not, 0.74
-   gives only the advice true either way.
+2. **iced's `tokio` feature:** **proposed as [RFC-154](rfcs/proposed/154-snora-chooses-every-applications-executor.md),
+   2026-12-19.** snora enables `tokio`, which overrides every application's executor (even one that chose `smol`), and
+   has used it for nothing since 0.73. Proposed: `thread-pool` in its place, so an executor always exists and snora
+   never chooses which. Unit 0 measures the breaks and the cost during 0.74. If it is ruled before the 0.74 cut, 0.74
+   announces the change for 0.77, the third minor after the notice; if not, 0.74 gives only the advice true either way.
 3. **What the release relies on is tested:** coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
    checklist items. Unit 0 maps each to a test that would fail. The builds close the gaps, including **a headless
    end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check

@@ -1,0 +1,142 @@
+# RFC-154 — snora chooses every application's executor
+
+**Status.** Proposed 2026-12-19 (architect).
+
+**Raised.** The owner's 0.74 scope (Q-5 and its amendment A-5, 2026-12-16):
+- `tokio` has been owed a decision since 0.73 removed its only user;
+- the RFC is short and written early in 0.74, so that it can be ruled before the cut;
+- the quiet break is measured before anything is announced.
+
+**Release target.**
+- **Unit 0, a measurement:** during 0.74, before the cut.
+- **The notice:** in the 0.74 guide and letter, if this is ruled and Unit 0 is reviewed by the cut. Otherwise 0.74
+  carries only the advice that is true either way, and the notice moves to 0.75.
+- **The change:** in the third minor after the notice. That is 0.77 if the notice is in 0.74.
+
+---
+
+## The findings
+
+Read on `main` at `37241a5`, 2026-12-19, from snora's `Cargo.toml` and iced 0.14.0's source.
+
+**What snora enables.** snora's own `iced` line is `default-features = false, features = ["tokio", "web-colors",
+"crisp"]`. iced's defaults, `thread-pool` among them, come through snora's default-on `iced-default` feature (RFC-112).
+
+**How iced picks an executor** (`iced_futures-0.14.0/src/backend/default.rs`): **`tokio` if it is on, else `smol`, else
+`thread-pool`, else none.** With none, nothing a task or a subscription starts is ever polled. Cargo features only add
+up, so snora's `tokio` decides for every application:
+- **It overrides an application that chose `smol`,** because `tokio` comes first.
+- **It replaces iced's own default, `thread-pool`,** for every application.
+- **It costs every application the `tokio` crate,** used or not. The build time and size of that are not measured.
+
+**What snora uses it for: nothing, since 0.73.** Its only user, `toast::subscription` (`iced::time::every`), was removed
+in 0.73.0, as `Cargo.toml:92-96` records.
+- **snora still needs *an* executor.** `snora::system::appearance_changes()` is an `iced::Subscription::run` stream, so
+  nothing polls it without one.
+- **It does not need `tokio`.** The reader is mundy's stream on `async-io`, which runs its own reactor
+  (`crates/snora/Cargo.toml:123-144`).
+
+**What an application loses if snora stops enabling `tokio`.** Read from iced's source, and not yet run:
+
+| what the application does | without `tokio` of its own | kind |
+|---|---|---|
+| calls `iced::time::every` or `repeat` | the function does not exist: `iced/src/time.rs` re-exports it only with `tokio`, `smol` or wasm | **loud:** a compile error |
+| awaits a `tokio` API (a timer, a socket) inside a `Task` | the future runs on `thread-pool`, where there is no `tokio` reactor; `tokio` panics when it is first polled | **quiet:** at run time |
+| turns iced's defaults off (snora's `iced-default` off) and names no executor | no executor: `appearance_changes()` and every `Task::perform` are never polled | **quiet:** nothing happens |
+| follows the quick start | nothing: it already names `tokio` on its own `iced` line (`README.md:73`, `getting-started/01-install.md:13`) | none |
+
+**Two of the four are quiet, and one is snora's own subscription.** So removing `tokio` alone would trade a hidden choice
+for a hidden silence.
+
+---
+
+## Proposal
+
+### P-1. snora names `thread-pool` in place of `tokio`
+
+- **snora's `iced` line becomes `["thread-pool", "web-colors", "crisp"]`.**
+- **`thread-pool` is the last choice in iced's order.** So it gives way to any executor the application names (`tokio`
+  or `smol`), and it is there when the application names none.
+- **The rule this gives, which nobody can misunderstand:** *snora makes sure an executor exists, and never chooses which
+  one.*
+- **What it closes:** the third row above, and the `smol` override.
+- **What it costs:** nothing new. `thread-pool` is iced's own default, and is already in snora's lockfile through
+  `iced-default`.
+
+### P-2. When, and how it is announced
+
+- **The change ships in the third minor after the notice:** 0.77 if the notice is in 0.74. That is the deprecation
+  rule's distance; a Cargo feature cannot carry `#[deprecated]`.
+- **The notice says, in one line each:**
+  - if your code calls `iced::time::every` or `repeat`, or awaits a `tokio` API inside a task, name `tokio` on your own
+    `iced` line now: `iced = { version = "0.14", features = ["tokio"] }`;
+  - from 0.77 snora no longer enables `tokio`; it enables `thread-pool`, which gives way to yours.
+- **The quick start keeps `features = ["tokio"]` until 0.77,** so an application started before then does not come to
+  rely on what snora is about to stop enabling. **At 0.77 it drops it:** `iced = "0.14"`. A new application then pays
+  for no runtime it does not use (*less is more*).
+- **The 0.74 letter carries the notice**, which is already ruled to go to every team, at no extra correspondence.
+  - knotra names `tokio` on its own line (`threat-model.md:209`), so it is unaffected.
+  - The other teams' lines are not recorded. The letter asks nothing of them: it gives the one line.
+
+### Unit 0: the measurement (dev team, during 0.74)
+
+A scratch application outside the workspace, with its own target directory. No real window: the executor and the
+features are read directly.
+
+- **M-1, which executor each feature set picks:** `std::any::type_name` of iced's default executor for
+  - snora today (`main`) alone;
+  - snora today, with the application naming `smol`;
+  - snora with P-1, alone;
+  - snora with P-1, with the application naming `tokio`, then `smol`;
+  - snora with P-1 and `iced-default` off, the application naming no executor.
+- **M-2, the quiet break, run:** a future awaiting `tokio::time::sleep`, spawned on the executor P-1 gives.
+  - Record what happens: the panic's message, and whether it takes down the application or only that task.
+  - Then show that the one line (`tokio` on the application's own `iced`) makes it run.
+- **M-3, the silent case, run:** a `Subscription::run` stream of the scratch application's own (not the appearance
+  reader).
+  - With no executor, it is never polled.
+  - With P-1, it is.
+- **M-4, the loud case:** the compile error of `iced::time::every` without `tokio`, quoted.
+- **M-5, the cost:** the quick-start application's clean build time (three runs each, as a range) and release binary
+  size, with snora's `tokio` and with P-1's `thread-pool`. Same machine, same toolchain, both through the heat guard.
+- **Never touch the owner's settings.** No D-Bus, dconf or portal is read or written. M-3 uses a stream of its own for
+  exactly that reason.
+
+**What Unit 0 can change:** if M-2 or M-3 shows a break this RFC did not foresee, or M-5 shows that keeping `tokio` costs
+almost nothing, the architect brings it back to the owner before anything is announced.
+
+---
+
+## Questions for the owner
+
+- **Q-1. snora names `thread-pool` in place of `tokio`:** an executor always exists, and snora never chooses which.
+  **Suggest: yes,** subject to Unit 0.
+- **Q-2. The change ships in the third minor after the notice:** 0.77 if Unit 0 is reviewed before the 0.74 cut, and
+  otherwise 0.78. **Suggest: yes.**
+- **Q-3. The quick start keeps `tokio` until the change, then drops it.** **Suggest: yes.**
+
+**Alternatives weighed:**
+- **Keep `tokio` for good, and say so in the book.** That is honest, but snora goes on choosing, and overriding, an
+  executor it does not use. *Not suggested.*
+- **Drop `tokio` and name nothing.** That opens the silent case (the third row), and it reaches snora's own
+  subscription. *Not suggested.*
+- **Change it in 0.74 or 0.75, without the three minors.** A run-time break with too little notice. *Not suggested.*
+
+---
+
+## Review against snora's principles
+
+- **Nobody can misunderstand:** one rule. snora ensures an executor exists, and the application chooses which one.
+- **Safe:** the quiet break is measured before it is announced (A-5). It is announced three minors ahead, with the
+  one line that prevents it. The silent case is closed rather than opened.
+- **Predictable:** the version is named (0.77, or 0.78), by the deprecation rule's distance.
+- **Less is more:** an application pays for no runtime it does not use. snora adds nothing: `thread-pool` is iced's
+  own default.
+- **No hasty decision, not decided by initial cost:** nothing forces the change. It is decided because snora's choice is
+  hidden and overrides the application's own.
+- **Correspondence cost:** none extra. The notice rides on the 0.74 letter, which is already ruled.
+- **Earlier rulings, checked:**
+  - RFC-112 (the consumer's `default-features = false` must not be inert): kept, because `thread-pool` gives way to
+    any executor the application names.
+  - A-5: followed. Measure first, name the exact version, and if not ruled by the cut, give only the advice.
+  - The 0.42 guide's "structurally required" was true then, and 0.73's removal ended it. The record stays as it is.
