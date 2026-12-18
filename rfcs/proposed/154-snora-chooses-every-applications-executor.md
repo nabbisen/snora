@@ -1,6 +1,7 @@
 # RFC-154 — snora chooses every application's executor
 
-**Status.** Proposed 2026-12-19 (architect).
+**Status.** Proposed 2026-12-19 (architect). **Amended 2026-12-19** after the owner's review ("almost approved"): P-1
+and Q-1 narrowed, P-2's notice widened. See "Amended after the owner's review".
 
 **Raised.** The owner's 0.74 scope (Q-5 and its amendment A-5, 2026-12-16):
 - `tokio` has been owed a decision since 0.73 removed its only user;
@@ -31,8 +32,10 @@ up, so snora's `tokio` decides for every application:
 
 **What snora uses it for: nothing, since 0.73.** Its only user, `toast::subscription` (`iced::time::every`), was removed
 in 0.73.0, as `Cargo.toml:92-96` records.
-- **snora still needs *an* executor.** `snora::system::appearance_changes()` is an `iced::Subscription::run` stream, so
-  nothing polls it without one.
+- **One part of snora needs *an* executor, and only one:** `snora::system::appearance_changes()`, an
+  `iced::Subscription::run` stream, which nothing polls without one. It is behind the opt-in `system-appearance` feature.
+  Nothing else in snora's crates or examples starts a future (`Subscription::run`, `Task::perform`, `Task::future`,
+  `time::every`: one hit, `system.rs:168`).
 - **It does not need `tokio`.** The reader is mundy's stream on `async-io`, which runs its own reactor
   (`crates/snora/Cargo.toml:123-144`).
 
@@ -42,7 +45,7 @@ in 0.73.0, as `Cargo.toml:92-96` records.
 |---|---|---|
 | calls `iced::time::every` or `repeat` | the function does not exist: `iced/src/time.rs` re-exports it only with `tokio`, `smol` or wasm | **loud:** a compile error |
 | awaits a `tokio` API (a timer, a socket) inside a `Task` | the future runs on `thread-pool`, where there is no `tokio` reactor; `tokio` panics when it is first polled | **quiet:** at run time |
-| turns iced's defaults off (snora's `iced-default` off) and names no executor | no executor: `appearance_changes()` and every `Task::perform` are never polled | **quiet:** nothing happens |
+| turns iced's defaults off (snora's `iced-default` off) and names no executor | no executor: its own tasks and subscriptions, and `appearance_changes()` if it uses `system-appearance`, are never polled | **quiet:** nothing happens |
 | follows the quick start | nothing: it already names `tokio` on its own `iced` line (`README.md:73`, `getting-started/01-install.md:13`) | none |
 
 **Two of the four are quiet, and one is snora's own subscription.** So removing `tokio` alone would trade a hidden choice
@@ -52,16 +55,18 @@ for a hidden silence.
 
 ## Proposal
 
-### P-1. snora names `thread-pool` in place of `tokio`
+### P-1. snora asks for an executor only where it uses one, and only the one that gives way
 
-- **snora's `iced` line becomes `["thread-pool", "web-colors", "crisp"]`.**
-- **`thread-pool` is the last choice in iced's order.** So it gives way to any executor the application names (`tokio`
-  or `smol`), and it is there when the application names none.
-- **The rule this gives, which nobody can misunderstand:** *snora makes sure an executor exists, and never chooses which
-  one.*
-- **What it closes:** the third row above, and the `smol` override.
-- **What it costs:** nothing new. `thread-pool` is iced's own default, and is already in snora's lockfile through
-  `iced-default`.
+- **snora's `iced` line names no executor:** `["web-colors", "crisp"]`.
+- **The `system-appearance` feature asks for `iced/thread-pool`,** because `appearance_changes()` needs one to run.
+- **`thread-pool` is the last choice in iced's order.** It gives way to any executor the application names (`tokio` or
+  `smol`), and it is there when the application names none.
+- **The rule, which nobody can misunderstand:** *snora asks for an executor only with the feature that uses one, and
+  only the one that gives way to yours.*
+- **What it closes:** the `smol` override, and the silent case for snora's own subscription.
+- **What it leaves to the application, as iced does:** one that turns iced's defaults off and names no executor has
+  none for its own tasks. That is what RFC-112 gave back: what the application turns off stays off.
+- **What it costs:** nothing new. `thread-pool` is iced's own default, already in the build through `iced-default`.
 
 ### P-2. When, and how it is announced
 
@@ -70,7 +75,13 @@ for a hidden silence.
 - **The notice says, in one line each:**
   - if your code calls `iced::time::every` or `repeat`, or awaits a `tokio` API inside a task, name `tokio` on your own
     `iced` line now: `iced = { version = "0.14", features = ["tokio"] }`;
-  - from 0.77 snora no longer enables `tokio`; it enables `thread-pool`, which gives way to yours.
+  - if you turned iced's defaults off (`iced-default` off on snora, `default-features = false` on `iced`), name an
+    executor on your own `iced` line now: `thread-pool`, `tokio` or `smol`;
+  - from 0.77 snora no longer enables `tokio`. It names no executor, except `thread-pool` with `system-appearance`, which
+    gives way to yours.
+- **Where the notice is printed, so that a team we do not write to can find it:** the CHANGELOG's *Deprecated* section,
+  with the release that makes the change (the governance rule for anything announced for removal), the 0.74 guide, and
+  the install page.
 - **The quick start keeps `features = ["tokio"]` until 0.77,** so an application started before then does not come to
   rely on what snora is about to stop enabling. **At 0.77 it drops it:** `iced = "0.14"`. A new application then pays
   for no runtime it does not use (*less is more*).
@@ -86,16 +97,18 @@ features are read directly.
 - **M-1, which executor each feature set picks:** `std::any::type_name` of iced's default executor for
   - snora today (`main`) alone;
   - snora today, with the application naming `smol`;
-  - snora with P-1, alone;
+  - snora with P-1, alone (`iced-default` on);
   - snora with P-1, with the application naming `tokio`, then `smol`;
-  - snora with P-1 and `iced-default` off, the application naming no executor.
+  - snora with P-1, `iced-default` off and `system-appearance` on, the application naming no executor (`thread-pool`
+    is expected);
+  - the same with `system-appearance` off (none is expected, as iced alone gives).
 - **M-2, the quiet break, run:** a future awaiting `tokio::time::sleep`, spawned on the executor P-1 gives.
   - Record what happens: the panic's message, and whether it takes down the application or only that task.
   - Then show that the one line (`tokio` on the application's own `iced`) makes it run.
 - **M-3, the silent case, run:** a `Subscription::run` stream of the scratch application's own (not the appearance
   reader).
   - With no executor, it is never polled.
-  - With P-1, it is.
+  - With P-1's `system-appearance` feature set, it is.
 - **M-4, the loud case:** the compile error of `iced::time::every` without `tokio`, quoted.
 - **M-5, the cost:** the quick-start application's clean build time (three runs each, as a range) and release binary
   size, with snora's `tokio` and with P-1's `thread-pool`. Same machine, same toolchain, both through the heat guard.
@@ -107,10 +120,32 @@ almost nothing, the architect brings it back to the owner before anything is ann
 
 ---
 
+## Amended after the owner's review (2026-12-19)
+
+The owner: "Your suggestions are almost approved. Verify carefully each of them matches my fundamental philosophy."
+
+- **Q-1 was wrong in one way, and is amended.**
+  - Only `snora::system::appearance_changes()` runs a future. It is behind the opt-in `system-appearance` feature
+    (`crates/snora/Cargo.toml:89`), and nothing else in snora's crates or examples starts one.
+  - The first P-1 put `thread-pool` on snora's common line. That gives an executor to every application, including the
+    many with no use for one. An application that turned iced's defaults off could not turn it off.
+  - That is the inert opt-out that RFC-112 removed, and *less is more* fails as well.
+  - **Amended:** the common line names no executor, and `system-appearance` asks for `thread-pool`.
+- **Q-2 holds. Its notice is widened in two ways.**
+  - *Safe* asked that a run-time break be "impossible to miss". A letter reaches only the teams we write to, so the notice
+    is also printed in the CHANGELOG's *Deprecated* section with the release that makes the change, and on the install
+    page.
+  - The notice gains the line for an application that turned iced's defaults off: name an executor. With the amended
+    P-1 it no longer gets one from snora.
+  - The `tokio` panic is at run time, but not silent. It names the missing runtime when the future is first polled,
+    and M-2 records its exact words.
+- **Q-3 holds.** The quick start keeps `tokio` until the change, so nothing new comes to rely on what is about to go.
+  At 0.77 it drops it: `iced = "0.14"`, whose defaults include `thread-pool`.
+
 ## Questions for the owner
 
-- **Q-1. snora names `thread-pool` in place of `tokio`:** an executor always exists, and snora never chooses which.
-  **Suggest: yes,** subject to Unit 0.
+- **Q-1 (amended). snora stops enabling `tokio`, and asks for `thread-pool` only with `system-appearance`,** the one
+  feature that runs a future. **Suggest: yes,** subject to Unit 0.
 - **Q-2. The change ships in the third minor after the notice:** 0.77 if Unit 0 is reviewed before the 0.74 cut, and
   otherwise 0.78. **Suggest: yes.**
 - **Q-3. The quick start keeps `tokio` until the change, then drops it.** **Suggest: yes.**
@@ -118,25 +153,29 @@ almost nothing, the architect brings it back to the owner before anything is ann
 **Alternatives weighed:**
 - **Keep `tokio` for good, and say so in the book.** That is honest, but snora goes on choosing, and overriding, an
   executor it does not use. *Not suggested.*
-- **Drop `tokio` and name nothing.** That opens the silent case (the third row), and it reaches snora's own
-  subscription. *Not suggested.*
+- **Drop `tokio` and name nothing.** That opens the silent case for snora's own subscription. *Not suggested.*
+- **Name `thread-pool` on snora's own line, for everyone** (this RFC's first Q-1). It would put an executor in every
+  application, used or not, and an application that turned iced's defaults off could not turn this one off. That is the
+  inert opt-out RFC-112 removed. *Withdrawn.*
 - **Change it in 0.74 or 0.75, without the three minors.** A run-time break with too little notice. *Not suggested.*
 
 ---
 
 ## Review against snora's principles
 
-- **Nobody can misunderstand:** one rule. snora ensures an executor exists, and the application chooses which one.
+- **Nobody can misunderstand:** one rule. snora asks for an executor only where it uses one, and the application's
+  choice always wins.
 - **Safe:** the quiet break is measured before it is announced (A-5). It is announced three minors ahead, with the
-  one line that prevents it. The silent case is closed rather than opened.
+  one line that prevents it, in the CHANGELOG as well as the letter. The silent case is closed for snora's own
+  subscription.
 - **Predictable:** the version is named (0.77, or 0.78), by the deprecation rule's distance.
-- **Less is more:** an application pays for no runtime it does not use. snora adds nothing: `thread-pool` is iced's
-  own default.
+- **Less is more:** an application pays for no runtime it does not use. snora asks for nothing on its common line, and
+  for iced's own default only with the feature that needs it.
 - **No hasty decision, not decided by initial cost:** nothing forces the change. It is decided because snora's choice is
   hidden and overrides the application's own.
 - **Correspondence cost:** none extra. The notice rides on the 0.74 letter, which is already ruled.
 - **Earlier rulings, checked:**
-  - RFC-112 (the consumer's `default-features = false` must not be inert): kept, because `thread-pool` gives way to
-    any executor the application names.
+  - RFC-112 (what a consumer turns off must stay off): kept. The first Q-1 broke it for `thread-pool`, and the
+    amendment is that correction.
   - A-5: followed. Measure first, name the exact version, and if not ruled by the cut, give only the advice.
   - The 0.42 guide's "structurally required" was true then, and 0.73's removal ended it. The record stays as it is.

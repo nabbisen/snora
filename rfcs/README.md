@@ -215,7 +215,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 154 | [snora chooses every application's executor](./proposed/154-snora-chooses-every-applications-executor.md) | Unit 0 during 0.74; `thread-pool` in place of `tokio` in the third minor after the notice (0.77 if noticed in 0.74) |
+| 154 | [snora chooses every application's executor](./proposed/154-snora-chooses-every-applications-executor.md) | Unit 0 during 0.74; `tokio` dropped, `thread-pool` only with `system-appearance`, in the third minor after the notice (0.77 if noticed in 0.74) |
 
 ## Archive
 
