@@ -41,6 +41,7 @@
 #![allow(dead_code)]
 
 pub mod aaai_cases;
+pub mod deadline;
 #[cfg(all(feature = "widgets", feature = "design"))]
 pub mod disclosure_scenes;
 

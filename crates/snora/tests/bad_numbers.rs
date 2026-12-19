@@ -215,7 +215,8 @@ const ANY: [(&str, f32); 7] = [
 const LAYOUTS: [&str; 2] = ["alone", "in a column"];
 /// Set in the process that draws: the number of the first draw it makes.
 const FROM: &str = "SNORA_EVERY_NUMBER_FROM";
-/// A draw that says nothing for this long is a hang.
+/// A draw that says nothing for this long, in **running** time, is a hang (`common/deadline.rs`: the drawing process is in this
+/// test's process group, so the heat guard stops it with this one, and the pause is not counted).
 const DEADLINE: Duration = Duration::from_secs(60);
 
 type El = Element<'static, ()>;
@@ -501,13 +502,13 @@ fn every_public_function_that_takes_a_number_draws_any_number() {
         let mut current: Option<(usize, String)> = None;
         let mut done = false;
         let stopped = loop {
-            let line = match rx.recv_timeout(DEADLINE) {
+            let line = match common::deadline::recv_running(&rx, DEADLINE) {
                 Ok(line) => line,
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     child.kill().unwrap();
-                    break "hung";
+                    break common::deadline::timed_out(DEADLINE);
                 }
-                Err(mpsc::RecvTimeoutError::Disconnected) => break "ended the process",
+                Err(mpsc::RecvTimeoutError::Disconnected) => break "ended the process".to_owned(),
             };
             let mut words = line.splitn(3, ' ');
             match (words.next(), words.next(), words.next()) {

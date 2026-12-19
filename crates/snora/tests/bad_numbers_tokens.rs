@@ -22,7 +22,7 @@
 mod common;
 
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use common::removal::Rig;
 use common::subjects::designed;
@@ -337,8 +337,9 @@ fn draw(step: Step, t: &'static Tokens) -> Vec<u8> {
     }
 }
 
-/// How long one step may take before it counts as a hang. A step takes well under a second; cosmic-text's spin on a negative size
-/// never ends.
+/// How long one step may take, in **running** time, before it counts as a hang (`common/deadline.rs`: a pause of the whole process,
+/// by the heat guard or a CI runner, is not counted). A step takes well under a second; cosmic-text's spin on a negative size never
+/// ends.
 const DEADLINE: Duration = Duration::from_secs(30);
 
 /// Draws `step` on a thread of its own. `Err` names what went wrong: a panic (with its message) or a missed deadline. **After a
@@ -355,13 +356,16 @@ fn draw_within_deadline(step: Step, t: &'static Tokens) -> Result<Vec<u8>, Strin
         });
         let _ = tx.send(drawn);
     });
-    match rx.recv_timeout(DEADLINE) {
+    match common::deadline::recv_running(&rx, DEADLINE) {
         Ok(Ok(frame)) => Ok(frame),
         Ok(Err(message)) => Err(format!(
             "panicked: {}",
             message.lines().next().unwrap_or("")
         )),
-        Err(_) => Err(format!("hung: no frame after {} s", DEADLINE.as_secs())),
+        Err(_) => Err(format!(
+            "hung: no frame, {}",
+            common::deadline::timed_out(DEADLINE)
+        )),
     }
 }
 
@@ -396,8 +400,8 @@ fn failures(fields: &[Field], values: &[(&str, f32)]) -> Vec<String> {
 fn assert_none(what: &str, failed: &[String]) {
     assert!(
         failed.is_empty(),
-        "{what}: {} of the draws failed (a panic inside the text system poisons its lock, and every draw after it fails as well: \
-         the first line is the one to read):\n{}",
+        "{what}: {} of the draws failed (a draw panicked, or made no frame within its limit of running time; after a hang the \
+         thread left behind holds the text system, so no draw after it is tried: the first line is the one to read):\n{}",
         failed.len(),
         failed
             .iter()
@@ -608,19 +612,32 @@ fn no_snora_crate_reads_the_fields_no_frame_shows() {
 }
 
 /// The steps are cheap enough to run per (field, value) pair: printed, so that a slow renderer is seen.
+///
+/// **Held: a step draws within a tenth of the deadline, in running time** (RFC-155 A-4: the time is the helper's counted time, so
+/// that a pause of the whole process, the heat guard's or a runner's, is not a slow renderer; the step is drawn on a thread and
+/// waited for through `common/deadline.rs`). **Not held:** that a step is cheap in wall time on a machine that is itself slow (a
+/// starved slice counts at most twice its length, so it is judged late, not early).
 #[test]
 fn a_step_is_drawn_well_inside_the_deadline() {
     let t: &'static Tokens = leak(Tokens::light());
     for step in STEPS {
-        let start = Instant::now();
-        let _ = draw(step, t);
-        let took = start.elapsed();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(draw(step, t));
+        });
+        let mut running = common::deadline::Deadline::new(DEADLINE / 10);
+        let got = running.recv(&rx);
+        let took = running.running();
         println!("{:>8.1} ms  {}", took.as_secs_f64() * 1000.0, label(step));
-        assert!(
-            took < DEADLINE / 10,
-            "{} took {took:?}, a tenth of the deadline",
-            label(step)
-        );
+        match got {
+            Ok(_) => {}
+            Err(mpsc::RecvTimeoutError::Timeout) => panic!(
+                "{} took more than a tenth of the deadline: {}",
+                label(step),
+                common::deadline::timed_out(DEADLINE / 10)
+            ),
+            Err(e) => panic!("{} drew no frame: {e}", label(step)),
+        }
     }
 }
 

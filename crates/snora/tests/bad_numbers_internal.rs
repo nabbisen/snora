@@ -34,7 +34,8 @@ type El = Element<'static, ()>;
 const WINDOW: Size = Size::new(1100.0, 1200.0);
 /// The host's text size at 100 % and at 200 %: a number that is not set is read from it.
 const HOSTS: [f32; 2] = [16.0, 32.0];
-/// How long one frame may take before it counts as a hang (a frame takes well under a second).
+/// How long one frame may take, in **running** time (`common/deadline.rs`: a pause of the whole process is not counted), before it
+/// counts as a hang (a frame takes well under a second).
 const DEADLINE: Duration = Duration::from_secs(30);
 
 fn page(e: impl Into<El>) -> El {
@@ -82,11 +83,14 @@ fn frame(make: impl FnOnce() -> El + Send + 'static, host: f32) -> Result<Vec<u8
         });
         let _ = tx.send(drawn);
     });
-    match rx.recv_timeout(DEADLINE) {
+    match common::deadline::recv_running(&rx, DEADLINE) {
         Ok(Ok(f)) => Ok(f),
         Ok(Err(m)) => Err(format!("panicked: {}", m.lines().next().unwrap_or(""))),
         // The stuck thread holds the text system's lock: nothing drawn after it would mean anything.
-        Err(_) => panic!("a draw hung: no frame after {} s", DEADLINE.as_secs()),
+        Err(_) => panic!(
+            "a draw hung: no frame, {}",
+            common::deadline::timed_out(DEADLINE)
+        ),
     }
 }
 
@@ -168,8 +172,8 @@ type Alone = (&'static str, fn(f32) -> El, fn() -> El);
 fn assert_none(failed: &[String]) {
     assert!(
         failed.is_empty(),
-        "{} of the draws are wrong (a panic inside the text system poisons its lock and fails every draw after it: the first line \
-         is the one to read):\n{}",
+        "{} of the draws are wrong (a draw panicked, or its frame differs from the one expected: the first line is the one to \
+         read):\n{}",
         failed.len(),
         failed.join("\n")
     );

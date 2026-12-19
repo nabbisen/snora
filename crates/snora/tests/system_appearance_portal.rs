@@ -56,6 +56,12 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
+// The one deadline helper of the tests (`common/deadline.rs`): the waits below count running time, so a pause of this whole process
+// (the heat guard's `SIGSTOP`, a suspended CI runner) cannot fail them (RFC-155 P-4, A-4). Included by path: this file has no
+// other use for `common`.
+#[path = "common/deadline.rs"]
+mod deadline;
+
 use iced::advanced::subscription::into_recipes;
 use iced::futures::StreamExt as _;
 use iced::futures::task::noop_waker;
@@ -316,6 +322,15 @@ impl Rig {
         let dir = std::env::temp_dir().join(format!("snora-portal-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scenario directory");
+        // The guard comes first: from here every way out of this function (a failed assert, a timeout, a panic) drops it, and `Drop`
+        // kills and waits for each `Child` and removes the directory (C-2 of the RFC-155 Unit 1 review). Nothing is killed by hand
+        // before a panic.
+        let mut rig = Rig {
+            address: format!("unix:path={}", dir.join("bus").display()),
+            dir: dir.clone(),
+            children: Vec::new(),
+            portal_stdin: None,
+        };
         let socket = dir.join("bus");
         let conf = dir.join("bus.conf");
         // No servicedir: nothing on this bus can be activated, and so nothing outside this test can start on it.
@@ -341,20 +356,14 @@ impl Rig {
             .stderr(Stdio::null())
             .spawn()
             .expect("dbus-daemon");
-        let started = Instant::now();
-        while !socket.exists() {
-            assert!(
-                started.elapsed() < Duration::from_secs(10),
-                "the private bus did not start"
-            );
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        Rig {
-            address: format!("unix:path={}", socket.display()),
-            dir,
-            children: vec![bus],
-            portal_stdin: None,
-        }
+        rig.children.push(bus);
+        let limit = Duration::from_secs(10);
+        assert!(
+            deadline::Deadline::new(limit).poll(|| socket.exists()),
+            "the private bus did not start: {}",
+            deadline::timed_out(limit)
+        );
+        rig
     }
 
     /// The stand-in portal, serving `sets` as `(key, value)` in the appearance namespace.
@@ -389,12 +398,16 @@ impl Rig {
         });
         self.children.push(child);
         // `--nocapture` leaves the harness's own `test stand_in_child ... ` on the first line, so READY may follow it.
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let limit = Duration::from_secs(10);
+        let mut running = deadline::Deadline::new(limit);
         loop {
-            let left = deadline.saturating_duration_since(Instant::now());
-            match rx.recv_timeout(left) {
+            match running.recv(&rx) {
                 Ok(line) if line.contains("READY") => break,
                 Ok(_) => {}
+                Err(mpsc::RecvTimeoutError::Timeout) => panic!(
+                    "the portal stand-in did not say READY: {}",
+                    deadline::timed_out(limit)
+                ),
                 Err(e) => panic!("the portal stand-in did not say READY: {e}"),
             }
         }
@@ -462,10 +475,13 @@ struct Reader {
 impl Reader {
     /// The next tagged line, or a failure naming what was waited for.
     fn next(&self, what: &str) -> String {
-        let line = self
-            .lines
-            .recv_timeout(Duration::from_secs(20))
-            .unwrap_or_else(|e| panic!("waiting for {what}: {e}"));
+        let limit = Duration::from_secs(20);
+        let line = deadline::recv_running(&self.lines, limit).unwrap_or_else(|e| match e {
+            mpsc::RecvTimeoutError::Timeout => {
+                panic!("waiting for {what}: {}", deadline::timed_out(limit))
+            }
+            e => panic!("waiting for {what}: {e}"),
+        });
         if std::env::var_os("SNORA_PORTAL_TRACE").is_some() {
             eprintln!("  [{what}] {line}");
         }
