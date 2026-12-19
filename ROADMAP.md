@@ -63,11 +63,12 @@ whole book audited for what is current.
    goes with `ring_color`; `TargetTokens::new` and `Elevation::new` (the two `#[non_exhaustive]` groups) keep their
    recorded trigger, the first field added to either.
 2. **iced's `tokio` feature:** **[RFC-154](rfcs/accepted/154-snora-chooses-every-applications-executor.md), accepted
-   2026-12-19 as amended.** snora enables `tokio`, which overrides every application's executor (even one that chose `smol`), and
-   has used it for nothing since 0.73. Ruled: snora names no executor, and
-   asks for `thread-pool`, the one that gives way to yours, only with `system-appearance`, the one feature that runs a
-   future. Unit 0 measures the breaks and the cost during 0.74; it can start now. If it is ruled before the 0.74 cut, 0.74
-   announces the change for 0.77, the third minor after the notice; if not, 0.74 gives only the advice true either way.
+   2026-12-19 as amended, and brought back to the owner after its Unit 0 the same day.** snora enables `tokio`, which
+   overrides an application that chose `smol`, and has used it for nothing since 0.73. Unit 0 found that on
+   `thread-pool`, the executor an application would land on, each panicking task kills a worker for good, until the
+   application's async work stops with no message; and that keeping `tokio` costs one crate and 1.7 %. **Suggested
+   now: keep `tokio`, on purpose, and say so with its reason** (Q-K1 to Q-K3). Nothing is built or announced until
+   the owner rules.
 3. **What the release relies on is tested:** coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
    checklist items. Unit 0 maps each to a test that would fail. The builds close the gaps, including **a headless
    end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check

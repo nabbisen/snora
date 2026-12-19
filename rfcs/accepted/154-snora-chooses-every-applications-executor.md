@@ -1,6 +1,7 @@
 # RFC-154 — snora chooses every application's executor
 
-**Status.** **Accepted 2026-12-19 (owner), as amended: "Yes. Approved."** Q-1 (amended), Q-2 and Q-3 as suggested.
+**Status.** **Brought back to the owner after Unit 0 (2026-12-19): see "After Unit 0". Nothing is built or announced.**
+**Accepted 2026-12-19 (owner), as amended: "Yes. Approved."** Q-1 (amended), Q-2 and Q-3 as suggested.
 Unit 0: `rfcs/handoffs/154-snora-chooses-every-applications-executor/unit0-handoff.md`. Proposed 2026-12-19 (architect). **Amended 2026-12-19** after the owner's review ("almost approved"): P-1
 and Q-1 narrowed, P-2's notice widened. See "Amended after the owner's review".
 
@@ -172,6 +173,71 @@ the RFC as amended.
 **Q-1' (new, for the owner): snora names no executor at all.** That drops the amendment's `thread-pool` with
 `system-appearance`. **Suggest: yes,** subject to Unit 0's M-3 quoting the error from a real build. Until it is
 ruled, the approved Q-1 stands, and Unit 0 measures both.
+
+## After Unit 0 (2026-12-19): brought back to the owner
+
+Unit 0 measured on `0ee4f3c` (review request `rfc154-unit0`, accepted as a measurement). It met this RFC's own clause:
+"if M-2 … shows a break this RFC did not foresee, or M-5 shows that keeping `tokio` costs almost nothing, the
+architect brings it back to the owner before anything is announced". **Both happened.** Nothing is built or
+announced.
+
+**What was measured:**
+- **U-1, the break the RFC did not foresee (M-2).** On `thread-pool`, the executor an application lands on without
+  `tokio`, **each task that panics kills one worker thread for good**.
+  - Measured with a `tokio` timer and with a plain panic that involves no `tokio`.
+  - The cause, confirmed in the source: `futures-executor-0.3.34` `thread_pool.rs`'s worker loop calls `task.run()` with
+    no `catch_unwind`, and nothing respawns the worker. iced catches nothing either.
+  - On a 32-CPU machine, plain futures still ran after 8 panics and not after 64. **Pinned to one CPU, the pool was dead
+    after the first.**
+  - After that, **every task and every subscription of the application stops, with no message.** The window stays
+    open, and the application no longer updates.
+  - `tokio` and `smol` survived 1256 panics each.
+- **U-2, the cost (M-5).** Keeping `tokio` costs an application **one crate** (`tokio` itself: 241 against 240),
+  **0.4 MB of a 23 MB release binary (1.7 %)**, and **no measurable build time** (20 to 25 s active either way, with
+  overlapping CPU times).
+- **U-3 (M-3).** No executor at all is iced's compile error, from a real build: Q-1' is safe.
+- **U-4 (M-1).** Today snora's `tokio` overrides an application that names `smol`: confirmed.
+
+**Weighed again against the principles:**
+- **Safe, robust: this now decides it.** Every snora application that names no executor runs on `tokio` today.
+  - The change would move it to an executor where a panicking task, which is a bug and will happen somewhere, quietly
+    takes the application's async work down with it, after a handful of panics, or after one on a small machine.
+  - The reader sees an application that has stopped responding, and is given no message. An elder or low-vision
+    reader cannot tell why.
+  - That is a worse failure than the one this RFC set out to remove.
+- **Less is more, not by initial cost:** what the change saves is one crate and 1.7 %. That was the RFC's third reason,
+  and it is gone.
+- **Nobody can misunderstand:** the real defect is that snora's choice is *hidden*. Saying it, with its reason, fixes
+  that. Removing it is not needed.
+- **What keeping it still costs:** an application cannot choose `smol` (U-4). No application has asked for it. Under the
+  2026-11-28 ruling (protective steps need a trigger), it is recorded with its trigger, not acted on.
+
+**Suggested, in place of the change (P-1 and P-2 are withdrawn if the owner agrees):**
+- **K-1. snora keeps `tokio`, on purpose, and says so.**
+  - The install page, and the comment on snora's `iced` line, say three things:
+    - snora runs every application on iced's `tokio` executor;
+    - why: a task that panics does not stop the application's other work, which on iced's `thread-pool` it does
+      (measured, RFC-154);
+    - what it means: `iced::time::every` is available, and another executor cannot be chosen.
+  - The `Cargo.toml` comment's "The feature stays for now … to be decided on its own" becomes that statement.
+- **K-2. The quick start drops `features = ["tokio"]`:** `iced = "0.14"`.
+  - Once snora states that it supplies `tokio`, the line says the same thing in a second place, which is *less is more*
+    and one way.
+  - An application that awaits `tokio` APIs of its own may still name it, and nothing changes for it.
+- **K-3. The `smol` override is recorded on the ROADMAP's "Wanted, not scheduled" table,** with its trigger: the first
+  application that needs an executor other than `tokio`. The form is then a default-on feature that carries `tokio`
+  (the RFC-112 pattern), decided then.
+- **No notice, and no line in the 0.74 letter:** nothing changes for any application. The letter already goes for the
+  text input; adding a line about something that does not change would fail the correspondence bar.
+- **What K-1 and K-2 are:** a book and comment change, made by the architect. snora's code and features do not change,
+  and nothing reopens.
+
+**Questions for the owner:**
+- **Q-K1. Keep `tokio`, on purpose, stated with its reason; P-1 and P-2 withdrawn.** **Suggest: yes.**
+- **Q-K2. The quick start drops `features = ["tokio"]`.** **Suggest: yes.**
+- **Q-K3. The `smol` override recorded as a deferral with its trigger.** **Suggest: yes.**
+
+Q-1' is then moot, and Q-2 and Q-3 (the timing and the quick start until the change) fall with P-2.
 
 ## Questions for the owner
 
