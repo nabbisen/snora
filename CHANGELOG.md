@@ -99,6 +99,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   that panics does not stop an application's other tasks and subscriptions; on iced's `thread-pool` each panicking task
   kills a worker thread for good, until the application stops updating with no message (measured). Nothing changes for
   an application. The quick start no longer names `tokio` on its `iced` line, because snora supplies it.
+
 ### Fixed
 
 - **Three sentences of the book were false** (found by RFC-152's inventory of every page; no team was told them):
