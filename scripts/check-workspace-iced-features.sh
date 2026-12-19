@@ -17,12 +17,11 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-# One feature is exempt from the usage grep below: `tokio` supplies iced's
-# async executor. It was on the line for `snora::toast::subscription`, which
-# called `iced::time::every`; that function was removed in 0.73.0, so no
-# snora crate needs an executor now. It stays exempt and named until it is
-# decided whether to drop it: an application may rely on iced's tokio executor
-# arriving with snora, so removing it is its own change (see Cargo.toml).
+# One feature is exempt from the usage grep below: `tokio`, iced's async
+# executor, kept on purpose by RFC-154 (owner, 2026-12-19; see Cargo.toml).
+# It is neither of RFC-112's two kinds below (it decides neither how snora
+# draws nor where the application runs): it decides whether an application
+# keeps working after one of its tasks panics, which snora promises.
 #
 # `web-colors` and `crisp` are exempt for a different reason, and
 # RFC-112 states it as a rule rather than a case: **a feature that

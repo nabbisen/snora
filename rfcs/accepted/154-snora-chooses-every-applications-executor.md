@@ -1,6 +1,9 @@
 # RFC-154 — snora chooses every application's executor
 
-**Status.** **Brought back to the owner after Unit 0 (2026-12-19): see "After Unit 0". Nothing is built or announced.**
+**Status.** **Decided after Unit 0 (owner, 2026-12-19): "Yes." to Q-K1 to Q-K3: snora keeps `tokio`, on purpose, and says
+so.** P-1 and P-2 are withdrawn; Q-1', Q-2 and Q-3 fall with them. K-1 and K-2 are made in the book, the README and
+`Cargo.toml`'s comment, and K-3 on the ROADMAP, in one architect commit. No crate's code or features change, there is
+no notice, and the RFC moves to `done/` at the 0.74 cut.
 **Accepted 2026-12-19 (owner), as amended: "Yes. Approved."** Q-1 (amended), Q-2 and Q-3 as suggested.
 Unit 0: `rfcs/handoffs/154-snora-chooses-every-applications-executor/unit0-handoff.md`. Proposed 2026-12-19 (architect). **Amended 2026-12-19** after the owner's review ("almost approved"): P-1
 and Q-1 narrowed, P-2's notice widened. See "Amended after the owner's review".
@@ -238,6 +241,20 @@ announced.
 - **Q-K3. The `smol` override recorded as a deferral with its trigger.** **Suggest: yes.**
 
 Q-1' is then moot, and Q-2 and Q-3 (the timing and the quick start until the change) fall with P-2.
+
+## The owner's ruling after Unit 0 (2026-12-19), checked against earlier rulings
+
+**"Yes."** to Q-K1, Q-K2 and Q-K3.
+
+- **RFC-112's rule does not cover the executor, and the record says so.** The rule is: "a feature that decides how snora
+  draws is snora's; a feature that decides what draws, or where it runs, is the application's".
+  - `tokio` decides neither. It decides whether an application keeps working after one of its tasks panics.
+  - So it is not kept by RFC-112's rule. It is kept by this ruling, as a promise snora makes, and
+    `scripts/check-workspace-iced-features.sh` and `Cargo.toml` say so in those words.
+  - The route back to RFC-112's form, a default-on feature an application can turn off, is K-3's deferral.
+- **Predictable:** nothing changes for any application, so there is no notice. The 0.74 letter carries no line about it
+  (the correspondence bar).
+- **Less is more:** the quick start loses a line that only repeated what snora supplies.
 
 ## Questions for the owner
 

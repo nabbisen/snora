@@ -16,9 +16,10 @@ and rationalize afterward.
 
 RFC-036's additive-only covenant, normatively recorded in
 [API governance § Additive-only covenant](../contributing/api-governance.md#additive-only-covenant-design-surface),
-freezes two surfaces by name:
+freezes two surfaces:
 
-- **The token surface** — `Tokens` and its eight constructors (`light`,
+- **The token surface** — **every public item of `snora-design`** (its rustdoc lists them, and a test pins them),
+  among them `Tokens` and its eight constructors (`light`,
   `dark`, `light_aaa`, `dark_aaa`, `high_contrast_light`,
   `high_contrast_dark`, and, since 0.69, `soft_light` and `soft_dark`) and `presets()`, `Palette` and its 18 role fields
   and `text_contrast`, `TextContrast`, `Color`, `Spacing`,
@@ -34,12 +35,12 @@ freezes two surfaces by name:
   copy here; a per-function list on this page went stale once already
   (RFC-075: missing `text::*_line_height` and `theme::theme`).
 
-Removing, renaming, or retyping any item on either list, or changing the
+Removing, renaming, or retyping any item of either surface, or changing the
 signature of any style-bridge function, is **forbidden** without reopening
 gates D-3 and D-4 (`api-freeze-review.md`) in the same change, stated
-explicitly. New items — new token fields on the `#[non_exhaustive]` types,
-new presets, new style-bridge functions — can be added freely; that is what
-"additive-only" permits.
+explicitly. New items — new token fields on the `#[non_exhaustive]` types (but a new
+`Palette` color role reopens the gates), new presets, new style-bridge
+functions — can be added freely; that is what "additive-only" permits.
 
 One narrow exception exists for preset **values** specifically, and it is
 the only one that does not require reopening a gate: a value **inside** a

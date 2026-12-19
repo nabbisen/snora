@@ -10,9 +10,15 @@ only 1.85.)*
 
 ```toml
 [dependencies]
-iced  = { version = "0.14", features = ["tokio"] }
+iced  = "0.14"
 snora = "0.73"
 ```
+
+**snora runs your application on iced's `tokio` executor,** so you need not name one. It is kept on purpose: under
+`tokio` a task that panics does not stop your application's other tasks and subscriptions, while on iced's
+`thread-pool` each panicking task kills a worker thread for good, until the application stops updating with no message
+(measured, RFC-154). So `iced::time::every` is available, and another executor, such as `smol`, cannot be chosen. If your
+own code awaits `tokio` APIs, you may name `tokio` on your `iced` line as well; nothing changes.
 
 You normally do **not** depend on `snora-core` directly. The `snora` crate
 re-exports the vocabulary (`AppLayout`, `Toast`, `ToastPosition`,

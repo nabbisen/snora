@@ -142,33 +142,20 @@ which changes remain permitted without reopening the gate.
 
 ### The frozen surface
 
-Anything not listed below is outside the covenant and not constrained by
+Anything not covered below is outside the covenant and not constrained by
 it.
 
-**Token surface** — all public items of `snora-design`:
+**Token surface** — **all public items of `snora-design`**, as its rustdoc lists them and a test pins them
+(`crates/snora-design/src/tests/book_figures.rs`, P11: removing, renaming or retyping one fails CI). That sentence
+defines the surface completely, as the style bridge's sentence below does. *(Changed 2026-12-19, by the owner's ruling
+S-24: this section kept a hand-written list, which went stale three times, at the 0.63 and 0.67 audits and at RFC-152's
+(it named nothing made public since 0.69). The list is gone, and the three rules it carried stay:)*
 
-- `Tokens` and its constructors: `light`, `dark`, `light_aaa`, `dark_aaa`
-  (0.53, RFC-118), `high_contrast_light`, `high_contrast_dark`, `soft_light` and `soft_dark`
-  (0.69, RFC-144), and `presets()`.
-- `Palette` and its 18 role fields, and `text_contrast` with `TextContrast`
-  (0.62, RFC-129).
-- `TargetTokens` (0.55, RFC-115). *(Corrected 2026-11-15, from the 0.63
-  audit: the additions since 0.53 were missing from this list.)*
-- `Color`.
-- `Spacing`.
-- `Typography` and `TextRole`.
-- `Radius`.
-- `FocusTokens`.
-- `Tone`, `Density`. (`Emphasis` and `Size` were part of this surface
-  and were removed at 0.45.0, RFC-095 — read by nothing for 24 minors,
-  confirmed by all six adopting teams. Removal is itself the forbidden
-  change the reopening obligation below exists for; see
-  `api-freeze-review.md`'s D-3/D-4 rows for the reset this triggered.)
-- The `contrast` module's three functions: `relative_luminance`,
-  `contrast_ratio`, `composite_over`.
-- The `surfaces` module: `DIM_ALPHA` and `modal_dim` (RFC-065), the home of every composited surface (below).
-  *(Added 2026-11-28, from the 0.67 audit: the heading says "all public items of `snora-design`", and this module
-  was missing.)*
+- **A new `Palette` color role reopens D-3 and D-4**, though `Palette` is `#[non_exhaustive]` (the rule below).
+- **`Emphasis` and `Size` were part of this surface and were removed at 0.45.0** (RFC-095): read by nothing for 24
+  minors, confirmed by all six adopting teams. Removal is itself the forbidden change the reopening obligation below
+  exists for; see `api-freeze-review.md`'s D-3/D-4 rows for the reset this triggered.
+- **The `surfaces` module** (`DIM_ALPHA`, `modal_dim`, RFC-065) is the home of every composited surface (below).
 
 **Style-bridge surface** — all public functions of `snora_style`
 (RFC-055; formerly `snora_widgets::design::style`, removed in RFC-056):

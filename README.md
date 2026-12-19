@@ -70,7 +70,7 @@ for fuller fit guidance.
 
 ```toml
 [dependencies]
-iced  = { version = "0.14", features = ["tokio"] }
+iced  = "0.14"
 snora = "0.73"
 ```
 

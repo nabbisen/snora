@@ -95,6 +95,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   focus ring is at least 3:1; the progress bar's visual-fit checklist) is on the Notices, Chips and Progress pages. Both
   old addresses redirect.
 
+- **snora keeps iced's `tokio` executor, on purpose, and the install page now says why** (RFC-154). Under `tokio` a task
+  that panics does not stop an application's other tasks and subscriptions; on iced's `thread-pool` each panicking task
+  kills a worker thread for good, until the application stops updating with no message (measured). Nothing changes for
+  an application. The quick start no longer names `tokio` on its `iced` line, because snora supplies it.
 ### Fixed
 
 - **Three sentences of the book were false** (found by RFC-152's inventory of every page; no team was told them):

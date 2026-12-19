@@ -89,12 +89,16 @@ snora-interaction = { version = "0.73", path = "crates/snora-interaction", defau
 # consumer's own iced entry was inert — Cargo features only add up,
 # and aaai reported the result.
 #
-# `tokio` was here for `snora::toast::subscription`, which called
-# `iced::time::every` (no executor, no `every`). That function was removed
-# in 0.73.0 and nothing in snora's crates calls it now. The feature stays for
-# now: an application may rely on iced's tokio executor arriving with snora,
-# so dropping it is a change to what an application gets, to be decided on
-# its own.
+# `tokio` is kept on purpose (RFC-154, owner, 2026-12-19). snora runs every
+# application on iced's `tokio` executor because under it a task that panics
+# does not stop the application's other tasks and subscriptions; on iced's
+# `thread-pool`, each panicking task kills a worker thread for good, until the
+# application stops updating with no message (measured: RFC-154 Unit 0). It
+# costs one crate and about 1.7 % of a release binary. What it means: an
+# application has `iced::time::every`, and cannot choose `smol` (deferred on
+# the ROADMAP until an application needs another executor; the form is then a
+# default-on feature, as RFC-112's `iced-default`). It was first here for
+# `snora::toast::subscription`, removed in 0.73.0.
 #
 # Corrected (RFC-088): `canvas` and `svg` removed — `canvas` had zero
 # occurrences anywhere in `crates/`, and `svg` is used only under our

@@ -62,13 +62,10 @@ whole book audited for what is current.
    a focus color an application sets can be approved and not drawn. No preset is affected (measured). `FocusTokens::new`
    goes with `ring_color`; `TargetTokens::new` and `Elevation::new` (the two `#[non_exhaustive]` groups) keep their
    recorded trigger, the first field added to either.
-2. **iced's `tokio` feature:** **[RFC-154](rfcs/accepted/154-snora-chooses-every-applications-executor.md), accepted
-   2026-12-19 as amended, and brought back to the owner after its Unit 0 the same day.** snora enables `tokio`, which
-   overrides an application that chose `smol`, and has used it for nothing since 0.73. Unit 0 found that on
-   `thread-pool`, the executor an application would land on, each panicking task kills a worker for good, until the
-   application's async work stops with no message; and that keeping `tokio` costs one crate and 1.7 %. **Suggested
-   now: keep `tokio`, on purpose, and say so with its reason** (Q-K1 to Q-K3). Nothing is built or announced until
-   the owner rules.
+2. **iced's `tokio` feature: decided ([RFC-154](rfcs/accepted/154-snora-chooses-every-applications-executor.md),
+   owner, 2026-12-19).** snora keeps `tokio` on purpose, and the install page and `Cargo.toml` say why. On iced's
+   `thread-pool`, each panicking task kills a worker for good (measured in Unit 0), and `tokio` costs one crate and
+   1.7 %. The quick start no longer names it. Choosing another executor is deferred, below. Nothing is announced.
 3. **What the release relies on is tested:** coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
    checklist items. Unit 0 maps each to a test that would fail. The builds close the gaps, including **a headless
    end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check
@@ -113,6 +110,7 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 | Caching a sheet's measured content (up to 3.2 ms a rebuild for 200 wrapping rows, measured in 0.71) | the bounded-work CI step fails, or an adopter reports a slow sheet |
 | A cheaper `snora::list` (about 7 % more per frame at 10,000 controls, 0.14 ms, measured in 0.72) | an adopter reports frame cost with a list, or the bounded-work step fails |
 | A CI check that fails when a removed name is used as live API in a current page of the book (RFC-152 B-8; its first pass found none: the 53 lines that name removed items all tell history) | the first time a removed name is found used as live API in a current page, by a release's doc check, an audit or a reader |
+| Choosing an executor other than iced's `tokio`, such as `smol`: snora enables `tokio` on purpose, and so overrides another (RFC-154). The form is then a default-on feature an application can turn off, as `iced-default` is (RFC-112) | an application needs another executor |
 | Mirroring a vertical scrollbar under right to left (a sheet's, a menu's, a select's list): iced 0.14 draws it on the right in either direction and offers no setting to move it ([Direction](docs/src/guides/direction.md)) | iced offers a way to place it |
 | Drawing a focus task of an application's own that completes later, with no message in front of it: iced 0.14 asks for no redraw after an operation ([Keyboard](docs/src/guides/keyboard.md)) | iced asks for a redraw after an operation, or offers a way to |
 | GitHub's "require SHA pinning" for Actions and "Immutable releases" on this repository (owner, 2026-11-28): each is one switch in the repository's settings, the owner's. Not needed now: one account has write access, CI's `check-action-pins.sh` refuses an unpinned action on every push (RFC-140), and crates.io keeps every published version | any one of: a second account gets write access; a release tag is moved or deleted, by anyone; a release starts attaching files to its GitHub release |
