@@ -1070,12 +1070,8 @@ mod the_sentence {
     fn breaking() -> Vec<(&'static str, Build, f32)> {
         let t = tokens();
         vec![
-            (
-                "toast message",
-                Box::new(|s| super::toast_message(s)),
-                288.0,
-            ),
-            ("toast title", Box::new(|s| super::toast_title(s)), 288.0),
+            ("toast message", Box::new(super::toast_message), 288.0),
+            ("toast title", Box::new(super::toast_title), 288.0),
             (
                 "notice body",
                 Box::new(move |s| {
@@ -1168,7 +1164,8 @@ mod the_sentence {
     fn prose_wraps_between_words_on_every_surface_the_sentence_names() {
         let natural = natural_size(LONG_PROSE, None);
         let mut checked = 0;
-        let mut all: Vec<(&'static str, &dyn Fn(&str) -> Element<'static, Msg>, f32)> = Vec::new();
+        type Row<'a> = (&'static str, &'a dyn Fn(&str) -> Element<'static, Msg>, f32);
+        let mut all: Vec<Row> = Vec::new();
         let cutting = cutting();
         let breaking = breaking();
         all.extend(cutting.iter().map(|(w, b)| {

@@ -36,7 +36,9 @@
 //! Beside the toast bound above (30, loose on purpose) the tests below hold a **tighter** bound, 20, for the work that is
 //! linear today and was measured so (RFC-155 Unit 0, request C: 10x the items took 11 to 12x the time): a toast layout over two
 //! decades, a `LogicalRow` of N children, a layout with every surface populated plus N toasts, and an open menu of N items.
-//! 20 is `n^1.3`: a quadratic (100) or an `n^1.5` (32) fails it, an `n log n` does not. **The side bar and the tab bar are not
+//! 20 is `n^1.3`: a quadratic (100) or an `n^1.5` (32) fails it, an `n log n` does not. **The tests take turns** (`alone`): run on
+//! every core at once, the 1,000-toast time of a case read 26 to 62 ms against 7 ms alone, and the menu's ratio went from 10 to
+//! 24 and back, with no change in the code; taking turns, thirty ratios in six runs were 9.4 to 13.2. **The side bar and the tab bar are not
 //! here**: 10x their items takes 57 to 64x the time today (RFC-155 request C, D-5), so a bound for them would fail; it joins this
 //! file with the fix. The header's menu titles have not been timed yet.
 //!
@@ -109,6 +111,7 @@ fn best_of(count: usize) -> Duration {
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn laying_out_toasts_is_not_quadratic() {
+    let _alone = alone();
     // One untimed pass, so neither size pays for first-touch costs the
     // other does not.
     let _ = layout_time(N);
@@ -162,6 +165,7 @@ fn list_diff_time(count: usize) -> Duration {
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn diffing_a_list_is_not_quadratic() {
+    let _alone = alone();
     let best = |count: usize| {
         (0..RUNS)
             .map(|_| list_diff_time(count))
@@ -194,17 +198,30 @@ fn diffing_a_list_is_not_quadratic() {
 // RFC-155 batch B1: the tighter bound, for what is linear today
 // ---------------------------------------------------------------------------------------------------------------------------
 
-/// **The tighter bound**: 10x the input may take at most this many times as long. `n^1.3`. Linear measured 11 to 12 here (RFC-155
-/// request C, the same best-of-five), a quadratic is 100, `n^1.5` is 32; an `n log n` (about 13 at these sizes) passes, which is
-/// the price of a bound a noisy runner can keep.
+/// One timing test at a time. The default test harness runs the tests of a binary on every core, and a ratio of two small timings
+/// is not meaningful while another test is building ten thousand items beside it: measured in release, the 1,000-toast time of a
+/// two-decade case read 26 to 62 ms against 7 ms when it ran alone (RFC-155 batch B1).
+fn alone() -> std::sync::MutexGuard<'static, ()> {
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ONE_AT_A_TIME
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// **The tighter bound**: 10x the input may take at most this many times as long. `n^1.3`. Linear measured 9.4 to 13.2 here
+/// (thirty ratios, taking turns, release; RFC-155 request C's 11 to 12 was the same), a quadratic is 100, `n^1.5` is 32; an
+/// `n log n` (about 13 at these sizes) passes, which is the price of a bound a noisy runner can keep.
 const MAX_NEAR_LINEAR: f64 = 20.0;
+
+/// Runs per size for the two-size ratios below (the minimum is taken): more than `RUNS`, because one noisy burst on a shared runner is enough to lift a minimum of five.
+const DECADE_RUNS: usize = 15;
 
 /// What a case times: given the size, the data is made **outside** the clock (the returned closure is what is timed: the element
 /// built from it, and its layout in the simulator).
 type Prep = dyn Fn(usize) -> Box<dyn FnOnce() -> Element<'static, Msg>>;
 
 fn time_of(prep: &Prep, count: usize) -> Duration {
-    (0..RUNS)
+    (0..DECADE_RUNS)
         .map(|_| {
             let build = prep(count);
             let start = Instant::now();
@@ -261,12 +278,13 @@ fn menu_of(count: usize) -> snora::Menu<u8, u32> {
     }
 }
 
-/// **C3-P-04, "Toast rendering: linear in toast count"** (`performance-envelope.md`), at two decades and with the tighter bound: 100
-/// to 1,000 and 1,000 to 10,000 toasts each take less than 20x as long. The test above holds one decade at 30, which an `n^1.4`
-/// passes. **Would not catch** an `n log n`, or a cost that only grows past 10,000 toasts.
+/// **C3-P-04, "Toast rendering: linear in toast count"** (`performance-envelope.md`), at two decades: 100
+/// to 1,000 and 1,000 to 10,000 toasts each take less than 20x as long. The test above holds one decade, 1,000 to 10,000, at 30;
+/// this adds the 100 to 1,000 decade, and a tighter bound. **Would not catch** an `n log n`, or a cost that only grows past 10,000 toasts.
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn laying_out_toasts_is_near_linear_over_two_decades() {
+    let _alone = alone();
     let prep: &Prep = &|count| {
         let toasts: Vec<Toast<Msg>> = (0..count)
             .map(|i| {
@@ -293,6 +311,7 @@ fn laying_out_toasts_is_near_linear_over_two_decades() {
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn a_logical_row_is_linear_in_its_children() {
+    let _alone = alone();
     let prep: &Prep = &|count| {
         let labels: Vec<String> = (0..count).map(|i| format!("c{i}")).collect();
         Box::new(move || {
@@ -312,6 +331,7 @@ fn a_logical_row_is_linear_in_its_children() {
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn laying_out_every_surface_plus_toasts_is_linear_in_the_toasts() {
+    let _alone = alone();
     let prep: &Prep = &|count| {
         let toasts: Vec<Toast<Msg>> = (0..count)
             .map(|i| {
@@ -384,6 +404,7 @@ fn laying_out_every_surface_plus_toasts_is_linear_in_the_toasts() {
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn an_open_menu_is_linear_in_its_items() {
+    let _alone = alone();
     let prep: &Prep = &|count| {
         let menu = menu_of(count);
         Box::new(move || {
