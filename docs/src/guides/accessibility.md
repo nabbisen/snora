@@ -260,11 +260,12 @@ fails.
 
 Three things the runs showed, so that you do not have to find them out:
 
-- **The first item can be late.** The first read of the color scheme, in the first program on a freshly started runner, took
-  0.1 to 0.7 s on Linux, 1.7 to 2.7 s on Windows and 0.7 to 3.4 s on macOS. The same read in a program started later in the same
-  run took 0.02 to 0.03 s, 0.07 to 0.13 s and 0.5 to 0.8 s (three runs of each). The cause was not found, and a person's machine
-  was not measured (an application opened at login, just after the machine starts, may see the first kind of delay). Until an
-  item arrives your default stands, which is why the application above is drawn with one from its first frame.
+- **The first item can be late.** Timed in a small iced application on a runner, from the start of `main` until the first item
+  reached its `update`: in the first program on a freshly started runner, 0.1 to 0.7 s on Linux, 1.7 to 2.7 s on Windows and 0.7
+  to 3.4 s on macOS; in a program started later in the same run, 0.02 to 0.03 s, 0.07 to 0.13 s and 0.5 to 0.8 s (three runs of
+  each). The cause was not found. **Which appearance the window's first frame showed was not measured** (RFC-156 measures it), nor
+  was a person's machine (an application opened at login, just after the machine starts, may see the first kind of delay). Until
+  an item arrives your default stands, which is why the application above is drawn with one from its first frame.
 - **On Windows, High Contrast and the scheme move together.** Turning High Contrast on, with the High Contrast theme the runner
   turned on, made the same program report the scheme as Dark within about 0.2 s, in each of the 6 runs; a light High Contrast
   theme was not tried. Do not expect the scheme and the contrast preference to be independent there.

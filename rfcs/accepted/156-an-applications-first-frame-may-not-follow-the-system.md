@@ -1,6 +1,9 @@
 # RFC-156 — An application's first frame may not follow the system
 
-**Status.** Proposed 2026-12-19 (architect). For the owner's ruling: Q-1 to Q-3.
+**Status.** **Accepted 2026-12-19 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested, verified against the principles
+with four amendments (A-1 to A-4), and **F-1 corrected after acceptance: it was wrong** (see "The owner's ruling").
+Handoff: `rfcs/handoffs/156-an-applications-first-frame-may-not-follow-the-system/unit0-handoff.md`. Proposed
+2026-12-19 (architect).
 
 **Raised.**
 - stikk's letter 001 §2 (2026-12-15) asks for "a way to have the desktop's first answer before the first frame".
@@ -16,8 +19,9 @@
 
 **Release target.**
 - **Ruled and measured during 0.74 and 0.75.** Unit 0 is a measurement, and it gates no release.
-- **Any change ships in the first minor after it is built and reviewed.** It adds behaviour and removes nothing, so it
-  needs no notice period.
+- **Any change ships in the first minor after it is built and reviewed.** A shape that changes a printed sentence is a
+  Changed entry with its migration-guide line (A-3, which corrects this line: it said such a change needs no notice
+  because it "adds behaviour").
 
 ---
 
@@ -26,17 +30,31 @@
 Read on `main` at `5d1fc94`, 2026-12-19, from snora's source and iced 0.14.0's, `iced_winit` 0.14.0's and mundy
 0.2.3's (the versions in the lock file).
 
-### F-1. Nobody has measured what an application's first frame shows on macOS or Windows
+### F-1. Nobody has measured which appearance an application's first frame shows
 
-- **The book's figures** (`guides/accessibility.md`, "The first item can be late": 0.5 to 0.8 s on macOS, 0.07 to
-  0.13 s on Windows, 0.02 to 0.03 s on Linux, in a program started later in the run) **came from a probe that calls
-  mundy directly**, with no iced and no window (RFC-144 step 3 Unit 1, its Q-1).
-- **On macOS that probe starts AppKit itself.** mundy's first call is `NSApplication::sharedApplication`
-  (`mundy-0.2.3/src/macos/mod.rs:57`). In an iced application, winit starts AppKit when it builds its event loop
-  (`iced_winit-0.14.0/src/lib.rs:79`), before snora's reader is created. **So the probe's macOS delay may not happen
-  in an application at all.**
-- **On macOS the first value is read at once.** When mundy's stream is created, it reads the preferences there and then
-  (`macos/mod.rs:62`, `get_preferences`), and its first item is that value (`stream::once(initial_value)`).
+*Corrected after acceptance (2026-12-19). The first version of this finding said the book's figures came "from a probe
+that calls mundy directly, with no iced and no window", which starts AppKit itself, so that the macOS delay "may not
+happen in an application at all". **That was false.** It misread RFC-144 step 3 Unit 1's Q-1 ("from mundy directly to
+`snora::system`") as "without iced". The probe's source shows otherwise.*
+
+- **The book's figures** (`guides/accessibility.md`, "The first item can be late") **came from an iced application in
+  a real window:** `scripts/system-appearance-probe`, run on GitHub's runners by the hand-run workflow
+  `system-appearance-probe.yaml`.
+  - At `14304c0` it handed mundy's stream to iced as a subscription. Since `670bea7`, the commit that wrote the
+    figures, it uses `snora::system::appearance_changes()`.
+  - Its `ms` counts from the start of `main` to the item reaching the application's `update`.
+  - **So 0.5 to 0.8 s on macOS, in a program started later in the run, is an application's figure:** that is when the
+    application learns the answer.
+- **What it did not record:** when the window became visible, and which appearance its first presented frame showed.
+  So whether a reader sees the default first, and for how long, is not measured on any platform's runner.
+- **On macOS the value is ready at once, and still arrives late.**
+  - mundy reads the preferences when its stream is created (`mundy-0.2.3/src/macos/mod.rs:62`, `get_preferences`). The
+    stream is created when iced starts the subscription, before the event loop (F-2).
+  - Yet the item reached `update` 0.5 to 0.8 s after `main` began. **So the delay is in how iced delivers the item,
+    not in the system's answer.** A likely cause, not yet shown: the item waits behind iced's start-up, such as
+    launching the event loop and creating the window and its GPU compositor.
+  - This matters for P-2's S-2. An answer that is ready early is exactly what macOS already has, and it did not arrive
+    early.
 - **On Linux and Windows the first value comes from elsewhere:** the portal over D-Bus, and a COM thread mundy starts
   (`windows/mod.rs:74`).
 - **The one measurement of an application's first frame** (RFC-144 step 3 Unit 1: Linux, tiny-skia, a private X
@@ -44,8 +62,9 @@ Read on `main` at `5d1fc94`, 2026-12-19, from snora's source and iced 0.14.0's, 
   - with a stand-in portal that answered at once, **the first visible frame already followed the system in 4 of 4
     runs**. The sampler read about every 10 ms, so a shorter frame was not excluded;
   - with one that took 1.5 s, the default was on screen for about 3 s.
-- **So our sentence to stikk was an inference** from a program that is not an application. It may be true, or it may
-  not be. Nothing measured shows which.
+- **So our sentence to stikk is half measured.** "Waited 0.5 to 0.8 s for its first answer" is an application's
+  figure. "May see the application's own default for over half a second" is an inference about the frame. It is
+  plausible, and not measured.
 
 ### F-2. iced builds the application's subscription before its event loop starts
 
@@ -132,12 +151,12 @@ did.
 
 ### P-3. What stikk and the book are told, and when
 
-- **Nothing now.** Our sentence to stikk was hedged ("may see"), and it may yet hold. Correcting it before Unit 0
-  would replace one unmeasured claim with another.
+- **Nothing now.** Our sentence to stikk was hedged ("may see"), and it may yet hold (F-1, corrected). Correcting it
+  before Unit 0 would replace one unmeasured claim with another.
 - **When the owner rules after Unit 0,** stikk receives one short answer to its request, with what was measured and what
   changed. stikk asked, so this meets the correspondence bar.
-- **The book's "first item can be late" paragraph** then says what its figures measured (a program reading the system
-  alone) and adds what Unit 0 measured in an application. If our inference to stikk turns out false, the migration
+- **The book's "first item can be late" paragraph** then adds what Unit 0 measured about the first frame. (What its
+  figures time is said now, by A-4.) If our inference to stikk turns out false, the migration
   guide carries the re-check line (RFC-155 A-1's rule).
 
 ---
@@ -146,9 +165,9 @@ did.
 
 **Q-1. Unit 0 first: measure what an application's first visible frame shows, on Linux, macOS and Windows runners and
 on a private session bus, within D-2's bounds, before any shape is chosen (P-1).** **Suggest: yes.**
-- *Why:* our only figures for macOS and Windows come from a program that is not an application, and on macOS that
-  program starts AppKit itself (F-1). Choosing a wait without knowing whether there is a flash would be deciding by a
-  guess.
+- *Why:* our figures for macOS and Windows time when the application learns the answer, not what its first frame
+  shows (F-1, corrected after acceptance). Choosing a wait without knowing whether there is a flash would be deciding
+  by a guess.
 
 **Q-2. The four criteria of P-2, and the rule that S-3 (an extra call) comes back to you only if S-1 and S-2 both
 fail.** **Suggest: yes.**
@@ -160,6 +179,61 @@ fail.** **Suggest: yes.**
 - *Why:* one letter, sent once there is something measured to say, and to a team that asked.
 
 ---
+
+## The owner's ruling (2026-12-19), verified against the principles
+
+**"Yes. Accepted."** Each answer was checked again against the source on `main` at `b55d92d`, the probe and its
+workflow, the D-2 ruling, the reply sent to stikk, and the owner's rules. **The check found the proposal's own
+finding F-1 false.** It is corrected above. All three answers still hold, and four amendments tighten them.
+
+- **V-1, Q-1 (measure first): holds, on corrected grounds, with A-1 and A-2.**
+  - **Corrected premise:** the figures are an application's, but they time the item, not the frame (F-1). Unit 0 is
+    still needed, now for a narrower reason: which appearance the first presented frame shows, and for how long.
+  - *Within D-2's bounds and the owner's rules,* with two things the proposal left open:
+    - **Found 1, no real windows on this machine** (the owner's rules, 2026-12-16). A nested X server joined the
+      owner's desktop at the 0.73 cut. P-1's Linux cases with a window on "a private session bus" would have run here.
+    - **Found 2, one probe already exists.** `system-appearance-probe.yaml` is hand-run only (`workflow_dispatch`),
+      with its own Cargo project, and it already sets each runner's scheme and contrast. A second probe would be a
+      second way to measure the same thing.
+    - **Found 3, a negative result needs a positive control.** "No default frame seen" means nothing unless the method
+      is first shown to see one, on that platform (the 2026-12-03 lesson: validate a negative probe).
+  - **A-1.**
+    - **Every case that opens a window runs on GitHub's runners only,** by extending the existing probe and its workflow
+      (still `workflow_dispatch` only). On Linux the runner gives the private bus and the stand-in portal. On this
+      machine only headless work is done, with no window.
+    - **The probe change is reviewed and lands on `main` before it runs,** as RFC-144's probe did (`14304c0`). That
+      keeps one `main` and creates no branch for anyone to delete.
+  - **A-2.**
+    - **Each platform's method first shows it can see a default first frame,** with a run in which the probe applies
+      the item one second late. Only then may a "no default frame" row be reported for that platform.
+    - Each row states the method's time resolution.
+    - **Both preferences are measured where the runner can set them** (the workflow's own table: both on Ubuntu, the
+      scheme on macOS and Windows; contrast where it takes effect). "More contrast" is a reader the feature serves too.
+- **V-2, Q-2 (the criteria): holds, with A-3.**
+  - *Predictable; the reply already sent:* the criteria are D-2's requirements as worded. The shapes include both that
+    the reply named (a bounded wait, and a window shown once the system answers).
+  - **Found 1, S-2 is in doubt on macOS** (F-1, corrected): an early answer is what macOS already has. S-2 stays a
+    candidate, judged by Unit 0's ordering measurement like the others.
+  - **Found 2, the release target was wrong for S-2.** The proposal said a change "adds behaviour and removes nothing,
+    so it needs no notice period". S-2 would make printed promises false: `snora::system`'s page ("nothing waits for
+    one: the subscription has no timeout and holds nothing up", `system.rs:41-42`) and the book's
+    (`guides/accessibility.md:227`).
+  - **A-3.** **Any shape that changes what is printed is a Changed entry, with its migration-guide line.** The
+    recommendation after Unit 0 states which printed sentences it changes, and when they change. The release target now
+    says so.
+- **V-3, Q-3 (no word until the ruling): holds, with A-4.**
+  - *Correspondence cost:* one letter, to a team that asked, after the ruling. Nothing is withdrawn now: the sentence
+    sent to stikk is half measured and half plausible (F-1, corrected).
+  - **Found, nobody can misunderstand:** the book's paragraph says "the first read of the color scheme … took 0.5 to
+    0.8 s" without saying what was timed, so a reader may take it for how long their window shows the default. The
+    ROADMAP's item 4, as I had written it, was false (it repeated F-1's error).
+  - **A-4.** **Now, as facts, not new claims:**
+    - **The book's paragraph says what its figures time:** from the start of `main` to the item reaching the
+      application's `update`, in a small iced application on a runner. It also says that which appearance the first
+      frame showed was not measured.
+    - **The ROADMAP's item 4 is corrected the same way.**
+
+    stikk hears nothing until the ruling, as Q-3 says.
 
 ## Review against snora's principles
 

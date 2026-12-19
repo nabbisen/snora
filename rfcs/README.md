@@ -212,12 +212,14 @@ state.
 | 153 | [The focus color is checked in one field and drawn from another](./accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md) | **0.75**: one field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new` deprecated in 0.75, removed in 0.78; D-3 and D-4 reopen |
 | 154 | [snora chooses every application's executor](./accepted/154-snora-chooses-every-applications-executor.md) | Unit 0 during 0.74; **decided after Unit 0 (2026-12-19): `tokio` kept on purpose, and said so;** the book and README change lands in 0.74; nothing is announced |
 | 155 | [What a release relies on is not all held by a test](./accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md) | **Accepted 2026-12-19 (owner), with A-1 to A-5.** Unit 0 during 0.74 (188 tranche-5 rows re-triaged, the workbench's 18 items mapped, four test defects measured); builds alongside 0.75 and after, gating no release |
+| 156 | [An application's first frame may not follow the system](./accepted/156-an-applications-first-frame-may-not-follow-the-system.md) | **Accepted 2026-12-19 (owner), with A-1 to A-4.** Unit 0 (what an application's first frame shows, on three platforms) during 0.74 and 0.75; the shape chosen after it, by criteria ruled first; gates no release |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 156 | [An application's first frame may not follow the system](./proposed/156-an-applications-first-frame-may-not-follow-the-system.md) | Unit 0 (what an application's first frame shows, on three platforms) during 0.74 and 0.75; the shape chosen after it, by criteria ruled first; gates no release |
+
+_(none)_
 
 ## Archive
 
