@@ -1,0 +1,8 @@
+PROBE start os=linux unix_ms=1766000000000
+PROBE palette default_scheme=#FF8000 none=#808000 light=#00C0FF dark=#8000FF default_contrast=#FFC000 nopref=#00C000 more=#FF0000 unknown=#FF00FF
+PROBE view n=1 ms=9 shows=default/default
+PROBE opened ms=31
+PROBE frame n=1 ms=44 shows=default/default
+PROBE item n=1 ms=52 scheme=Dark contrast=NoPreference
+PROBE applied n=1 ms=1052 scheme=Dark contrast=NoPreference
+PROBE shot ms=61 size=300x200 top=#FF8000 bottom=#FFC000

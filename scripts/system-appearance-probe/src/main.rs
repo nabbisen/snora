@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! PROBE start os=linux unix_ms=1766000000000
-//! PROBE palette unheard=#FF8000 none=#808000 light=#00C0FF dark=#8000FF nopref=#00C000 more=#FF0000 unknown=#FF00FF
+//! PROBE palette default_scheme=#FF8000 none=#808000 light=#00C0FF dark=#8000FF default_contrast=#FFC000 nopref=#00C000 more=#FF0000 unknown=#FF00FF
 //! PROBE view n=1 ms=9 shows=default/default
 //! PROBE opened ms=31
 //! PROBE frame n=1 ms=44 shows=default/default
@@ -34,8 +34,8 @@
 //!
 //! **The picture says which state it was drawn from.** The window is two flat bands (the top one for the scheme, the bottom one for the
 //! contrast) in colors that no runner's desktop uses and that differ from one another by far more than any capture could blur: the
-//! `palette` line is the table. They are not themes. `unheard` is the application's own default, drawn until the first item is
-//! applied. A sampler outside the process reads the bands' colors; **this is what lets "which appearance did the first presented
+//! `palette` line is the table. They are not themes. `default_scheme` and `default_contrast` are the application's own default,
+//! drawn until the first item is applied. A sampler outside the process reads the bands' colors; **this is what lets "which appearance did the first presented
 //! frame show" be read from pixels** and not from the program's own account of itself.
 //!
 //! `ms` counts from the start of `main`. The feature gives an item only when a value differs from the one before, so a second
@@ -81,11 +81,14 @@ const WINDOW_AT: (f32, f32) = (60.0, 60.0);
 
 /// What the picture's colors mean. One table, printed on the `palette` line, which the analysis reads (it never uses its own copy
 /// without comparing).
-const PALETTE: [(&str, (u8, u8, u8)); 7] = [
-    ("unheard", (0xFF, 0x80, 0x00)),
+const PALETTE: [(&str, (u8, u8, u8)); 8] = [
+    // The top band, for the scheme.
+    ("default_scheme", (0xFF, 0x80, 0x00)),
     ("none", (0x80, 0x80, 0x00)),
     ("light", (0x00, 0xC0, 0xFF)),
     ("dark", (0x80, 0x00, 0xFF)),
+    // The bottom band, for the contrast: no color in common with the top one, so that counting colors says which band showed what.
+    ("default_contrast", (0xFF, 0xC0, 0x00)),
     ("nopref", (0x00, 0xC0, 0x00)),
     ("more", (0xFF, 0x00, 0x00)),
     ("unknown", (0xFF, 0x00, 0xFF)),
@@ -156,6 +159,54 @@ fn say(line: &str) {
     let _ = out.flush();
 }
 
+/// The lines that carry what RFC-156 Unit 0 reads, built as strings so that a test can hold them to `log-example.txt`, the fixture
+/// that `first_frame.py selftest` parses: the two sides of the log's format are checked against one file, not kept alike by care.
+mod lines {
+    use super::{Heard, PALETTE, shows};
+
+    pub fn start(os: &str, unix_ms: u128) -> String {
+        format!("start os={os} unix_ms={unix_ms}")
+    }
+
+    pub fn palette() -> String {
+        let cells: Vec<String> = PALETTE
+            .iter()
+            .map(|(n, (r, g, b))| format!("{n}=#{r:02X}{g:02X}{b:02X}"))
+            .collect();
+        format!("palette {}", cells.join(" "))
+    }
+
+    pub fn view(ms: u128, heard: Option<Heard>) -> String {
+        format!("view n=1 ms={ms} shows={}", shows(heard))
+    }
+
+    pub fn opened(ms: u128) -> String {
+        format!("opened ms={ms}")
+    }
+
+    pub fn frame(ms: u128, heard: Option<Heard>) -> String {
+        format!("frame n=1 ms={ms} shows={}", shows(heard))
+    }
+
+    pub fn item(n: u32, ms: u128, heard: Heard) -> String {
+        format!(
+            "item n={n} ms={ms} scheme={} contrast={}",
+            heard.scheme, heard.contrast
+        )
+    }
+
+    pub fn applied(n: u32, ms: u128, heard: Heard) -> String {
+        format!(
+            "applied n={n} ms={ms} scheme={} contrast={}",
+            heard.scheme, heard.contrast
+        )
+    }
+
+    pub fn shot(ms: u128, width: u32, height: u32, top: &str, bottom: &str) -> String {
+        format!("shot ms={ms} size={width}x{height} top={top} bottom={bottom}")
+    }
+}
+
 fn ms() -> u128 {
     START.get().map_or(0, |t| t.elapsed().as_millis())
 }
@@ -199,25 +250,14 @@ impl Probe {
         self.applied += 1;
         self.heard = Some(heard);
         self.last = format!("scheme={} contrast={}", heard.scheme, heard.contrast);
-        say(&format!(
-            "applied n={} ms={} {}",
-            self.applied,
-            ms(),
-            self.last
-        ));
+        say(&lines::applied(self.applied, ms(), heard));
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Item(heard) => {
                 self.items += 1;
-                say(&format!(
-                    "item n={} ms={} scheme={} contrast={}",
-                    self.items,
-                    ms(),
-                    heard.scheme,
-                    heard.contrast
-                ));
+                say(&lines::item(self.items, ms(), heard));
                 let hold = args().hold_first_item_ms;
                 if self.items == 1 && hold > 0 {
                     // The positive control: the first item is drawn from `hold` ms after it arrived.
@@ -248,7 +288,7 @@ impl Probe {
                 Task::none()
             }
             Message::Opened => {
-                say(&format!("opened ms={}", ms()));
+                say(&lines::opened(ms()));
                 Task::none()
             }
             Message::Frame => {
@@ -256,11 +296,7 @@ impl Probe {
                     return Task::none();
                 }
                 self.frame_seen = true;
-                say(&format!(
-                    "frame n=1 ms={} shows={}",
-                    ms(),
-                    shows(self.heard)
-                ));
+                say(&lines::frame(ms(), self.heard));
                 iced::window::oldest()
                     .and_then(iced::window::screenshot)
                     .map(Message::Shot)
@@ -276,13 +312,12 @@ impl Probe {
                         None => "none".to_owned(),
                     }
                 };
-                say(&format!(
-                    "shot ms={} size={}x{} top={} bottom={}",
+                say(&lines::shot(
                     ms(),
                     shot.size.width,
                     shot.size.height,
-                    at(0.9, 0.25),
-                    at(0.9, 0.75)
+                    &at(0.9, 0.25),
+                    &at(0.9, 0.75),
                 ));
                 Task::none()
             }
@@ -309,10 +344,10 @@ impl Probe {
 
     fn view(&self) -> Element<'_, Message> {
         if !VIEWED.swap(true, Ordering::Relaxed) {
-            say(&format!("view n=1 ms={} shows={}", ms(), shows(self.heard)));
+            say(&lines::view(ms(), self.heard));
         }
         let (top, bottom) = match self.heard {
-            None => ("unheard", "unheard"),
+            None => ("default_scheme", "default_contrast"),
             Some(h) => h.bands(),
         };
         let band = |name: &'static str, label: String| {
@@ -385,15 +420,8 @@ fn main() -> iced::Result {
         }
     }
     let _ = ARGS.set(args);
-    say(&format!(
-        "start os={} unix_ms={unix_ms}",
-        std::env::consts::OS
-    ));
-    let palette: Vec<String> = PALETTE
-        .iter()
-        .map(|(n, (r, g, b))| format!("{n}=#{r:02X}{g:02X}{b:02X}"))
-        .collect();
-    say(&format!("palette {}", palette.join(" ")));
+    say(&lines::start(std::env::consts::OS, unix_ms));
+    say(&lines::palette());
     iced::application(Probe::default, Probe::update, Probe::view)
         .subscription(Probe::subscription)
         .window(iced::window::Settings {
@@ -404,4 +432,54 @@ fn main() -> iced::Result {
             ..iced::window::Settings::default()
         })
         .run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **The log's format, held to a file.** `log-example.txt` is what a probe run prints, in order, for a window that showed the
+    /// default first and was drawn from "dark, no preference" afterwards; `first_frame.py selftest` reads the same file with the
+    /// parser that reads a real run. Neither can change a word of the format without the other saying so.
+    ///
+    /// It would not catch: a line the probe prints that this test does not build (`stop`), or what iced does with the window
+    /// (the first frame itself): those are the workflow's, on a runner.
+    #[test]
+    fn the_lines_are_the_ones_the_analysis_reads() {
+        let dark = Heard {
+            scheme: "Dark",
+            contrast: "NoPreference",
+        };
+        let built = [
+            lines::start("linux", 1_766_000_000_000),
+            lines::palette(),
+            lines::view(9, None),
+            lines::opened(31),
+            lines::frame(44, None),
+            lines::item(1, 52, dark),
+            lines::applied(1, 1052, dark),
+            lines::shot(61, 300, 200, "#FF8000", "#FFC000"),
+        ];
+        let want: Vec<String> = include_str!("../log-example.txt")
+            .lines()
+            .map(|l| l.strip_prefix("PROBE ").expect("a PROBE line").to_owned())
+            .collect();
+        assert_eq!(built.to_vec(), want);
+    }
+
+    /// The names a state is drawn in are the palette's (`first_frame.py` reads them back from the pictures' colors).
+    #[test]
+    fn every_name_a_state_is_drawn_in_is_in_the_palette() {
+        let names: Vec<&str> = PALETTE.iter().map(|(n, _)| *n).collect();
+        for scheme in ["Light", "Dark", "NoPreference"] {
+            for contrast in ["NoPreference", "More", "Unknown"] {
+                let (top, bottom) = Heard { scheme, contrast }.bands();
+                assert!(
+                    names.contains(&top) && names.contains(&bottom),
+                    "{top} {bottom}"
+                );
+            }
+        }
+        assert!(names.contains(&"default_scheme") && names.contains(&"default_contrast"));
+    }
 }
