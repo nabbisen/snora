@@ -767,10 +767,12 @@ pub fn focus_next() -> Box<dyn Operation<()>> {
 impl<M: Clone + 'static> Rig<M> {
     /// Runs a `Task` the way the window loop does: its widget operation on this interface, and
     /// whatever it outputs (an `is_focused` answers with a `bool`) collected. A task with other
-    /// kinds of action is a test mistake.
+    /// kinds of action is a test mistake. **A task with no work in it** (`Task::none()`, what an `update` returns for most
+    /// messages) **panics**, and says so: ask `task.units()` first.
     pub fn task<T: Send + 'static>(&mut self, task: iced::Task<T>) -> Vec<T> {
         use iced::futures::StreamExt;
-        let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
+        let mut stream = iced_runtime::task::into_stream(task)
+            .expect("this task has no work in it; check `task.units()` first");
         let mut out = Vec::new();
         while let Some(action) = iced::futures::executor::block_on(stream.next()) {
             match action {

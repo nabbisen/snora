@@ -35,8 +35,12 @@ use snora::{
 // State types
 // ---------------------------------------------------------------------------
 
+// The `pub(crate)` words in this file (the types below, `update` and `view`) are there because
+// `crates/snora/tests/workbench.rs` includes this file by path and drives the application's own `update` and `view`
+// (RFC-155 Unit 2). They change nothing for the binary.
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ActiveTab {
+pub(crate) enum ActiveTab {
     Overview,
     OverlayLab,
     ToastLab,
@@ -44,7 +48,7 @@ enum ActiveTab {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SideView {
+pub(crate) enum SideView {
     Home,
     Layout,
     Toasts,
@@ -52,13 +56,13 @@ enum SideView {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum MenuId {
+pub(crate) enum MenuId {
     File,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(dead_code)] // variants reserved for menu item expansion
-enum MenuItemId {
+pub(crate) enum MenuItemId {
     New,
     Close,
 }
@@ -68,7 +72,7 @@ enum MenuItemId {
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     SelectTab(TabAction<ActiveTab>),
     SelectView(BreadcrumbAction<SideView>),
     SidebarPressed(SideView),
@@ -90,7 +94,7 @@ enum Message {
 // App state
 // ---------------------------------------------------------------------------
 
-struct Workbench {
+pub(crate) struct Workbench {
     direction: LayoutDirection,
     active_tab: ActiveTab,
     side_view: SideView,
@@ -125,7 +129,7 @@ impl Default for Workbench {
 // ---------------------------------------------------------------------------
 
 impl Workbench {
-    fn update(&mut self, msg: Message) -> Task<Message> {
+    pub(crate) fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::SelectTab(TabAction::Pressed(tab)) => self.active_tab = tab,
             Message::SelectView(BreadcrumbAction::Pressed(v)) => self.side_view = v,
@@ -211,7 +215,7 @@ impl Workbench {
 // ---------------------------------------------------------------------------
 
 impl Workbench {
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         let dir_label = match self.direction {
             LayoutDirection::Ltr => "→ RTL",
             LayoutDirection::Rtl => "→ LTR",
