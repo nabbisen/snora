@@ -18,6 +18,13 @@ None of these should ever grow superlinearly. If a regression appears
 (e.g. a toast loop that clones the queue O(n) times per render), it is a
 bug, not a trade-off.
 
+**One is open (found 2026-12-19, RFC-155):** since 0.69, the side bar and
+the tab bar take time that grows with the square of their item count:
+about 10 ms to build 1,000 items, and about 0.55 s for 10,000. Each item
+compares its name with every other item's, which keeps focus on an item
+that its own press renamed. By the rule above it is a bug. It is fixed in
+its own change, and the two bars join `bounded_work.rs` with the fix.
+
 ## Measured at scale, and asserted (RFC-105)
 
 The commitments above are asserted, not only stated. `crates/snora/tests/bounded_work.rs`
