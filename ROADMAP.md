@@ -72,9 +72,11 @@ whole book audited for what is current.
    end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check
    (the owner, 2026-12-16: nobody does a hand pass). The rows in RFC-151's and RFC-153's areas stay held until
    those are built.
-4. **The first frame following the system** (stikk's letter, owner D-2): our runs show macOS answering 0.5 to 0.8 s
-   after every start, so a reader who chose dark may see a light default. It must need no extra call, and never make
-   an application slow to start where the system has no answer.
+4. **The first frame following the system** ([RFC-156](rfcs/proposed/156-an-applications-first-frame-may-not-follow-the-system.md),
+   proposed 2026-12-19; stikk's letter, owner D-2). Our runs showed macOS answering 0.5 to 0.8 s after every start, but
+   in a program that reads the system alone and starts AppKit itself. What an application's first frame shows on macOS
+   and Windows is not measured, so Unit 0 measures it before any shape is chosen. It must need no extra call, and never
+   make an application slow to start where the system has no answer.
 
 **The cut waits for:** Unit 1a, Unit 1b, and RFC-152's corrections. The book and the CHANGELOG print that disabled
 buttons, chips and text inputs change in 0.74, so 0.74 is not cut without them, and no partial cut is made without

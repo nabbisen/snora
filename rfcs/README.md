@@ -217,8 +217,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 156 | [An application's first frame may not follow the system](./proposed/156-an-applications-first-frame-may-not-follow-the-system.md) | Unit 0 (what an application's first frame shows, on three platforms) during 0.74 and 0.75; the shape chosen after it, by criteria ruled first; gates no release |
 
 ## Archive
 
