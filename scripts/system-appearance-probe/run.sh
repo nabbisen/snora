@@ -15,6 +15,7 @@ set -euo pipefail
 #   NOT-SETTABLE  the command that sets it failed, or this platform has none (its output is printed)
 #
 # Usage: PROBE_BIN=<path of the probe binary> [PROBE_OUT=<directory for logs>] scripts/system-appearance-probe/run.sh <linux|macos|windows>
+#        ... run.sh <linux|macos|windows> first-frame <case> [rep]     (RFC-156 Unit 0: what the first presented frame showed; below)
 #
 # Linux only: it re-runs itself under `dbus-run-session`, so that the portal and every `gsettings` call are on a session bus made
 # for this run and thrown away with it, with XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME and XDG_RUNTIME_DIR in a directory
@@ -62,7 +63,8 @@ pids=()
 gtk_bin=""
 portal_bin=""
 cleanup() {
-  # Only what this script started, by pid.
+  # Only what this script started, by pid. (File descriptor 8 holds the stand-in portal's standard input open: closing it ends it.)
+  exec 8>&- 2>/dev/null || true
   for p in ${pids[@]+"${pids[@]}"}; do kill "$p" 2>/dev/null || true; done
 }
 trap cleanup EXIT
@@ -351,6 +353,174 @@ run_start_on() {
   if [ "$first" = "$want_b" ]; then status="RUN"; else status="NOT-SEEN"; fi
   printf '| %s | %s | %s | %s | - | %s |\n' "$platform" "$label" "$how" "$first${first_ms:+ ($first_ms ms)}" "$status" >>"$rows"
 }
+
+# ---- RFC-156 Unit 0: which appearance did the first presented frame show? ----------------------------------------------------------
+# `run.sh <platform> first-frame <case> [rep]`: one case, as the FIRST program on this machine and then as a LATER one, in the same
+# job; the workflow runs each case in fresh jobs (a fresh runner each), at least three. For each program: a sampler
+# (`first_frame.py sample`) takes captures of the screen with the platform's own tool from before the probe starts until after it
+# has finished, the probe runs, and `first_frame.py analyze` puts the samples on the probe's clock and writes one row
+# (`<program>-first-frame-row.json`). The table of all rows is `first_frame.py table`.
+#
+# The cases (the handoff's table):
+#   scheme-at-once     the system's scheme is set to the opposite of the probe's default before the probe starts, and answers at once
+#   contrast-at-once   the same for "more contrast"                      (a row that says NOT-SETTABLE where the runner cannot)
+#   slow-300, slow-1000, slow-3000   a stand-in portal that answers after that many ms     (Linux, the private bus)
+#   never              a stand-in portal that never answers                                 (Linux)
+#   no-portal          nothing owns the portal's name on the private bus                    (Linux)
+#   control-1000       the positive control: the system answers at once (the scheme), and the probe draws from it 1000 ms late
+#
+# Nothing here changes the account's own settings: on Linux every setting and the bus are the private ones the top of this script
+# insists on; on macOS and Windows the runner is a throw-away machine. This script is never run on a person's machine.
+py=python3
+[ "$platform" = windows ] && py=python
+ff_py="$(native_path "$here/first_frame.py")"
+
+# wait_for_line <file> <extended regex> <seconds>
+wait_for_line() {
+  local f="$1" re="$2" limit="$3" i
+  for i in $(seq 1 $((limit * 10))); do
+    if grep -qE "$re" "$f" 2>/dev/null; then return 0; fi
+    sleep 0.1
+  done
+  return 1
+}
+
+# ff_no_row <case> <program> <rep> <verdict> <why>: a row that says why there is nothing to read (never a silent gap)
+ff_no_row() {
+  printf '{"platform": "%s", "case": "%s", "program": "%s", "rep": "%s", "method": "-", "samples": 0, "verdict": "%s", "notes": ["%s"]}\n' \
+    "$platform" "$1" "$2" "$3" "$4" "$5" >"$out/$2-first-frame-row.json"
+  echo "FIRSTFRAME-ROW $(cat "$out/$2-first-frame-row.json")"
+}
+
+# ff_wait_gone <pid> <seconds>: until the process this script started has left
+ff_wait_gone() {
+  local i
+  for i in $(seq 1 $(($2 * 10))); do
+    kill -0 "$1" 2>/dev/null || return 0
+    sleep 0.1
+  done
+  return 1
+}
+
+# ff_program <case> <first|later> <rep> <hold ms> <yes|no: an item is expected>
+ff_program() {
+  local name="$1" program="$2" rep="$3" hold="$4" expect_item="$5"
+  local tag="ff-$name-$program"
+  local log="$out/$tag.probe.log" samples="$out/$tag.samples" sstop="$out/$tag.sampler-stop" pstop="$out/$tag.probe-stop"
+  local spid probe_pid
+  rm -f "$log" "$samples" "$sstop" "$pstop"
+  : >"$log"
+  echo
+  echo "== $platform: first-frame case $name, the $program program (rep $rep) =="
+  "$py" "$ff_py" sample --platform "$platform" --region 640x480 --out "$(native_path "$samples")" --stop-file "$(native_path "$sstop")" \
+    >"$out/$tag.sampler.log" 2>&1 8>&- &
+  spid=$!
+  pids+=("$spid")
+  if ! wait_for_line "$samples" '^S ' 30; then
+    echo "  the sampler took no sample in 30 s; its output:"; sed 's/^/    /' "$out/$tag.sampler.log"; sed 's/^/    /' "$samples" 2>/dev/null || true
+    kill "$spid" 2>/dev/null || true
+    ff_no_row "$name" "$program" "$rep" NO-SAMPLER "the sampler took no sample in 30 s"
+    return 0
+  fi
+  sleep 1 # samples of a screen with no window: what the first sample that shows one is read against
+  local args=(--stop-file "$(native_path "$pstop")" --max-seconds 90)
+  if [ "$hold" -gt 0 ]; then args+=(--hold-first-item-ms "$hold"); fi
+  "$bin" "${args[@]}" >"$log" 2>&1 8>&- &
+  probe_pid=$!
+  pids+=("$probe_pid")
+  if [ "$expect_item" = yes ]; then
+    wait_for_line "$log" '^PROBE item n=1 ' 30 || echo "  no first item in 30 s"
+  else
+    sleep 6 # no item is expected: long enough for the window, and for iced's own 200 ms read of a silent portal
+  fi
+  sleep 3 # the frames after the item (the held item of the control is drawn 1 s after it arrives)
+  touch "$pstop"
+  ff_wait_gone "$probe_pid" 20 || { echo "  the probe did not leave on its stop file: stopping it (pid $probe_pid)"; kill "$probe_pid" 2>/dev/null || true; }
+  touch "$sstop"
+  ff_wait_gone "$spid" 20 || { echo "  the sampler did not leave on its stop file: stopping it (pid $spid)"; kill "$spid" 2>/dev/null || true; }
+  echo "  the probe's output:"; sed 's/^/    /' "$log"
+  echo "  the sampler: $(grep -c '^S ' "$samples" || true) samples, $(grep -c '^E ' "$samples" || true) failed captures"
+  grep '^E ' "$samples" | head -3 | sed 's/^/    /' || true
+  "$py" "$ff_py" analyze --platform "$platform" --case "$name" --program "$program" --rep "$rep" \
+    --probe-log "$(native_path "$log")" --samples "$(native_path "$samples")" --out "$(native_path "$out/$program-first-frame-row.json")" || true
+}
+
+# The stand-in portal (Linux): started on the private bus, its standard input held open on file descriptor 8 (a closed one ends it).
+ff_stand_in() {
+  local mode="$1" fifo="$out/ff-stand-in.in" so="$out/ff-stand-in.out"
+  rm -f "$fifo"; mkfifo "$fifo"; : >"$so"
+  "$bin" stand-in --mode "$mode" --set color-scheme=1,contrast=0 <"$fifo" >"$so" 2>"$out/ff-stand-in.err" &
+  local sp=$!
+  pids+=("$sp")
+  exec 8>"$fifo"
+  wait_for_line "$so" '^READY' 20 || { echo "REFUSED: the stand-in portal did not say READY in 20 s:" >&2; cat "$out/ff-stand-in.err" >&2 || true; exit 1; }
+  echo "  stand-in portal ($mode) on the private bus: ready (pid $sp)"
+  portal_says
+}
+
+first_frame_case() {
+  local name="$1" rep="$2" hold=0 expect=yes setlog="$out/ff-$1-set.log" setting=""
+  echo "== first-frame case $name on $platform (rep $rep) =="
+  "$py" "$ff_py" selftest | tail -3
+  if [ "$platform" = linux ]; then
+    command -v xwd >/dev/null || { echo "REFUSED: xwd is not installed (apt: x11-apps); the window's pixels cannot be read" >&2; exit 1; }
+  fi
+  case "$name" in
+    control-1000) hold=1000; setting=scheme ;;
+    scheme-at-once) setting=scheme ;;
+    contrast-at-once) setting=contrast ;;
+    slow-300|slow-1000|slow-3000) ;; # an item is expected, late
+    never|no-portal) expect=no ;;    # no item is expected from a portal that never answers; and none from one that is not there is not waited for
+    *) echo "REFUSED: unknown case $name" >&2; exit 1 ;;
+  esac
+  if [ "$platform" != linux ]; then
+    case "$name" in
+      slow-*|never|no-portal) echo "NOT-APPLICABLE: $name is a Linux case (a portal on a private bus)"; exit 0 ;;
+    esac
+  fi
+  # ---- the system's state before the probe starts ----
+  case "$platform:$name" in
+    linux:scheme-at-once|linux:control-1000)
+      linux_up
+      linux_set scheme a >"$setlog" 2>&1 || { echo "  NOT-SETTABLE:"; cat "$setlog"; ff_no_row "$name" first "$rep" NOT-SETTABLE "gsettings failed"; exit 0; }
+      settle color-scheme 1 || { ff_no_row "$name" first "$rep" NOT-SETTABLE "the portal itself did not read the scheme as dark"; exit 0; }
+      ;;
+    linux:contrast-at-once)
+      linux_up
+      linux_set contrast b >"$setlog" 2>&1 || { echo "  NOT-SETTABLE:"; cat "$setlog"; ff_no_row "$name" first "$rep" NOT-SETTABLE "gsettings failed"; exit 0; }
+      settle contrast 1 || { ff_no_row "$name" first "$rep" NOT-SETTABLE "the portal itself did not read contrast as more"; exit 0; }
+      ;;
+    linux:slow-300) ff_stand_in slow:300 ;;
+    linux:slow-1000) ff_stand_in slow:1000 ;;
+    linux:slow-3000) ff_stand_in slow:3000 ;;
+    linux:never) ff_stand_in silent ;;
+    linux:no-portal) echo "  no portal: nothing owns org.freedesktop.portal.Desktop on the private bus $DBUS_SESSION_BUS_ADDRESS" ;;
+    *)
+      # macOS, Windows: the throw-away runner's own setting, set by the same commands as the table's, then given time to settle.
+      if "${platform}_set" "$setting" "$([ "$setting" = scheme ] && echo a || echo b)" >"$setlog" 2>&1; then
+        sleep 3
+      else
+        echo "  NOT-SETTABLE:"; sed 's/^/    /' "$setlog"
+        ff_no_row "$name" first "$rep" NOT-SETTABLE "the command that sets it failed"
+        exit 0
+      fi
+      ;;
+  esac
+  ff_program "$name" first "$rep" "$hold" "$expect"
+  ff_program "$name" later "$rep" "$hold" "$expect"
+  if [ "$platform" != linux ]; then "${platform}_set" "$setting" a >"$setlog" 2>&1 || true; fi
+  table="$out/first-frame-table.md"
+  "$py" "$ff_py" table "$(native_path "$out")" >"$table" || true
+  cat "$table"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### First frame: $platform, $name, rep $rep"; echo; cat "$table"; } >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
+if [ "${2:-table}" = first-frame ]; then
+  first_frame_case "${3:?usage: run.sh <platform> first-frame <case> [rep]}" "${4:-0}"
+  exit 0
+fi
 
 echo "== system-appearance probe on $platform =="
 echo "  probe: $bin"

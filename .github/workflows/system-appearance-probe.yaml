@@ -25,9 +25,30 @@ name: System appearance probe
 #
 # The probe is a separate Cargo project (`scripts/system-appearance-probe/`, its own `[workspace]`): it is in none of the
 # workspace's builds, `cargo deny` or `Cargo.lock`, and nothing published depends on it.
+#
+# **Two things it can be asked, by the `run` input** (RFC-156 Unit 0; `table` is what it always did):
+#
+#     gh workflow run system-appearance-probe.yaml                        # run=table: the table above
+#     gh workflow run system-appearance-probe.yaml -f run=first-frame     # which appearance did the first presented frame show?
+#
+# `first-frame` runs every case of the RFC-156 handoff in its own job on a fresh runner (the case is the first program the probe
+# starts there), three times each, and in each job runs the case a second time as a later program. 42 jobs: Ubuntu 8 cases x 3,
+# macOS and Windows 3 cases x 3 (the stand-in portal, the silent portal and no portal exist on Ubuntu's private bus only). Each
+# job's rows are in its summary and in its `first-frame-<platform>-<case>-<rep>` artifact; `first_frame.py table` makes the
+# per-platform tables from the downloaded artifacts. Its method, its time resolution and its positive control are in
+# `scripts/system-appearance-probe/first_frame.py` and `run.sh`: a "no default frame" is reported for a platform only where that
+# platform's `control-1000` passed.
 
 on:
   workflow_dispatch:
+    inputs:
+      run:
+        description: "table (the per-setting table) or first-frame (RFC-156 Unit 0: what the first presented frame shows)"
+        type: choice
+        options:
+          - table
+          - first-frame
+        default: table
 
 # Least authority (RFC-140): the probe reads the repository and writes nothing.
 permissions:
@@ -36,6 +57,7 @@ permissions:
 jobs:
   probe:
     name: probe (${{ matrix.platform }})
+    if: ${{ inputs.run == 'table' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -70,6 +92,10 @@ jobs:
             dbus dbus-daemon libglib2.0-bin gsettings-desktop-schemas \
             xdg-desktop-portal xdg-desktop-portal-gtk xvfb xauth libxkbcommon-x11-0
           dpkg -l xdg-desktop-portal xdg-desktop-portal-gtk | tail -n 2
+      - name: Bring the probe's lock to the path crates' own versions (and nothing else)
+        # A release raises the snora crates' versions, and `--locked` then refuses a lock that still names the old ones (it did, at
+        # 0.73, for the lock committed at 0.71). This refreshes those version lines only and refuses if anything else would move.
+        run: scripts/system-appearance-probe/relock.sh
       - name: Build the probe (locked)
         run: cargo build --locked --manifest-path scripts/system-appearance-probe/Cargo.toml
       - name: Set each value, read it, change it while the probe runs
@@ -85,3 +111,100 @@ jobs:
           else
             scripts/system-appearance-probe/run.sh "$PLATFORM"
           fi
+
+  first-frame:
+    name: first frame (${{ matrix.platform }}, ${{ matrix.case }}, ${{ matrix.rep }})
+    if: ${{ inputs.run == 'first-frame' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, macos, windows]
+        case:
+          - scheme-at-once
+          - contrast-at-once
+          - control-1000
+          - slow-300
+          - slow-1000
+          - slow-3000
+          - never
+          - no-portal
+        rep: [1, 2, 3]
+        include:
+          - platform: linux
+            os: ubuntu-26.04
+          - platform: macos
+            os: macos-latest
+          - platform: windows
+            os: windows-latest
+        exclude:
+          # The stand-in portal, the silent portal and no portal are Ubuntu's: a private session bus with its own portal.
+          - { platform: macos, case: slow-300 }
+          - { platform: macos, case: slow-1000 }
+          - { platform: macos, case: slow-3000 }
+          - { platform: macos, case: never }
+          - { platform: macos, case: no-portal }
+          - { platform: windows, case: slow-300 }
+          - { platform: windows, case: slow-1000 }
+          - { platform: windows, case: slow-3000 }
+          - { platform: windows, case: never }
+          - { platform: windows, case: no-portal }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The image, and what the display is (read before anything is measured)
+        run: |
+          uname -a
+          rustc -vV
+          cargo -V
+          case "$RUNNER_OS" in
+            macOS)
+              sw_vers
+              system_profiler SPDisplaysDataType | grep -i -E 'resolution|display type|ui looks like' || true
+              ;;
+            Windows)
+              powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | Format-List" || true
+              ;;
+          esac
+      - name: Install a portal, its GTK backend, a virtual display, xwd and winit's X11 library (Ubuntu)
+        if: matrix.platform == 'linux'
+        run: |
+          command -v dbus-daemon || echo "dbus-daemon: absent before install"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dbus dbus-daemon libglib2.0-bin gsettings-desktop-schemas \
+            xdg-desktop-portal xdg-desktop-portal-gtk xvfb xauth libxkbcommon-x11-0 x11-apps
+          # xwd is what reads the window's pixels: which package gave it is printed, so that a missing one is a visible fact.
+          command -v xwd || { echo "xwd: absent after x11-apps; trying the xwd package"; sudo apt-get install -y --no-install-recommends xwd; }
+          command -v xwd
+          dpkg -l xdg-desktop-portal xdg-desktop-portal-gtk | tail -n 2
+      - name: Bring the probe's lock to the path crates' own versions (and nothing else)
+        run: scripts/system-appearance-probe/relock.sh
+      - name: Build the probe (locked)
+        run: cargo build --locked --manifest-path scripts/system-appearance-probe/Cargo.toml
+      - name: The case, as the first program and then as a later one
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          CASE: ${{ matrix.case }}
+          REP: ${{ matrix.rep }}
+        run: |
+          bin="$PWD/scripts/system-appearance-probe/target/debug/snora-system-appearance-probe"
+          if [ "$PLATFORM" = windows ]; then bin="$bin.exe"; fi
+          export PROBE_BIN="$bin"
+          export PROBE_OUT="$PWD/probe-out"
+          if [ "$PLATFORM" = linux ]; then
+            # A virtual screen of its own size: the window is 300 x 200 logical pixels at (60, 60), and `xwd -root` reads all of it.
+            xvfb-run -a -s "-screen 0 640x480x24" scripts/system-appearance-probe/run.sh linux first-frame "$CASE" "$REP"
+          else
+            scripts/system-appearance-probe/run.sh "$PLATFORM" first-frame "$CASE" "$REP"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: first-frame-${{ matrix.platform }}-${{ matrix.case }}-${{ matrix.rep }}
+          path: probe-out/
+          if-no-files-found: warn
+          retention-days: 30
