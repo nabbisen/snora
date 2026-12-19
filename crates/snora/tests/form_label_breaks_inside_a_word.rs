@@ -1,7 +1,9 @@
 //! 0.67 follow-up, Unit 5b: **a form control's label breaks inside a word when the word cannot fit**, rather than being drawn past
 //! the control and cut by the window's edge.
 //!
-//! `accessibility.md` promises that caller text "wraps and is never clipped" (RFC-105). A form control's label is caller text, and
+//! `accessibility.md` says that caller text wraps between words everywhere (RFC-105) and that **an unbroken word also breaks inside itself
+//! in "form-control labels"** (the sentence as corrected on 2026-12-19, RFC-155 A-048; before it the book said caller text "wraps and
+//! is never clipped", which was wider than the guard, and which this file's first words quoted). A form control's label is caller text, and
 //! until 0.67 it wrapped with iced's default, `Wrapping::Word`, which breaks between words and never inside one: a word wider than
 //! the room was drawn past the control's own focus target and cut by the window. Unit 4's probe measured it on both paths and both
 //! renderers (a 108-character label cut from 150 px down on the engine path's toggler, 130 for the checkbox and the radio group).

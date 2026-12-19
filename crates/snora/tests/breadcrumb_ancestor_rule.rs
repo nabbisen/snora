@@ -409,3 +409,78 @@ fn an_empty_trail_draws_nothing_and_takes_no_stop() {
     }
     assert!(off.is_empty(), "{}", off.join("\n"));
 }
+
+// ---- A-066: the leaf is last, and plain (RFC-155 batch B1) --------------------------------------------------------------------------
+
+/// **The breadcrumb's leaf is last in reading order and is not a control** (A-066; the state register: "Breadcrumb leaf: position —
+/// last, and plain text"). A trail of three ancestors and a leaf, on both paths and in both directions: the leaf's text is after
+/// every ancestor's in reading order (to the right under LTR, to the left under RTL), the ancestors themselves are in the order they
+/// were given, the trail registers three focus targets (the ancestors; the leaf none), and the leaf's text lies inside none of them.
+/// **Would not catch** a leaf that is drawn last but is also given a rule (`the_leaf_has_no_rule` reads that), or how far from the
+/// last ancestor it sits.
+#[test]
+fn the_leaf_is_last_in_reading_order_and_is_no_control() {
+    use common::removal::Rig;
+    use snora::design::Tokens;
+    let t: &'static Tokens = Box::leak(Box::new(Tokens::light()));
+    for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+        for (path, el) in [
+            (
+                "engine",
+                snora::widget::app_breadcrumb(crumbs(), &ON_ACTION, dir),
+            ),
+            (
+                "design",
+                snora::design::widget::app_breadcrumb(t, crumbs(), &ON_ACTION, dir),
+            ),
+        ] {
+            let what = format!("{path}, {dir:?}");
+            let mut rig = Rig::new(el);
+            let runs = rig.text_runs();
+            let at = |label: &str| {
+                runs.iter()
+                    .find(|(t, _)| t == label)
+                    .unwrap_or_else(|| panic!("{what}: no text {label:?} in {runs:?}"))
+                    .1
+            };
+            // `after(a, b)`: `b` is after `a` in reading order.
+            let after = |a: Rectangle, b: Rectangle| match dir {
+                LayoutDirection::Ltr => b.x >= a.x + a.width - 0.5,
+                LayoutDirection::Rtl => b.x + b.width <= a.x + 0.5,
+            };
+            let leaf = at(LEAF);
+            for (i, ancestor) in ANCESTORS.iter().enumerate() {
+                assert!(
+                    after(at(ancestor), leaf),
+                    "{what}: the leaf {leaf:?} is not after the ancestor {ancestor:?} {:?} in reading order",
+                    at(ancestor)
+                );
+                if i > 0 {
+                    // The premise: the probe sees reading order at all (the ancestors are in the order they were given).
+                    assert!(
+                        after(at(ANCESTORS[i - 1]), at(ancestor)),
+                        "{what}: {ancestor:?} is not after {:?}: the reading-order probe cannot tell an order",
+                        ANCESTORS[i - 1]
+                    );
+                }
+            }
+            let targets = rig.targets();
+            assert_eq!(
+                targets.len(),
+                ANCESTORS.len(),
+                "{what}: a trail of {} ancestors and a leaf registers one focus target per ancestor and none for the leaf",
+                ANCESTORS.len()
+            );
+            assert!(
+                !targets.iter().any(|t| {
+                    let b = t.bounds;
+                    b.x <= leaf.x
+                        && leaf.x + leaf.width <= b.x + b.width
+                        && b.y <= leaf.y
+                        && leaf.y + leaf.height <= b.y + b.height
+                }),
+                "{what}: the leaf's text lies inside a focus target"
+            );
+        }
+    }
+}

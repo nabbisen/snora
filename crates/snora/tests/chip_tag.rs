@@ -11,6 +11,9 @@
 //!
 //! The boundary at 3:1 and the label in the sweeps' own words are `nontext_sweep.rs` and `text_sweep.rs`'s (scene `"tag"`);
 //! the style's derivation from `unselected` is `snora-style`'s. Each test has a breakage row in the review request.
+//!
+//! **RFC-155 batch B1 adds one test that is not about the tag**, beside its comparisons with the filter chip: a selected filter chip is
+//! the same box with the same text as an unselected one (A-067, B2-073), read with the helpers above.
 #![cfg(all(feature = "widgets", feature = "design"))]
 mod common;
 
@@ -328,6 +331,53 @@ fn a_tag_is_not_drawn_as_selected() {
         assert_ne!(
             tag, selected,
             "{name}: a tag is drawn with the selected chip's fill"
+        );
+    }
+}
+
+// ---- A-067, B2-073: a selected filter chip differs by color alone (RFC-155 batch B1) ----------------------------------------------------
+
+/// **A selected filter chip is the same box, with the same drawn extent and the same text, as an unselected one** (A-067, B2-073;
+/// `chips.md` and `accessibility.md`: "a selected chip's cue is a luminance difference, not a word or a shape", and snora adds no
+/// mark of its own), in every preset. Read from the same page under each: the focus target's box, the bounding box of every pixel
+/// that differs from the page, and the text runs (the label alone, no tick). The premise inside it: the two frames differ (a
+/// selected chip is not drawn like an unselected one), so equal boxes are a finding and not two blank frames.
+/// **Would not catch** what the color difference is (the contrast of the selected chip is `text_sweep.rs` and `drawn_contrast.rs`'s),
+/// or a mark added far outside the 280 x 200 region `boxed` reads.
+#[test]
+fn a_selected_filter_chip_differs_from_an_unselected_one_by_color_alone() {
+    for (name, t) in common::par::presets() {
+        let page = col(t.palette.background);
+        let read = |selected: bool| {
+            let el: Element<'static, Msg> =
+                chip::filter::<Msg>(&t, "Rust", selected, Some(Msg::Go), Ltr).into();
+            let (frame, mut rig) = shoot(&t, page, el);
+            let runs: Vec<String> = rig.text_runs().into_iter().map(|(t, _)| t).collect();
+            let target = rig.targets()[0].bounds;
+            (boxed(&frame), target, runs, frame)
+        };
+        let (drawn_off, target_off, runs_off, frame_off) = read(false);
+        let (drawn_on, target_on, runs_on, frame_on) = read(true);
+        assert_ne!(
+            frame_off, frame_on,
+            "{name}: a selected chip is drawn exactly like an unselected one (the premise: they differ)"
+        );
+        assert_eq!(
+            target_off, target_on,
+            "{name}: a selected chip is not the same box"
+        );
+        assert_eq!(
+            drawn_off, drawn_on,
+            "{name}: a selected chip's drawn extent differs from an unselected one's"
+        );
+        assert_eq!(
+            runs_off,
+            ["Rust"],
+            "{name}: an unselected chip draws its label and nothing else"
+        );
+        assert_eq!(
+            runs_on, runs_off,
+            "{name}: a selected chip draws other text than an unselected one"
         );
     }
 }

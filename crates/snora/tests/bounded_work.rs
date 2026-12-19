@@ -30,8 +30,21 @@
 //! Each size is measured as the **minimum of several runs**, because the
 //! minimum is the run least disturbed by whatever else the machine was
 //! doing; an average would fold that noise in.
+//!
+//! # RFC-155 batch B1: what else is held here, and what is not
+//!
+//! Beside the toast bound above (30, loose on purpose) the tests below hold a **tighter** bound, 20, for the work that is
+//! linear today and was measured so (RFC-155 Unit 0, request C: 10x the items took 11 to 12x the time): a toast layout over two
+//! decades, a `LogicalRow` of N children, a layout with every surface populated plus N toasts, and an open menu of N items.
+//! 20 is `n^1.3`: a quadratic (100) or an `n^1.5` (32) fails it, an `n log n` does not. **The side bar and the tab bar are not
+//! here**: 10x their items takes 57 to 64x the time today (RFC-155 request C, D-5), so a bound for them would fail; it joins this
+//! file with the fix. The header's menu titles have not been timed yet.
+//!
+//! One test here is not a timing: `prefabs_draw_every_item_they_are_given` counts what is drawn, and runs in every build.
 
 #![cfg(feature = "widgets")]
+
+mod common;
 
 use std::time::{Duration, Instant};
 
@@ -55,6 +68,7 @@ const RUNS: usize = 5;
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
     Dismiss(u64),
+    Go,
 }
 
 /// Build and lay out `count` toasts, and return how long that took.
@@ -174,4 +188,293 @@ fn diffing_a_list_is_not_quadratic() {
         large.as_secs_f64() * 1e3,
         small.as_secs_f64() * 1e3,
     );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// RFC-155 batch B1: the tighter bound, for what is linear today
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// **The tighter bound**: 10x the input may take at most this many times as long. `n^1.3`. Linear measured 11 to 12 here (RFC-155
+/// request C, the same best-of-five), a quadratic is 100, `n^1.5` is 32; an `n log n` (about 13 at these sizes) passes, which is
+/// the price of a bound a noisy runner can keep.
+const MAX_NEAR_LINEAR: f64 = 20.0;
+
+/// What a case times: given the size, the data is made **outside** the clock (the returned closure is what is timed: the element
+/// built from it, and its layout in the simulator).
+type Prep = dyn Fn(usize) -> Box<dyn FnOnce() -> Element<'static, Msg>>;
+
+fn time_of(prep: &Prep, count: usize) -> Duration {
+    (0..RUNS)
+        .map(|_| {
+            let build = prep(count);
+            let start = Instant::now();
+            let element = build();
+            let ui =
+                Simulator::with_size(iced::Settings::default(), Size::new(1024.0, 768.0), element);
+            let elapsed = start.elapsed();
+            drop(ui);
+            elapsed
+        })
+        .min()
+        .expect("RUNS is non-zero")
+}
+
+/// The time at `small` items, at ten times as many, and their ratio (after one untimed pass).
+fn decade(what: &str, prep: &Prep, small: usize) -> f64 {
+    let _ = time_of(prep, small);
+    let (a, b) = (time_of(prep, small), time_of(prep, small * 10));
+    let ratio = b.as_secs_f64() / a.as_secs_f64();
+    println!(
+        "bounded_work: {what}: {small} in {:.2}ms, {} in {:.2}ms, ratio {ratio:.2} (linear is ~10, the bound is {MAX_NEAR_LINEAR})",
+        a.as_secs_f64() * 1e3,
+        small * 10,
+        b.as_secs_f64() * 1e3,
+    );
+    ratio
+}
+
+fn assert_near_linear(what: &str, ratio: f64, small: usize) {
+    assert!(
+        ratio < MAX_NEAR_LINEAR,
+        "{what}: {} items took {ratio:.2}x as long as {small}. Linear is about 10 and the bound is {MAX_NEAR_LINEAR}; a ratio \
+         past it means the work per item grows with the number of items",
+        small * 10,
+    );
+}
+
+static ON_MENU: fn(snora::MenuAction<u8, u32>) -> Msg = |_| Msg::Go;
+static ON_MENU_8: fn(snora::MenuAction<u8, u8>) -> Msg = |_| Msg::Go;
+
+fn menu_of(count: usize) -> snora::Menu<u8, u32> {
+    snora::Menu {
+        id: 0u8,
+        label: "File".into(),
+        icon: None,
+        items: (0..count)
+            .map(|i| snora::MenuItem {
+                menu_id: 0u8,
+                id: i as u32,
+                label: format!("Item {i}"),
+                icon: None,
+            })
+            .collect(),
+    }
+}
+
+/// **C3-P-04, "Toast rendering: linear in toast count"** (`performance-envelope.md`), at two decades and with the tighter bound: 100
+/// to 1,000 and 1,000 to 10,000 toasts each take less than 20x as long. The test above holds one decade at 30, which an `n^1.4`
+/// passes. **Would not catch** an `n log n`, or a cost that only grows past 10,000 toasts.
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn laying_out_toasts_is_near_linear_over_two_decades() {
+    let prep: &Prep = &|count| {
+        let toasts: Vec<Toast<Msg>> = (0..count)
+            .map(|i| {
+                Toast::new(
+                    i as u64,
+                    ToastIntent::Info,
+                    "Saved",
+                    "All good.",
+                    Msg::Dismiss(i as u64),
+                )
+            })
+            .collect();
+        Box::new(move || {
+            let body: Element<'static, Msg> = iced::widget::text("body").into();
+            render(AppLayout::new(body).toasts(toasts))
+        })
+    };
+    assert_near_linear("toasts, 100 to 1,000", decade("toasts", prep, 100), 100);
+    assert_near_linear("toasts, 1,000 to 10,000", decade("toasts", prep, N), N);
+}
+
+/// **C3-P-05, "the direction helpers (`row_dir`) are constant or linear in the child count"**: a `LogicalRow` of N pushed children
+/// takes under 20x as long at 10x the children. `horizontal_align` is a constant `match` and is not timed.
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn a_logical_row_is_linear_in_its_children() {
+    let prep: &Prep = &|count| {
+        let labels: Vec<String> = (0..count).map(|i| format!("c{i}")).collect();
+        Box::new(move || {
+            let mut row = snora::direction::LogicalRow::new(snora::LayoutDirection::Ltr);
+            for label in labels {
+                row = row.push(iced::widget::text(label));
+            }
+            iced::widget::container(row).into()
+        })
+    };
+    assert_near_linear("a LogicalRow", decade("a LogicalRow", prep, N), N);
+}
+
+/// **C3-P-03, "`render(AppLayout)` is linear in the populated surfaces and toasts"**: a layout with a header, a side bar, a footer,
+/// a dialog and a sheet, plus N toasts, takes under 20x as long at 10x the toasts. **Would not catch** a surface whose cost grows
+/// with something this layout does not vary (it has five side bar items and no menu items: the menu has its own test).
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn laying_out_every_surface_plus_toasts_is_linear_in_the_toasts() {
+    let prep: &Prep = &|count| {
+        let toasts: Vec<Toast<Msg>> = (0..count)
+            .map(|i| {
+                Toast::new(
+                    i as u64,
+                    ToastIntent::Info,
+                    "Saved",
+                    "All good.",
+                    Msg::Dismiss(i as u64),
+                )
+            })
+            .collect();
+        Box::new(move || {
+            let menus = vec![snora::Menu {
+                id: 0u8,
+                label: "File".into(),
+                icon: None,
+                items: vec![snora::MenuItem {
+                    menu_id: 0u8,
+                    id: 0u8,
+                    label: "Open".into(),
+                    icon: None,
+                }],
+            }];
+            let header = snora::widget::app_header(
+                "App",
+                menus,
+                &ON_MENU_8,
+                Some(&0u8),
+                None,
+                snora::LayoutDirection::Ltr,
+            );
+            let bar = snora::SideBar {
+                items: (0..5u8)
+                    .map(|i| snora::SideBarItem {
+                        view_id: i,
+                        icon: snora::Icon::Text("S".into()),
+                        tooltip: format!("Item {i}"),
+                        on_press: Msg::Go,
+                    })
+                    .collect(),
+                active: 0u8,
+            };
+            let body: Element<'static, Msg> = iced::widget::text("body").into();
+            render(
+                AppLayout::new(body)
+                    .header(header)
+                    .side_bar(snora::widget::app_side_bar(
+                        bar,
+                        snora::LayoutDirection::Ltr,
+                    ))
+                    .footer(iced::widget::text("footer").into())
+                    .dialog(snora::Dialog::new(iced::widget::text("dialog").into()))
+                    .sheet(snora::Sheet::new(iced::widget::text("sheet").into()))
+                    .toasts(toasts)
+                    .on_close_menus(Msg::Go)
+                    .on_close_modals(Msg::Go),
+            )
+        })
+    };
+    assert_near_linear(
+        "every surface populated plus toasts",
+        decade("every surface plus toasts", prep, N),
+        N,
+    );
+}
+
+/// **C3-P-08 and D3-58 (the menu half): an open menu of N items is linear in N** (10x the items under 20x the time). The side bar and
+/// the tab bar are **not** held here: they are superlinear today (the module documentation).
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn an_open_menu_is_linear_in_its_items() {
+    let prep: &Prep = &|count| {
+        let menu = menu_of(count);
+        Box::new(move || {
+            snora::widget::render_menu(menu, &ON_MENU, true, snora::LayoutDirection::Ltr)
+        })
+    };
+    assert_near_linear("an open menu", decade("an open menu", prep, N), N);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// D3-58: a prefab draws every item the caller passes
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// **D3-58, "prefabs render every item the caller passes; capping is the caller's job"**: a side bar, a tab bar and an open menu
+/// given 10, 100 and 1,000 items each lay out **every one** of them (the side bar's focus targets, the tab bar's and the menu's text
+/// runs are counted, and the last item is found by its label). **Would not catch** an item that is laid out but drawn empty, or a
+/// cap above 1,000; and it counts the unstyled path (the design path builds the same lists, `design_chrome_drawn.rs` reads its
+/// padding).
+///
+/// The control inside it: a run whose label does not start with the prefix is not counted, so the count would not equal the
+/// number of runs by accident.
+#[test]
+fn prefabs_draw_every_item_they_are_given() {
+    use common::removal::Rig;
+    static ON_TAB: fn(snora::TabAction<u32>) -> Msg = |_| Msg::Go;
+
+    for count in [10usize, 100, 1_000] {
+        let bar = snora::SideBar {
+            items: (0..count)
+                .map(|i| snora::SideBarItem {
+                    view_id: i as u32,
+                    icon: snora::Icon::Text("S".into()),
+                    tooltip: format!("Item {i}"),
+                    on_press: Msg::Go,
+                })
+                .collect(),
+            active: 0u32,
+        };
+        let mut rig = Rig::sized(
+            snora::widget::app_side_bar(bar, snora::LayoutDirection::Ltr),
+            Size::new(800.0, 600.0),
+        );
+        assert_eq!(
+            rig.targets().len(),
+            count,
+            "a side bar given {count} items has a focus target for each"
+        );
+
+        let tabs = snora::TabBar {
+            tabs: (0..count)
+                .map(|i| snora::Tab {
+                    id: i as u32,
+                    label: format!("Tab {i}"),
+                    icon: None,
+                })
+                .collect(),
+            active: 0u32,
+        };
+        let mut rig = Rig::sized(
+            snora::widget::app_tab_bar(tabs, &ON_TAB, snora::LayoutDirection::Ltr),
+            Size::new(800.0, 600.0),
+        );
+        let runs: Vec<String> = rig.text_runs().into_iter().map(|(t, _)| t).collect();
+        assert_eq!(
+            runs.iter().filter(|t| t.starts_with("Tab ")).count(),
+            count,
+            "a tab bar given {count} tabs draws a label for each"
+        );
+        assert!(
+            runs.contains(&format!("Tab {}", count - 1)),
+            "the last of {count} tabs is found by its label"
+        );
+
+        let mut rig = Rig::sized(
+            snora::widget::render_menu(menu_of(count), &ON_MENU, true, snora::LayoutDirection::Ltr),
+            Size::new(800.0, 600.0),
+        );
+        let runs: Vec<String> = rig.text_runs().into_iter().map(|(t, _)| t).collect();
+        assert_eq!(
+            runs.iter().filter(|t| t.starts_with("Item ")).count(),
+            count,
+            "an open menu given {count} items draws a label for each"
+        );
+        assert!(
+            runs.contains(&format!("Item {}", count - 1)),
+            "the last of {count} menu items is found by its label"
+        );
+        // The control: the menu's own title is a run that is not an item.
+        assert!(
+            runs.iter().any(|t| !t.starts_with("Item ")),
+            "the count has something to tell apart from (the menu's own label)"
+        );
+    }
 }

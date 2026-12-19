@@ -310,6 +310,66 @@ fn the_breadcrumbs_padding_and_gap_are_the_mapped_tokens_as_drawn() {
     }
 }
 
+/// **The breadcrumb's vertical padding** (W1-068; `chrome-geometry.md`: the trail's padding is `Spacing::xs` down): the trail's top
+/// inset around its first crumb is `xs`, and the trail is as tall as its tallest crumb button plus `xs` above and below, on the default
+/// scale and a doubled one. The test above reads the trail's horizontal padding and a crumb's own padding but never the trail's
+/// vertical inset (`first.y - root.y`), so a literal 4.0 there passed on the default scale (and `snora-widgets`' own token-wiring test
+/// reads the number, not the drawing). **Would not catch** the unstyled path's literals (they are 4 as well; the two paths are not
+/// compared here) or the crumb's separator gap (read above).
+#[test]
+fn the_breadcrumbs_vertical_padding_is_xs_as_drawn() {
+    for (scale, t) in scales() {
+        let crumbs = vec![
+            Crumb::ancestor(0u8, "Root"),
+            Crumb::ancestor(1, "Mid"),
+            Crumb::leaf(2, "Here"),
+        ];
+        static F: fn(BreadcrumbAction<u8>) -> Msg = on_crumb;
+        let s = seen(dw::app_breadcrumb(t, crumbs, &F, LayoutDirection::Ltr));
+        let first = s.targets[0];
+        near(
+            &format!("{scale}: trail top inset around the first crumb (xs)"),
+            first.y - s.root.y,
+            t.spacing.xs,
+        );
+        let tallest = s.targets.iter().map(|r| r.height).fold(0.0_f32, f32::max);
+        near(
+            &format!("{scale}: trail height is its tallest crumb button plus xs above and below"),
+            s.root.height,
+            tallest + 2.0 * t.spacing.xs,
+        );
+    }
+}
+
+/// **A card's content starts `Spacing::md` in from the card's edge** (B1-009; `cards.md`: a card pads its content by `md`, the border
+/// is drawn inside the padding). A card of one text, on the default scale (`md` 12) and a doubled one (`md` 24): the text starts `md`
+/// from the card's left and top edges, and the card is the text's height plus `md` above and below. **Would not catch** the card's
+/// right edge (a card takes its parent's width in this probe, so only the left and the vertical sum are read), or the three styles
+/// (`surface`, `raised`, `selected` share `make_card`; `surface` is the one read).
+#[test]
+fn a_cards_content_starts_md_in_from_its_edge() {
+    use snora::design::card;
+    for (scale, t) in scales() {
+        let s = seen(card::surface(t, text("Card")));
+        let label = s.text("Card");
+        near(
+            &format!("{scale}: card left padding (md)"),
+            label.x - s.root.x,
+            t.spacing.md,
+        );
+        near(
+            &format!("{scale}: card top padding (md)"),
+            label.y - s.root.y,
+            t.spacing.md,
+        );
+        near(
+            &format!("{scale}: card height is the text plus md above and below"),
+            s.root.height,
+            label.height + 2.0 * t.spacing.md,
+        );
+    }
+}
+
 /// **The side bar**: the rail's vertical padding `Spacing::lg`, the gap between its buttons `Spacing::md`.
 #[test]
 fn the_side_bars_padding_and_gap_are_the_mapped_tokens_as_drawn() {
