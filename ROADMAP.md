@@ -125,9 +125,10 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 **Which gates are met, and which are open, is stated in the register only** (owner, 2026-12-16, RFC-152 B-7), so the
 two never disagree.
 
-**Every open gate waits on something outside this project:** an iced major upgrade, an adopter reaching production,
-or a recipe's use by a consumer. There is no queue of snora-side work between here and 1.0, so the honest question is
-"what has to happen elsewhere?", not "when will you finish?".
+**No open gate waits on a queue of snora-side work.** Each waits on something outside this project (an iced major
+upgrade, an adopter reaching production, or a recipe's use by a consumer), or, where a change of snora's own reopened
+it, on time: it is re-earned two minors after the last change, as the additive-only covenant says. So the honest
+question is "what has to happen elsewhere, and when?", not "when will you finish?".
 
 We are not rushing to 1.0. Pre-1.0 SemVer serves snora well: a minor version can carry a small breaking change when it
 is justified, and the migration guide says what to do.
