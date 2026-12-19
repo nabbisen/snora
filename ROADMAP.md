@@ -66,10 +66,11 @@ whole book audited for what is current.
    owner, 2026-12-19).** snora keeps `tokio` on purpose, and the install page and `Cargo.toml` say why. On iced's
    `thread-pool`, each panicking task kills a worker for good (measured in Unit 0), and `tokio` costs one crate and
    1.7 %. The quick start no longer names it. Choosing another executor is deferred, below. Nothing is announced.
-3. **What the release relies on is tested:** coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
+3. **What the release relies on is tested** ([RFC-155](rfcs/proposed/155-what-a-release-relies-on-is-not-all-held-by-a-test.md),
+   proposed 2026-12-19): coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
    checklist items. Unit 0 maps each to a test that would fail. The builds close the gaps, including **a headless
    end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check
-   (the owner, 2026-12-16: nobody does a hand pass). The rows in RFC-151's and the token RFC's areas stay held until
+   (the owner, 2026-12-16: nobody does a hand pass). The rows in RFC-151's and RFC-153's areas stay held until
    those are built.
 4. **The first frame following the system** (stikk's letter, owner D-2): our runs show macOS answering 0.5 to 0.8 s
    after every start, so a reader who chose dark may see a light default. It must need no extra call, and never make
