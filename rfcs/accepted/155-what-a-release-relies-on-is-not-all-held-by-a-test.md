@@ -58,6 +58,8 @@ From the 0.73 cut's item-by-item map (2026-12-16):
   - **#17:** the header's sides are checked as a mirror of left-to-right, not by where they are on screen.
 - **1 not held:** #13, the "→ RTL" label. It is the example's own code.
 
+> **Corrected by Unit 0 (2026-12-19, request B).** The 11/6/1 above could not be reproduced from the map's own lists. Counted by one stated rule (a named test, read, fails when the library behaviour stops holding): **14 held, 3 in part (#8, #11, #17), 1 not held (#13)**. Counting the example's own wiring as well, as P-5 does: **0 of 18 held end to end** (no test names the example). Unit 2 builds that.
+
 **The example's own wiring ships in no crate,** but it is what an adopter copies: the workbench page calls its source "a
 copy-paste reference".
 

@@ -15,7 +15,10 @@ amendments win.
 
 - **No window opens on this machine.** Do not run the probe here: it opens a real window, and on this machine every
   window, a nested X server included, joins the owner's desktop.
-- **Nothing on this machine's session bus, settings or portal** is read or written.
+- **Nothing on this machine's session bus, settings or portal** is read or written. The session bus is the account's
+  bus, the one the owner's desktop uses. **A private bus is allowed** (ruled 2026-12-19) when it is started with an empty
+  environment and a config of its own with no service directory, so nothing can be activated on it, and stopped by its
+  pid. That is what `crates/snora/tests/system_appearance_portal.rs` does.
 - **Settings are changed only on GitHub's runners,** by the workflow's own scripts, as the probe already does.
 
 What runs here is building the probe and its checks, through the heat guard.
