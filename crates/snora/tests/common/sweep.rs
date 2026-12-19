@@ -1058,6 +1058,97 @@ pub fn read_run(frame: &[u8], b: Rectangle) -> Option<([u8; 3], [u8; 3], f32)> {
     (best > 1.05).then_some((ink, bg, best))
 }
 
+/// What `read_run` read: the ink, the background and the contrast between them.
+pub type Reading = ([u8; 3], [u8; 3], f32);
+
+/// **The one rule for a run read blank** (RFC-155 A-2; every caller of [`read_run`] goes through it): a run whose box holds no ink
+/// **fails**, unless its scene declares it empty (`Kind::Gap`). It is returned as a message that names the preset, the scene and
+/// the run, and never skipped: before this a blank run was dropped from the sweep without a word, in two of the three callers, and a
+/// label drawn in its own fill color left the sweep with one cell fewer and nothing to say why.
+///
+/// `Ok(None)` is only a run declared empty that is blank, which is what it says it is. A gap's box that holds ink (it does, by
+/// design: it is drawn under the mark) is `Ok(Some(..))` and is not tested for blankness; the other half of the rule is
+/// [`gaps_without_their_mark`].
+pub fn read_listed_run(
+    frame: &[u8],
+    b: Rectangle,
+    declared_empty: bool,
+    preset: &str,
+    scene: &str,
+    run: &str,
+) -> Result<Option<Reading>, String> {
+    match read_run(frame, b) {
+        Some(read) => Ok(Some(read)),
+        None if declared_empty => Ok(None),
+        None => Err(format!(
+            "blank run: {preset} / {scene}: {run:?} draws no ink, and the scene does not declare it empty (Kind::Gap): a run that \
+             draws nothing is a defect, and is not skipped"
+        )),
+    }
+}
+
+/// [`read_listed_run`] for a caller that has no run it could declare empty (the tooltip's body, the link's underline band): the run
+/// is read, or the message says it is blank.
+pub fn read_present_run(
+    frame: &[u8],
+    b: Rectangle,
+    preset: &str,
+    scene: &str,
+    run: &str,
+) -> Result<Reading, String> {
+    read_listed_run(frame, b, false, preset, scene, run)
+        .map(|read| read.expect("a run that is not declared empty is read, or it is an error"))
+}
+
+/// Whether `outer` covers `inner`: every side of `inner` is inside `outer`, to within half a logical pixel (the two boxes are laid out
+/// by different widgets, and the layout rounds).
+pub fn covers(outer: Rectangle, inner: Rectangle) -> bool {
+    const SLACK: f32 = 0.5;
+    outer.x <= inner.x + SLACK
+        && outer.y <= inner.y + SLACK
+        && outer.x + outer.width + SLACK >= inner.x + inner.width
+        && outer.y + outer.height + SLACK >= inner.y + inner.height
+}
+
+/// **The second half of the rule** (RFC-155 A-2, as the architect ruled it for `Kind::Gap`): a scene that declares a gap also lists
+/// **the mark drawn over it**, a `Glyph` run whose box covers the gap's, and that mark's run is read non-blank. So a gap whose mark
+/// is gone, or is drawn blank, fails. The gap itself is not tested for blankness: its box holding ink is its design (the doc of
+/// [`Kind::Gap`]).
+///
+/// **"Covers", not "overlaps"** (a finding of RFC-155 Unit 1): the disabled removable chip draws its slash across the close mark, and
+/// the close mark's box overlaps the gap's too (it is the mark *under* the gap, the one the gap keeps the slash from running into). A
+/// rule that took any overlapping glyph would be satisfied by the close mark when the slash is gone, and would not fail. The slash is
+/// laid out in the gap's own box, so it covers it; the close mark, smaller, does not.
+///
+/// `found` is the runs of one frame, `frame` its pixels, `scene` the scene's table.
+pub fn gaps_without_their_mark(
+    scene: &Scene,
+    found: &[(String, Rectangle)],
+    frame: &[u8],
+    preset: &str,
+    where_: &str,
+) -> Vec<String> {
+    let mut bad = Vec::new();
+    for (_, gap) in found
+        .iter()
+        .filter(|(s, _)| matches!(kind_of(scene, s), Some(Kind::Gap(_))))
+    {
+        let marks: Vec<&(String, Rectangle)> = found
+            .iter()
+            .filter(|(s, b)| matches!(kind_of(scene, s), Some(Kind::Glyph(_))) && covers(*b, *gap))
+            .collect();
+        let drawn = marks.iter().any(|(_, b)| read_run(frame, *b).is_some());
+        if !drawn {
+            bad.push(format!(
+                "gap with no mark: {preset} / {where_}: a gap is drawn behind a mark, and no Glyph run listed in the scene's table \
+                 that covers the gap's box is read with ink ({} listed cover it)",
+                marks.len()
+            ));
+        }
+    }
+    bad
+}
+
 // ---- the sweep ---------------------------------------------------------------------------------------------------------------------
 
 /// One measured cell.
@@ -1079,10 +1170,13 @@ pub struct Cell {
 
 /// Every run of every scene, in every preset, on every neutral surface, in each state and each
 /// direction the widget has. **A run that the scene's table does not name is returned in `unlisted`**
-/// (tripwire 1), not skipped.
+/// (tripwire 1), not skipped; **a run read blank is returned in `blank`** (RFC-155 A-2), not skipped either.
 pub struct Sweep {
     pub cells: Vec<Cell>,
     pub unlisted: Vec<String>,
+    /// **A run read blank that its scene does not declare empty, and a gap with no mark over it** (RFC-155 A-2): each a message
+    /// that names the preset, the scene and the run. Empty is what the real scenes give.
+    pub blank: Vec<String>,
 }
 
 pub fn kind_of(sc: &Scene, text: &str) -> Option<Kind> {
@@ -1100,8 +1194,9 @@ pub fn sweep_of(scenes: Vec<Scene>, only: Option<&str>) -> Sweep {
     let parts = super::par::by_preset(|preset, tokens| {
         let mut cells = Vec::new();
         let mut unlisted = Vec::new();
+        let mut blank = Vec::new();
         if only.is_some_and(|o| o != preset) {
-            return (cells, unlisted);
+            return (cells, unlisted, blank);
         }
         let t = leak(tokens);
         let theme = design_theme(t);
@@ -1141,7 +1236,19 @@ pub fn sweep_of(scenes: Vec<Scene>, only: Option<&str>) -> Sweep {
                                         unlisted.push(msg);
                                     }
                                 }
-                                if let Some((ink, bg, r)) = read_run(frame, *b) {
+                                let declared_empty = matches!(kind, Some(Kind::Gap(_)));
+                                let read = read_listed_run(
+                                    frame,
+                                    *b,
+                                    declared_empty,
+                                    preset,
+                                    &format!("{scene_name} / {dir:?} / {surface} / {state}"),
+                                    s,
+                                );
+                                if let Err(msg) = &read {
+                                    blank.push(msg.clone());
+                                }
+                                if let Ok(Some((ink, bg, r))) = read {
                                     cells.push(Cell {
                                         preset,
                                         scene: scene_name,
@@ -1157,6 +1264,19 @@ pub fn sweep_of(scenes: Vec<Scene>, only: Option<&str>) -> Sweep {
                                     });
                                 }
                             }
+                            // The second half of the rule: a gap has its mark, drawn with ink.
+                            let here: Vec<(String, Rectangle)> = found
+                                .iter()
+                                .filter(|(_, b)| only.is_none_or(|tb| inside(*b, tb)))
+                                .cloned()
+                                .collect();
+                            blank.extend(gaps_without_their_mark(
+                                sc,
+                                &here,
+                                frame,
+                                preset,
+                                &format!("{scene_name} / {dir:?} / {surface} / {state}"),
+                            ));
                         };
                     record("rest", None, &found, &frame, None);
                     if !sc.states {
@@ -1180,13 +1300,19 @@ pub fn sweep_of(scenes: Vec<Scene>, only: Option<&str>) -> Sweep {
                 }
             }
         }
-        (cells, unlisted)
+        (cells, unlisted, blank)
     });
     let mut cells = Vec::new();
     let mut unlisted = Vec::new();
-    for (c, u) in parts {
+    let mut blank = Vec::new();
+    for (c, u, b) in parts {
         cells.extend(c);
         unlisted.extend(u);
+        blank.extend(b);
     }
-    Sweep { cells, unlisted }
+    Sweep {
+        cells,
+        unlisted,
+        blank,
+    }
 }

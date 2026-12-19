@@ -151,6 +151,19 @@ fn every_word_holds_its_presets_level_and_every_glyph_3_to_1_in_both_directions(
         "text runs no scene's table names (tripwire 1: add the row, with its kind):\n  {}",
         sweep.unlisted.join("\n  ")
     );
+    assert!(
+        sweep.blank.is_empty(),
+        "{} runs read blank and not declared empty, or gaps with no mark over them (RFC-155 A-2; the first {}):\n  {}",
+        sweep.blank.len(),
+        sweep.blank.len().min(20),
+        sweep
+            .blank
+            .iter()
+            .take(20)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
     let failures = under(&sweep.cells);
     // The lowest word in each scene, for the log (`--nocapture`).
     let mut lowest: std::collections::BTreeMap<&str, (f32, String)> = Default::default();
@@ -467,9 +480,15 @@ fn a_tooltips_text_holds_the_level() {
                     width: (fx1 - fx0 + 1) as f32 / scale,
                     height: (fy1 - fy0 + 1) as f32 / scale,
                 };
-                let (ink, bg, r) = read_run(&hot, b).unwrap_or_else(|| {
-                    panic!("{preset} / {name} / {surface}: no ink in the tooltip")
-                });
+                // A tooltip body with no ink is the one rule for a blank run (RFC-155 A-2), not a message of its own.
+                let (ink, bg, r) = read_present_run(
+                    &hot,
+                    b,
+                    preset,
+                    &format!("tooltip {name} / {surface}"),
+                    "the tooltip's body",
+                )
+                .unwrap_or_else(|msg| panic!("{msg}"));
                 cells += 1;
                 if r + TOLERANCE < level(preset) {
                     failures.push(format!(
@@ -549,6 +568,170 @@ fn a_planted_word_under_its_level_is_found() {
             .iter()
             .any(|m| m.contains("Extra label") && m.contains("word")),
         "the grey label (200,200,200 on white, 1.7:1) should be under: {found:?}"
+    );
+}
+
+/// **A run read blank and not declared empty fails** (RFC-155 A-2, the first half of the rule; `read_listed_run` in
+/// `common/sweep.rs`, which the scene sweep, the tooltip and the link's band all use). Before it a blank run was dropped from the
+/// sweep without a word in two of its three callers, so a label drawn in its own fill color left a cell fewer and nothing to say why.
+///
+/// **What it holds:** the real tab bar has no blank run; the planted label (white, on `light_aaa`'s white page, **listed** as a word
+/// so that tripwire 1 does not report it first) is read blank on the surfaces that are the page's own color, and the message names the
+/// preset, the scene, the run and the surface; **declared as a gap** it is not reported as blank (control). **What it would not catch:**
+/// a run that is blank in one state and not in the rest of the cells of its scene (each cell is read, so it would be reported with its
+/// state), and the tooltip's and the link's band's own callers: those panic and fail the test that reads them.
+#[test]
+fn a_run_read_blank_and_not_declared_empty_fails() {
+    let real = sweep_of(
+        vec![scenes().into_iter().find(|s| s.name == "tab bar").unwrap()],
+        Some("light_aaa"),
+    );
+    assert!(real.blank.is_empty(), "{:?}", real.blank);
+    // THE PLANT: a label as white as `light_aaa`'s page, listed as a word.
+    const AS_A_WORD: [(&str, Kind); 6] = [
+        ("Tab0", Kind::Word),
+        ("Tab1", Kind::Word),
+        ("Tab2", Kind::Word),
+        ("Tab3", Kind::Word),
+        ("\u{2605}", Kind::Glyph("icon")),
+        ("Extra label", Kind::Word),
+    ];
+    let mut planted = tab_bar_with_a_scratch_label(255);
+    planted.runs = &AS_A_WORD;
+    let found = sweep_of(vec![planted], Some("light_aaa"));
+    assert!(found.unlisted.is_empty(), "premise: {:?}", found.unlisted);
+    let blank: Vec<&String> = found
+        .blank
+        .iter()
+        .filter(|m| m.starts_with("blank run: light_aaa / tab bar / "))
+        .filter(|m| m.contains("\"Extra label\" draws no ink"))
+        .collect();
+    assert!(
+        !blank.is_empty(),
+        "the white label should be read blank and reported with its preset, scene and run: {:?}",
+        found.blank
+    );
+    assert!(
+        blank.iter().any(|m| m.contains("/ background /")),
+        "premise: the page's own color is a surface it is blank on: {blank:?}"
+    );
+    // THE CONTROL: the same label, declared as a gap, is declared empty and not reported as blank.
+    const AS_A_GAP: [(&str, Kind); 6] = [
+        ("Tab0", Kind::Word),
+        ("Tab1", Kind::Word),
+        ("Tab2", Kind::Word),
+        ("Tab3", Kind::Word),
+        ("\u{2605}", Kind::Glyph("icon")),
+        ("Extra label", Kind::Gap("planted")),
+    ];
+    let mut declared = tab_bar_with_a_scratch_label(255);
+    declared.runs = &AS_A_GAP;
+    let found = sweep_of(vec![declared], Some("light_aaa"));
+    assert!(
+        !found.blank.iter().any(|m| m.starts_with("blank run:")),
+        "a run declared empty is not reported as blank: {:?}",
+        found.blank
+    );
+}
+
+/// The runs of the disabled removable chip without its slash listed (the mark a gap is drawn behind): the plant of the gap rule.
+const CHIP_WITHOUT_ITS_SLASH: [(&str, Kind); 3] = [("Tag", Kind::Word), CLOSE, SLASH_GAP];
+
+/// **A gap has its mark** (RFC-155 A-2, the second half of the rule; `gaps_without_their_mark`). A scene that declares a
+/// `Kind::Gap` lists the mark drawn over it, a glyph whose box covers the gap's, and that mark is read with ink. A gap's own box
+/// holding ink is its design and is not tested.
+///
+/// **What it holds:** the real disabled chip, both of them, have it; with the slash left out of the table the gap has no mark, and
+/// the close mark under the gap, which overlaps its box, does not stand in for it (it does not cover it); a mark listed and drawn
+/// blank, and a mark listed and drawn in a box too small to cover the gap, fail the same way (a synthetic frame, since the real
+/// chip's slash cannot be drawn blank without a change of source: the plant of the request does that). **What it would not catch:**
+/// a gap whose mark is drawn, covers it and is the wrong glyph (the table names which glyph it is).
+#[test]
+fn a_gap_without_its_mark_fails() {
+    // The real scenes.
+    for name in [
+        "removable chip, selected, disabled",
+        "removable chip, unselected, disabled",
+    ] {
+        let real = sweep_of(
+            vec![scenes().into_iter().find(|s| s.name == name).unwrap()],
+            Some("light_aaa"),
+        );
+        assert!(real.blank.is_empty(), "{name}: {:?}", real.blank);
+        assert!(
+            real.cells
+                .iter()
+                .any(|c| matches!(c.kind, Some(Kind::Gap(_)))),
+            "premise: {name}: the gap is a run the sweep reads"
+        );
+    }
+    // THE PLANT: the slash is not listed.
+    let mut scene = scenes()
+        .into_iter()
+        .find(|s| s.name == "removable chip, selected, disabled")
+        .unwrap();
+    scene.runs = &CHIP_WITHOUT_ITS_SLASH;
+    let found = sweep_of(vec![scene], Some("light_aaa"));
+    assert!(
+        found.blank.iter().any(|m| m
+            .starts_with("gap with no mark: light_aaa / removable chip, selected, disabled / ")),
+        "a gap with no listed mark covering it must be reported, though the close mark under it overlaps it: {:?}",
+        found.blank
+    );
+
+    // The same rule on a synthetic frame, where the mark can be made blank, or too small.
+    let scene = scenes()
+        .into_iter()
+        .find(|s| s.name == "removable chip, selected, disabled")
+        .unwrap();
+    let gap = Rectangle {
+        x: 100.0,
+        y: 24.0,
+        width: 14.0,
+        height: 18.0,
+    };
+    let slash = Rectangle {
+        x: 100.0,
+        y: 24.0,
+        width: 14.0,
+        height: 18.0,
+    };
+    let small = Rectangle {
+        x: 102.0,
+        y: 24.0,
+        width: 9.0,
+        height: 18.0,
+    };
+    let found = |marks: &[(&str, Rectangle)]| -> Vec<(String, Rectangle)> {
+        let mut v = vec![(String::new(), gap)];
+        v.extend(marks.iter().map(|(s, b)| ((*s).to_owned(), *b)));
+        v
+    };
+    let blank_frame = vec![255u8; 800 * SCALE * 600 * SCALE * 4];
+    let mut inked = blank_frame.clone();
+    for y in (24 * SCALE)..(42 * SCALE) {
+        for x in (104 * SCALE)..(108 * SCALE) {
+            let i = (y * 800 * SCALE + x) * 4;
+            inked[i..i + 3].copy_from_slice(&[0, 0, 0]);
+        }
+    }
+    let check = |marks: &[(&str, Rectangle)], frame: &[u8]| {
+        gaps_without_their_mark(&scene, &found(marks), frame, "p", "w")
+    };
+    assert!(
+        check(&[("/", slash)], &inked).is_empty(),
+        "the mark is drawn and covers the gap"
+    );
+    assert_eq!(
+        check(&[("/", slash)], &blank_frame).len(),
+        1,
+        "the mark is drawn blank"
+    );
+    assert_eq!(check(&[], &inked).len(), 1, "no mark is listed");
+    assert_eq!(
+        check(&[("\u{d7}", small)], &inked).len(),
+        1,
+        "a mark under the gap, too small to cover it, is not the mark over it"
     );
 }
 

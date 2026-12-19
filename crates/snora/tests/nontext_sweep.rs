@@ -1405,8 +1405,15 @@ fn link_cells(out: &mut Vec<Cell>) {
                     width: tb.width,
                     height: 6.0,
                 };
-                if let Some((ink, bg, r)) = common::sweep::read_run(&frame, band) {
-                    part.push(cell(
+                // A link with no underline ink in its band is the one rule for a blank run (RFC-155 A-2): a failure, not a skipped cell.
+                match common::sweep::read_present_run(
+                    &frame,
+                    band,
+                    preset,
+                    &format!("link underline vs the page / {surface} / {label}"),
+                    "the underline band under \"Open\"",
+                ) {
+                    Ok((ink, bg, r)) => part.push(Ok(cell(
                         preset,
                         "link underline vs the page",
                         "6",
@@ -1415,13 +1422,21 @@ fn link_cells(out: &mut Vec<Cell>) {
                         r,
                         ink,
                         bg,
-                    ));
+                    ))),
+                    Err(msg) => part.push(Err(msg)),
                 }
             }
         }
         part
     });
-    out.extend(parts.into_iter().flatten());
+    let (cells, blank): (Vec<_>, Vec<_>) = parts.into_iter().flatten().partition(Result::is_ok);
+    let blank: Vec<String> = blank.into_iter().filter_map(Result::err).collect();
+    assert!(
+        blank.is_empty(),
+        "link underline bands read blank (RFC-155 A-2):\n  {}",
+        blank.join("\n  ")
+    );
+    out.extend(cells.into_iter().flatten());
 }
 
 /// The pixels that differ between two frames, as a box, outside `skip` (grown by 2 logical px).
