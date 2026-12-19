@@ -62,7 +62,9 @@ FONTCONFIG_FILE=$(scripts/ci-fonts.sh target/ci-fonts) \
 ```
 
 `scripts/ci-fonts.sh` downloads the runner's font packages
-at the runner's versions (about 17 MB, once), checks every file against the runner's hashes, and prints a font configuration the
+at the runner's versions (about 17 MB, once; one of them, `fonts-droid-fallback`, a Japanese face, is not the image's own: CI
+installs it with `scripts/install-ci-fonts.sh`, so that the Japanese row of a test draws the script and not a missing-glyph box),
+checks every file against the runner's hashes, and prints a font configuration the
 renderer reads from `FONTCONFIG_FILE`; it needs no root. It reproduces the text layout of the tiny-skia path; the two wgpu jobs read
 the same fonts but draw through wgpu (on CI, lavapipe, Mesa's software renderer). CI pins its runner (`ubuntu-26.04`) and checks that the runner still has these fonts, so the
 copy stays true until a commit moves it (`scripts/ci-fonts/README.md` says how).
