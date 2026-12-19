@@ -150,11 +150,21 @@ jobs:
         # `examples/book_snippets` is what the book's `{{#include}}`s compile (the build and the clippy steps above compile
         # it); this runs its tests, which are the testing guide's own (`guides/testing.md` shows them, and they pass).
         run: cargo test -p snora-book-snippets --all-features
-      - name: Test the responsive_body example's unit tests (0.67 follow-up, Unit 5a)
-        # Its two tests are the check `examples/responsive_body/src/main.rs` names for RFC-051's right-to-left bug (a vertical stack
-        # mirrored under RTL). No CI command named that package: clippy compiled the tests and nothing ran them (Unit 4, measured by
-        # `cargo test --workspace -- --list` finding them and none of the jobs' commands doing so).
-        run: cargo test -p snora-example-responsive-body
+      - name: Test the examples' own unit tests (0.67 follow-up, Unit 5a; RFC-155 Unit 2)
+        # `responsive_body`'s two tests are the check `examples/responsive_body/src/main.rs` names for RFC-051's right-to-left bug (a vertical
+        # stack mirrored under RTL). No CI command named that package: clippy compiled the tests and nothing ran them (Unit 4, measured by
+        # `cargo test --workspace -- --list` finding them and none of the jobs' commands doing so). `starter`'s seven were the same
+        # (RFC-155 request B found them). A test that drives a frame through the rig is not here: it lives in `crates/snora/tests/`
+        # (`workbench.rs`), where it runs on both renderers. The next step is what stops the gap coming back.
+        run: cargo test -p snora-example-responsive-body -p snora-example-starter
+      - name: Every workspace package with tests is run by some CI command (RFC-155 Unit 2)
+        # **A named step alone has been forgotten twice** (`responsive_body`, then `starter`), so this fails on the third: it reads the
+        # `cargo test` commands of `.github/workflows/`, and for each workspace package no command runs it counts the tests
+        # `cargo test -p <it> -- --list` lists, and fails if there are any (`scripts/check-tests-are-run.py` says what it cannot see).
+        # Its reader is tried on text of its own first.
+        run: |
+          python3 scripts/check-tests-are-run.py --selftest
+          python3 scripts/check-tests-are-run.py
       - name: Test widgets, all features (RFC-087)
         # snora-widgets had no test step in CI at all before this — not a
         # feature gap, an entire crate. 28 unit tests + 6 doc-tests
