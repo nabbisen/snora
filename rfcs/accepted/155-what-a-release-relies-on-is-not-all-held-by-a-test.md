@@ -1,6 +1,9 @@
 # RFC-155 — What a release relies on is not all held by a test
 
-**Status.** Proposed 2026-12-19 (architect). For the owner's ruling: Q-1 to Q-5.
+**Status.** **Accepted 2026-12-19 (owner): "Yes. Accepted."** Q-1 to Q-5 as suggested, each verified against the
+principles with five amendments that tighten them (A-1 to A-5, in "The owner's ruling" below).
+Handoff: `rfcs/handoffs/155-what-a-release-relies-on-is-not-all-held-by-a-test/unit0-handoff.md`. Proposed 2026-12-19
+(architect).
 
 **Raised.** The ROADMAP's 0.74 item 3 and the owner's 0.74 scope:
 - coverage tranche 5, carried from 0.73, becomes an RFC with a measurement Unit 0 (the design-first rule, 2026-12-16);
@@ -212,6 +215,70 @@ Unit 0's measurement under "no second copy of the rig" (P-5).** **Suggest: yes.*
 - *Why:* it meets W-Q2 by a test, not a person, and it guards what an adopter copies.
 
 ---
+
+## The owner's ruling (2026-12-19), verified against the principles
+
+**"Yes. Accepted."** Each answer was checked again against the source on `main` at `04e9774`, and against what is
+already ruled and printed. Each holds. Four checks found the proposal narrower than its own principle, and one found
+a printed rule it had left out. The five amendments below fix that. None changes a direction the owner ruled.
+
+- **V-1, Q-1 (re-triage, then build in a fixed order): holds, with A-1.**
+  - *Predictable:* "a tranche gates no release" (the 0.70 scope) and the T/N rule from 0.68 are kept. The order is
+    fixed by group, and a held row waits by a mechanical rule.
+  - *Earlier rulings:* the ROADMAP prints "Unit 0 maps each to a test that would fail". The re-triage is exactly that.
+  - **Found:** the book's own rule for a withdrawn claim (`contributing/documentation-test-policy.md`): the release
+    note names what to re-check, and that statement lands in the migration guide (RFC-080), not only in the corrected
+    sentence. P-1 said only "corrected in the book first".
+  - **A-1.** A row found false is corrected in the book in its own commit, **and the next migration guide carries its
+    re-check line:** "if you relied on X, re-check Y". A letter goes out only if the correspondence bar is met.
+- **V-2, Q-2 (a blank run fails): holds, with A-2.**
+  - *ABDD:* a sweep that passes when text has vanished cannot guard legibility.
+  - **Found:** `read_run` has three callers, and they treat a blank run in two ways today:
+    - `text_sweep.rs:470` (the tooltip) panics: "no ink in the tooltip";
+    - `common/sweep.rs:1144` (the scene sweep) skips it, which is the defect Unit 1b found;
+    - `nontext_sweep.rs:1408` (the link underline band) skips it too. So a link drawn with no underline passes that
+      cell. That is the same defect, and P-2 had named only one caller.
+  - **A-2.**
+    - **One rule for all three callers:** a blank run fails, naming the scene and the run, unless the scene declares
+      it empty. The tooltip's panic becomes the same failure, so there are not two ways.
+    - **A run declared empty that draws ink also fails.** Otherwise a declaration made once to silence a failure would
+      outlive its reason without anyone seeing it.
+- **V-3, Q-3 (the script's face): holds, with A-3.**
+  - *Robust; a test that can fail:* the row asserts its premise, as RFC-139 requires of a drawn guard.
+  - **Found 1:** CI's fonts are pinned in one place, `scripts/ci-fonts/` (packages, versions, checksums). CI's "Check
+    the runner's fonts" step (`scripts/check-ci-fonts-premise.sh`) fails when the runner's fonts differ from that copy.
+    A face added any other way would be a second way to get CI's fonts, and that check would fail.
+  - **Found 2:** "a character no face has" is not certain on every machine. Icon fonts map the Private Use Area, so
+    the reference character must be shown to be unmapped in both CI's font set and this machine's.
+  - **A-3.**
+    - **The face is added through `scripts/ci-fonts/`,** pinned and checksummed like the rest. CI installs that same
+      package, and the premise check is updated to expect it.
+    - **Unit 0 chooses the reference character** and shows it unmapped in both font sets.
+    - **Fonts are read only through `FONTCONFIG_FILE`.** Nothing is installed into this machine's system or user font
+      folders. Never touch the owner's settings.
+- **V-4, Q-4 (running-time deadlines): holds, with A-4.**
+  - *Robust:* a hang still fails, and a pause no longer does.
+  - **Found:** three tests each carry their own deadline:
+    - `bad_numbers.rs:219` (60 s);
+    - `bad_numbers_internal.rs:38` (30 s);
+    - `bad_numbers_tokens.rs:342` (30 s).
+
+    Each has its own `recv_timeout`. Fixing one would leave two ways.
+  - **A-4.** **One helper** in `crates/snora/tests/common/`, used by all three and by any other test Unit 0's
+    inventory finds. Each test keeps its own limit.
+- **V-5, Q-5 (the workbench end to end): holds, with A-5.**
+  - *Earlier rulings:* it is W-Q2 and A-4 of the 0.74 scope, as worded: the workbench's own update and view, every
+    item in order, in CI on every commit.
+  - **Found 1 (keyboard required):** every workbench button is `snora::control` (`main.rs:613`), reached by Tab and
+    pressed by Enter or Space (`snora-interaction/src/press.rs:22`). The checklist says only "click". A test that
+    only clicks would leave the copy-paste reference's keyboard route unguarded.
+  - **Found 2 (robust):** the timed items (an 8 s toast, the Error toast that stays) must not wait in real time. A
+    test that sleeps is slow, and it is exposed to the same pause as Q-4. `toast_countdown.rs` and
+    `focus_follows_removal.rs` already drive time through the frame's own clock (`redraw_at`).
+  - **A-5.**
+    - **The flow runs twice:** once by pointer, in the page's order; once by keyboard alone (Tab, Enter or Space,
+      Escape). Where an item has no keyboard route, the test names that, and that is a finding.
+    - **Timed items are driven by the frame's clock, never by sleeping.**
 
 ## Review against snora's principles
 
