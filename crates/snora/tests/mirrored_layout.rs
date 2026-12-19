@@ -545,6 +545,60 @@ fn the_header_is_a_mirror_image_in_every_variant() {
     }
 }
 
+/// **Header start/end controls swap sides, by the screen's own sides** (the workbench checklist's item 17; RFC-155 Unit 2, F-4). The
+/// test above compares an LTR frame with an RTL frame as mirrors, so it passes when **both** frames have the controls on the wrong
+/// side. This one says where they are: the menus (the start) in the left half of the window under LTR and the right half under RTL,
+/// the end control the other way round, in the design header and the unstyled one, with one and two menus. Would not catch: the
+/// header's contents in the middle (the title), or a header in another width (the window is 800 wide here).
+#[test]
+fn the_headers_menus_are_on_the_start_side_and_its_end_control_on_the_end_side() {
+    for design in [true, false] {
+        for menus in 1..=2usize {
+            for dir in DIRS {
+                let what = format!(
+                    "{} header, {menus} menu(s), {dir:?}",
+                    if design { "design" } else { "unstyled" }
+                );
+                let mut rig = Rig::new(header(dir, design, menus, true, None));
+                let tx = texts(&mut rig);
+                let stops: Vec<(String, Rectangle)> = rig
+                    .targets()
+                    .into_iter()
+                    .map(|t| (label_of(t.bounds, &tx), t.bounds))
+                    .collect();
+                assert_eq!(
+                    stops.len(),
+                    menus + 1,
+                    "{what}: premise, the menus and the end control: {stops:?}"
+                );
+                let start_is_left = dir == LayoutDirection::Ltr;
+                let (mut at_end, mut at_start) = (0, 0);
+                for (label, b) in &stops {
+                    let is_left = b.center_x() < W / 2.0;
+                    if label.contains("Flip") {
+                        at_end += 1;
+                        assert_eq!(
+                            is_left, !start_is_left,
+                            "{what}: the end control {label:?} at {b:?}"
+                        );
+                    } else {
+                        at_start += 1;
+                        assert_eq!(
+                            is_left, start_is_left,
+                            "{what}: the menu {label:?} at {b:?}"
+                        );
+                    }
+                }
+                assert_eq!(
+                    (at_start, at_end),
+                    (menus, 1),
+                    "{what}: premise, which is which"
+                );
+            }
+        }
+    }
+}
+
 /// **The sidebar's tooltip opens on the end side of the rail**: right of the item under LTR, left under RTL. An overlay is
 /// not reported by `operate`, so this reads the pixels that change when the item is hovered.
 #[test]
