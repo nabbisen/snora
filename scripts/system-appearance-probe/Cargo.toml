@@ -21,5 +21,15 @@ snora = { path = "../../crates/snora", default-features = false, features = ["sy
 # `stream` must be called from the main thread (iced's tracker calls it there). `tiny-skia`: no GPU on a runner.
 iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio"] }
 
+# Linux: winit's X11 backend, and **`linux-theme-detection`, which snora's default features have** (they bring iced's defaults): iced
+# then reads the scheme itself, before its event loop, waiting up to 200 ms when the portal is silent (RFC-156 F-3). RFC-156 Unit 0
+# measures the start delay of a silent system with that read included, as an application on snora's defaults has it. It makes every
+# Linux cell of the probe's table a program with that second read in it: said in the review request, and not a change to what the
+# table measures about `snora::system::appearance_changes()`.
 [target.'cfg(target_os = "linux")'.dependencies]
-iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "x11"] }
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "x11", "linux-theme-detection"] }
+# The stand-in portal (`src/stand_in.rs`, `stand-in` subcommand): the D-Bus crates mundy already brings, with the features mundy asks of
+# zbus, so nothing new is downloaded or audited (they are in `Cargo.lock` already; only the probe's own edge to them is new). The same
+# two lines are `crates/snora/Cargo.toml`'s dev-dependencies for the test that serves the same stand-in; the probe does not depend on it.
+zbus = { version = "5", default-features = false, features = ["async-io"] }
+async-io = "2"
