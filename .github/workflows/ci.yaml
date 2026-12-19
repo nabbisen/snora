@@ -567,6 +567,17 @@ jobs:
     # (the ruling that split them).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the font set's extra face (RFC-155 A-3)
+        # `scripts/ci-fonts/packages.txt` lists one font package the runner image does not carry: a Japanese face, so that the
+        # Japanese row of `text_input.rs` draws the script and not a font's missing-glyph box. Installed at the listed version, in
+        # every rendered job, so that CI has one font set. It sets nothing for the tests: `scripts/check-ci-fonts-premise.sh`, the
+        # next step, does, and only when the installed font packages equal the list.
+        run: scripts/install-ci-fonts.sh
+      - name: Check the runner's fonts
+        # The premise of `scripts/ci-fonts`, as in the "Rendered tests on tiny-skia" job: the installed font packages are exactly
+        # `scripts/ci-fonts/packages.txt`. **Passing, it exports `SNORA_CI_FONTS_EXTRA=1`**, which `text_input.rs` reads to assert the
+        # Japanese row: the variable means "this job's fonts were verified to be CI's set" (RFC-155 Unit 1 review, C-1).
+        run: scripts/check-ci-fonts-premise.sh
       - name: Install the Rust toolchain
         run: scripts/install-rust-toolchain.sh stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -672,6 +683,12 @@ jobs:
     # targets on wgpu, split the same way.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the font set's extra face (RFC-155 A-3)
+        # `scripts/ci-fonts/packages.txt` lists one font package the runner image does not carry: a Japanese face, so that the
+        # Japanese row of `text_input.rs` draws the script and not a font's missing-glyph box. Installed at the listed version, in
+        # every rendered job, so that CI has one font set. It sets nothing for the tests: `scripts/check-ci-fonts-premise.sh`, the
+        # next step, does, and only when the installed font packages equal the list.
+        run: scripts/install-ci-fonts.sh
       - name: Check the runner's fonts
         # The premise of `scripts/ci-fonts` (the copy of this runner's fonts that the local gates run the rendered tests
         # under): the runner has exactly the font packages `scripts/ci-fonts/packages.txt` lists. A difference fails here, and
@@ -718,6 +735,17 @@ jobs:
     # reads nothing from here.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the font set's extra face (RFC-155 A-3)
+        # `scripts/ci-fonts/packages.txt` lists one font package the runner image does not carry: a Japanese face, so that the
+        # Japanese row of `text_input.rs` draws the script and not a font's missing-glyph box. Installed at the listed version, in
+        # every rendered job, so that CI has one font set. It sets nothing for the tests: `scripts/check-ci-fonts-premise.sh`, the
+        # next step, does, and only when the installed font packages equal the list.
+        run: scripts/install-ci-fonts.sh
+      - name: Check the runner's fonts
+        # The premise of `scripts/ci-fonts`, as in the "Rendered tests on tiny-skia" job: the installed font packages are exactly
+        # `scripts/ci-fonts/packages.txt`. **Passing, it exports `SNORA_CI_FONTS_EXTRA=1`**, which `text_input.rs` reads to assert the
+        # Japanese row: the variable means "this job's fonts were verified to be CI's set" (RFC-155 Unit 1 review, C-1).
+        run: scripts/check-ci-fonts-premise.sh
       - name: Install the Rust toolchain
         run: scripts/install-rust-toolchain.sh stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -737,6 +765,17 @@ jobs:
     # **If either wgpu job passes 25 minutes on CI, tell the architect.**
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the font set's extra face (RFC-155 A-3)
+        # `scripts/ci-fonts/packages.txt` lists one font package the runner image does not carry: a Japanese face, so that the
+        # Japanese row of `text_input.rs` draws the script and not a font's missing-glyph box. Installed at the listed version, in
+        # every rendered job, so that CI has one font set. It sets nothing for the tests: `scripts/check-ci-fonts-premise.sh`, the
+        # next step, does, and only when the installed font packages equal the list.
+        run: scripts/install-ci-fonts.sh
+      - name: Check the runner's fonts
+        # The premise of `scripts/ci-fonts`, as in the "Rendered tests on tiny-skia" job: the installed font packages are exactly
+        # `scripts/ci-fonts/packages.txt`. **Passing, it exports `SNORA_CI_FONTS_EXTRA=1`**, which `text_input.rs` reads to assert the
+        # Japanese row: the variable means "this job's fonts were verified to be CI's set" (RFC-155 Unit 1 review, C-1).
+        run: scripts/check-ci-fonts-premise.sh
       - name: Install the Rust toolchain
         run: scripts/install-rust-toolchain.sh stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -766,6 +805,12 @@ jobs:
     # makes sure no other job also runs it.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the font set's extra face (RFC-155 A-3)
+        # `scripts/ci-fonts/packages.txt` lists one font package the runner image does not carry: a Japanese face, so that the
+        # Japanese row of `text_input.rs` draws the script and not a font's missing-glyph box. Installed at the listed version, in
+        # every rendered job, so that CI has one font set. It sets nothing for the tests: `scripts/check-ci-fonts-premise.sh`, the
+        # next step, does, and only when the installed font packages equal the list.
+        run: scripts/install-ci-fonts.sh
       - name: Check the runner's fonts
         # The sweep reads where text breaks, so it reads the runner's fonts: the premise of `scripts/ci-fonts`, as in the job above.
         run: scripts/check-ci-fonts-premise.sh
@@ -797,6 +842,17 @@ jobs:
     # cannot diverge again; they run once on each renderer, in the two "Rendered sweeps" jobs above.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the font set's extra face (RFC-155 A-3)
+        # `scripts/ci-fonts/packages.txt` lists one font package the runner image does not carry: a Japanese face, so that the
+        # Japanese row of `text_input.rs` draws the script and not a font's missing-glyph box. Installed at the listed version, in
+        # every rendered job, so that CI has one font set. It sets nothing for the tests: `scripts/check-ci-fonts-premise.sh`, the
+        # next step, does, and only when the installed font packages equal the list.
+        run: scripts/install-ci-fonts.sh
+      - name: Check the runner's fonts
+        # The premise of `scripts/ci-fonts`, as in the "Rendered tests on tiny-skia" job: the installed font packages are exactly
+        # `scripts/ci-fonts/packages.txt`. **Passing, it exports `SNORA_CI_FONTS_EXTRA=1`**, which `text_input.rs` reads to assert the
+        # Japanese row: the variable means "this job's fonts were verified to be CI's set" (RFC-155 Unit 1 review, C-1).
+        run: scripts/check-ci-fonts-premise.sh
       - name: Install the Rust toolchain
         run: scripts/install-rust-toolchain.sh stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3

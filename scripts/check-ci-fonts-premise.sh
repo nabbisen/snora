@@ -8,6 +8,11 @@
 # It compares the package list rather than the text widths: the list is the cause, needs no build, and names the package that
 # moved.
 #
+# **When the comparison passes it exports `SNORA_CI_FONTS_EXTRA=1` into `$GITHUB_ENV`** (if that is set; on a runner it is). The
+# variable means "this job's fonts were verified to be CI's set": `text_input.rs` asserts its Japanese row only where it is set. It is
+# set here and nowhere else, so it can only be set in a job whose installed font packages equal `packages.txt` (RFC-155 Unit 1
+# review, C-1). A job that fails the comparison exits before it, and the later steps never see the variable.
+#
 #   scripts/check-ci-fonts-premise.sh        (on the runner: reads `dpkg-query`)
 set -euo pipefail
 
@@ -28,6 +33,9 @@ want=$(LC_ALL=C sort "$WANT")
 
 if [ "$have" = "$want" ]; then
   echo "check-ci-fonts-premise: the fonts on this machine are the ones scripts/ci-fonts copied ($(echo "$want" | wc -l) packages)"
+  if [ -n "${GITHUB_ENV:-}" ]; then
+    echo "SNORA_CI_FONTS_EXTRA=1" >> "$GITHUB_ENV"
+  fi
   exit 0
 fi
 

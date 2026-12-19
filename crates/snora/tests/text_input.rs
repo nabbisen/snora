@@ -349,6 +349,24 @@ fn a_font_with_no_italic_face_draws_the_hint_upright() {
     );
 }
 
+/// **The reference of the premise below is what it says it is** (RFC-155 A-3): two U+0378, drawn as the box a font draws for a
+/// character it does not have. U+0378 and U+0379 are both unassigned (the Greek block's first holes), so two faces never differ
+/// in what they draw for them: if a face of the font set mapped one of them, its drawing would differ from the other's.
+///
+/// **What it would not catch:** a face that maps both to the same shape (then the premise could not tell a script from it either,
+/// and the rows would fail); the fonts a machine does not have.
+#[test]
+fn the_premises_reference_character_is_drawn_as_the_missing_glyph_box() {
+    let base = Spec::engine(16.0, Theme::Light);
+    let a = base.clone().hint("\u{0378}\u{0378}");
+    let b = base.hint("\u{0379}\u{0379}");
+    let alike = likeness(&a, &b, Font::DEFAULT);
+    assert!(
+        alike > 0.97,
+        "U+0378 and U+0379 are drawn differently ({alike:.3}): a face of this font set maps one of them, so U+0378 is not the missing-glyph box here"
+    );
+}
+
 /// **A hint in a script with no italic is drawn, and upright.** Asked for an italic, iced 0.14's shaping finds no face that has the
 /// script and the slant, and draws **nothing**: the first draft of this field showed an empty box for an Arabic hint. So a hint is
 /// italic only if every letter in it is Latin, Greek or Cyrillic; Arabic, Hebrew and the rest are upright, told from a value by
@@ -359,10 +377,17 @@ fn a_font_with_no_italic_face_draws_the_hint_upright() {
 /// **What it would not catch:** a script this list does not name whose face this machine lacks (a field that draws nothing for a
 /// script is a defect of the font set, not of the rule); a hint that mixes scripts (upright, by the rule, and not drawn here).
 ///
-/// **On CI's font set** (DejaVu, Lato and Liberation: `scripts/ci-fonts.sh`) Arabic and Hebrew are drawn, by DejaVu Sans and (Hebrew)
-/// Liberation Sans, upright, and Latin is DejaVu Sans Oblique; **there is no Japanese face there**, so the Japanese row passes on the
-/// font's missing-glyph box, which is ink: on CI it shows that the hint draws *something*, not that the script is drawn (the
-/// two-run comparison on a machine with a CJK face is what showed the empty box, 2026-12-17).
+/// **On CI's font set** (DejaVu, Lato and Liberation, and one Japanese face, `fonts-droid-fallback`: `scripts/ci-fonts.sh`) Arabic
+/// and Hebrew are drawn, by DejaVu Sans and (Hebrew) Liberation Sans, upright, Latin is DejaVu Sans Oblique, and Japanese is drawn by
+/// the added face. **Each row's premise is asserted** (RFC-155 A-3): the hint is not drawn like two U+0378, the box a font draws for a
+/// character no face has. Before the face was added, CI had none for Japanese, and the row passed on that box (ink, and not the
+/// script: the two-run comparison on a machine with a CJK face is what showed the empty box, 2026-12-17). Japanese is asserted where
+/// `SNORA_CI_FONTS_EXTRA` is set, which `scripts/check-ci-fonts-premise.sh` does only where the job's fonts were verified to be CI's
+/// set (the rendered CI jobs; locally, set it yourself when running under the copy, `scripts/ci-fonts/README.md`); the other
+/// scripts everywhere.
+///
+/// **What the premise would not catch:** a face that draws the wrong script's shapes (two U+0378 are not like them either); a
+/// machine without a Japanese face that does not set the variable (the row then passes on the box, as it did).
 #[test]
 fn a_hint_in_a_script_with_no_italic_is_drawn() {
     for (script, hint) in [
@@ -375,7 +400,23 @@ fn a_hint_in_a_script_with_no_italic_is_drawn() {
         ("cyrillic", "отпуск"),
     ] {
         for (name, base) in specs() {
+            // **The premise** (RFC-155 A-3): a hint drawn like two U+0378 is drawn as a font's missing-glyph box, whatever the
+            // script. U+0378 is unassigned, and no face of CI's font set, of this machine's or of the one Japanese face added
+            // for CI (`fonts-droid-fallback`) maps it, so the box is what a font draws for a character it does not have. Without
+            // this, "an ink is found" below is also true of that box, and a script no face has passes.
+            let reference = base.clone().hint("\u{0378}\u{0378}");
             let spec = base.hint(hint);
+            // Japanese is asserted where the job's fonts were verified to be CI's set (`SNORA_CI_FONTS_EXTRA`, exported by
+            // `scripts/check-ci-fonts-premise.sh` after it has compared the installed packages with the list; set it yourself with
+            // `FONTCONFIG_FILE` to run under the copy); every other script is asserted everywhere, because every font set has a
+            // face for it.
+            if script != "japanese" || std::env::var_os("SNORA_CI_FONTS_EXTRA").is_some() {
+                let alike = likeness(&spec, &reference, Font::DEFAULT);
+                assert!(
+                    alike < 0.9,
+                    "{name}: the {script} hint is drawn as the missing-glyph box (likeness {alike:.3}): no face in this font set has the script"
+                );
+            }
             let mut c = cell(&spec);
             let b = c.bounds();
             let img = c.image(SCALE);

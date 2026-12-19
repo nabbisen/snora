@@ -6,8 +6,8 @@ script downloads the packages and checks every file against `files.sha256`.
 
 | File | What it is |
 |---|---|
-| `packages.txt` | `name version` for each font-related package of the runner image: every installed `fonts-*` and `fontconfig-config`, sorted. The script downloads the six that put files under `/usr/share/fonts`; the check compares all of them. |
-| `files.sha256` | `sha256sum` of each of the 53 files under the runner's `/usr/share/fonts`, paths relative to `/`. |
+| `packages.txt` | `name version` for each font-related package of the runner image: every installed `fonts-*` and `fontconfig-config`, sorted. The script downloads the seven that put files under `/usr/share/fonts`; the check compares all of them. **One is not the image's own:** `fonts-droid-fallback` (a Japanese face, RFC-155 A-3) is installed on the runner by [`install-ci-fonts.sh`](../install-ci-fonts.sh), because without a face for the script the Japanese row of `text_input.rs` passes on a font's missing-glyph box. |
+| `files.sha256` | `sha256sum` of each of the 54 files under the runner's `/usr/share/fonts`, paths relative to `/`. |
 | `fonts.conf` | The runner's own `/etc/fonts/fonts.conf`, with one directory placeholder; its header says what was changed. |
 
 They describe the image named in `ci.yaml`'s `runs-on:` (today `ubuntu-26.04`; read from image `20261129.15.1`). The label is
@@ -26,6 +26,21 @@ The first run downloads about 17 MB; later runs reuse it and only check the hash
 `sha256sum`. This is the text layout of the tiny-skia path (`ICED_TEST_BACKEND=tiny-skia`, the default); the wgpu job reads the
 same fonts but draws on a GPU.
 
+## `SNORA_CI_FONTS_EXTRA`: "this job's fonts were verified to be CI's set"
+
+`text_input.rs` asserts its Japanese row (that the hint is drawn by a face and not as the missing-glyph box) only where
+`SNORA_CI_FONTS_EXTRA` is set; the other scripts it asserts everywhere. On CI, `scripts/check-ci-fonts-premise.sh` exports it into
+`$GITHUB_ENV` **only after** the installed font packages equal `packages.txt`; nothing else sets it, so an installer that is changed
+cannot leave a job asserting nothing while saying it asserts. **Locally**, running under the copy is the same claim, and you make it
+yourself:
+
+```sh
+SNORA_CI_FONTS_EXTRA=1 FONTCONFIG_FILE=$(scripts/ci-fonts.sh target/ci-fonts) \
+  cargo test -p snora --all-features --test text_input -- --test-threads=1
+```
+
+Without it (a plain `cargo test`, or a machine with no Japanese face) the Japanese row only checks that the hint draws *something*.
+
 ## When the premise check fails
 
 `ci.yaml`'s "Check the runner's fonts" step fails with "the runner's fonts changed" and the packages that differ. The runner's
@@ -33,7 +48,7 @@ fonts are no longer what this directory copied, so a green run under `scripts/ci
 Either move back to a runner that has these fonts, or regenerate this directory from the runner you want:
 
 1. Choose the image: change every `runs-on:` in `.github/workflows/ci.yaml` to the new label (a release label, never `latest`).
-2. On a runner of that image (a throwaway workflow; say so before pushing a branch), print the three things:
+2. On a runner of that image (a throwaway workflow; say so before pushing a branch), after `scripts/install-ci-fonts.sh` (so that the extra face is in the lists, as it is in every rendered job), print the three things:
    ```sh
    dpkg-query -W -f '${db:Status-Status} ${Package} ${Version}\n' |                           # -> packages.txt
      awk '$1 == "installed" && ($2 ~ /^fonts-/ || $2 == "fontconfig-config") { print $2, $3 }' | LC_ALL=C sort

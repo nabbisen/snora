@@ -2,6 +2,7 @@ fontconfig-config 2.17.1-3ubuntu1
 fonts-dejavu-core 2.37-8build1
 fonts-dejavu-extra 2.37-8build1
 fonts-dejavu-mono 2.37-8build1
+fonts-droid-fallback 1:8.1.0r7-1~1.gbp36536bbuild1
 fonts-lato 2.015-1build1
 fonts-liberation 1:2.1.5-3build1
 fonts-noto-color-emoji 2.051-1build1

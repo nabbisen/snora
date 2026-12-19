@@ -45,6 +45,7 @@ pool_dir() {
   case "$1" in
     fonts-dejavu-core | fonts-dejavu-extra | fonts-dejavu-mono) echo fonts-dejavu ;;
     fonts-lato | fonts-liberation | fonts-noto-color-emoji) echo "$1" ;;
+    fonts-droid-fallback) echo fonts-android ;;
     *) return 1 ;;
   esac
 }
