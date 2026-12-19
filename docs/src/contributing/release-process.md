@@ -417,12 +417,15 @@ restate the guide's content.
     (CI's workspace check compiles them).
 [ ] The workbench's checklist (docs/src/getting-started/06-workbench.md) is held by
     tests, not by a person (owner, 2026-12-16): read CI's drawn tests for its
-    items on the release commit. Nobody does a hand pass.
+    items on the release commit. Nobody does a hand pass. The tests are
+    crates/snora/tests/workbench.rs, which drives the example's own `update`
+    and `view` through the rig (RFC-155 Unit 2); the page says what they do not
+    hold (the key subscription, each intent's own colors, a real window).
     # On this machine every window, a nested X server included, joins the owner's
-    # desktop (the 0.73 cut). The 0.73 map: 11 items guarded, 6 in part (the
-    # example's own buttons; a toast held by pointer and keyboard at once), 1 not
-    # (the example's own label). The plan to close the gaps is the ROADMAP's; this
-    # line is rewritten at the 0.74 cut.
+    # desktop (the 0.73 cut). The 0.73 map (11 items guarded, 6 in part, 1 not) is
+    # retired: RFC-155's request B could not reproduce it, and counted by the
+    # library's behaviour 14 of the 18 items had a named test, 3 in part and 1 none,
+    # and by the example's own wiring none of 18. The file above is what closes it.
 [ ] cargo package --workspace
     # A heavy local step: run it under the owner's Local Machine Resource
     # Rules -- `nice -n 19 ionice -c 3`, at most half the cores

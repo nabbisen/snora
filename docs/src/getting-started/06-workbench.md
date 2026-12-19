@@ -41,7 +41,13 @@ cargo run -p snora-example-workbench
 ## Manual QA checklist
 
 What the workbench should do. **A release holds these by tests, not by a hand pass** (owner, 2026-12-16; see
-[Release process](../contributing/release-process.md#release-checklist)); use the list to look around by hand:
+[Release process](../contributing/release-process.md#release-checklist)); use the list to look around by hand. The tests are
+`crates/snora/tests/workbench.rs`: they run the example's own `update` and `view` in the headless rig, find a control by what it
+says, and press it by the pointer or by Tab and Enter. The toast's reading time runs on the frame's clock (nothing sleeps), and
+each item of the direction group is read as a side of the window, left or right, after the button has flipped.
+**What those tests do not hold:** the key subscription (a headless rig cannot run it: the tests send the example's `KeyPressed` message
+themselves), that each of the five intents draws its own colors (the toast contrast and shape tests hold that the colors are readable
+and the marks distinct), and anything a real window, a screen reader, macOS, Windows or a browser would show.
 
 ```text
 Overlays
@@ -73,7 +79,8 @@ Direction (ABDD)
 
 ## Source
 
-The workbench is a single file (`examples/workbench/src/main.rs`).
+The workbench is a single file (`examples/workbench/src/main.rs`); its test (above) includes that file by path and adds no
+code to it. The few `pub(crate)` words in it are for that test: a copy of the example does not need them.
 It intentionally avoids domain logic — every tab body is minimal so
 the focus stays on framework surface demonstration. If you are
 starting a new Snora application, copy the state model and the
