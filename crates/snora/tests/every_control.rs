@@ -2351,3 +2351,244 @@ mod design_toast_mark {
         }
     }
 }
+
+// ---- RFC-155 batch B2: the icon's size in the widgets that carry one -----------------------------------------------
+
+/// Every text run of `element` with its box, laid out at a host text size (the engine path's `default_text_size`).
+fn b2_runs(element: Element<'static, Msg>, host: f32) -> Vec<(String, Rectangle)> {
+    common::removal::Rig::sized_hosted(element, Size::new(800.0, 600.0), host).text_runs()
+}
+
+/// The box of the one run reading `label`.
+fn b2_run(runs: &[(String, Rectangle)], label: &str) -> Rectangle {
+    let found: Vec<_> = runs.iter().filter(|(t, _)| t == label).collect();
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one run reads {label:?}, in {:?}",
+        runs.iter().map(|r| &r.0).collect::<Vec<_>>()
+    );
+    found[0].1
+}
+
+/// The height of a lone `text(label)` at `size` (`None`: the host's default), at `host`: **an independent reference**, not
+/// the production helper's own output.
+fn b2_reference_height(size: Option<f32>, host: f32, label: &str) -> f32 {
+    b2_run(&b2_runs(reference_text(label, size), host), label).height
+}
+
+fn b2_menu_with_icon(trigger_icon: bool, item_icon: bool) -> snora::Menu<u8, u8> {
+    snora::Menu {
+        id: 0u8,
+        label: "File".to_owned(),
+        icon: trigger_icon.then(|| snora::Icon::Text("Q".into())),
+        items: vec![snora::MenuItem {
+            menu_id: 0u8,
+            id: 0u8,
+            label: "Open".to_owned(),
+            icon: item_icon.then(|| snora::Icon::Text("Q".into())),
+        }],
+    }
+}
+
+fn b2_tab_with_icon() -> snora::TabBar<u8> {
+    snora::TabBar {
+        tabs: vec![snora::Tab {
+            id: 0u8,
+            label: "Home".to_owned(),
+            icon: Some(snora::Icon::Text("Q".into())),
+        }],
+        active: 0,
+    }
+}
+
+/// **A2-077. A text icon in a tab, a header menu's trigger and a menu's item is the same size as the labels around it on the
+/// unstyled path: 1 em of the host's text.** The sentence it holds (`docs/src/guides/icons.md:111`, "Sizing": "An icon is 1 em
+/// of the text it sits with ... 16 px at iced's default and 24 px if your application sets 24"): at a host text size
+/// of 16 and of 24, the `Q` of each is as tall as a lone `text("Q")` with no size of its own. The bare helper and the rail are
+/// `an_unstyled_pictogram_is_one_em_of_the_host_text` and `every_unstyled_rail_form_draws_its_icons_at_one_em`; nothing read these three.
+///
+/// The height is the line box (`1.3 x` the size), the same on every machine; **the width is not read** (it is the glyph's advance).
+///
+/// **What it would not catch:** an icon given a size that happens to be the host's at 16 and 24 only through a literal that equals
+/// neither (the two hosts differ, so a literal fails one of them); the menu's item icon in a menu that is not open (the item is
+/// read in the context-menu form, which draws its items).
+#[test]
+fn an_unstyled_tab_menu_trigger_and_menu_item_icon_is_one_em_of_the_host_text() {
+    for host in [16.0_f32, 24.0] {
+        let want = b2_reference_height(None, host, "Q");
+        let cases: Vec<(&str, Element<'static, Msg>)> = vec![
+            (
+                "tab",
+                snora::widget::app_tab_bar(b2_tab_with_icon(), &ON_TAB, LayoutDirection::Ltr),
+            ),
+            (
+                "header menu trigger",
+                snora::widget::app_header(
+                    "App",
+                    vec![b2_menu_with_icon(true, false)],
+                    &ON_MENU,
+                    None,
+                    None,
+                    LayoutDirection::Ltr,
+                ),
+            ),
+            (
+                "menu item",
+                snora::widget::render_menu(
+                    b2_menu_with_icon(false, true),
+                    &ON_MENU,
+                    true,
+                    LayoutDirection::Ltr,
+                ),
+            ),
+        ];
+        for (what, element) in cases {
+            let got = b2_run(&b2_runs(element, host), "Q").height;
+            assert!(
+                (got - want).abs() <= 0.1,
+                "unstyled {what} at host {host}px: the icon is {got:.2} tall, 1 em of the host's text is {want:.2}"
+            );
+        }
+    }
+}
+
+/// **A2-091. On the design path the widgets draw an icon at the label token, not at the host's text and not at a fixed 14.** The
+/// sentence it holds (`docs/src/guides/icons.md:114`: "On the design path, snora's widgets draw their icons at the label token
+/// (`Typography::label`, 14), unchanged"): with the
+/// label role at **21** (not the default 14, so a literal 14 fails) and at a host text size of 16 and of 24 (so the host's text fails),
+/// the `Q` of the design side bar in each of its three forms, the tab, the header menu's trigger and an open menu's item is as
+/// tall as a lone `text("Q")` at `label_size(&tokens)`. `a_design_path_icon_is_its_label_token_not_the_hosts_text` reads the helper
+/// alone; these are the widgets.
+///
+/// **What it would not catch:** the form-control marks (a `design::control`'s checkbox glyph is not an `Icon`); an icon
+/// given a size of its own by the caller (there is none to give); the width.
+#[cfg(feature = "design")]
+#[test]
+fn the_design_widgets_draw_their_icons_at_the_label_token() {
+    use snora::design::style::text::label_size;
+    use snora::widget::SideBarLabels;
+    let mut tokens = snora::design::Tokens::light();
+    tokens.typography.label.size = 21.0;
+    let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+    let label = label_size(t).0;
+    assert_eq!(label, 21.0, "the premise: the label token is 21");
+    for host in [16.0_f32, 24.0] {
+        let want = b2_reference_height(Some(label), host, "Q");
+        let rail = |labels| {
+            snora::design::widget::app_side_bar_with(
+                t,
+                snora::SideBar {
+                    items: vec![snora::SideBarItem {
+                        view_id: 0u8,
+                        icon: snora::Icon::Text("Q".into()),
+                        tooltip: "Home".to_owned(),
+                        on_press: msg("go"),
+                    }],
+                    active: 0u8,
+                },
+                LayoutDirection::Ltr,
+                labels,
+            )
+        };
+        let cases: Vec<(&str, Element<'static, Msg>)> = vec![
+            ("side bar, Beneath", rail(SideBarLabels::Beneath)),
+            ("side bar, Beside", rail(SideBarLabels::Beside)),
+            ("side bar, Tooltip", rail(SideBarLabels::Tooltip)),
+            (
+                "tab",
+                snora::design::widget::app_tab_bar(
+                    t,
+                    b2_tab_with_icon(),
+                    &ON_TAB,
+                    LayoutDirection::Ltr,
+                ),
+            ),
+            (
+                "header menu trigger",
+                snora::design::widget::app_header(
+                    t,
+                    "App",
+                    vec![b2_menu_with_icon(true, false)],
+                    &ON_MENU,
+                    None,
+                    None,
+                    LayoutDirection::Ltr,
+                ),
+            ),
+            (
+                "menu item (the header's menu open)",
+                snora::design::widget::app_header(
+                    t,
+                    "App",
+                    vec![b2_menu_with_icon(false, true)],
+                    &ON_MENU,
+                    Some(&0u8),
+                    None,
+                    LayoutDirection::Ltr,
+                ),
+            ),
+        ];
+        for (what, element) in cases {
+            let got = b2_run(&b2_runs(element, host), "Q").height;
+            assert!(
+                (got - want).abs() <= 0.1,
+                "design {what} at host {host}px: the icon is {got:.2} tall, the label token's ({label}) is {want:.2}"
+            );
+        }
+    }
+}
+
+/// **A2-090. A Lucide icon is 1 em of the host's text**: the same box as a lone text of its glyph in the Lucide font at the
+/// host's default size, at a host of 16 and of 24 (`docs/src/guides/icons.md:111`: "An icon is 1 em of the text it sits with ...
+/// 16 px at iced's default and 24 px if your application sets 24"; `an_unstyled_pictogram_is_one_em_of_the_host_text` and
+/// `an_svg_icon_is_a_square_of_one_em` read the other two kinds, and `icon_variants.rs` draws a Lucide icon but asserts only a
+/// non-zero size).
+///
+/// The font is loaded (`snora::lucide::LUCIDE_FONT_BYTES`), so the glyph is the icon and not a fallback face's: without it the
+/// width of the box is the fallback's and means nothing (`common::simulator`'s note). Both the width and the height are read.
+/// Premise: the icon grows with the host, so a box that ignored the host would not pass for being the same twice.
+///
+/// **What it would not catch:** an icon of the right box in the wrong glyph (`lucide_marks_in_the_starting_state.rs` and
+/// `icon_variants.rs` hold which glyph); a host text size other than 16 and 24.
+#[cfg(all(feature = "widgets", feature = "lucide-icons"))]
+#[test]
+fn a_lucide_icon_is_one_em_of_the_host_text() {
+    let glyph = char::from(snora::lucide::Settings).to_string();
+    let boxed = |element: Element<'static, Msg>, host: f32| {
+        let settings = iced::Settings {
+            default_text_size: host.into(),
+            fonts: vec![snora::lucide::LUCIDE_FONT_BYTES.into()],
+            ..iced::Settings::default()
+        };
+        let mut ui = iced_test::Simulator::with_settings(settings, element);
+        ui.find(glyph.as_str())
+            .expect("the glyph is rendered")
+            .visible_bounds()
+            .expect("the glyph is visible")
+    };
+    let mut heights = Vec::new();
+    for host in [16.0_f32, 24.0] {
+        let icon = snora::widget::icon_element(&snora::Icon::Lucide(snora::lucide::Settings));
+        let got = boxed(icon, host);
+        let want = boxed(
+            iced::widget::text(glyph.clone())
+                .font(Font::with_name("lucide"))
+                .into(),
+            host,
+        );
+        assert!(
+            same_size(got, want),
+            "host {host}px: the Lucide icon is {:.2} x {:.2}, 1 em of the host's text in the Lucide font is {:.2} x {:.2}",
+            got.width,
+            got.height,
+            want.width,
+            want.height,
+        );
+        heights.push(got.height);
+    }
+    assert!(
+        heights[1] > heights[0] + 5.0,
+        "the premise: the icon grows with the host ({heights:?})"
+    );
+}
