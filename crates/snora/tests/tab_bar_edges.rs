@@ -342,3 +342,162 @@ mod styled {
         }
     }
 }
+
+// ---------------------------------------------------------------------
+// RFC-155 B4 (C1-W15): an inactive tab is flat text
+// ---------------------------------------------------------------------
+
+/// A patch of page well below the bar (the bar is about 38 logical px tall at the default text size).
+const PAGE_PATCH: Rectangle = Rectangle {
+    x: 400.0,
+    y: 200.0,
+    width: 120.0,
+    height: 60.0,
+};
+
+/// The bar on a page: a column with a filler under it, so `PAGE_PATCH` is page and nothing else.
+fn on_a_page(bar: Element<'static, Msg>) -> Element<'static, Msg> {
+    iced::widget::column![bar, iced::widget::space().height(iced::Length::Fill)].into()
+}
+
+/// How many physical pixels of a tab's own box, outside its label (the label's box grown by one logical px for
+/// anti-aliasing), are not the page. Only pixels wholly inside the box are read (the box is rounded inward), so a
+/// neighbour's edge never counts; the box's own edge does, so a border drawn inside it is read.
+///
+/// Returns `(pixels read, pixels that are not the page)`.
+fn off_page_outside_label(
+    frame: &common::Frame,
+    tab: Rectangle,
+    label: Rectangle,
+    page: [u8; 4],
+) -> (usize, usize) {
+    let s = common::Frame::SCALE;
+    let (x0, x1) = (
+        (tab.x * s).ceil() as u32,
+        ((tab.x + tab.width) * s).floor() as u32,
+    );
+    let (y0, y1) = (
+        (tab.y * s).ceil() as u32,
+        ((tab.y + tab.height) * s).floor() as u32,
+    );
+    let ink = Rectangle {
+        x: label.x - 1.0,
+        y: label.y - 1.0,
+        width: label.width + 2.0,
+        height: label.height + 2.0,
+    };
+    let (mut read, mut off) = (0, 0);
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let at = Point::new(x as f32 / s, y as f32 / s);
+            if ink.contains(at) {
+                continue;
+            }
+            read += 1;
+            if frame.pixel(x, y).expect("the tab is inside the frame") != page {
+                off += 1;
+            }
+        }
+    }
+    (read, off)
+}
+
+/// **"Inactive tabs are flat text"**, as drawn. Source: `crates/snora-widgets/src/tab.rs`'s `tab_button_style` (an inactive
+/// tab at rest has no background and no border; the active tab's cue is the underline) and the tab-bar page's sentence that the
+/// active tab is told apart by its underline alone. For each of the three tabs in turn as the active one, every tab that is
+/// *not* active is read from the frame: every pixel of its pointer target (the box a click lands in, found by clicking, as
+/// the underline test does), outside its label, is the page, so no fill and no border is drawn. The same read of the *active* tab
+/// finds its underline (at least half of a 2 px strip across its width: see the premise below), so the read can see a drawn thing in that place.
+///
+/// **What it would not catch:** the hovered or pressed look (the tab then takes `background.weak`; this reads the frame at rest,
+/// pointer nowhere); a fill that equals the page color exactly; a fill hidden under the label's own box (the label's box is
+/// excluded, by construction, because the ink is drawn there).
+fn assert_inactive_tabs_are_flat(
+    context: &str,
+    theme: &iced::Theme,
+    direction: LayoutDirection,
+    bar: impl Fn(u8, LayoutDirection) -> Element<'static, Msg>,
+) {
+    for active in 0..LABELS.len() as u8 {
+        let build = || on_a_page(bar(active, direction));
+        let mut ui = Simulator::new(build());
+        let label_bounds: Vec<Rectangle> = LABELS
+            .iter()
+            .map(|name| {
+                ui.find(*name)
+                    .unwrap_or_else(|_| panic!("{context}: tab label {name:?} is not rendered"))
+                    .visible_bounds()
+                    .unwrap_or_else(|| panic!("{context}: tab label {name:?} is not visible"))
+            })
+            .collect();
+        let frame = common::frame_pixels(
+            &mut ui,
+            theme,
+            &format!("tab-flat-{context}-{active}-{direction:?}"),
+        );
+        let page = frame.modal_color(PAGE_PATCH);
+        for (id, name) in LABELS.iter().enumerate() {
+            let id = id as u8;
+            let tab = tab_bounds(&build, name, id);
+            let (read, off) = off_page_outside_label(&frame, tab, label_bounds[id as usize], page);
+            assert!(
+                read as f32
+                    > 0.4 * tab.width * tab.height * common::Frame::SCALE * common::Frame::SCALE,
+                "{context} ({direction:?}, active {active}): read only {read} pixels of tab {name} {tab:?}; the read must cover the box, not a corner of it"
+            );
+            if id == active {
+                // The positive control: this read sees the underline, 2 logical px = 4 physical rows, across the width. At least
+                // half of that strip must be read: the tab is 36.8 logical px tall, so its bottom edge is a fractional physical
+                // row, and the two renderers snap the underline differently (measured on this machine: tiny-skia draws it on
+                // rows 69..=72 of the box, 4 rows; wgpu on 70..=72 inside the box, 3 rows, 390 of 523 pixels). Half the strip is
+                // two whole rows, which no renderer here puts outside the box, and far more than the 0 a blind read would give.
+                let strip =
+                    (INDICATOR_HEIGHT * common::Frame::SCALE * tab.width * common::Frame::SCALE)
+                        as usize;
+                assert!(
+                    off >= strip / 2,
+                    "{context} ({direction:?}): the premise: the active tab's underline must read as at least half of {strip} off-page pixels, saw {off}"
+                );
+            } else {
+                assert_eq!(
+                    off, 0,
+                    "{context} ({direction:?}, active {active}): the inactive tab {name} {tab:?} draws {off} of {read} pixels that are not the page: \
+                     an inactive tab is flat text, no fill and no border"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn unstyled_inactive_tabs_are_flat_text_as_drawn() {
+    for (context, theme) in [
+        ("stock light", iced::Theme::Light),
+        ("stock dark", iced::Theme::Dark),
+    ] {
+        for direction in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+            assert_inactive_tabs_are_flat(context, &theme, direction, |active, dir| {
+                snora::widget::app_tab_bar(tab_bar(active), &ON_ACTION, dir)
+            });
+        }
+    }
+}
+
+#[cfg(feature = "design")]
+#[test]
+fn styled_inactive_tabs_are_flat_text_as_drawn() {
+    for (name, tokens) in common::par::presets() {
+        let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        let theme = snora::design::theme(tokens);
+        for direction in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+            assert_inactive_tabs_are_flat(
+                &format!("styled {name}"),
+                &theme,
+                direction,
+                |active, dir| {
+                    snora::design::widget::app_tab_bar(tokens, tab_bar(active), &ON_ACTION, dir)
+                },
+            );
+        }
+    }
+}
