@@ -308,3 +308,98 @@ fn toast_id_is_stable_and_derived_deterministically() {
         "different toast ids must derive different identifiers"
     );
 }
+
+/// **A skeleton region's identifier labels the slot snora composes, not the application's content** (C3-I-37; the page's table:
+/// "the header **region** — the skeleton slot, not the application's header content", `docs/src/reference/rendered-surface-identifiers.md:43`,
+/// and the `snora-body`, `snora-sidebar` and `snora-footer` rows beside it; `HEADER_REGION`'s own doc, RFC-047 Q-3). With a header, a side bar
+/// and a footer whose content is 40 x 20 and nothing else, in both directions: the header's and the footer's identifier have the
+/// **window's whole width** and the content's height; the side bar's has the content's width and **all the height between the two**; the
+/// body's has the rest. The boxes are read from the identifiers, not from the content, and are equalities against the window (no text is drawn).
+/// The control inside it: the content is 40 x 20, so a region whose identifier sat on the content would read 40 wide here, and the equalities
+/// fail. **Would not catch** a slot that is the right size and holds the wrong content, or the identifier of a slot that is empty (that is
+/// `a_slots_identifier_exists_only_when_its_slot_is_filled`).
+#[test]
+fn a_regions_identifier_labels_its_slot_and_not_its_content() {
+    use snora_core::LayoutDirection;
+    let window = iced::window::Settings::default().size;
+    let small = || -> Element<'static, Msg> {
+        iced::widget::container(text("c"))
+            .width(40.0)
+            .height(20.0)
+            .into()
+    };
+    for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+        let layout = AppLayout::new(iced::widget::container(text("body")).into())
+            .header(small())
+            .side_bar(small())
+            .footer(small())
+            .direction(dir);
+        let mut sim = simulator(crate::render::render(layout));
+        let mut bounds = |id: &'static str| {
+            sim.find(Id::new(id))
+                .unwrap_or_else(|_| panic!("{dir:?}: no widget with the identifier {id:?}"))
+                .bounds()
+        };
+        let header = bounds(HEADER_REGION);
+        let side = bounds(SIDEBAR_REGION);
+        let footer = bounds(FOOTER_REGION);
+        let body = bounds(BODY_REGION);
+        let between = window.height - 20.0 - 20.0;
+        assert_eq!(
+            (header.width, header.height),
+            (window.width, 20.0),
+            "{dir:?}: the header's identifier is the slot: the window's width, not the content's 40"
+        );
+        assert_eq!(
+            (footer.width, footer.height),
+            (window.width, 20.0),
+            "{dir:?}: the footer's identifier is the slot: the window's width, not the content's 40"
+        );
+        assert_eq!(
+            (side.width, side.height),
+            (40.0, between),
+            "{dir:?}: the side bar's identifier is the slot: all the height between header and footer, not the content's 20"
+        );
+        assert_eq!(
+            (body.width, body.height),
+            (window.width - 40.0, between),
+            "{dir:?}: the body is what the other three leave"
+        );
+        // And on the side of the window the direction says.
+        let side_x = if dir == LayoutDirection::Ltr {
+            0.0
+        } else {
+            window.width - 40.0
+        };
+        assert_eq!(side.x, side_x, "{dir:?}: the side bar is on the start side");
+    }
+}
+
+/// **The same toast id derives the same identifier across every render, whatever else is queued** (C3-I-19; the page,
+/// `docs/src/reference/rendered-surface-identifiers.md:52-55`: "the same toast id always derives the same identifier, so the same
+/// logical toast carries the same identifier across every render"). `toast_id_is_stable_and_derived_deterministically` reads the
+/// function; this reads **renders**: queues `[1, 2, 3]`, `[3, 1, 2]`, `[2, 3]` and `[3]` are each rendered, and every toast in each is
+/// found as `snora-toast-<its id>`, wherever it sits in the queue. The control inside it: an id that is not queued is not found, so the
+/// find can say no. **Would not catch** a toast whose identifier is right but sits on the wrong widget (the toast tests read each card's
+/// bounds), or an identifier that changes between two renders of one queue (a render is rebuilt here, so the queues stand in for that).
+#[test]
+fn a_toast_keeps_its_identifier_across_renders_whatever_is_queued_with_it() {
+    for ids in [vec![1u64, 2, 3], vec![3, 1, 2], vec![2, 3], vec![3]] {
+        let toasts = ids
+            .iter()
+            .map(|&id| Toast::new(id, ToastIntent::Info, "t", "m", Msg::Noop))
+            .collect::<Vec<_>>();
+        let mut sim = simulator(crate::render::render(AppLayout::new(el()).toasts(toasts)));
+        for id in &ids {
+            assert!(
+                sim.find(Id::from(toast_id(*id))).is_ok(),
+                "queue {ids:?}: toast {id} is not found as {:?}",
+                toast_id(*id)
+            );
+        }
+        assert!(
+            sim.find(Id::from(toast_id(99))).is_err(),
+            "queue {ids:?}: an id that is not queued must not be found (the control: the find can say no)"
+        );
+    }
+}
