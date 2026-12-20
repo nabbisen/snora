@@ -42,6 +42,7 @@ fn body<'a>() -> Element<'a, Msg> {
 
 /// The premise: `design` is on and `widgets` is not.
 #[test]
+#[allow(clippy::assertions_on_constants)] // the build's own features are the constants this premise asserts
 fn the_design_only_build_has_design_and_no_widgets() {
     assert!(
         cfg!(feature = "design"),

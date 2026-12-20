@@ -42,6 +42,7 @@ fn body<'a>() -> Element<'a, Msg> {
 
 /// The premise: this build has neither feature. A file that compiled in some other build would prove nothing about the engine alone.
 #[test]
+#[allow(clippy::assertions_on_constants)] // the build's own features are the constants this premise asserts
 fn the_engine_alone_has_no_widgets_and_no_design() {
     assert!(
         !cfg!(feature = "widgets"),
