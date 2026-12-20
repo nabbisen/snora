@@ -293,6 +293,7 @@ fn sheet_of(edge: SheetEdge, size: SheetSize) -> AppLayout<El, ()> {
     )
 }
 
+#[cfg(feature = "svg-icons")]
 fn a_picture() -> std::path::PathBuf {
     let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("every-number.svg");
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#000"/></svg>"##;
