@@ -318,6 +318,158 @@ mod styled {
         }
     }
 
+    /// **W1-024. "Redefining `label`, `body` or `title` will reach snora's widgets"** (`docs/src/design/typography.md:92`): for the seven design
+    /// surfaces `styled_chrome_labels_follow_the_tokens` does not read, **which role each follows, written out here**: `label` reaches
+    /// `design::button::primary`, `design::chip::filter`, the design header's menu trigger and the labelled rail's names (`Beneath`); `body` reaches a notice's
+    /// text and a progress row's label. For each, with `label` alone at 1.75 times and then `body` alone at 1.75 times (the rest of the
+    /// scale untouched): the text's height is that of the same string rendered alone at the role's new size (within 0.5), **and
+    /// unchanged** (within 0.5 of the same string at the role's old size) when the other role moved. The first half is what the existing tests do for a
+    /// uniform scale; the second is what tells `label` from `body`, which a uniform scale cannot. **Would not catch** a surface this list does
+    /// not name (the menu items, a notice's title, the form controls' labels: the sentence reaches them too, and no test reads them), or a
+    /// role that moves and a literal that happens to match the new size.
+    #[test]
+    fn label_and_body_each_reach_the_surfaces_that_follow_them() {
+        const FACTOR: f32 = 1.75;
+        let go = || Msg::Tab(TabAction::Pressed(0));
+        type Build = Box<dyn for<'a> Fn(&'a Tokens) -> Element<'a, Msg>>;
+        let surfaces: Vec<(&str, &str, bool, Build)> = vec![
+            (
+                "design::button::primary",
+                "Go",
+                true,
+                Box::new(move |t| snora::design::button::primary(t, "Go", go()).into()),
+            ),
+            (
+                "design::chip::filter",
+                "Chip",
+                true,
+                Box::new(move |t| {
+                    snora::design::chip::filter(t, "Chip", false, go(), LayoutDirection::Ltr).into()
+                }),
+            ),
+            (
+                "the design header's menu trigger",
+                MENU_LABEL,
+                true,
+                Box::new(|t| {
+                    snora::design::widget::app_header(
+                        t,
+                        "App",
+                        vec![Menu {
+                            id: 0u8,
+                            label: MENU_LABEL.to_owned(),
+                            icon: None,
+                            items: Vec::new(),
+                        }],
+                        &ON_MENU,
+                        None,
+                        None,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "the design rail's names (Beneath)",
+                RAIL_NAME,
+                true,
+                Box::new(|t| {
+                    snora::design::widget::app_side_bar_with(
+                        t,
+                        snora::SideBar {
+                            items: vec![snora::SideBarItem {
+                                view_id: 0u8,
+                                icon: snora::Icon::Text("1".to_owned()),
+                                tooltip: RAIL_NAME.to_owned(),
+                                on_press: Msg::Tab(TabAction::Pressed(0)),
+                            }],
+                            active: 0u8,
+                        },
+                        LayoutDirection::Ltr,
+                        snora::widget::SideBarLabels::Beneath,
+                    )
+                }),
+            ),
+            (
+                "a design notice's text",
+                "NoticeBody",
+                false,
+                Box::new(|t| {
+                    snora::design::notice::Notice::new(
+                        t,
+                        snora::design::Tone::Info,
+                        "NoticeBody",
+                        LayoutDirection::Ltr,
+                    )
+                    .render()
+                }),
+            ),
+            (
+                "a design progress row's label",
+                "Sync  50%",
+                false,
+                Box::new(|t| {
+                    snora::design::progress::row(
+                        t,
+                        "Sync",
+                        Some(0.5),
+                        snora::design::Tone::Accent,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+        ];
+        let with = |label: f32, body: f32| {
+            let mut t = Tokens::light();
+            t.typography.label.size *= label;
+            t.typography.body.size *= body;
+            t
+        };
+        let base = with(1.0, 1.0);
+        let label_up = with(FACTOR, 1.0);
+        let body_up = with(1.0, FACTOR);
+        for (what, text, follows_label, build) in &surfaces {
+            let role_size = |t: &Tokens| {
+                if *follows_label {
+                    label_size(t).0
+                } else {
+                    body_size(t).0
+                }
+            };
+            let (moved, still) = if *follows_label {
+                (&label_up, &body_up)
+            } else {
+                (&body_up, &label_up)
+            };
+            let (role, other) = if *follows_label {
+                ("label", "body")
+            } else {
+                ("body", "label")
+            };
+            let drawn = |t: &Tokens| rendered_height(build(t), text, LARGE_HOST);
+            let at = |t: &Tokens| natural_height(text, Some(role_size(t)), LARGE_HOST);
+            assert!(
+                (drawn(moved) - at(moved)).abs() <= 0.5,
+                "{what}: with `{role}` x{FACTOR} its text is {}px, but the same string at the role's {}px measures {}px: it does not follow `{role}`",
+                drawn(moved),
+                role_size(moved),
+                at(moved)
+            );
+            assert!(
+                (drawn(still) - at(&base)).abs() <= 0.5,
+                "{what}: with `{other}` x{FACTOR} its text moved to {}px (was {}px): it follows `{other}` too, and the page says `{role}`",
+                drawn(still),
+                at(&base)
+            );
+            // The premise that makes the pair a test: the role's move is a visible one on this surface.
+            assert!(
+                at(moved) > at(&base) + 3.0,
+                "{what}: the premise: x{FACTOR} on `{role}` changes the reference's height ({} -> {})",
+                at(&base),
+                at(moved)
+            );
+        }
+    }
+
     #[test]
     fn styled_toast_text_follows_the_tokens() {
         for factor in [1.0, 1.75] {
