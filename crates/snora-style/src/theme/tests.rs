@@ -1587,3 +1587,120 @@ fn a_theme_of_pairs_under_iceds_bar_keeps_every_text_as_the_token_has_it() {
     assert_eq!(pairs, 8 + 5 * 3, "every emitted pair was read");
 }
 
+/// The words that would make `theme()` per-preset: a preset's constructor, a preset's name, a hex color. (A color *literal* is a
+/// `rgb(`/`rgba(` constructor whose first argument is a number: `Color::rgba(color.r, ..)` in `to_sn_color` converts a color and is not
+/// one; `Color::BLACK` and `Color::WHITE` are named poles, not a tuned value.)
+const PER_PRESET_MARKS: [&str; 6] = [
+    "Tokens::",
+    "high_contrast",
+    "soft_light",
+    "soft_dark",
+    "_aaa",
+    "0x",
+];
+
+/// `source` without its comments: a line's text from the first `//` on is dropped (nothing in `theme.rs` has `//` inside a string).
+fn code_without_comments(source: &str) -> String {
+    source
+        .lines()
+        .map(|l| l.split("//").next().unwrap_or(""))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn has_color_literal(code: &str) -> bool {
+    ["rgb(", "rgba("].iter().any(|ctor| {
+        code.match_indices(ctor).any(|(i, _)| {
+            code[i + ctor.len()..]
+                .trim_start()
+                .starts_with(|c: char| c.is_ascii_digit())
+        })
+    })
+}
+
+fn per_preset_marks_in(code: &str) -> Vec<&'static str> {
+    let mut found: Vec<&'static str> = PER_PRESET_MARKS
+        .into_iter()
+        .filter(|m| code.contains(m))
+        .collect();
+    if has_color_literal(code) {
+        found.push("a color literal");
+    }
+    found
+}
+
+/// **V1-018: "text-relative direction removed failures without per-preset tuning"** (`theme.rs` module doc). Two reads. (1) The theme is a
+/// function of the palette: for every preset, the same palette with its spacing, radius and type scales moved far from any preset's
+/// gives the same `Extended` and the same six-color `palette()`. `Tokens` has no
+/// preset identity (`preset_name`'s own doc), so a branch per preset could only key off a palette value. (2) The code of `theme.rs` (comments
+/// removed) names no preset constructor or preset, holds no hex color and no color literal: none of `PER_PRESET_MARKS`, and no `rgb(`/`rgba(` with a number first. The control: the raw source
+/// does mention them (in its documentation), so the comment stripping is what the second read depends on, and the mark scan finds each
+/// mark in a text that has it.
+///
+/// **What it would not catch:** a branch keyed off a palette value written as something other than a literal (a constant in another module,
+/// a computed threshold); that is a method, and the sentence is about presets.
+#[test]
+fn the_theme_is_a_function_of_the_palette_alone_and_its_code_names_no_preset() {
+    // (1) palette alone. The presets share one spacing, radius and type scale, so swapping between them would change nothing and
+    // prove nothing: every non-palette group is moved instead, far from any preset's value (the premise asserts each moved).
+    let presets = named_presets();
+    for (name, t) in presets.iter() {
+        let mut moved = t.clone();
+        moved.spacing.xs += 9.0;
+        moved.spacing.md *= 3.0;
+        moved.spacing.xxl *= 2.0;
+        moved.radius.sm += 11.0;
+        moved.radius.md *= 3.0;
+        moved.radius.pill = 3.0;
+        moved.typography.body.size *= 2.0;
+        moved.typography.label.size *= 2.0;
+        moved.typography.title.size *= 2.0;
+        assert_ne!(
+            moved.spacing, t.spacing,
+            "{name}: the premise: spacing moved"
+        );
+        assert_ne!(moved.radius, t.radius, "{name}: the premise: radius moved");
+        assert_ne!(
+            moved.typography, t.typography,
+            "{name}: the premise: typography moved"
+        );
+        assert_eq!(
+            moved.palette, t.palette,
+            "{name}: the premise: the palette did not"
+        );
+        let (a, b) = (theme(t), theme(&moved));
+        assert_eq!(
+            a.extended_palette(),
+            b.extended_palette(),
+            "{name}: the Extended palette changed when spacing, radius and typography moved"
+        );
+        assert_eq!(
+            a.palette(),
+            b.palette(),
+            "{name}: the base palette changed when spacing, radius and typography moved"
+        );
+    }
+    // (2) the code names no preset and holds no color literal.
+    let source = include_str!("../theme.rs");
+    let raw = per_preset_marks_in(source);
+    assert!(
+        raw.contains(&"high_contrast") && raw.contains(&"Tokens::"),
+        "the control: the raw source mentions presets in its documentation ({raw:?}), so stripping comments is what this read depends on"
+    );
+    let planted = "let t = Tokens::dark(); let a = Color::from_rgb(0.1, 0.2, 0.3); if x == 0xff0000 {} // high_contrast";
+    assert!(
+        !has_color_literal("Color::rgba(color.r, color.g, color.b, color.a)"),
+        "the control: a conversion that passes a color's channels on is not a literal"
+    );
+    assert_eq!(
+        per_preset_marks_in(&code_without_comments(planted)),
+        vec!["Tokens::", "0x", "a color literal"],
+        "the control: the scan sees a constructor, a hex color and a color literal in code, and not the `high_contrast` in a comment"
+    );
+    let found = per_preset_marks_in(&code_without_comments(source));
+    assert!(
+        found.is_empty(),
+        "theme.rs's code names a preset or holds a color literal: {found:?}; the derivation must be the same function for every palette"
+    );
+}
+
