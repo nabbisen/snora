@@ -766,7 +766,8 @@ fn an_out_of_range_progress_value_draws_the_bar_of_its_clamp() {
 /// Neutral: `border`), not read back from `progress::toned`, which is what `the_fill_starts_at_the_start_edge_and_is_the_value_wide` and its
 /// neighbours read, so a tone that is wired to the wrong role passes them and fails this. Frames are drawn in the preset's own theme,
 /// and a color is within one step per channel (a GPU rounds a flat fill by one). **Would not catch** a fill that is the right color
-/// and the wrong width (the tests above read the width), or a tone wired to a role that equals the right one in every preset.
+/// and the wrong width (the tests above read the width). In `light` and `dark` (and the two AAA presets, where `info` is `accent`) the two roles are one color, so the presets alone could not tell
+/// those two tones apart; the **custom palette** (six different roles, written here) can.
 #[test]
 fn each_tone_colors_the_fill_with_the_role_it_stands_for() {
     use snora::design::style::color::to_iced_color;
@@ -779,7 +780,18 @@ fn each_tone_colors_the_fill_with_the_role_it_stands_for() {
         ]
     };
     let mut checked = 0;
-    for (name, tokens) in common::par::presets() {
+    // The presets, and one palette of the test's own whose six roles are six different colors: in `light` and `dark` (and the AAA pair)
+    // `info` is the same color as `accent`, so a tone wired to the wrong one of those two could not be seen on a preset alone.
+    let mut custom = Tokens::light();
+    custom.palette.accent = snora::design::Color::rgb(0.9, 0.2, 0.2);
+    custom.palette.success = snora::design::Color::rgb(0.2, 0.8, 0.3);
+    custom.palette.warning = snora::design::Color::rgb(0.95, 0.7, 0.1);
+    custom.palette.danger = snora::design::Color::rgb(0.6, 0.0, 0.4);
+    custom.palette.info = snora::design::Color::rgb(0.1, 0.5, 0.9);
+    custom.palette.border = snora::design::Color::rgb(0.5, 0.5, 0.5);
+    let mut cases = common::par::presets();
+    cases.push(("custom (six different roles)", custom));
+    for (name, tokens) in cases {
         let t = leak(tokens);
         let p = &t.palette;
         let roles = [
@@ -813,8 +825,8 @@ fn each_tone_colors_the_fill_with_the_role_it_stands_for() {
         distinct.sort();
         distinct.dedup();
         assert!(
-            distinct.len() >= 5,
-            "{name}: the premise: the six tones' roles are at least five distinct colors, {distinct:?}"
+            distinct.len() >= 5 && (!name.starts_with("custom") || distinct.len() == 6),
+            "{name}: the premise: the six tones' roles are at least five distinct colors (six, in the custom palette), {distinct:?}"
         );
     }
     assert!(checked >= 6, "this target runs at least one preset");
