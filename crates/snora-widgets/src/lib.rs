@@ -55,6 +55,10 @@ mod contrast_tests;
 #[cfg(all(test, feature = "design"))]
 mod state_register;
 
+/// W1-078 (RFC-155 B4): the rail and breadcrumb buttons draw no border.
+#[cfg(test)]
+mod chrome_button_border_tests;
+
 /// Prefab design widgets for Snora Design tokens.
 ///
 /// Available when the `design` feature is enabled. Provides the
