@@ -342,3 +342,57 @@ fn a_sheets_inside_facing_corners_are_the_rounded_ones_as_drawn() {
         "premise: two rounded corners on each of eight scenes"
     );
 }
+
+// ---- RFC-155 batch B3: the dialog has no rim ---------------------------------------------------------------------------------
+
+/// **O-028. "Snora paints the dim backdrop and centers your content. On the default path (`snora::render`), that is all it does: no card,
+/// no border, no fill"** (`docs/src/guides/overlays.md:73-75`). The fill half is `the_engine_paths_sheet_has_a_fill_and_a_border_and_its_dialog_has_neither`
+/// above, which reads one pixel at the content's centre; **a border-only card has the same centre**, so this reads the rest: a 200 x 100
+/// transparent `space` as a dialog's content, centred in the rig's 800 x 600 window (so 300..500 by 250..350), and **every** pixel from 10 px
+/// outside it to 10 px inside it (the block 290..510 by 240..360, 26,400 pixels, rim and ring) is the dimmed page's color, read at a corner of the window.
+/// The control inside it, so that a scan which sees nothing is not mistaken for a scan of nothing: the same scan on the same dialog with
+/// a **1 px bordered** container as its content finds the rim (at least 500 differing pixels, a 1 px rim round 200 x 100 being 596). **Would not
+/// catch** a card drawn outside the 10 px band (the dialog's content is where the page's pixels come from), or a shadow that is fainter
+/// than the renderer's rounding (the scan is exact).
+#[test]
+fn a_dialog_on_the_engine_path_has_no_rim_every_pixel_round_it_is_the_dimmed_page() {
+    let differing = |content: Element<'static, Msg>| -> (usize, [u8; 3]) {
+        let mut rig = Rig::new(snora::render(
+            AppLayout::new(page()).dialog(Dialog::new(content)),
+        ));
+        let frame = rig.frame();
+        let dim = px(&frame, 800, 780, 20);
+        let mut n = 0;
+        for y in 240..360 {
+            for x in 290..510 {
+                if px(&frame, 800, x, y) != dim {
+                    n += 1;
+                }
+            }
+        }
+        (n, dim)
+    };
+    let bare = || -> Element<'static, Msg> { space().width(200).height(100).into() };
+    let (n, dim) = differing(bare());
+    assert_eq!(
+        n, 0,
+        "the dialog's content is bare, so every pixel round it is the dim {dim:?}: {n} are not"
+    );
+    let bordered = || -> Element<'static, Msg> {
+        iced::widget::container(space().width(200).height(100))
+            .style(|_| iced::widget::container::Style {
+                border: iced::Border {
+                    color: iced::Color::from_rgb(1.0, 0.0, 0.0),
+                    width: 1.0,
+                    radius: 0.0.into(),
+                },
+                ..Default::default()
+            })
+            .into()
+    };
+    let (n, _) = differing(bordered());
+    assert!(
+        n >= 500,
+        "the control: the same scan finds a 1 px border round the content ({n} pixels, wanted at least 500)"
+    );
+}
