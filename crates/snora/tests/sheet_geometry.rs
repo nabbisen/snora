@@ -396,3 +396,65 @@ fn a_dialog_on_the_engine_path_has_no_rim_every_pixel_round_it_is_the_dimmed_pag
         "the control: the same scan finds a 1 px border round the content ({n} pixels, wanted at least 500)"
     );
 }
+
+// ---- RFC-155 batch B3: the sheet is drawn the same on both render paths --------------------------------------------------------
+
+/// **V2-034. `snora::design::render` leaves a sheet as `snora::render` draws it** (`design::render` has no sheet style:
+/// `ChromeStyle` has no sheet field, `render.rs:68-79`; `docs/src/guides/overlays.md:200-201` says the sheet has "a surface, a 1 px
+/// border and inside-facing corners" on the engine path, and the design path's card is for a dialog). `overlay_laws.rs`'s
+/// `on_both_paths` and `the_two_render_paths_compose_the_same_elements` compare bounds and targets; **this compares pixels.** One
+/// bottom sheet (the sheet's text and a third of the window), drawn through each path under the **same** iced theme, the preset's own,
+/// in every preset this target runs: the panel's bounds are equal, and **every pixel of the panel** from 16 px inside its left edge to
+/// 16 px inside its right (the fill, the 1 px border along its top, the text; not the two rounded top corners, where the pixel behind it is the
+/// dim, which the paths derive apart) is the same. The control inside it: the same read between the first preset's sheet and the
+/// second's (two different themes, one path) finds the pixels differ, so the comparison can say no. **Would not catch** a difference
+/// in the dim or at the rounded corners (`overlay_laws.rs` reads the dim; `a_sheets_inside_facing_corners_are_the_rounded_ones_as_drawn`
+/// the corners), or a side edge (one edge is drawn; the style function is one function for all four).
+#[cfg(feature = "design")]
+#[test]
+fn a_sheet_is_drawn_the_same_by_the_engine_and_by_the_design_render() {
+    let window = Size::new(800.0, 600.0);
+    let layout = || AppLayout::new(page()).sheet(sheet(SheetEdge::Bottom, SheetSize::OneThird));
+    // The panel's bounds and its pixels, in `theme`, through the path `render`.
+    let read = |render: Element<'static, Msg>, theme: &Theme| -> (Rectangle, Vec<[u8; 3]>) {
+        let mut rig = Rig::sized(render, window);
+        let b = bounds_of(&mut rig, PANEL).expect("the sheet panel is laid out");
+        let frame = rig.frame_scaled(theme, 1.0);
+        let mut pixels = Vec::new();
+        for y in (b.y as u32)..((b.y + b.height) as u32).min(600) {
+            for x in (b.x as u32 + 16)..((b.x + b.width) as u32 - 16) {
+                pixels.push(px(&frame, 800, x, y));
+            }
+        }
+        (b, pixels)
+    };
+    let mut seen: Vec<(&str, Vec<[u8; 3]>)> = Vec::new();
+    for (name, tokens) in common::par::presets() {
+        let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
+        let theme = snora::design::theme(t);
+        let (eb, engine) = read(snora::render(layout()), &theme);
+        let (db, design) = read(snora::design::render(layout(), t), &theme);
+        assert_eq!(eb, db, "{name}: the panel is not where the engine put it");
+        assert!(
+            engine.len() > 10_000,
+            "{name}: the premise: the read covers the panel ({} pixels)",
+            engine.len()
+        );
+        let differing = engine.iter().zip(&design).filter(|(a, b)| a != b).count();
+        assert_eq!(
+            differing,
+            0,
+            "{name}: {differing} of the panel's {} pixels differ between snora::render and snora::design::render",
+            engine.len()
+        );
+        seen.push((name, engine));
+    }
+    assert!(seen.len() >= 2, "two presets at least");
+    let (first, second) = (&seen[0], &seen[1]);
+    assert!(
+        first.1.iter().zip(&second.1).any(|(a, b)| a != b),
+        "the control: {}'s sheet and {}'s differ, so a restyled sheet would show",
+        first.0,
+        second.0
+    );
+}
