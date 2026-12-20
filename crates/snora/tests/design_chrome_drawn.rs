@@ -1149,3 +1149,69 @@ fn the_chrome_corner_follows_its_radius_token_as_drawn() {
         }
     }
 }
+
+/// **W1-071 (RFC-155 B3, from B2's review, Q3). The breadcrumb's ancestor button is drawn with the corner `radius.sm` gives it, hovered.**
+/// The header and the footer draw through one function, `chrome_container_style_with_radius` (`header.rs:188`, `footer.rs:64`), which
+/// `the_chrome_corner_follows_its_radius_token_as_drawn` reads on the header; the crumb button draws through **its own**,
+/// `crumb_button_style` (`crumb.rs:301`): the border is transparent and 0 wide, the radius is the button's, and a background only on
+/// hover or press (`palette.background.weak`). So the sentence (`chrome-geometry.md`, "Chrome radius", the mapping table: the breadcrumb
+/// button's radius is `Radius::sm`) has a second drawing function that the first test cannot see. With `radius.sm` set to 0 and then
+/// to 20 (the button is under 40 px tall, so the arc is the full half-height): **hovered** (the pointer moved onto the first crumb through
+/// the rig's `point_at`), the button's top-left corner pixel (one in from the corner of its target) is the hover fill at 0 and the page's
+/// at 20.
+///
+/// **The negative probe, shown able to see the positive:** the read is made first on the frame **before the pointer moves** (an
+/// unhovered crumb has no background, so both radii read the page there, and the corner can say nothing), and the frame after must differ
+/// from it at the button's centre (the hover fill is drawn) and the fill must differ from the page, or the test fails on its own premise. The corner read is a core pixel, well in
+/// from the arc, so tiny-skia and wgpu agree.
+///
+/// **What it would not catch:** a radius between the two (a 4 that should be 6); the pressed look (the same function, the status is
+/// the only difference); the footer, which draws through the header's function.
+#[test]
+fn the_breadcrumb_buttons_corner_follows_its_radius_token_as_drawn_when_hovered() {
+    use iced::Point;
+    let ltr = LayoutDirection::Ltr;
+    let width = 800;
+    for r in [0.0_f32, 20.0] {
+        let mut tokens = Tokens::light();
+        tokens.radius.sm = r;
+        let t: &'static Tokens = Box::leak(Box::new(tokens));
+        let el: Element<'static, Msg> = dw::app_breadcrumb(t, b2_crumbs(), &B2_ON_CRUMB, ltr);
+        let mut rig = Rig::new(container(el).width(Length::Fill).into());
+        let button = rig.targets()[0].bounds;
+        let (x0, y0) = (button.x.round() as u32, button.y.round() as u32);
+        let centre = Point::new(
+            button.x + button.width / 2.0,
+            button.y + button.height / 2.0,
+        );
+        // Before any operation: the frame as left, the pointer nowhere.
+        let before = rig.frame();
+        let page = b2_px(&before, width, x0 + 1, y0 + 1);
+        let centre_before = b2_px(&before, width, centre.x as u32, y0 + 2);
+        rig.point_at(Some(centre));
+        // The button's status is taken on a redraw (the window loop sends one before every draw).
+        rig.redraw();
+        let after = rig.frame();
+        let corner = b2_px(&after, width, x0 + 1, y0 + 1);
+        let fill = b2_px(&after, width, centre.x as u32, y0 + 2);
+        assert_ne!(
+            fill, centre_before,
+            "radius.sm {r}: the premise: hovering draws the button's fill (the pixel inside it changes), so the corner can be read"
+        );
+        assert_ne!(
+            fill, page,
+            "radius.sm {r}: the premise: the hover fill differs from the page, so a corner that is cut can be seen"
+        );
+        if r == 0.0 {
+            assert_eq!(
+                corner, fill,
+                "radius.sm 0: hovered, the crumb button's corner pixel is its fill, not cut away to the page"
+            );
+        } else {
+            assert_eq!(
+                corner, page,
+                "radius.sm {r}: hovered, the crumb button's corner is cut away to the page (pixel {corner:?}, the fill {fill:?})"
+            );
+        }
+    }
+}
