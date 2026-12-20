@@ -1158,3 +1158,222 @@ fn the_warning_readers_join_wrapped_lines_and_find_the_docs_above_a_variant() {
         "    /// one\n    /// two"
     );
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// RFC-155 batch B3: the colors an icon is drawn in (`docs/src/guides/icons.md:84-89`)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+mod icon_colors {
+    use super::*;
+    use iced::Theme;
+    use snora::design::Tokens;
+    use snora::{Tab, TabAction, TabBar};
+
+    static ON_TAB: fn(TabAction<u8>) -> Msg = Msg::Tab;
+
+    fn px(frame: &[u8], x: u32, y: u32) -> [u8; 3] {
+        let i = ((y * 800 + x) * 4) as usize;
+        [frame[i], frame[i + 1], frame[i + 2]]
+    }
+
+    fn close(a: [u8; 3], b: [u8; 3], tol: i32) -> bool {
+        (0..3).all(|i| (a[i] as i32 - b[i] as i32).abs() <= tol)
+    }
+
+    /// One file per distinct picture, named by what it is (iced caches an SVG by its path).
+    fn square(name: &str, fill: [u8; 3]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("snora-b3-svg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("{name}.svg"));
+        std::fs::write(
+            &path,
+            format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#{:02x}{:02x}{:02x}"/></svg>"##,
+                fill[0], fill[1], fill[2]
+            ),
+        )
+        .unwrap();
+        path
+    }
+
+    fn count_exactly(frame: &[u8], color: [u8; 3]) -> usize {
+        (0..600u32)
+            .flat_map(|y| (0..800u32).map(move |x| (x, y)))
+            .filter(|&(x, y)| px(frame, x, y) == color)
+            .count()
+    }
+
+    /// **A2-085, A2-086. "An SVG icon keeps the file's own colors. snora draws it with iced's `svg` widget and no style, so neither the
+    /// theme nor the tokens recolor it. A black icon stays black on a dark theme"** (`docs/src/guides/icons.md:84-87`). A 24 x 24 magenta square and a black one,
+    /// each drawn through `snora::design::render` in every preset this target runs, in that preset's own theme, and through
+    /// `snora::render` on iced's Light and on its Dark theme: the frame with that file has at least 100 more pixels of exactly the file's
+    /// color than the frame with the other file (the icon is 16 logical px, 256 pixels at the rig's 1.0 scale; the floor is 100 so that a
+    /// different default size still passes). The difference is the control: the two files are two pictures and the page's own pixels
+    /// cancel, which matters on `high_contrast_dark`, whose page is black, where a count of black alone would pass a recolored black icon.
+    /// **Would not catch** an SVG with several colors (the one rect is one), a gradient, or an icon sized by `icon_element_sized`
+    /// (it reaches the same widget).
+    #[test]
+    fn an_svg_icon_keeps_the_files_colors_on_every_theme_and_both_render_paths() {
+        use snora::AppLayout;
+        let magenta = [255u8, 0, 255];
+        let black = [0u8, 0, 0];
+        let pictures = [
+            ("magenta", magenta, square("magenta", magenta)),
+            ("black", black, square("black", black)),
+        ];
+        let mut checked = 0;
+        let mut all: Vec<Vec<(String, Vec<u8>)>> = Vec::new();
+        for (_, _, path) in &pictures {
+            let icon = Icon::Svg(path.clone());
+            let page = || -> Element<'static, Msg> {
+                container(icon_element::<Msg>(&icon)).padding(30).into()
+            };
+            let mut frames: Vec<(String, Vec<u8>)> = Vec::new();
+            for (name, tokens) in common::par::presets() {
+                let t: &'static Tokens = Box::leak(Box::new(tokens));
+                let mut rig = Rig::new(snora::design::render(AppLayout::new(page()), t));
+                frames.push((
+                    format!("design::render, {name}"),
+                    rig.frame_scaled(&snora::design::theme(t), 1.0),
+                ));
+            }
+            for (theme_name, theme) in [("Light", Theme::Light), ("Dark", Theme::Dark)] {
+                let mut rig = Rig::new(snora::render(AppLayout::new(page())));
+                frames.push((
+                    format!("snora::render, iced {theme_name}"),
+                    rig.frame_scaled(&theme, 1.0),
+                ));
+            }
+            all.push(frames);
+        }
+        // On each page, the file's color is the icon's, by difference: the frame with that file has at least 100 more pixels of
+        // exactly its color than the frame with the other file (the page's own pixels cancel: a black page, as high_contrast_dark's,
+        // has black in both, so counting black alone would pass a black icon that had been recolored).
+        for (i, (what, _)) in all[0].iter().enumerate() {
+            for (k, (file, fill, _)) in pictures.iter().enumerate() {
+                let (own, other) = (&all[k][i].1, &all[1 - k][i].1);
+                let gained = count_exactly(own, *fill) as i64 - count_exactly(other, *fill) as i64;
+                assert!(
+                    gained >= 100,
+                    "the {file} icon on {what}: {gained} more pixels of exactly {fill:?} than the page with the other file, wanted 100: the file's color is not kept"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked >= 8, "at least one preset ran: {checked}");
+        let _ = std::fs::remove_dir_all(
+            std::env::temp_dir().join(format!("snora-b3-svg-{}", std::process::id())),
+        );
+    }
+
+    /// The pixel in `r` farthest from the rectangle's most common color (the background): the glyph's ink.
+    fn ink(frame: &[u8], r: Rectangle) -> [u8; 3] {
+        use std::collections::HashMap;
+        let mut count: HashMap<[u8; 3], usize> = HashMap::new();
+        let (x0, x1) = (
+            r.x.floor().max(0.0) as u32,
+            (r.x + r.width).ceil().min(799.0) as u32,
+        );
+        let (y0, y1) = (
+            r.y.floor().max(0.0) as u32,
+            (r.y + r.height).ceil().min(599.0) as u32,
+        );
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                *count.entry(px(frame, x, y)).or_default() += 1;
+            }
+        }
+        let bg = *count.iter().max_by_key(|(_, n)| **n).unwrap().0;
+        let d = |c: [u8; 3]| {
+            (0..3)
+                .map(|i| (c[i] as i32 - bg[i] as i32).abs())
+                .sum::<i32>()
+        };
+        *count.keys().max_by_key(|c| d(**c)).unwrap()
+    }
+
+    /// **A2-087. "A `Text` or `Lucide` icon is different: it is drawn as text, in the color of the text around it"** (`docs/src/guides/icons.md:88-89`).
+    /// A tab bar of two tabs, each with a label and an icon (`Icon::Text("M")`, and then `Icon::Lucide(Settings)`), on the engine and on
+    /// every preset this target runs, drawn in the preset's own theme (the engine's in iced's Light): the icon's ink color is its tab
+    /// label's ink color (within 12 per channel), on the **active** tab and on the **inactive** one, which are two different colors in
+    /// every one of these (the premise, read in the same frame). The ink is the pixel of the glyph's box farthest from the box's own
+    /// most common color. **Would not catch** an icon next to text it is not a tab label of (a button, a menu item), or two colors
+    /// within 12 of each other that differ (the premise reads the two tabs' ink apart by more).
+    #[test]
+    fn a_text_or_lucide_icon_takes_the_color_of_the_text_beside_it() {
+        let glyph = char::from(snora::lucide::Settings).to_string();
+        let mut checked = 0;
+        for (kind, icon, run) in [
+            ("Text", Icon::Text("M".to_owned()), "M".to_owned()),
+            ("Lucide", Icon::Lucide(snora::lucide::Settings), glyph),
+        ] {
+            let bar = || TabBar {
+                tabs: vec![
+                    Tab {
+                        id: 0u8,
+                        label: "Wide".to_owned(),
+                        icon: Some(icon.clone()),
+                    },
+                    Tab {
+                        id: 1u8,
+                        label: "Other".to_owned(),
+                        icon: Some(icon.clone()),
+                    },
+                ],
+                active: 0,
+            };
+            let mut cases: Vec<(String, Element<'static, Msg>, Theme)> = vec![(
+                "engine".to_owned(),
+                snora::widget::app_tab_bar(bar(), &ON_TAB, snora::LayoutDirection::Ltr),
+                Theme::Light,
+            )];
+            for (name, tokens) in common::par::presets() {
+                let t: &'static Tokens = Box::leak(Box::new(tokens));
+                cases.push((
+                    format!("design {name}"),
+                    snora::design::widget::app_tab_bar(
+                        t,
+                        bar(),
+                        &ON_TAB,
+                        snora::LayoutDirection::Ltr,
+                    ),
+                    snora::design::theme(t),
+                ));
+            }
+            for (what, el, theme) in cases {
+                let mut rig = Rig::new(el);
+                let frame = rig.frame_scaled(&theme, 1.0);
+                let runs = rig.text_runs();
+                let icons: Vec<Rectangle> = runs
+                    .iter()
+                    .filter(|(s, _)| *s == run)
+                    .map(|(_, r)| *r)
+                    .collect();
+                assert_eq!(icons.len(), 2, "{kind} on {what}: one icon per tab");
+                let label = |s: &str| {
+                    runs.iter()
+                        .find(|(t, _)| t == s)
+                        .unwrap_or_else(|| panic!("{kind} on {what}: no run {s:?}"))
+                        .1
+                };
+                let (active_icon, active_label) =
+                    (ink(&frame, icons[0]), ink(&frame, label("Wide")));
+                let (idle_icon, idle_label) = (ink(&frame, icons[1]), ink(&frame, label("Other")));
+                assert!(
+                    close(active_icon, active_label, 12),
+                    "{kind} on {what}: the active tab's icon ink {active_icon:?} is not its label's {active_label:?}"
+                );
+                assert!(
+                    close(idle_icon, idle_label, 12),
+                    "{kind} on {what}: the inactive tab's icon ink {idle_icon:?} is not its label's {idle_label:?}"
+                );
+                assert!(
+                    !close(active_label, idle_label, 12),
+                    "{kind} on {what}: the premise: the two tabs' ink differs ({active_label:?} against {idle_label:?}), so the equality is not a coincidence"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked >= 4, "at least one preset ran per kind: {checked}");
+    }
+}
