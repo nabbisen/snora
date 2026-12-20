@@ -621,3 +621,139 @@ fn render_menu_lays_out_its_trigger_as_the_headers_menu_does() {
         }
     }
 }
+
+// ---- RFC-155 batch B2: the progress bar's two edge cases, as drawn -----------------------------------------------
+
+/// The frame of a progress `row` or `card` with `value`, drawn in the preset's own theme (a frame drawn in iced's Light theme
+/// shows `high_contrast_dark`'s white text on a white page, which makes two different frames identical), and the label's run.
+fn progress_frame(
+    t: &'static Tokens,
+    card: bool,
+    value: Option<f32>,
+    dir: LayoutDirection,
+) -> (Vec<u8>, Rectangle) {
+    let el: Element<'static, Msg> = if card {
+        progress::card(t, "Sync", value, Tone::Accent, dir)
+    } else {
+        progress::row(t, "Sync", value, Tone::Accent, dir)
+    };
+    let mut rig = Rig::new(page(el));
+    let label = rig
+        .text_runs()
+        .into_iter()
+        .find(|(text, _)| text.contains("Sync"))
+        .expect("the label is in the tree")
+        .1;
+    (rig.frame_scaled(&design_theme(t), 1.0), label)
+}
+
+/// How many pixels differ between two frames, inside and outside `label` (grown by a pixel).
+fn differing(a: &[u8], b: &[u8], label: Rectangle) -> (usize, usize) {
+    let (mut inside, mut outside) = (0, 0);
+    for (i, (p, q)) in a.chunks(4).zip(b.chunks(4)).enumerate() {
+        if p != q {
+            let (x, y) = ((i % W as usize) as f32, (i / W as usize) as f32);
+            if x >= label.x - 1.0
+                && x <= label.x + label.width + 1.0
+                && y >= label.y - 1.0
+                && y <= label.y + label.height + 1.0
+            {
+                inside += 1;
+            } else {
+                outside += 1;
+            }
+        }
+    }
+    (inside, outside)
+}
+
+/// **B3-011. An indeterminate progress bar (`None`) is an empty bar and an ellipsis, and nothing else.** The sentences it holds
+/// (`docs/src/design/recipes/background-task.md`: "For indeterminate tasks, the "…" suffix is the only signal that the task is
+/// still running", with `design/progress.md`: "`None` — indeterminate. Renders as a 0% bar with a "…" suffix"): for every preset this target runs, the row and the card, left to right and right
+/// to left, the frame of `None` and the frame of `Some(0.0)` differ **only inside the label's box**, and they do differ there (the
+/// label reads `…` against `0%`). The left-to-right row is held by `the_fill_is_the_bar_iced_draws_under_ltr` against iced's own
+/// bar; the right-to-left one and the card were not.
+///
+/// **What it would not catch:** another signal drawn **inside** the label's box (a spinner beside the words would sit outside, but
+/// a mark under them would not); a tone other than `Accent` (the fill is empty in every tone, and the tone is not varied);
+/// the label's wording (`the_progress_label_shows_the_clamped_percentage_or_an_ellipsis` reads that).
+#[test]
+fn an_indeterminate_bar_is_an_empty_bar_and_an_ellipsis_under_both_directions() {
+    let mut compared = 0;
+    for (name, tokens) in common::par::presets() {
+        let t = leak(tokens);
+        for card in [false, true] {
+            for dir in [Ltr, Rtl] {
+                let shape = format!("{name} {} {dir:?}", if card { "card" } else { "row" });
+                let (none, label) = progress_frame(t, card, None, dir);
+                let (zero, _) = progress_frame(t, card, Some(0.0), dir);
+                let (inside, outside) = differing(&none, &zero, label);
+                assert!(
+                    inside > 0,
+                    "{shape}: the premise: `None` and `Some(0.0)` read differently in the label (… against 0%)"
+                );
+                assert_eq!(
+                    outside, 0,
+                    "{shape}: `None` differs from an empty bar in {outside} pixels outside the label"
+                );
+                compared += 1;
+            }
+        }
+    }
+    assert!(compared > 0, "this target runs at least one preset");
+}
+
+/// **B3-012, B2-048. A progress value outside 0 to 1 draws the bar of its clamp, and a NaN draws as `None`.** The sentences it
+/// holds (`snora-widgets/src/design/progress.rs`, the module documentation: "`Some(v)` — determinate progress, `v` clamped to
+/// `0.0..=1.0`. A NaN is not a known value and is drawn as `None`"): for every preset this target runs, the row and the card, both directions,
+/// the whole frame of `Some(1.5)` equals that of `Some(1.0)`, and `Some(-0.5)`, `Some(-1.0)` and `Some(-inf)` equal that of
+/// `Some(0.0)`, `Some(+inf)` equals `Some(1.0)`, and `Some(NaN)` equals `None`. The label and the fill are both in the frame, so
+/// a clamp that is right in the label and wrong in the fill, which the label tests cannot see, fails here.
+///
+/// The premise is read first: the frames of `Some(0.0)` and `Some(1.0)` differ (so "equal to the clamp" can tell the two apart),
+/// and so do those of `Some(0.0)` and `None`.
+///
+/// **What it would not catch:** a value that is in range but clamped wrongly (0.5 is `the_fill_starts_at_the_start_edge_and_is_the_value_wide`'s);
+/// the frames' equality at one tone (`Accent`); a width that is a fraction of a pixel off (the frames are compared exactly, so
+/// that would fail, not pass).
+#[test]
+fn an_out_of_range_progress_value_draws_the_bar_of_its_clamp() {
+    let mut compared = 0;
+    for (name, tokens) in common::par::presets() {
+        let t = leak(tokens);
+        for card in [false, true] {
+            for dir in [Ltr, Rtl] {
+                let shape = format!("{name} {} {dir:?}", if card { "card" } else { "row" });
+                let frame = |v| progress_frame(t, card, v, dir).0;
+                let (empty, full, unknown) = (frame(Some(0.0)), frame(Some(1.0)), frame(None));
+                assert_ne!(
+                    empty, full,
+                    "{shape}: the premise: an empty bar and a full one differ"
+                );
+                assert_ne!(
+                    empty, unknown,
+                    "{shape}: the premise: an empty bar and an unknown one differ"
+                );
+                for (value, want, what) in [
+                    (1.5, &full, "1.0"),
+                    (f32::INFINITY, &full, "1.0"),
+                    (-0.5, &empty, "0.0"),
+                    (-1.0, &empty, "0.0"),
+                    (f32::NEG_INFINITY, &empty, "0.0"),
+                ] {
+                    assert!(
+                        frame(Some(value)) == *want,
+                        "{shape}: Some({value}) does not draw as Some({what})"
+                    );
+                    compared += 1;
+                }
+                assert!(
+                    frame(Some(f32::NAN)) == unknown,
+                    "{shape}: Some(NaN) does not draw as None"
+                );
+                compared += 1;
+            }
+        }
+    }
+    assert!(compared > 0, "this target runs at least one preset");
+}
