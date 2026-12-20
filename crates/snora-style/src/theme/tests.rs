@@ -1455,3 +1455,135 @@ fn is_dark_is_icds_is_dark_of_the_background_for_custom_tokens_and_of_nothing_el
     }
 }
 
+/// **V1-006, V1-037: `theme()` "builds every `Pair` as a literal, never `Pair::new`"; a derived tier's text is "fixed" at the token's own.**
+/// `Pair::new(color, text)` replaces `text` with one iced finds readable (relative contrast 6.0) whenever the pair is under that bar, so the
+/// only way to show it never ran is a theme whose every pair is under it. The tokens here have every text/fill pair under 6.0 (premise,
+/// asserted for each *emitted* pair, base and derived: the pair's own `Pair::new` would change its text). Then every emitted `base` color is
+/// the token's, bitwise, and every tier's `.text` (base, `weak`, `strong`, and the eight background tiers) is the token's paired text,
+/// bitwise. `snora-design`'s presets are all at least 6.3 on the derived pairs, so a `Pair::new` anywhere would change nothing in them: that
+/// is why the existing `.text` assertions could not fail.
+///
+/// **What it would not catch:** a `Pair::new` whose result happens to equal the token's text (the premise rules that out for every pair
+/// emitted today); a `Pair::new` on a tier that the theme does not emit today.
+#[test]
+fn a_theme_of_pairs_under_iceds_bar_keeps_every_text_as_the_token_has_it() {
+    fn c(v: f32) -> SnColor {
+        SnColor::rgb(v, v, v)
+    }
+    let mut tokens = Tokens::light();
+    {
+        let p = &mut tokens.palette;
+        p.background = c(0.50);
+        p.text_primary = c(0.58);
+        p.surface = c(0.46);
+        p.accent = SnColor::rgb(0.30, 0.50, 0.70);
+        p.accent_text = SnColor::rgb(0.45, 0.65, 0.85);
+        p.success = SnColor::rgb(0.30, 0.60, 0.30);
+        p.success_text = SnColor::rgb(0.50, 0.80, 0.50);
+        p.warning = SnColor::rgb(0.80, 0.60, 0.20);
+        p.warning_text = SnColor::rgb(0.95, 0.75, 0.35);
+        p.danger = SnColor::rgb(0.70, 0.30, 0.30);
+        p.danger_text = SnColor::rgb(0.90, 0.50, 0.50);
+    }
+    let p = tokens.palette;
+    let th = theme(&tokens);
+    let ext = th.extended_palette();
+
+    type TierSet<'a> = (&'a str, Vec<(&'a str, Pair)>, SnColor, SnColor);
+    let sets: [TierSet<'_>; 6] = [
+        (
+            "background",
+            vec![
+                ("base", ext.background.base),
+                ("weakest", ext.background.weakest),
+                ("weaker", ext.background.weaker),
+                ("weak", ext.background.weak),
+                ("neutral", ext.background.neutral),
+                ("strong", ext.background.strong),
+                ("stronger", ext.background.stronger),
+                ("strongest", ext.background.strongest),
+            ],
+            p.background,
+            p.text_primary,
+        ),
+        (
+            "primary",
+            vec![
+                ("base", ext.primary.base),
+                ("weak", ext.primary.weak),
+                ("strong", ext.primary.strong),
+            ],
+            p.accent,
+            p.accent_text,
+        ),
+        (
+            "secondary",
+            vec![
+                ("base", ext.secondary.base),
+                ("weak", ext.secondary.weak),
+                ("strong", ext.secondary.strong),
+            ],
+            p.surface,
+            p.text_primary,
+        ),
+        (
+            "success",
+            vec![
+                ("base", ext.success.base),
+                ("weak", ext.success.weak),
+                ("strong", ext.success.strong),
+            ],
+            p.success,
+            p.success_text,
+        ),
+        (
+            "warning",
+            vec![
+                ("base", ext.warning.base),
+                ("weak", ext.warning.weak),
+                ("strong", ext.warning.strong),
+            ],
+            p.warning,
+            p.warning_text,
+        ),
+        (
+            "danger",
+            vec![
+                ("base", ext.danger.base),
+                ("weak", ext.danger.weak),
+                ("strong", ext.danger.strong),
+            ],
+            p.danger,
+            p.danger_text,
+        ),
+    ];
+
+    let mut pairs = 0;
+    for (set, tiers, base_color, text) in sets {
+        let text = to_iced_color(text);
+        for (label, pair) in tiers {
+            // The premise: iced's own Pair::new would have changed this pair's text, so a theme that used it cannot pass.
+            assert_ne!(
+                Pair::new(pair.color, text).text,
+                text,
+                "the premise: {set}.{label} ({:?} on {:?}) must be under iced's readable bar, or it cannot show Pair::new",
+                text,
+                pair.color
+            );
+            assert_eq!(
+                pair.text, text,
+                "{set}.{label}.text is not the token's paired text, bitwise (Pair::new may have run)"
+            );
+            if label == "base" {
+                assert_eq!(
+                    pair.color,
+                    to_iced_color(base_color),
+                    "{set}.base.color is not the token's, bitwise"
+                );
+            }
+            pairs += 1;
+        }
+    }
+    assert_eq!(pairs, 8 + 5 * 3, "every emitted pair was read");
+}
+
