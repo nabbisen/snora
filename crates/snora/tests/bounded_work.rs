@@ -247,10 +247,10 @@ fn decade(what: &str, prep: &Prep, small: usize) -> f64 {
     ratio
 }
 
-fn assert_near_linear(what: &str, ratio: f64, small: usize) {
+fn assert_near_linear(what: &str, growth: f64, small: usize) {
     assert!(
-        ratio < MAX_RATIO,
-        "{what}: {} items took {ratio:.2}x as long as {small}. Linear is about 10 and the bound is {MAX_RATIO}; a ratio \
+        growth < MAX_RATIO,
+        "{what}: {} items took {growth:.2}x as long as {small}. Linear is about 10 and the bound is {MAX_RATIO}; a growth \
          past it means the work per item grows with the number of items",
         small * 10,
     );

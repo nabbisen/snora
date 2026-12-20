@@ -418,6 +418,7 @@ fn an_empty_trail_draws_nothing_and_takes_no_stop() {
 /// were given, the trail registers three focus targets (the ancestors; the leaf none), and the leaf's text lies inside none of them.
 /// **Would not catch** a leaf that is drawn last but is also given a rule (`the_leaf_has_no_rule` reads that), or how far from the
 /// last ancestor it sits.
+#[cfg(feature = "design")]
 #[test]
 fn the_leaf_is_last_in_reading_order_and_is_no_control() {
     use common::removal::Rig;

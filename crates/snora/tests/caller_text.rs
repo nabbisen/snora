@@ -935,6 +935,7 @@ mod typography {
 /// that **stops wrapping prose** fails the first.
 ///
 /// A surface is shown by its own text size: the design path draws labels at the token's size, not at iced's 16.
+#[cfg(feature = "design")]
 mod the_sentence {
     use super::*;
     use iced::widget::text::Wrapping;
@@ -1474,7 +1475,7 @@ mod close_tooltips {
     const KINDS: [Kind; 3] = [Kind::ChipRemove, Kind::NoticeDismiss, Kind::DesignRail];
 
     fn tokens(preset: &str) -> &'static Tokens {
-        let (_, t) = Tokens::presets()
+        let (_, t) = common::par::presets()
             .into_iter()
             .find(|(name, _)| *name == preset)
             .expect("a preset of that name");
