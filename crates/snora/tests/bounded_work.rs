@@ -14,7 +14,7 @@
 //! # What it asserts, and what it deliberately does not
 //!
 //! It asserts a **bound**, not a number: laying out ten times as many
-//! toasts must take less than thirty times as long. Linear work lands
+//! toasts must take less than twenty times as long. Linear work lands
 //! near ten. The bound has that much room because the quantity being
 //! measured is noisy by nature, and the failure it exists to catch is a
 //! change in *complexity* — an accidental quadratic — which overshoots
@@ -33,16 +33,18 @@
 //!
 //! # RFC-155 batch B1: what else is held here, and what is not
 //!
-//! Beside the toast bound above (30, loose on purpose) the tests below hold a **tighter** bound, 20, for the work that is
-//! linear today and was measured so (RFC-155 Unit 0, request C: 10x the items took 11 to 12x the time): a toast layout over two
-//! decades, a `LogicalRow` of N children, a layout with every surface populated plus N toasts, and an open menu of N items.
-//! 20 is `n^1.3`: a quadratic (100) or an `n^1.5` (32) fails it, an `n log n` does not. **The tests take turns** (`alone`): run on
-//! every core at once, the 1,000-toast time of a case read 26 to 62 ms against 7 ms alone, and the menu's ratio went from 10 to
-//! 24 and back, with no change in the code; taking turns, thirty ratios in six runs were 9.4 to 13.2. **The side bar and the tab bar are not
+//! **One bound for the whole file: 20** (`MAX_RATIO`; it was 30 for the first two tests until RFC-155 B1). Linear is about 10, `n^1.3`
+//! is 20, a quadratic about 100, an `n^1.5` 32; an `n log n` (about 13 at these sizes) passes. 30 let an `n^1.4` pass against a page
+//! that says "linear". The tests here that time: the toast layout (1,000 to 10,000 items, and over two decades), a list's diff, a
+//! `LogicalRow` of N children, a layout with every surface populated plus N toasts, and an open menu of N items (the last four measured
+//! 11 to 12x in RFC-155 Unit 0, request C). **The tests take turns** (`alone`): run on every core at once, the 1,000-toast time of a
+//! case read 9.6 to 62 ms against 7 ms alone, and the menu's ratio went from 10 to 24 and back, with no change in the code; taking
+//! turns, thirty ratios in six runs were 9.4 to 13.2. **The side bar and the tab bar are not
 //! here**: 10x their items takes 57 to 64x the time today (RFC-155 request C, D-5), so a bound for them would fail; it joins this
 //! file with the fix. The header's menu titles have not been timed yet.
 //!
-//! One test here is not a timing: `prefabs_draw_every_item_they_are_given` counts what is drawn, and runs in every build.
+//! **One test here is not a timing**: `prefabs_draw_every_item_they_are_given` counts what is drawn (the performance page's "prefabs
+//! render every item"), and runs in every build; the others are `#[ignore]`d timings and run in release.
 
 #![cfg(feature = "widgets")]
 
@@ -60,9 +62,9 @@ use snora::{AppLayout, Toast, ToastIntent, render};
 /// setup — and small enough that ten times it stays quick.
 const N: usize = 1_000;
 
-/// Linear is about 10. See the module doc for why the bound is this
-/// loose and what it is really for.
-const MAX_RATIO: f64 = 30.0;
+/// The one bound of the file: linear is about 10, `n^1.3` is 20, a quadratic about 100. See the module doc for what it is for and
+/// why it is no tighter and no looser.
+const MAX_RATIO: f64 = 20.0;
 
 /// Runs per size; the minimum of these is taken.
 const RUNS: usize = 5;
@@ -166,15 +168,15 @@ fn list_diff_time(count: usize) -> Duration {
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn diffing_a_list_is_not_quadratic() {
     let _alone = alone();
-    let best = |count: usize| {
-        (0..RUNS)
-            .map(|_| list_diff_time(count))
-            .min()
-            .expect("RUNS is non-zero")
-    };
+    // The two sizes alternate, `DECADE_RUNS` times each, and the minimum of each is taken: a diff of 1,000 rows is about 0.06 ms, so
+    // five runs one after the other fit inside one burst of noise and the minimum of all five is the burst (measured: 0.11 ms against
+    // 3.06 ms, a ratio of 27 with no change in the code). Alternating puts a burst on both sizes.
     let _ = list_diff_time(N);
-    let small = best(N);
-    let large = best(N * 10);
+    let (mut small, mut large) = (Duration::MAX, Duration::MAX);
+    for _ in 0..DECADE_RUNS {
+        small = small.min(list_diff_time(N));
+        large = large.min(list_diff_time(N * 10));
+    }
     let ratio = large.as_secs_f64() / small.as_secs_f64();
 
     println!(
@@ -195,7 +197,7 @@ fn diffing_a_list_is_not_quadratic() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// RFC-155 batch B1: the tighter bound, for what is linear today
+// RFC-155 batch B1: more cases under the same bound, for what is linear today
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /// One timing test at a time. The default test harness runs the tests of a binary on every core, and a ratio of two small timings
@@ -207,11 +209,6 @@ fn alone() -> std::sync::MutexGuard<'static, ()> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
-
-/// **The tighter bound**: 10x the input may take at most this many times as long. `n^1.3`. Linear measured 9.4 to 13.2 here
-/// (thirty ratios, taking turns, release; RFC-155 request C's 11 to 12 was the same), a quadratic is 100, `n^1.5` is 32; an
-/// `n log n` (about 13 at these sizes) passes, which is the price of a bound a noisy runner can keep.
-const MAX_NEAR_LINEAR: f64 = 20.0;
 
 /// Runs per size for the two-size ratios below (the minimum is taken): more than `RUNS`, because one noisy burst on a shared runner is enough to lift a minimum of five.
 const DECADE_RUNS: usize = 15;
@@ -242,7 +239,7 @@ fn decade(what: &str, prep: &Prep, small: usize) -> f64 {
     let (a, b) = (time_of(prep, small), time_of(prep, small * 10));
     let ratio = b.as_secs_f64() / a.as_secs_f64();
     println!(
-        "bounded_work: {what}: {small} in {:.2}ms, {} in {:.2}ms, ratio {ratio:.2} (linear is ~10, the bound is {MAX_NEAR_LINEAR})",
+        "bounded_work: {what}: {small} in {:.2}ms, {} in {:.2}ms, ratio {ratio:.2} (linear is ~10, the bound is {MAX_RATIO})",
         a.as_secs_f64() * 1e3,
         small * 10,
         b.as_secs_f64() * 1e3,
@@ -252,8 +249,8 @@ fn decade(what: &str, prep: &Prep, small: usize) -> f64 {
 
 fn assert_near_linear(what: &str, ratio: f64, small: usize) {
     assert!(
-        ratio < MAX_NEAR_LINEAR,
-        "{what}: {} items took {ratio:.2}x as long as {small}. Linear is about 10 and the bound is {MAX_NEAR_LINEAR}; a ratio \
+        ratio < MAX_RATIO,
+        "{what}: {} items took {ratio:.2}x as long as {small}. Linear is about 10 and the bound is {MAX_RATIO}; a ratio \
          past it means the work per item grows with the number of items",
         small * 10,
     );
@@ -279,8 +276,8 @@ fn menu_of(count: usize) -> snora::Menu<u8, u32> {
 }
 
 /// **C3-P-04, "Toast rendering: linear in toast count"** (`performance-envelope.md`), at two decades: 100
-/// to 1,000 and 1,000 to 10,000 toasts each take less than 20x as long. The test above holds one decade, 1,000 to 10,000, at 30;
-/// this adds the 100 to 1,000 decade, and a tighter bound. **Would not catch** an `n log n`, or a cost that only grows past 10,000 toasts.
+/// to 1,000 and 1,000 to 10,000 toasts each take less than 20x as long. The test above holds one decade, 1,000 to 10,000;
+/// this adds the 100 to 1,000 decade. **Would not catch** an `n log n`, or a cost that only grows past 10,000 toasts.
 #[test]
 #[ignore = "timing ratio: run in release, on its own — see the module documentation"]
 fn laying_out_toasts_is_near_linear_over_two_decades() {

@@ -29,9 +29,10 @@ its own change, and the two bars join `bounded_work.rs` with the fix.
 
 The commitments above are asserted, not only stated. `crates/snora/tests/bounded_work.rs`
 lays out **N = 1,000** and **10 × N** toasts and asserts that the larger run
-costs **under 30×** the smaller: linear is about 10×, and quadratic about 100×.
-It is `#[ignore]`d and runs in release as its own CI step. A ratio, rather than a
-time limit, keeps it independent of the machine.
+costs **under 20×** the smaller: linear is about 10×, `n^1.3` is 20×, and quadratic
+about 100×. A list's diff, a `LogicalRow`, a layout with every surface populated and an
+open menu are held to the same 20×. The timing tests are `#[ignore]`d and run in release as their own CI step. A ratio,
+rather than a time limit, keeps them independent of the machine.
 
 Recorded measurement, not a threshold (release build, tiny-skia, Ryzen 9 9950X,
 2026-09-26):
