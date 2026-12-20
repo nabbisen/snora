@@ -1214,3 +1214,75 @@ fn p12_theme_takes_tokens_only() {
     let b = Tokens::light();
     assert_eq!(theme_of(&a).palette(), theme_of(&b).palette());
 }
+
+/// **V2-108. The six fixed background tiers move away from the seed's own tone: lighter than the seed on a dark one, darker on a light
+/// one, and more so tier after tier** (`derive_background` keys the direction off the seed itself, "matching
+/// `iced::theme::palette::deviate`'s direction", `theme.rs:172-190`). `background_derived_tiers_match_expected_transform` compares each tier
+/// with the production `shift_away_from`, so a direction flipped inside that function flips the test's expectation with it; the stated
+/// literals cover `background.strong` only. This reads **the direction itself**, not a function: for every preset and for five grey seeds
+/// (0.05, 0.3, 0.5, 0.7, 0.95 on each channel, in `Tokens::light()`'s other roles; iced's `is_dark` calls 0.5 dark) it takes the emitted `background` tiers in the order
+/// weakest, weaker, weak, neutral, stronger, strongest and asserts each is strictly lighter than the one before it (the first than `base`)
+/// when iced calls the seed dark, strictly darker when it does not (luma, `0.2126 r + 0.7152 g + 0.0722 b`). The control inside it: the two
+/// directions both occur (the 0.05 seed is dark and the 0.95 one light, and the presets include both), so an always-lighter or an
+/// always-darker rule fails one side. **Would not catch** `strong` (`background_strong_*` tests: it is a search, not a fixed amount), or
+/// a tier that moves the right way by too little to matter (the amounts are `background_derived_tiers_match_expected_transform`'s).
+#[test]
+fn background_tiers_move_away_from_the_seeds_own_tone_in_every_preset_and_on_both_sides_of_mid_grey()
+ {
+    fn luma(c: iced::Color) -> f32 {
+        0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+    }
+    let mut seeds: Vec<(String, Tokens)> = named_presets()
+        .into_iter()
+        .map(|(n, t)| (n.to_owned(), t))
+        .collect();
+    for g in [0.05_f32, 0.3, 0.5, 0.7, 0.95] {
+        let mut t = Tokens::light();
+        t.palette.background = SnColor::rgb(g, g, g);
+        seeds.push((format!("grey {g}"), t));
+    }
+    let (mut dark_seen, mut light_seen) = (0, 0);
+    for (name, t) in &seeds {
+        let th = theme(t);
+        let ext = th.extended_palette();
+        let b = &ext.background;
+        let seed = to_iced_color(t.palette.background);
+        // The seed's own tone, as **iced** calls it (`iced::theme::palette::is_dark`, on the seed: by relative luminance, so a mid-grey of
+        // 0.5 per channel is dark): snora's own function is not the oracle.
+        let dark = iced::theme::palette::is_dark(seed);
+        assert_eq!(
+            ext.is_dark, dark,
+            "{name}: the premise: the palette is dark exactly when iced says the seed is"
+        );
+        let tiers = [
+            ("weakest", b.weakest.color),
+            ("weaker", b.weaker.color),
+            ("weak", b.weak.color),
+            ("neutral", b.neutral.color),
+            ("stronger", b.stronger.color),
+            ("strongest", b.strongest.color),
+        ];
+        let mut previous = ("base", b.base.color);
+        for (label, color) in tiers {
+            let (was, now) = (luma(previous.1), luma(color));
+            let right = if dark { now > was } else { now < was };
+            assert!(
+                right,
+                "{name}: background.{label} (luma {now:.4}) is not {} than background.{} (luma {was:.4}) on a {} seed",
+                if dark { "lighter" } else { "darker" },
+                previous.0,
+                if dark { "dark" } else { "light" },
+            );
+            previous = (label, color);
+        }
+        if dark {
+            dark_seen += 1;
+        } else {
+            light_seen += 1;
+        }
+    }
+    assert!(
+        dark_seen >= 3 && light_seen >= 3,
+        "the control: both directions are read ({dark_seen} dark seeds, {light_seen} light)"
+    );
+}
