@@ -486,4 +486,78 @@ mod tests {
             assert_ne!(pos.is_top(), pos.is_bottom());
         }
     }
+
+    /// **A1-071: reading time "counts characters, not words, so Japanese and Chinese text, which has no spaces, gets the same
+    /// margin"** (`04-toasts.md`, "How long \"as long as it takes to read\" is"; RFC-113). The unit is the Unicode scalar (`char`), so
+    /// the same 60 characters give 2 + 60 / 6 = 12 s however they are written: Chinese with no space in it, ASCII as one word, ASCII
+    /// as twelve words, a title and a message of 30 each, a combining sequence ("e" and U+0301 is two characters) and an emoji
+    /// sequence (three people joined by two zero-width joiners is five). The premise for each fixture is asserted: it is 60 `char`s,
+    /// and counted by the rule a word count (or a grapheme count) would use, it is not 60. `reading_time_counts_characters_not_bytes`
+    /// holds bytes against characters with one Japanese fixture; this holds the sentence's two other rivals, words and graphemes,
+    /// and Chinese.
+    ///
+    /// **What it would not catch:** a change of the 2 s, the 6 characters or the 6 s floor (the other tests here hold them); a rule that
+    /// counts `char`s of the title and message but also something else (a constant added to both sides of every comparison cancels).
+    #[test]
+    fn reading_time_counts_characters_not_words_and_scalars_not_graphemes() {
+        let secs = |title: &str, message: &str| match ToastLifetime::reading_time(title, message) {
+            ToastLifetime::Transient(d) => d.as_secs(),
+            other => panic!("reading_time gave {other:?}, not a transient lifetime"),
+        };
+        let chinese = "你好世界".repeat(15);
+        let one_word = "x".repeat(60);
+        let twelve_words = "word ".repeat(12);
+        let combining = "e\u{301}".repeat(30);
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}".repeat(12);
+        for (what, text) in [
+            ("Chinese", &chinese),
+            ("one ASCII word", &one_word),
+            ("twelve ASCII words", &twelve_words),
+            ("30 combining sequences", &combining),
+            ("12 emoji family sequences", &family),
+        ] {
+            assert_eq!(
+                text.chars().count(),
+                60,
+                "the premise: the {what} fixture is 60 chars"
+            );
+        }
+        // The premises that make each rival a different rule on these fixtures.
+        assert_eq!(
+            chinese.split_whitespace().count(),
+            1,
+            "the premise: a word count reads Chinese as one word"
+        );
+        assert_eq!(twelve_words.split_whitespace().count(), 12);
+        assert_eq!(
+            combining.chars().filter(|c| c.is_alphabetic()).count(),
+            30,
+            "the premise: 30 graphemes, 60 chars"
+        );
+        assert_eq!(
+            family.chars().filter(|c| *c == '\u{200D}').count(),
+            24,
+            "the premise: 12 graphemes, 60 chars"
+        );
+
+        for (what, text) in [
+            ("Chinese", &chinese),
+            ("one ASCII word", &one_word),
+            ("twelve ASCII words", &twelve_words),
+            ("30 combining sequences", &combining),
+            ("12 emoji family sequences", &family),
+        ] {
+            assert_eq!(
+                secs(text, ""),
+                12,
+                "{what}: 60 characters are 2 + 60 / 6 = 12 s"
+            );
+            assert_eq!(secs("", text), 12, "{what}: as a message, the same");
+        }
+        assert_eq!(
+            secs(&"\u{4F60}".repeat(30), &"\u{597D}".repeat(30)),
+            12,
+            "a title and a message of 30 characters each are counted together"
+        );
+    }
 }
