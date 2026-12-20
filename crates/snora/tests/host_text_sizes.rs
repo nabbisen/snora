@@ -470,6 +470,183 @@ mod styled {
         }
     }
 
+    /// **W1-024, the rest of the sentence: "Redefining `label`, `body` or `title` will reach snora's widgets"** (`typography.md:92`).
+    /// `label_and_body_each_reach_the_surfaces_that_follow_them` holds `label` and `body` over six surfaces; this holds the surfaces the
+    /// sentence also reaches: **`title`** (the design header's title and a design toast's title: the page's own list), a design toast's
+    /// message (`body`), the **items of an open design menu**, a design **notice's title**, and the labels of the design **form
+    /// controls** (a checkbox, a toggler, a radio option), which follow `label`. The roles, written out here from the source:
+    /// `title` is the header's and the toast's title; `label` is a menu's trigger and items, a notice's title and the form controls'
+    /// labels; `body` is a toast's message. For each surface, each of the three roles alone at 1.75 times (the rest of the scale
+    /// untouched): the text's height is that of the same string rendered alone at the role's new size when it is the surface's own
+    /// role, and **unchanged** when it is either of the other two. So each surface follows its role and not the other two.
+    /// A surface that follows none of the three would fail the first half for its role.
+    ///
+    /// **What it would not catch:** a surface this list does not name (a notice's action label, a select's option text, a text
+    /// input's value: they are in the sentence's "widgets" too and are a later row if the architect wants them); a literal that happens to
+    /// match the scaled size at 1.75 (the premise that the move is visible, more than 3 px, is asserted for every pair).
+    #[test]
+    fn title_and_the_remaining_surfaces_each_follow_their_role_alone() {
+        const FACTOR: f32 = 1.75;
+        let go = || Msg::Tab(TabAction::Pressed(0));
+        type Build = Box<dyn for<'a> Fn(&'a Tokens) -> Element<'a, Msg>>;
+        let toast = |t: &Tokens| -> Element<'static, Msg> {
+            let toast = snora::Toast::new(
+                7,
+                snora::ToastIntent::Info,
+                TOAST_TITLE,
+                TOAST_MESSAGE,
+                Msg::Tab(TabAction::Pressed(0)),
+            );
+            let body: Element<'static, Msg> = iced::widget::text("body").into();
+            snora::design::render(snora::AppLayout::new(body).toasts(vec![toast]), t)
+        };
+        let surfaces: Vec<(&str, &str, &str, Build)> = vec![
+            (
+                "the design header's title",
+                HEADER_TITLE,
+                "title",
+                Box::new(|t| {
+                    snora::design::widget::app_header(
+                        t,
+                        HEADER_TITLE,
+                        Vec::<Menu<u8, u8>>::new(),
+                        &ON_MENU,
+                        None,
+                        None,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "a design toast's title",
+                TOAST_TITLE,
+                "title",
+                Box::new(move |t| toast(t)),
+            ),
+            (
+                "a design toast's message",
+                TOAST_MESSAGE,
+                "body",
+                Box::new(move |t| toast(t)),
+            ),
+            (
+                "an open design menu's item",
+                MENU_ITEM_LABEL,
+                "label",
+                Box::new(|t| {
+                    snora::design::widget::app_header(
+                        t,
+                        "App",
+                        vec![menu()],
+                        &ON_MENU,
+                        Some(&0u8),
+                        None,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "a design notice's title",
+                "NoticeTitle",
+                "label",
+                Box::new(|t| {
+                    snora::design::notice::Notice::new(
+                        t,
+                        snora::design::Tone::Info,
+                        "NoticeBody",
+                        LayoutDirection::Ltr,
+                    )
+                    .title("NoticeTitle")
+                    .render()
+                }),
+            ),
+            (
+                "a design checkbox's label",
+                "CheckLabel",
+                "label",
+                Box::new(move |t| {
+                    snora::design::checkbox(t, false, LayoutDirection::Ltr)
+                        .label("CheckLabel")
+                        .on_toggle(move |_| go())
+                        .into()
+                }),
+            ),
+            (
+                "a design toggler's label",
+                "ToggleLabel",
+                "label",
+                Box::new(move |t| {
+                    snora::design::toggler(t, false, LayoutDirection::Ltr)
+                        .label("ToggleLabel")
+                        .on_toggle(move |_| go())
+                        .into()
+                }),
+            ),
+            (
+                "a design radio group's option",
+                "RadioOption",
+                "label",
+                Box::new(move |t| {
+                    snora::design::radio_group(
+                        t,
+                        vec!["RadioOption"],
+                        None,
+                        move |_| go(),
+                        LayoutDirection::Ltr,
+                    )
+                    .into()
+                }),
+            ),
+        ];
+        let with = |role: &str, factor: f32| {
+            let mut t = Tokens::light();
+            match role {
+                "title" => t.typography.title.size *= factor,
+                "label" => t.typography.label.size *= factor,
+                "body" => t.typography.body.size *= factor,
+                other => panic!("no role {other}"),
+            }
+            t
+        };
+        let role_size = |role: &str, t: &Tokens| match role {
+            "title" => title_size(t).0,
+            "label" => label_size(t).0,
+            _ => body_size(t).0,
+        };
+        let base = with("label", 1.0);
+        let mut read = 0;
+        for (what, text, own, build) in &surfaces {
+            for moved_role in ["title", "label", "body"] {
+                let moved = with(moved_role, FACTOR);
+                let drawn = rendered_height(build(&moved), text, LARGE_HOST);
+                let expected = if moved_role == *own {
+                    natural_height(text, Some(role_size(own, &moved)), LARGE_HOST)
+                } else {
+                    natural_height(text, Some(role_size(own, &base)), LARGE_HOST)
+                };
+                // The premise: the role's move is a visible one for this surface's own role.
+                let grown =
+                    natural_height(text, Some(role_size(own, &with(own, FACTOR))), LARGE_HOST);
+                let at_base = natural_height(text, Some(role_size(own, &base)), LARGE_HOST);
+                assert!(
+                    grown > at_base + 3.0,
+                    "{what}: the premise: x{FACTOR} on `{own}` changes the reference's height ({at_base} -> {grown})"
+                );
+                assert!(
+                    (drawn - expected).abs() <= 0.5,
+                    "{what} (follows `{own}`): with `{moved_role}` x{FACTOR} its text is {drawn}px, expected {expected}px ({})",
+                    if moved_role == *own {
+                        "the same string at the role's new size: it does not follow its role"
+                    } else {
+                        "unchanged: it follows a role the page does not give it"
+                    }
+                );
+                read += 1;
+            }
+        }
+        assert_eq!(read, 8 * 3, "every surface was read under every role");
+    }
+
     #[test]
     fn styled_toast_text_follows_the_tokens() {
         for factor in [1.0, 1.75] {
