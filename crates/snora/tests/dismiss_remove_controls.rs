@@ -522,3 +522,46 @@ fn a_notice_has_a_dismiss_control_only_when_given_one() {
         }
     }
 }
+
+// ---- RFC-155 batch B3: the notice holds no visibility state ------------------------------------------------------------------
+
+/// **B2-062. "The application owns visibility state entirely — whether a notice is shown, dismissed, or acted upon is always
+/// app-controlled"** (`docs/src/design/notices.md:5-6`). A notice with a dismiss control, built by a `view` that has not changed:
+/// Tab, then Enter on the dismiss control publishes exactly the dismiss message (`[Msg::Dismiss]`, nothing else), **and the same view rebuilt
+/// around the same tree, with no state change, still draws the notice** (its text is in the tree: it did not hide itself); two renders of
+/// equal inputs are equal frames, so nothing but the inputs reaches the pixels. The rest of this file reads the controls' layout and
+/// marks; this is the one that presses. The control inside it: the text it looks for is found in the first render, so the "still there"
+/// read can say yes. **Would not catch** a notice that hides itself when the application's state says dismissed (that is the
+/// application's), or state held outside the notice (a static: `icon_variants.rs` and the globals guard read for those).
+#[test]
+fn a_notice_publishes_its_dismissal_and_holds_no_visibility_state_of_its_own() {
+    let tokens: &'static Tokens = Box::leak(Box::new(Tokens::light()));
+    let view = || -> Element<'static, Msg> {
+        Notice::new(tokens, Tone::Info, "Saved", snora::LayoutDirection::Ltr)
+            .dismiss(Msg::Dismiss)
+            .render()
+    };
+    let drawn = |rig: &mut Rig<Msg>| rig.text_runs().iter().any(|(t, _)| t == "Saved");
+
+    let mut rig = Rig::new(view());
+    assert!(
+        drawn(&mut rig),
+        "the control: the notice's text is found before anything is pressed"
+    );
+    rig.tab(false);
+    rig.enter();
+    assert_eq!(
+        rig.messages,
+        [Msg::Dismiss],
+        "Tab, then Enter on the dismiss control publishes exactly the dismiss message"
+    );
+    // The application did not change its state: it builds the same view, around the same tree.
+    let mut rig = rig.rebuilt(view());
+    assert!(
+        drawn(&mut rig),
+        "after the press, with no state change, the same view still draws the notice: it does not hide itself"
+    );
+    let a = Rig::new(view()).frame();
+    let b = Rig::new(view()).frame();
+    assert!(a == b, "two renders of equal inputs are not equal frames");
+}
