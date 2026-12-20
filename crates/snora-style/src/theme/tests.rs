@@ -1383,3 +1383,75 @@ fn the_six_fixed_background_tiers_are_icds_and_strong_goes_icds_way_where_the_se
     );
 }
 
+/// **V1-043, V1-044: `is_dark` is "iced's `is_dark` on `palette.background`, like `Extended::generate`"** (`theme.rs` module doc, "`is_dark`"),
+/// for any custom tokens, not only the presets. (1) For 1,331 backgrounds (eleven steps per channel) on `Tokens::light()`,
+/// `theme(&tokens).extended_palette().is_dark` is `iced::theme::palette::is_dark(background)` (iced's function, the oracle). (2) For five
+/// backgrounds across the range, setting every *other* color role the theme reads (`text_primary`, `surface`, `accent`, `success`,
+/// `warning`, `danger` and their texts) to pure black and then to pure white changes nothing: the answer is the background's alone.
+///
+/// **What it would not catch:** a theme that reads `is_dark` from a color that happens to agree with the background on this grid
+/// (part 2 sets the others to both extremes, which breaks that for any single other role); the book's sentence that `Theme::palette()`
+/// agrees (it reports the same six colors, held by `base_palette_matches_token_roles_exactly`).
+#[test]
+fn is_dark_is_icds_is_dark_of_the_background_for_custom_tokens_and_of_nothing_else() {
+    let steps = [0.0_f32, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+    let (mut dark_seen, mut light_seen) = (0_usize, 0_usize);
+    for &r in &steps {
+        for &g in &steps {
+            for &b in &steps {
+                let mut tokens = Tokens::light();
+                tokens.palette.background = SnColor::rgb(r, g, b);
+                let want = iced::theme::palette::is_dark(to_iced_color(tokens.palette.background));
+                let got = theme(&tokens).extended_palette().is_dark;
+                assert_eq!(
+                    got, want,
+                    "background rgb({r:.1}, {g:.1}, {b:.1}): theme().extended_palette().is_dark is {got}, iced's is_dark of the background is {want}"
+                );
+                if want {
+                    dark_seen += 1;
+                } else {
+                    light_seen += 1;
+                }
+            }
+        }
+    }
+    assert!(
+        dark_seen > 100 && light_seen > 100,
+        "the control: both answers are read ({dark_seen} dark, {light_seen} light)"
+    );
+
+    for background in [
+        SnColor::rgb(0.0, 0.0, 0.0),
+        SnColor::rgb(0.2, 0.2, 0.2),
+        SnColor::rgb(0.5, 0.5, 0.5),
+        SnColor::rgb(0.8, 0.8, 0.8),
+        SnColor::rgb(1.0, 1.0, 1.0),
+    ] {
+        let want = iced::theme::palette::is_dark(to_iced_color(background));
+        for extreme in [SnColor::rgb(0.0, 0.0, 0.0), SnColor::rgb(1.0, 1.0, 1.0)] {
+            let mut tokens = Tokens::light();
+            tokens.palette.background = background;
+            let p = &mut tokens.palette;
+            for role in [
+                &mut p.text_primary,
+                &mut p.surface,
+                &mut p.accent,
+                &mut p.accent_text,
+                &mut p.success,
+                &mut p.success_text,
+                &mut p.warning,
+                &mut p.warning_text,
+                &mut p.danger,
+                &mut p.danger_text,
+            ] {
+                *role = extreme;
+            }
+            assert_eq!(
+                theme(&tokens).extended_palette().is_dark,
+                want,
+                "background {background:?} with every other role {extreme:?}: is_dark must follow the background alone"
+            );
+        }
+    }
+}
+
