@@ -1286,3 +1286,100 @@ fn background_tiers_move_away_from_the_seeds_own_tone_in_every_preset_and_on_bot
         "the control: both directions are read ({dark_seen} dark seeds, {light_seen} light)"
     );
 }
+
+// ---------------------------------------------------------------------------
+// RFC-155 B4: the theme, held against iced's own functions and against its own sentences.
+// ---------------------------------------------------------------------------
+
+/// Every preset, then a grid of seeds (six steps per channel, 216 colors, both ends included) on `Tokens::light()`.
+fn presets_and_a_color_grid() -> Vec<(String, Tokens)> {
+    let mut cases: Vec<(String, Tokens)> = named_presets()
+        .into_iter()
+        .map(|(n, t)| (n.to_owned(), t))
+        .collect();
+    let steps = [0.0_f32, 0.2, 0.4, 0.6, 0.8, 1.0];
+    for &r in &steps {
+        for &g in &steps {
+            for &b in &steps {
+                let mut t = Tokens::light();
+                t.palette.background = SnColor::rgb(r, g, b);
+                cases.push((format!("background rgb({r:.1}, {g:.1}, {b:.1})"), t));
+            }
+        }
+    }
+    cases
+}
+
+/// **V1-019, V1-027: "the same magnitudes iced's own `Background::new` uses", direction "matching `deviate` exactly"**
+/// (`theme.rs` module doc, "Base tiers vs. derived tiers", and `BACKGROUND_FIXED_SHIFT_AMOUNTS`). For every preset and a grid of 216
+/// seeds, each of the six fixed tiers (`weakest`, `weaker`, `weak`, `neutral`, `stronger`, `strongest`) is the color of the same tier of
+/// `iced::theme::palette::Background::new(seed, text)`: the amounts 0.03, 0.07, 0.10, 0.125, 0.175, 0.20 and the direction are iced's,
+/// read from iced, not written here a second time. Where iced's own shift is a no-op (a seed it cannot move), snora is held to the
+/// clamp fallback the module documents: a color that differs from the seed. `strong` is not a fixed tier (it is a search); for the
+/// presets and the greys, where the search's first step clears the floor, its direction is iced's `strong` direction.
+///
+/// **What it would not catch:** an amount shared by two tiers that iced also shares (iced has none); `strong`'s size (the goldens of
+/// `background_strong_is_the_stated_color_in_every_preset` hold it); a seed for which the search flips direction (saturated reds,
+/// documented in `background_strong_color`), where `strong` is deliberately not iced's direction.
+#[test]
+fn the_six_fixed_background_tiers_are_icds_and_strong_goes_icds_way_where_the_search_does_not_flip()
+{
+    fn luma(c: iced::Color) -> f32 {
+        0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+    }
+    let (mut compared, mut clamped) = (0_usize, 0_usize);
+    for (name, t) in presets_and_a_color_grid() {
+        let th = theme(&t);
+        let ours = th.extended_palette().background;
+        let seed = to_iced_color(t.palette.background);
+        let text = to_iced_color(t.palette.text_primary);
+        let iced_bg = iced::theme::palette::Background::new(seed, text);
+        let tiers = [
+            ("weakest", ours.weakest, iced_bg.weakest),
+            ("weaker", ours.weaker, iced_bg.weaker),
+            ("weak", ours.weak, iced_bg.weak),
+            ("neutral", ours.neutral, iced_bg.neutral),
+            ("stronger", ours.stronger, iced_bg.stronger),
+            ("strongest", ours.strongest, iced_bg.strongest),
+        ];
+        for (label, ours, theirs) in tiers {
+            if theirs.color == seed {
+                // iced could not move the seed: snora takes the documented fallback, the other way.
+                clamped += 1;
+                assert_ne!(
+                    ours.color, seed,
+                    "{name}: background.{label}: iced's shift is a no-op here and snora's must fall back to the other direction, not collapse onto the seed"
+                );
+            } else {
+                compared += 1;
+                assert_eq!(
+                    ours.color, theirs.color,
+                    "{name}: background.{label} is not iced's Background::new tier (same direction from the seed, same amount)"
+                );
+            }
+        }
+        let is_preset_or_grey = !name.starts_with("background rgb")
+            || (t.palette.background.r == t.palette.background.g
+                && t.palette.background.g == t.palette.background.b);
+        if is_preset_or_grey && iced_bg.strong.color != seed {
+            let iced_up = luma(iced_bg.strong.color) > luma(seed);
+            let our_up = luma(ours.strong.color) > luma(seed);
+            assert_eq!(
+                our_up,
+                iced_up,
+                "{name}: background.strong goes {} from the seed and iced's goes {}",
+                if our_up { "lighter" } else { "darker" },
+                if iced_up { "lighter" } else { "darker" },
+            );
+        }
+    }
+    // The control: the comparison ran on many tiers, so a loop that skipped them all cannot pass.
+    assert!(compared >= 6 * 200, "only {compared} tiers were compared");
+    // `clamped` is reported, not asserted: on this grid iced's shift never fails to move a seed (it is dark -> lighten, light -> darken,
+    // and neither is at its own end), which is why the fallback branch is held by `background_derived_tiers_match_expected_transform`'s
+    // extremes and not here.
+    println!(
+        "v1-019: {compared} tiers equal iced's, {clamped} seeds where iced's shift is a no-op"
+    );
+}
+
