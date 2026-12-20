@@ -757,3 +757,65 @@ fn an_out_of_range_progress_value_draws_the_bar_of_its_clamp() {
     }
     assert!(compared > 0, "this target runs at least one preset");
 }
+
+// ---- RFC-155 batch B3: the tone colors the fill ----------------------------------------------------------------------
+
+/// **B2-051. "The `Tone` parameter colors the filled bar portion"** (`docs/src/design/progress.md:26`), in every preset this target runs
+/// and for each of the six tones: a row at `Some(1.0)` has, along the bar's own pixel row, at least 200 pixels of the palette color the
+/// tone stands for, **written out here** (Accent: `accent`, Success: `success`, Warning: `warning`, Danger: `danger`, Info: `info`,
+/// Neutral: `border`), not read back from `progress::toned`, which is what `the_fill_starts_at_the_start_edge_and_is_the_value_wide` and its
+/// neighbours read, so a tone that is wired to the wrong role passes them and fails this. Frames are drawn in the preset's own theme,
+/// and a color is within one step per channel (a GPU rounds a flat fill by one). **Would not catch** a fill that is the right color
+/// and the wrong width (the tests above read the width), or a tone wired to a role that equals the right one in every preset.
+#[test]
+fn each_tone_colors_the_fill_with_the_role_it_stands_for() {
+    use snora::design::style::color::to_iced_color;
+    let to8 = |c: snora::design::Color| {
+        let c = to_iced_color(c);
+        [
+            (c.r * 255.0).round() as i32,
+            (c.g * 255.0).round() as i32,
+            (c.b * 255.0).round() as i32,
+        ]
+    };
+    let mut checked = 0;
+    for (name, tokens) in common::par::presets() {
+        let t = leak(tokens);
+        let p = &t.palette;
+        let roles = [
+            (Tone::Accent, "accent", to8(p.accent)),
+            (Tone::Success, "success", to8(p.success)),
+            (Tone::Warning, "warning", to8(p.warning)),
+            (Tone::Danger, "danger", to8(p.danger)),
+            (Tone::Info, "info", to8(p.info)),
+            (Tone::Neutral, "border", to8(p.border)),
+        ];
+        let mut fills = Vec::new();
+        for (tone, role, want) in roles {
+            let mut rig = Rig::new(page(progress::row(t, "Sync", Some(1.0), tone, Ltr)));
+            let (y, _track) = bar_row(&mut rig);
+            let frame = rig.frame_scaled(&design_theme(t), SCALE as f32);
+            let found = (0..(W as usize) * SCALE)
+                .filter(|x| {
+                    let i = (y * (W as usize) * SCALE + x) * 4;
+                    (0..3).all(|c| (frame[i + c] as i32 - want[c]).abs() <= 1)
+                })
+                .count();
+            assert!(
+                found >= 200,
+                "{name}, {tone:?}: the fill is not palette.{role} {want:?}: {found} pixels of it along the bar's row, wanted 200"
+            );
+            fills.push(want);
+            checked += 1;
+        }
+        // The premise that makes the six reads six: the roles are not all one color in this preset.
+        let mut distinct = fills.clone();
+        distinct.sort();
+        distinct.dedup();
+        assert!(
+            distinct.len() >= 5,
+            "{name}: the premise: the six tones' roles are at least five distinct colors, {distinct:?}"
+        );
+    }
+    assert!(checked >= 6, "this target runs at least one preset");
+}
