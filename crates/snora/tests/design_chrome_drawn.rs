@@ -651,3 +651,501 @@ fn the_headers_title_is_drawn_bold() {
     }
     assert!(off.is_empty(), "{}", off.join("\n"));
 }
+
+// ---- RFC-155 batch B2: the chrome's gaps, literals and corners, as drawn -----------------------------------------
+
+/// A tab bar of two tabs, with or without an icon (a text glyph) on each, for the B2 reads below.
+fn b2_tab_bar(icon: bool) -> TabBar<u8> {
+    TabBar {
+        tabs: (0..2u8)
+            .map(|i| Tab {
+                id: i,
+                label: format!("Tab{i}"),
+                icon: icon.then(|| Icon::Text("\u{2605}".into())),
+            })
+            .collect(),
+        active: 0,
+    }
+}
+
+fn b2_crumbs() -> Vec<Crumb<u8>> {
+    vec![
+        Crumb::ancestor(0u8, "Root"),
+        Crumb::ancestor(1, "Mid"),
+        Crumb::leaf(2, "Here"),
+    ]
+}
+
+fn b2_menu(icon: bool) -> snora::Menu<u8, u8> {
+    snora::Menu {
+        id: 0u8,
+        label: "File".into(),
+        icon: icon.then(|| Icon::Text("M".into())),
+        items: vec![],
+    }
+}
+
+static B2_ON_TAB: fn(TabAction<u8>) -> Msg = on_tab;
+static B2_ON_CRUMB: fn(BreadcrumbAction<u8>) -> Msg = on_crumb;
+
+/// The space between the right edge of text `from` and the left edge of text `to`, both read from the tree.
+fn b2_gap(s: &Seen, from: &str, to: &str) -> f32 {
+    let (a, b) = (s.text(from), s.text(to));
+    b.x - (a.x + a.width)
+}
+
+/// **W1-062, W1-066, W1-072, W1-074, W1-083. The tab's icon-to-label gap, the breadcrumb's crumb-to-separator gap and the
+/// menu's icon-to-label gap are one rhythm, `Spacing::sm`, and follow the scale.** The sentence it holds (`chrome-geometry.md`,
+/// "Shared inline-gap rhythm"): "All three map to `Spacing::sm` (8) ... applied uniformly so these three sites share one rhythm."
+/// Read from the tree, on the default scale and a doubled one (sm 8 and 16): each of the three gaps is `sm`, and the three are
+/// equal to one another; on the unstyled path each is the literal 6, and the three are equal. A gap of a literal 8 in any one
+/// passes the token-level tests and fails the doubled scale here.
+///
+/// **What it would not catch:** a gap that is `sm` on the doubled scale for a reason other than the token (the scale doubles
+/// every token, so a gap computed from another token that doubles too, such as `xs` times two, is not told apart on this
+/// pair of scales alone); a scale that mutates `sm` alone is not drawn; the compact density is not drawn (it is reserved).
+#[test]
+fn the_three_inline_gaps_are_one_rhythm_as_drawn() {
+    for (scale, t) in scales() {
+        let tabs = seen(dw::app_tab_bar(
+            t,
+            b2_tab_bar(true),
+            &B2_ON_TAB,
+            LayoutDirection::Ltr,
+        ));
+        let tab = b2_gap(&tabs, "\u{2605}", "Tab0");
+        let crumbs = seen(dw::app_breadcrumb(
+            t,
+            b2_crumbs(),
+            &B2_ON_CRUMB,
+            LayoutDirection::Ltr,
+        ));
+        let header = seen(dw::app_header(
+            t,
+            "App",
+            vec![b2_menu(true)],
+            &ON_MENU,
+            None,
+            None,
+            LayoutDirection::Ltr,
+        ));
+        let menu = b2_gap(&header, "M", "File");
+        // The crumb's button is wider than its label (its padding), so the gap is read from the button's edge.
+        let first = crumbs.targets[0];
+        let sep = crumbs.text("\u{203a}");
+        let crumb = sep.x - (first.x + first.width);
+        near(
+            &format!("{scale}: tab icon to label (sm)"),
+            tab,
+            t.spacing.sm,
+        );
+        near(
+            &format!("{scale}: crumb button to separator (sm)"),
+            crumb,
+            t.spacing.sm,
+        );
+        near(
+            &format!("{scale}: menu icon to label (sm)"),
+            menu,
+            t.spacing.sm,
+        );
+        near(&format!("{scale}: tab = crumb"), tab, crumb);
+        near(&format!("{scale}: tab = menu"), tab, menu);
+    }
+    // The unstyled twins: the literal 6, in all three.
+    let tabs = seen(snora::widget::app_tab_bar(
+        b2_tab_bar(true),
+        &B2_ON_TAB,
+        LayoutDirection::Ltr,
+    ));
+    let tab = b2_gap(&tabs, "\u{2605}", "Tab0");
+    let crumbs = seen(snora::widget::app_breadcrumb(
+        b2_crumbs(),
+        &B2_ON_CRUMB,
+        LayoutDirection::Ltr,
+    ));
+    let first = crumbs.targets[0];
+    let crumb = crumbs.text("\u{203a}").x - (first.x + first.width);
+    let header = seen(snora::widget::app_header(
+        "App",
+        vec![b2_menu(true)],
+        &ON_MENU,
+        None,
+        None,
+        LayoutDirection::Ltr,
+    ));
+    let menu = b2_gap(&header, "M", "File");
+    near("unstyled: tab icon to label", tab, 6.0);
+    near("unstyled: crumb button to separator", crumb, 6.0);
+    near("unstyled: menu icon to label", menu, 6.0);
+}
+
+/// **W1-080. The tab bar's own vertical padding is 0; a tab supplies its own.** The sentence it holds (`chrome-geometry.md`,
+/// the unmapped-literals table: "tab bar | vertical padding 0 | tabs supply their own, through their button padding"):
+/// the first tab's top is the bar's top, and the bar is the tab's height plus the 1 px bottom edge and nothing more. Read on both
+/// scales and unstyled. A bar that added vertical padding of its own would move the tab down and make the bar taller.
+///
+/// **What it would not catch:** a bar padding of 0 on the sides it does not read (the horizontal padding is
+/// `the_tab_bars_padding_and_gap_are_the_mapped_tokens_as_drawn`'s); a bottom edge of another width with a tab of a different
+/// height that cancels it (the two are read together as one number).
+#[test]
+fn the_tab_bar_adds_no_vertical_padding_of_its_own() {
+    let mut reads = Vec::new();
+    for (scale, t) in scales() {
+        reads.push((
+            format!("{scale} design"),
+            seen(dw::app_tab_bar(
+                t,
+                b2_tab_bar(false),
+                &B2_ON_TAB,
+                LayoutDirection::Ltr,
+            )),
+        ));
+    }
+    reads.push((
+        "unstyled".to_owned(),
+        seen(snora::widget::app_tab_bar(
+            b2_tab_bar(false),
+            &B2_ON_TAB,
+            LayoutDirection::Ltr,
+        )),
+    ));
+    for (what, s) in reads {
+        let tab = s.targets[0];
+        near(
+            &format!("{what}: the tab's top is the bar's top"),
+            tab.y - s.root.y,
+            0.0,
+        );
+        near(
+            &format!("{what}: the bar is the tab plus the 1 px bottom edge"),
+            s.root.height - tab.height,
+            1.0,
+        );
+    }
+}
+
+/// A rail of two text-icon items, for the B2 reads below.
+fn b2_rail() -> SideBar<Msg, u8> {
+    SideBar {
+        items: (0..2u8)
+            .map(|i| SideBarItem {
+                view_id: i,
+                icon: Icon::Text(format!("{}", i + 1)),
+                tooltip: format!("Item {i}"),
+                on_press: Msg::Go,
+            })
+            .collect(),
+        active: 0,
+    }
+}
+
+/// **W1-045, W1-047. The unstyled chrome draws the literals the mapping table calls "today".** The sentence it holds
+/// (`chrome-geometry.md`, the opening: the styled variants leave `snora::widget::*` "exactly as it renders today", and "that
+/// set's geometry is unchanged, proven by a regression test asserting each unstyled builder still receives the exact literal"):
+/// the unstyled `app_header`, `app_footer`, `app_side_bar`, `app_tab_bar` and `app_breadcrumb`, laid out, put their content where
+/// the table's "Today" column says: header padding 16 across and 8 down (the title alone), the title to the first menu
+/// 12 + 20 + 12; footer 16 and 6; rail 16 down, 8 across, gap 16; tab bar 12 across, gap 2, tab padding 12 and 8; trail 12 across and
+/// 4 down, crumb 4 and 2. This reads the **bounds the widgets lay out**, not the geometry structs the `snora-widgets` tests read,
+/// so it also holds that each builder passes `::unstyled()` (W1-047), which those tests cannot see.
+///
+/// **What it would not catch:** a literal this does not read (the tooltip's radius, padding and gap; the header's radius 0, which
+/// is a corner, not a bound; the menu's iced default padding); the header's top inset with a menu present (13, not 8: the menu
+/// button is taller than the title, so the claim is read with the title alone); a change that moves two literals by amounts that
+/// cancel in one read.
+#[test]
+fn the_unstyled_chrome_draws_the_literals_the_page_calls_today() {
+    let ltr = LayoutDirection::Ltr;
+    let alone = seen(snora::widget::app_header(
+        "App title",
+        vec![],
+        &ON_MENU,
+        None,
+        None,
+        ltr,
+    ));
+    let title = alone.text("App title");
+    near(
+        "unstyled header padding across (16)",
+        title.x - alone.root.x,
+        16.0,
+    );
+    near(
+        "unstyled header padding down (8)",
+        title.y - alone.root.y,
+        8.0,
+    );
+    let with_menu = seen(snora::widget::app_header(
+        "App title",
+        vec![b2_menu(false)],
+        &ON_MENU,
+        None,
+        None,
+        ltr,
+    ));
+    let title = with_menu.text("App title");
+    near(
+        "unstyled title to the first menu (12 + 20 + 12)",
+        with_menu.targets[0].x - (title.x + title.width),
+        44.0,
+    );
+    let footer = seen(snora::widget::app_footer(text("Ready").into(), ltr));
+    near(
+        "unstyled footer padding across (16)",
+        footer.text("Ready").x - footer.root.x,
+        16.0,
+    );
+    near(
+        "unstyled footer padding down (6)",
+        footer.text("Ready").y - footer.root.y,
+        6.0,
+    );
+    let rail = seen(snora::widget::app_side_bar(b2_rail(), ltr));
+    let (a, b) = (rail.targets[0], rail.targets[1]);
+    near("unstyled rail padding down (16)", a.y - rail.root.y, 16.0);
+    near("unstyled rail gap (16)", b.y - (a.y + a.height), 16.0);
+    near("unstyled rail padding across (8)", a.x - rail.root.x, 8.0);
+    let tabs = seen(snora::widget::app_tab_bar(
+        b2_tab_bar(false),
+        &B2_ON_TAB,
+        ltr,
+    ));
+    let (a, b) = (tabs.targets[0], tabs.targets[1]);
+    near(
+        "unstyled tab bar padding across (12)",
+        a.x - tabs.root.x,
+        12.0,
+    );
+    near("unstyled gap between tabs (2)", b.x - (a.x + a.width), 2.0);
+    near(
+        "unstyled tab padding across (12)",
+        tabs.text("Tab0").x - a.x,
+        12.0,
+    );
+    near(
+        "unstyled tab padding down (8)",
+        tabs.text("Tab0").y - a.y,
+        8.0,
+    );
+    let trail = seen(snora::widget::app_breadcrumb(
+        b2_crumbs(),
+        &B2_ON_CRUMB,
+        ltr,
+    ));
+    let first = trail.targets[0];
+    near(
+        "unstyled trail padding across (12)",
+        first.x - trail.root.x,
+        12.0,
+    );
+    near(
+        "unstyled trail padding down (4)",
+        first.y - trail.root.y,
+        4.0,
+    );
+    near(
+        "unstyled crumb padding across (4)",
+        trail.text("Root").x - first.x,
+        4.0,
+    );
+    near(
+        "unstyled crumb padding down (2)",
+        trail.text("Root").y - first.y,
+        2.0,
+    );
+}
+
+/// **W1-076. The literals the mapping table does not map are the same on both paths.** The sentence it holds
+/// (`chrome-geometry.md`, "Unmapped literals": "Each is the same on the unstyled and the styled path, except the rows marked
+/// '(unstyled)'"): read from the tree on the unstyled path and on the design path at the default scale, in the rows the bounds can
+/// show: the header's fixed 20 px spacer; the rail's horizontal padding 8; **in the `Tooltip` form** the rail 64 wide and the button
+/// 48 by 48; the tab bar's 1 px bottom edge. Each path is held to the literal, and the two to each other.
+///
+/// The rail is read **per form**: the 48 is the icon's box in every form (`sidebar.rs`, `BUTTON_SIZE`) and the whole button only
+/// in the `Tooltip` form, where there is no name under it; in `Beneath`, the default, and in `Beside` the button is as wide and
+/// tall as its name makes it (63.27 by 76.8 unstyled on this machine's Noto, font-dependent), which this does not read.
+///
+/// **What it would not catch:** the other rows of the table (the underline 2, the ancestor rule 1, the separator's mix, the
+/// iced default menu padding) and the 48 box inside the `Beneath` and `Beside` forms (the box is not a bound the tree reports);
+/// a literal that differs on a scale other than the default (these are the literals no token maps, so no scale moves them).
+#[test]
+fn the_unmapped_literals_are_the_same_on_both_paths() {
+    use snora::widget::SideBarLabels;
+    let ltr = LayoutDirection::Ltr;
+    let t: &'static Tokens = Box::leak(Box::new(Tokens::light()));
+    // The header's spacer: the title's end to the first menu, less the two gaps (unstyled 12, design `md`).
+    let spacer = |s: &Seen, gap: f32| {
+        let title = s.text("App title");
+        s.targets[0].x - (title.x + title.width) - 2.0 * gap
+    };
+    let un = seen(snora::widget::app_header(
+        "App title",
+        vec![b2_menu(false)],
+        &ON_MENU,
+        None,
+        None,
+        ltr,
+    ));
+    let de = seen(dw::app_header(
+        t,
+        "App title",
+        vec![b2_menu(false)],
+        &ON_MENU,
+        None,
+        None,
+        ltr,
+    ));
+    near("unstyled header spacer (20)", spacer(&un, 12.0), 20.0);
+    near("design header spacer (20)", spacer(&de, t.spacing.md), 20.0);
+    // The rail: horizontal padding 8 in the default form, on both paths.
+    let un = seen(snora::widget::app_side_bar(b2_rail(), ltr));
+    let de = seen(dw::app_side_bar(t, b2_rail(), ltr));
+    near(
+        "unstyled rail padding across (8)",
+        un.targets[0].x - un.root.x,
+        8.0,
+    );
+    near(
+        "design rail padding across (8)",
+        de.targets[0].x - de.root.x,
+        8.0,
+    );
+    // The Tooltip form: the rail 64, the button 48 by 48.
+    let un = seen(snora::widget::app_side_bar_with(
+        b2_rail(),
+        ltr,
+        SideBarLabels::Tooltip,
+    ));
+    let de = seen(dw::app_side_bar_with(
+        t,
+        b2_rail(),
+        ltr,
+        SideBarLabels::Tooltip,
+    ));
+    for (what, s) in [("unstyled", &un), ("design", &de)] {
+        let b = s.targets[0];
+        near(
+            &format!("{what} Tooltip-form button width (48)"),
+            b.width,
+            48.0,
+        );
+        near(
+            &format!("{what} Tooltip-form button height (48)"),
+            b.height,
+            48.0,
+        );
+        near(
+            &format!("{what} Tooltip-form rail width (8 + 48 + 8)"),
+            (b.x - s.root.x) * 2.0 + b.width,
+            64.0,
+        );
+    }
+    // The tab bar's bottom edge, 1 px, on both paths.
+    let un = seen(snora::widget::app_tab_bar(
+        b2_tab_bar(false),
+        &B2_ON_TAB,
+        ltr,
+    ));
+    let de = seen(dw::app_tab_bar(t, b2_tab_bar(false), &B2_ON_TAB, ltr));
+    near(
+        "unstyled tab bar bottom edge (1)",
+        un.root.height - un.targets[0].height,
+        1.0,
+    );
+    near(
+        "design tab bar bottom edge (1)",
+        de.root.height - de.targets[0].height,
+        1.0,
+    );
+}
+
+/// One pixel of a frame `width` pixels wide (RGBA).
+fn b2_px(frame: &[u8], width: u32, x: u32, y: u32) -> [u8; 3] {
+    let i = ((y * width + x) * 4) as usize;
+    [frame[i], frame[i + 1], frame[i + 2]]
+}
+
+/// **W1-054, W1-059. The drawn corner of the design header and of the active rail button follows its radius token.** The
+/// sentences it holds (`chrome-geometry.md`, "Chrome radius": the header and footer map to `Radius::sm`; the mapping table: the
+/// side bar's button radius is `Radius::md`): with `radius.sm` set to 0 the header's top-left pixel is drawn (the bar's own border, not the page), and with it
+/// set to 20 that pixel and the diagonal three in are the page's (cut away); with `radius.md` set to 0 the active rail button's
+/// corner pixel is the button's fill, and at 20 (the button's half-size is the limit) it is the rail's. Each token is mutated
+/// **alone**, so a header on `md` or a rail on `sm` fails. The token-level tests cannot see a literal 4.0 or 6.0: every preset
+/// has the same `Radius`.
+///
+/// The two radii read, 0 and 20, are far from each other and the pixels read are well outside or well inside the corner arc, not
+/// on it, so the read does not depend on how a renderer anti-aliases an edge (tiny-skia and wgpu draw the same cores). Each frame's
+/// premise is checked first: the bar's edge pixel differs from the page and the button's fill differs from the rail.
+///
+/// **What it would not catch:** a radius between the two (a 4 that should be 6); the footer's corner (the same sentence; its token is
+/// read by `W1-071`'s test in `snora-widgets`); a corner drawn by a border rather than the fill.
+#[test]
+fn the_chrome_corner_follows_its_radius_token_as_drawn() {
+    let ltr = LayoutDirection::Ltr;
+    let width = 800;
+    let page_of = |frame: &[u8]| b2_px(frame, width, 790, 300);
+    for r in [0.0_f32, 20.0] {
+        // The header: `radius.sm`.
+        let mut tokens = Tokens::light();
+        tokens.radius.sm = r;
+        let t: &'static Tokens = Box::leak(Box::new(tokens));
+        let el: Element<'static, Msg> =
+            dw::app_header(t, "App title", vec![], &ON_MENU, None, None, ltr);
+        let mut rig = Rig::new(container(el).width(Length::Fill).into());
+        let frame = rig.frame();
+        let page = page_of(&frame);
+        let bar = b2_px(&frame, width, 400, 0);
+        assert_ne!(
+            page, bar,
+            "radius.sm {r}: the premise: the bar's top edge differs from the page (so a corner that is cut can be seen)"
+        );
+        let diagonal: Vec<[u8; 3]> = (0..4).map(|i| b2_px(&frame, width, i, i)).collect();
+        if r == 0.0 {
+            assert_ne!(
+                diagonal[0], page,
+                "radius.sm 0: the header's corner pixel is drawn (the bar's border), not cut away to the page"
+            );
+        } else {
+            assert!(
+                diagonal[0] == page && diagonal[3] == page,
+                "radius.sm {r}: the header's corner is cut away: pixels (0,0)..(3,3) {diagonal:?}, the page {page:?}"
+            );
+        }
+        // The rail's active button: `radius.md`.
+        let mut tokens = Tokens::light();
+        tokens.radius.md = r;
+        let t: &'static Tokens = Box::leak(Box::new(tokens));
+        let rail = SideBar {
+            items: vec![SideBarItem {
+                view_id: 0u8,
+                icon: Icon::Text("1".into()),
+                tooltip: "One".into(),
+                on_press: Msg::Go,
+            }],
+            active: 0,
+        };
+        let el: Element<'static, Msg> = dw::app_side_bar(t, rail, ltr);
+        let mut rig = Rig::new(container(el).width(Length::Fill).into());
+        let button = rig.targets()[0].bounds;
+        let frame = rig.frame();
+        let (x0, y0) = (button.x.round() as u32, button.y.round() as u32);
+        let fill = b2_px(&frame, width, x0 + 2, y0 + (button.height / 2.0) as u32);
+        let rail_ground = b2_px(&frame, width, x0 - 4, y0 + 1);
+        let corner = b2_px(&frame, width, x0 + 1, y0 + 1);
+        assert_ne!(
+            fill, rail_ground,
+            "radius.md {r}: the premise: the active button's fill differs from the rail"
+        );
+        if r == 0.0 {
+            assert_eq!(
+                corner, fill,
+                "radius.md 0: the button's corner pixel is its fill, not cut"
+            );
+        } else {
+            assert_eq!(
+                corner, rail_ground,
+                "radius.md {r}: the button's corner is cut away to the rail"
+            );
+        }
+    }
+}
