@@ -1704,3 +1704,65 @@ fn the_theme_is_a_function_of_the_palette_alone_and_its_code_names_no_preset() {
     );
 }
 
+/// **V1-035: seven roles are "not represented in the emitted theme at all"** (`theme.rs` module doc: `surface_raised`, `text_secondary`,
+/// `text_muted`, `border`, `info`, `info_text`, `focus`; applications read them from `tokens.palette`). For every preset, each of the
+/// seven set to a different color leaves `extended_palette()` and `palette()` exactly as they were. The control: the same change to a role the theme
+/// *does* read (`accent`) changes the theme, so the comparison can see a change. And the sentence's own fact: in `high_contrast_light`,
+/// `border` is bitwise `text_primary` (both pure black), which is why it could not be a background tier.
+///
+/// **What it would not catch:** a role that is read only in some state the theme function does not have (the theme is built once, from the
+/// tokens alone); an eighth role added to `Palette` and read by the theme (the control would not know to try it: `Palette` has no field list
+/// to iterate, so a new role needs a line here).
+#[test]
+fn the_seven_unrepresented_roles_do_not_change_the_theme() {
+    let different = SnColor::rgb(0.123, 0.456, 0.789);
+    for (name, t) in named_presets() {
+        let base = theme(&t);
+        let (ext, pal) = (*base.extended_palette(), base.palette());
+        type RoleSlot = fn(&mut snora_design::Palette) -> &mut SnColor;
+        let roles: [(&str, RoleSlot); 7] = [
+            ("surface_raised", |p| &mut p.surface_raised),
+            ("text_secondary", |p| &mut p.text_secondary),
+            ("text_muted", |p| &mut p.text_muted),
+            ("border", |p| &mut p.border),
+            ("info", |p| &mut p.info),
+            ("info_text", |p| &mut p.info_text),
+            ("focus", |p| &mut p.focus),
+        ];
+        for (role, pick) in roles {
+            let mut changed = t.clone();
+            let slot = pick(&mut changed.palette);
+            assert_ne!(
+                *slot, different,
+                "{name}: the premise: {role} is not already the replacement color"
+            );
+            *slot = different;
+            let th = theme(&changed);
+            assert_eq!(
+                *th.extended_palette(),
+                ext,
+                "{name}: changing {role} changed the Extended palette: it is not an unrepresented role"
+            );
+            assert_eq!(
+                th.palette(),
+                pal,
+                "{name}: changing {role} changed the base palette"
+            );
+        }
+        // The control: a role the theme reads does change it.
+        let mut read = t.clone();
+        read.palette.accent = different;
+        assert_ne!(
+            *theme(&read).extended_palette(),
+            ext,
+            "{name}: the control: changing `accent` must change the theme, or this comparison cannot see a change"
+        );
+    }
+    let hc = Tokens::high_contrast_light().palette;
+    let bits = |c: SnColor| [c.r.to_bits(), c.g.to_bits(), c.b.to_bits(), c.a.to_bits()];
+    assert_eq!(
+        bits(hc.border),
+        bits(hc.text_primary),
+        "high_contrast_light: `border` is bitwise `text_primary`, as theme.rs says"
+    );
+}
