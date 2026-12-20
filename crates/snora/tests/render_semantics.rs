@@ -1067,3 +1067,153 @@ mod header_menu_set_while_closed {
         );
     }
 }
+
+// ---- RFC-155 batch B3: the hello body, and the toast stack's geometry -------------------------------------------------
+
+#[cfg(feature = "widgets")]
+mod geometry_b3 {
+    use super::common::removal::Rig;
+    use iced::widget::text;
+    use iced::{Element, Rectangle};
+    use snora::LayoutDirection::{self, Ltr, Rtl};
+    use snora::{AppLayout, Toast, ToastIntent, ToastPosition};
+
+    #[derive(Debug, Clone, PartialEq)]
+    enum Msg {
+        Go,
+    }
+
+    /// **A1-045. "Wrapped your body in a full-window container"** (`docs/src/getting-started/02-hello-world.md:19`). The hello layout,
+    /// `AppLayout::new(text("hi"))` and nothing else, at the rig's 800 x 600: the container the engine names `snora-body` is exactly the
+    /// window, `Rectangle { x: 0, y: 0, width: 800, height: 600 }`, on the engine's `render` and on the design path's. (The sibling reads
+    /// of `snora-body` in `mirrored_layout.rs` are about its mirroring.) The control inside it: the same read with a header added is
+    /// **not** the window (it starts below the header), so the equality is not what any layout gives. **Would not catch** a body that
+    /// is the window's size and drawn elsewhere, or a hello layout at another window size (the rig has one).
+    #[test]
+    fn the_hello_layouts_body_is_the_whole_window_on_both_paths() {
+        let window = Rectangle {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 600.0,
+        };
+        let hello = || AppLayout::new(text("hi").into());
+        #[cfg(feature = "design")]
+        let design_tokens = snora::design::Tokens::light();
+        #[cfg(feature = "design")]
+        let paths: Vec<(&str, Element<'static, Msg>)> = vec![
+            ("engine", snora::render(hello())),
+            ("design", snora::design::render(hello(), &design_tokens)),
+        ];
+        #[cfg(not(feature = "design"))]
+        let paths: Vec<(&str, Element<'static, Msg>)> = vec![("engine", snora::render(hello()))];
+        for (name, el) in paths {
+            let mut rig = Rig::new(el);
+            assert_eq!(
+                rig.container_bounds("snora-body"),
+                Some(window),
+                "{name}: the hello layout's body is not the whole window"
+            );
+        }
+        let mut with_header = Rig::new(snora::render(hello().header(text("head").into())));
+        assert_ne!(
+            with_header.container_bounds("snora-body"),
+            Some(window),
+            "the control: a header takes its height from the body, so the read can tell"
+        );
+    }
+
+    fn stack(position: ToastPosition, dir: LayoutDirection, tall: bool) -> Element<'static, Msg> {
+        let toasts = (1..=3u64)
+            .map(|id| {
+                let message = if tall && id == 2 {
+                    "x".repeat(300)
+                } else {
+                    "message".to_owned()
+                };
+                Toast::new(id, ToastIntent::Info, format!("T{id}"), message, Msg::Go)
+            })
+            .collect::<Vec<_>>();
+        snora::render(
+            AppLayout::new(text("page").into())
+                .toasts(toasts)
+                .toast_position(position)
+                .direction(dir),
+        )
+    }
+
+    /// **A1-058. "a small, auto-stacking notification"** (`docs/src/getting-started/04-toasts.md:3`: the *auto-stacking* is what is
+    /// measured; "small" is descriptive). Three toasts, ids 1, 2, 3 queued in that order, at each of the six `ToastPosition`s, in both
+    /// directions, and with the middle toast's message 300 characters long: the three cards (`snora-toast-<id>`) are ordered
+    /// **newest at the anchored edge** (3 on top at a top position, 3 at the bottom at a bottom one; the others after it in order, away
+    /// from the edge), **do not overlap**, and are **8 px apart** (within 0.6). The 8 is `toast.rs`'s spacing, written out here as
+    /// the number, not read from it. The control inside it: the 300-character message is a taller card than the others, so the gap does not
+    /// come from equal cards. **Would not catch** a stack that overflows the window (that is `toast_overflow.rs`), or the gap to the window's
+    /// edge (the stack's margin is not in the sentence).
+    #[test]
+    fn three_toasts_stack_newest_at_the_edge_without_overlap_8_px_apart_at_every_position() {
+        let positions = [
+            ToastPosition::TopStart,
+            ToastPosition::TopCenter,
+            ToastPosition::TopEnd,
+            ToastPosition::BottomStart,
+            ToastPosition::BottomCenter,
+            ToastPosition::BottomEnd,
+        ];
+        let mut checked = 0;
+        for position in positions {
+            for dir in [Ltr, Rtl] {
+                let mut heights = Vec::new();
+                for tall in [false, true] {
+                    let mut rig = Rig::new(stack(position, dir, tall));
+                    let cards: Vec<Rectangle> = ["snora-toast-1", "snora-toast-2", "snora-toast-3"]
+                        .iter()
+                        .map(|id| {
+                            rig.container_bounds(id)
+                                .unwrap_or_else(|| panic!("{position:?} {dir:?}: no {id}"))
+                        })
+                        .collect();
+                    let what = format!(
+                        "{position:?} {dir:?}{}",
+                        if tall {
+                            " (a 300-character middle toast)"
+                        } else {
+                            ""
+                        }
+                    );
+                    let top = matches!(
+                        position,
+                        ToastPosition::TopStart | ToastPosition::TopCenter | ToastPosition::TopEnd
+                    );
+                    let mut by_y = [0usize, 1, 2];
+                    by_y.sort_by(|a, b| cards[*a].y.total_cmp(&cards[*b].y));
+                    let order: Vec<usize> = by_y.iter().map(|i| i + 1).collect();
+                    let want: Vec<usize> = if top { vec![3, 2, 1] } else { vec![1, 2, 3] };
+                    assert_eq!(
+                        order, want,
+                        "{what}: the cards, from the top of the window down"
+                    );
+                    for pair in by_y.windows(2) {
+                        let (upper, lower) = (cards[pair[0]], cards[pair[1]]);
+                        let gap = lower.y - (upper.y + upper.height);
+                        assert!(
+                            (gap - 8.0).abs() <= 0.6,
+                            "{what}: toast {} and toast {} are {gap} px apart, not 8 (negative is an overlap)",
+                            pair[0] + 1,
+                            pair[1] + 1
+                        );
+                    }
+                    heights.push(cards[1].height);
+                    checked += 1;
+                }
+                assert!(
+                    heights[1] > heights[0] + 10.0,
+                    "{position:?} {dir:?}: the control: the 300-character middle toast is a taller card ({} against {})",
+                    heights[1],
+                    heights[0]
+                );
+            }
+        }
+        assert_eq!(checked, 24, "six positions, two directions, two toast sets");
+    }
+}
