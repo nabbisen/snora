@@ -248,6 +248,69 @@ fn card_style_matches_token_roles_exactly() {
     }
 }
 
+/// **V2-009, V2-010. The dialog card is `card_raised`, with its shadow zeroed and its border set back to the plain `border`
+/// role, and its border is 1.0 wide.** The sentences it holds (`docs/src/design/engine-surfaces.md:50-60`: the table row "Border
+/// width | `1.0`", and "Reuses `card_raised` directly for its fill and radius rather than recomputing them, with its drop shadow
+/// zeroed out and its border set back to the plain `border` role"): for every preset, the dialog card's whole style equals
+/// `card_raised`'s in everything but those two, and the border width is 1.0. `card_style_matches_token_roles_exactly` reads the
+/// fill, the border color, the radius, the padding and the shadow, **not the width and not the equality with `card_raised`**.
+///
+/// Premise (so that the equality is not vacuous): `card_raised` has a shadow on a preset with elevation, and a firmed border
+/// color on `light`; the dialog card has neither.
+///
+/// **What it would not catch:** a change to `card_raised` that the dialog should not follow but does (the equality would follow
+/// it: the sentence says "reuses", so that is what it holds); the token roles themselves (the test above).
+#[test]
+fn the_dialog_card_is_card_raised_with_the_shadow_zeroed_and_the_border_role() {
+    let mut shadow_seen = false;
+    let mut firmed_seen = false;
+    for (name, t) in named_presets() {
+        let card = dialog_card_style(&t).style;
+        let raised = snora_style::container::card_raised(&t);
+        assert_eq!(
+            card.border.width, 1.0,
+            "{name}: the card's border is 1.0 wide"
+        );
+        assert_eq!(
+            card.text_color, raised.text_color,
+            "{name}: the text color is card_raised's"
+        );
+        assert_eq!(
+            card.background, raised.background,
+            "{name}: the fill is card_raised's"
+        );
+        assert_eq!(
+            card.border.radius, raised.border.radius,
+            "{name}: the radius is card_raised's"
+        );
+        assert_eq!(
+            card.border.width, raised.border.width,
+            "{name}: the border width is card_raised's"
+        );
+        assert_eq!(card.snap, raised.snap, "{name}: snap is card_raised's");
+        assert_eq!(
+            card.shadow,
+            iced::Shadow::default(),
+            "{name}: the shadow is zeroed"
+        );
+        assert_eq!(
+            card.border.color,
+            to_iced_color(t.palette.border),
+            "{name}: the border color is the plain role"
+        );
+        shadow_seen |= raised.shadow != iced::Shadow::default();
+        firmed_seen |= raised.border.color != to_iced_color(t.palette.border);
+    }
+    assert!(
+        shadow_seen,
+        "the premise: card_raised has a shadow on some preset, so zeroing it is a difference"
+    );
+    assert!(
+        firmed_seen,
+        "the premise: card_raised firms its border on some preset, so the plain role is a difference"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Card text contrast.
 // ---------------------------------------------------------------------------

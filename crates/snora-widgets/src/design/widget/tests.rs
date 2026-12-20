@@ -381,6 +381,36 @@ fn geometry_follows_hand_mutated_spacing_and_radius() {
     }
 }
 
+/// **W1-071. A changed radius scale flows to every chrome widget's corner, not only the header's.** The sentences it holds
+/// (`docs/src/design/chrome-geometry.md`, the mapping table: the footer and the header's corner are `Radius::sm`, the side bar's
+/// button `Radius::md`, the breadcrumb's button `Radius::sm`): with a hand-mutated radius scale (`sm` 2, `md` 3, `lg` 5), each
+/// geometry builder's radius is that scale's token. Every preset has the same radius scale, so a literal `4.0` or `6.0` passes
+/// every other test here; `geometry_follows_hand_mutated_spacing_and_radius` mutates the header's radius and no other. The corners
+/// as drawn are `design_chrome_drawn.rs`'s `the_chrome_corner_follows_its_radius_token_as_drawn` (the header and the rail).
+///
+/// **What it would not catch:** the drawn corner of the footer and of the breadcrumb's button (this reads the geometry the builder
+/// passes to the widget, as the tests around it do); a change to `Radius`'s own roles.
+#[test]
+fn a_mutated_radius_scale_reaches_every_chrome_widgets_corner() {
+    let mut tight = Tokens::light();
+    tight.radius = Radius {
+        sm: 2.0,
+        md: 3.0,
+        lg: 5.0,
+        pill: 999.0,
+    };
+    // The premise: the mutated scale is not the default one, so a literal cannot equal it.
+    let default = Tokens::light();
+    assert_ne!(
+        (tight.radius.sm, tight.radius.md),
+        (default.radius.sm, default.radius.md)
+    );
+    assert_eq!(header_geometry(&tight).radius, tight.radius.sm);
+    assert_eq!(footer_geometry(&tight).radius, tight.radius.sm);
+    assert_eq!(side_bar_geometry(&tight).button_radius, tight.radius.md);
+    assert_eq!(breadcrumb_geometry(&tight).btn_radius, tight.radius.sm);
+}
+
 // ---------------------------------------------------------------------------
 // The breadcrumb separator's share of the text color (RFC-144 step 1)
 // ---------------------------------------------------------------------------
