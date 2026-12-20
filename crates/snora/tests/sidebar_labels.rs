@@ -718,3 +718,149 @@ fn the_public_style_functions_do_what_they_say() {
         );
     }
 }
+
+// ---------------------------------------------------------------------
+// RFC-155 batch B3 — the rail's width, by form and by its longest name
+// ---------------------------------------------------------------------
+
+/// The rail's width, and the drawn width of each name, for `names` in the form `labels`, on the unstyled path or the design path:
+/// the rail sits in a row beside a body whose text starts where the rail ends, so the width is where that text is.
+fn rail_width_and_names(names: &[String], labels: SideBarLabels, design: bool) -> (f32, Vec<f32>) {
+    use common::removal::Rig;
+    let bar = SideBar {
+        items: names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| SideBarItem {
+                view_id: i as u8,
+                icon: Icon::Text(format!("{}", i + 1)),
+                tooltip: name.clone(),
+                on_press: Msg::Go(i as u8),
+            })
+            .collect(),
+        active: ACTIVE,
+    };
+    let rail: Element<'static, Msg> = if design {
+        #[cfg(feature = "design")]
+        {
+            let tokens: &'static snora::design::Tokens =
+                Box::leak(Box::new(snora::design::Tokens::light()));
+            snora::design::widget::app_side_bar_with(tokens, bar, LayoutDirection::Ltr, labels)
+        }
+        #[cfg(not(feature = "design"))]
+        unreachable!("the design path is only asked for with the design feature")
+    } else {
+        snora::widget::app_side_bar_with(bar, LayoutDirection::Ltr, labels)
+    };
+    let el: Element<'static, Msg> = row![
+        rail,
+        iced::widget::container(iced::widget::text("PAGE")).width(Length::Fill)
+    ]
+    .into();
+    let mut rig = Rig::sized(el, iced::Size::new(800.0, 400.0));
+    let runs = rig.text_runs();
+    let rail = runs
+        .iter()
+        .find(|(t, _)| t == "PAGE")
+        .expect("the page text is drawn")
+        .1
+        .x;
+    // A `Tooltip` rail draws no name at rest: its width is NaN.
+    let widths = names
+        .iter()
+        .map(|n| {
+            runs.iter()
+                .find(|(t, _)| t == n)
+                .map_or(f32::NAN, |(_, r)| r.width)
+        })
+        .collect();
+    (rail, widths)
+}
+
+/// **C1-W07, C1-W09. "The rail is as wide as its longest name, capped at 240 px"; `Beneath`: "64 px, wider only for a name that needs it";
+/// `Beside`: "icon + longest name + the inset after it"; `Tooltip`: "64 px"** (`docs/src/reference/widgets.md:59-60,72-75`). The cap, and the
+/// wrap above it, are `assert_long_name_wraps_inside_the_cap` (both forms, both paths); the width **below** the cap was in no test. Written
+/// as relations, not as figures (a figure is one machine's font): for names of 1, 5 and 8 `W` (all under the cap, in every font a CI runner
+/// has), on both paths:
+///
+/// * `Tooltip`: the rail is 64 px (within 0.5) whatever the name, 1 or 60 `W`;
+/// * `Beneath`: a one-letter name leaves it at 64 (the floor), and for the 5 and 8 `W` names, which need more than 64, **the rail minus the
+///   name's own drawn width is the same number** (the icon's room and the insets are fixed: "as wide as its longest name"), within 1 px;
+/// * `Beside`: the same, for all three names, and the rail is wider than 64 even for the one-letter name (an icon and its name, side by side);
+/// * the **longest** decides: names `[1 W, 8 W, 5 W]` in one rail draw the rail of the 8 `W` name alone, in every form (within 0.5);
+/// * the control inside it: the rail is wider for the 8 `W` name than for the 5 `W` one in `Beneath` and `Beside`, so the relation is not a constant.
+///
+/// **Would not catch** the cap (the test named above holds it), a font in which `W` is as narrow as the floor (the premise reads that the 5 `W` rail
+/// is wider than 64), or the inset's own size (it is the constant of the relation, not a figure).
+#[test]
+fn the_rail_is_as_wide_as_its_longest_name_by_form_on_both_paths() {
+    let w = |n: usize| "W".repeat(n);
+    let paths: &[(&str, bool)] = &[
+        ("unstyled", false),
+        #[cfg(feature = "design")]
+        ("design", true),
+    ];
+    for (path, design) in paths {
+        let one = |names: &[String], labels| rail_width_and_names(names, labels, *design);
+        // Tooltip: 64 whatever the name.
+        for n in [1, 5, 8, 60] {
+            let (rail, _) = one(&[w(n)], SideBarLabels::Tooltip);
+            assert!(
+                (rail - 64.0).abs() <= 0.5,
+                "{path} Tooltip, a {n}-letter name: the rail is {rail}, not 64"
+            );
+        }
+        // Beneath: the floor, then the relation.
+        let (floor, _) = one(&[w(1)], SideBarLabels::Beneath);
+        assert!(
+            (floor - 64.0).abs() <= 0.5,
+            "{path} Beneath, a one-letter name: the rail is {floor}, not the 64 floor"
+        );
+        let extra = |labels: SideBarLabels, name: &str, ns: &[usize]| -> Vec<(f32, f32)> {
+            let mut out = Vec::new();
+            for n in ns {
+                let (rail, widths) = one(&[w(*n)], labels);
+                out.push((rail, widths[0]));
+            }
+            let first = out[0].0 - out[0].1;
+            for (n, (rail, width)) in ns.iter().zip(&out) {
+                assert!(
+                    (rail - width - first).abs() <= 1.0,
+                    "{path} {name}, a {n}-letter name: the rail minus the name ({}) is not the other names' ({first}): the rail is not as wide as the name needs",
+                    rail - width
+                );
+            }
+            out
+        };
+        let beneath = extra(SideBarLabels::Beneath, "Beneath", &[5, 8]);
+        assert!(
+            beneath[0].0 > 64.5,
+            "{path} Beneath: the premise: a 5-letter name needs more than the floor ({})",
+            beneath[0].0
+        );
+        assert!(
+            beneath[1].0 > beneath[0].0 + 5.0,
+            "{path} Beneath: the control: a longer name is a wider rail ({} against {})",
+            beneath[1].0,
+            beneath[0].0
+        );
+        let beside = extra(SideBarLabels::Beside, "Beside", &[1, 5, 8]);
+        assert!(
+            beside[0].0 > 64.5 && beside[2].0 > beside[1].0 + 5.0,
+            "{path} Beside: an icon and its name side by side is wider than 64 even for one letter, and grows with the name ({beside:?})"
+        );
+        // The longest decides.
+        for (labels, name) in [
+            (SideBarLabels::Beneath, "Beneath"),
+            (SideBarLabels::Beside, "Beside"),
+            (SideBarLabels::Tooltip, "Tooltip"),
+        ] {
+            let (alone, _) = one(&[w(8)], labels);
+            let (mixed, _) = one(&[w(1), w(8), w(5)], labels);
+            assert!(
+                (alone - mixed).abs() <= 0.5,
+                "{path} {name}: names of 1, 8 and 5 letters draw a rail of {mixed}, the 8-letter name alone {alone}: the longest does not decide"
+            );
+        }
+    }
+}
