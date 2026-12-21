@@ -38,6 +38,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// `MINOR` in a planted edit is the version the manifests and the pages give now (`0.74` at 0.74.0), so a minor bump breaks no
+/// self-test: the two that wrote the number failed at the 0.74 cut.
+fn at_this_minor(edit: &str) -> String {
+    let minor = env!("CARGO_PKG_VERSION").rsplit_once('.').expect("X.Y.Z").0;
+    edit.replace("MINOR", minor)
+}
+
 const SIZE_CSV: &str = "docs/src/reference/binary-size-budget/binary-size.csv";
 const BUILD_CSV: &str = "docs/src/reference/build-cost-budget/compile-time.csv";
 
@@ -3422,8 +3429,9 @@ mod feature_recipe {
     fn the_recipe_rule_passes_the_real_pair_and_fails_each_edit() {
         let (page, probe) = (read(PAGE), read(PROBE));
         let edit = |text: &str, old: &str, new: &str| {
-            assert!(text.contains(old), "the edit's text is not there: {old}");
-            text.replacen(old, new, 1)
+            let (old, new) = (at_this_minor(old), at_this_minor(new));
+            assert!(text.contains(&old), "the edit's text is not there: {old}");
+            text.replacen(&old, &new, 1)
         };
         assert_eq!(recipe_problems(&page, &probe), Vec::<String>::new());
         let fails = |what: &str, page: String, probe: String, needle: &str| {
@@ -3476,8 +3484,8 @@ mod feature_recipe {
             page.clone(),
             edit(
                 &probe,
-                "version = \"0.73\", default-features = false,",
-                "version = \"0.73\",",
+                "version = \"MINOR\", default-features = false,",
+                "version = \"MINOR\",",
             ),
             "`snora`: default-features = false is true on the page and false in the probe",
         );
@@ -3957,7 +3965,7 @@ mod engine_only_probe {
     }
 
     /// **RFC-155 C3, A1-033: the line the install page gives for an engine-only build is the probe a pull request builds, on its own.**
-    /// `01-install.md`: `snora = { version = "0.73", default-features = false }`. That line was built only by `binary-size.yaml`, on a
+    /// `01-install.md`: `snora = { version = "0.74", default-features = false }`. That line was built only by `binary-size.yaml`, on a
     /// push to `main`, and the pull-request gates check `--no-default-features --features iced-default`, which is not the bare line,
     /// under `--workspace` where unification can hide a feature the line does not enable. `scripts/check-engine-only.sh` is
     /// `cargo check -p snora-size-probe-engine` and nothing else, run by the `opt-out-probe` job. Held here, on the real files: the
@@ -4005,8 +4013,9 @@ mod engine_only_probe {
         let (page, probe, ci) = (read(PAGE), read(PROBE), read(CI));
         assert!(line_problems(&page, &probe).is_empty());
         let edit = |text: &str, old: &str, new: &str| {
-            assert!(text.contains(old), "the edit's text is not there: {old}");
-            text.replacen(old, new, 1)
+            let (old, new) = (at_this_minor(old), at_this_minor(new));
+            assert!(text.contains(&old), "the edit's text is not there: {old}");
+            text.replacen(&old, &new, 1)
         };
         let fails = |page: &str, probe: &str, needle: &str| {
             let problems = line_problems(page, probe);
@@ -4020,8 +4029,8 @@ mod engine_only_probe {
             &page,
             &edit(
                 &probe,
-                "version = \"0.73\", default-features = false }",
-                "version = \"0.73\", default-features = false, features = [\"widgets\"] }",
+                "version = \"MINOR\", default-features = false }",
+                "version = \"MINOR\", default-features = false, features = [\"widgets\"] }",
             ),
             "names features",
         );
@@ -4029,16 +4038,16 @@ mod engine_only_probe {
             &page,
             &edit(
                 &probe,
-                "version = \"0.73\", default-features = false",
-                "version = \"0.73\"",
+                "version = \"MINOR\", default-features = false",
+                "version = \"MINOR\"",
             ),
             "default-features = false is true on the page and false in the probe",
         );
         fails(
             &edit(
                 &page,
-                "snora = { version = \"0.73\", default-features = false }",
-                "snora = { version = \"0.73\" }",
+                "snora = { version = \"MINOR\", default-features = false }",
+                "snora = { version = \"MINOR\" }",
             ),
             &probe,
             "does not turn snora's defaults off",
