@@ -5414,3 +5414,137 @@ mod release_shape {
         assert!(signing_problems(&early("run: echo hello")).is_empty());
     }
 }
+
+/// The book's and the README's issue-form links name forms that exist (C4, D3-83).
+mod issue_templates {
+    use super::*;
+
+    const TEMPLATES: &str = ".github/ISSUE_TEMPLATE";
+
+    /// The Markdown and YAML files of the places a reader is sent from: `README.md`, `docs/src`, `.github` and each crate's `README.md`,
+    /// as (path, text).
+    fn pages() -> Vec<(String, String)> {
+        fn walk(dir: &Path, out: &mut Vec<(String, String)>) {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for e in entries.flatten() {
+                let path = e.path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path
+                    .extension()
+                    .is_some_and(|x| x == "md" || x == "yml" || x == "yaml")
+                    && let Ok(text) = std::fs::read_to_string(&path)
+                {
+                    let rel = path
+                        .strip_prefix(source_scan::root())
+                        .unwrap_or(&path)
+                        .display()
+                        .to_string();
+                    out.push((rel, text));
+                }
+            }
+        }
+        let root = source_scan::root();
+        let mut out = Vec::new();
+        out.push(("README.md".to_owned(), read("README.md")));
+        walk(&root.join("docs/src"), &mut out);
+        walk(&root.join(".github"), &mut out);
+        for krate in std::fs::read_dir(root.join("crates"))
+            .expect("crates/")
+            .flatten()
+        {
+            let readme = krate.path().join("README.md");
+            if let Ok(text) = std::fs::read_to_string(&readme) {
+                out.push((
+                    format!("crates/{}/README.md", krate.file_name().to_string_lossy()),
+                    text,
+                ));
+            }
+        }
+        out
+    }
+
+    /// The form file names `issues/new?template=<name>` links name in `text`.
+    fn linked_forms(text: &str) -> Vec<String> {
+        const KEY: &str = "issues/new?template=";
+        let mut out = Vec::new();
+        let mut rest = text;
+        while let Some(at) = rest.find(KEY) {
+            let tail = &rest[at + KEY.len()..];
+            let end = tail
+                .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')))
+                .unwrap_or(tail.len());
+            out.push(tail[..end].to_owned());
+            rest = &tail[end..];
+        }
+        out
+    }
+
+    /// Where a link names a form the repository does not have: (path, the name). `exists` says whether `.github/ISSUE_TEMPLATE/<name>` is a file.
+    fn dead_links(pages: &[(String, String)], exists: &dyn Fn(&str) -> bool) -> Vec<String> {
+        let mut dead = Vec::new();
+        for (path, text) in pages {
+            for name in linked_forms(text) {
+                if !exists(&name) {
+                    dead.push(format!(
+                        "{path}: `issues/new?template={name}`: there is no {TEMPLATES}/{name}"
+                    ));
+                }
+            }
+        }
+        dead
+    }
+
+    /// **RFC-155 C4, D3-83: every `issues/new?template=<form>` link in the README, the book, `.github` and the crates' READMEs names a form that
+    /// is in `.github/ISSUE_TEMPLATE/`.** The book asks downstream teams to "use the downstream feedback template", with a link; GitHub
+    /// answers a link to a form that does not exist with a blank issue and no error, and `check-repo-links.py` reads relative Markdown
+    /// links only. **What it would not catch:** the form's `labels:` naming a label the repository does not have (the repository's
+    /// settings, which a test cannot see); a link on a page outside these places (`rfcs/` and `changelog/` are records, and are not read); and a form
+    /// that exists and is broken (GitHub validates the form's schema when it is opened).
+    #[test]
+    fn every_issue_form_a_page_links_to_exists() {
+        let pages = pages();
+        let exists = |name: &str| source_scan::root().join(TEMPLATES).join(name).is_file();
+        let linked: BTreeSet<String> = pages.iter().flat_map(|(_, t)| linked_forms(t)).collect();
+        // Premises: the reader read the pages that carry the links (it sees the three, at least two files), and the forms.
+        assert!(
+            linked.contains("downstream-feedback.yml") && linked.contains("feature-request.yml"),
+            "premise: the links are read ({linked:?})"
+        );
+        assert!(
+            pages
+                .iter()
+                .filter(|(_, t)| !linked_forms(t).is_empty())
+                .count()
+                >= 2,
+            "premise: at least two pages link to a form"
+        );
+        let dead = dead_links(&pages, &exists);
+        assert!(dead.is_empty(), "\n  {}\n", dead.join("\n  "));
+    }
+
+    #[test]
+    fn the_form_rule_sees_a_dead_link_and_not_a_live_one() {
+        let pages = vec![
+            (
+                "a.md".to_owned(),
+                "[x](https://github.com/o/r/issues/new?template=gone.yml) and [y](https://github.com/o/r/issues/new?template=here.yml&title=t)".to_owned(),
+            ),
+            ("b.md".to_owned(), "no link here, issues/new alone is not one".to_owned()),
+        ];
+        let exists = |n: &str| n == "here.yml";
+        let dead = dead_links(&pages, &exists);
+        assert_eq!(
+            dead,
+            ["a.md: `issues/new?template=gone.yml`: there is no .github/ISSUE_TEMPLATE/gone.yml"],
+            "the control: the dead one is named, the live one (with a query after it) is not"
+        );
+        assert!(dead_links(&pages, &|_| true).is_empty());
+        assert_eq!(
+            linked_forms("a?template=x.yml (issues/new?template=a-b_c.yml)"),
+            ["a-b_c.yml"]
+        );
+    }
+}
