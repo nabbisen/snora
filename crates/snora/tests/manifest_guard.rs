@@ -409,6 +409,21 @@ fn six_crates_problems(
     p
 }
 
+/// **A3-027: snora's own suite renders with tiny-skia, set in `.cargo/config.toml`'s `[env]` and not forced** (`guides/testing.md`:
+/// "snora's own suite renders with tiny-skia, set in the workspace's `.cargo/config.toml`"; "Leaving it unforced is deliberate here:
+/// it is how to test under wgpu on purpose"). Both CI tiny-skia jobs also set the variable themselves, so deleting this line fails
+/// no CI job; the guard is the only holder.
+fn cargo_config_problems(config: &str) -> Vec<String> {
+    let mut p = Vec::new();
+    match entry(config, "env", "ICED_TEST_BACKEND") {
+        None => p.push(".cargo/config.toml: [env] has no `ICED_TEST_BACKEND`: a local `cargo test` builds a wgpu renderer per simulator, and parallel simulators crashed the whole binary inside the Vulkan loader (RFC-099)".to_owned()),
+        Some(v) if v == "\"tiny-skia\"" => {}
+        Some(v) if v.starts_with('{') => p.push(format!(".cargo/config.toml: `ICED_TEST_BACKEND` is the table {v}: it must be the bare string \"tiny-skia\" (a table with `force = true` overrides a shell's `ICED_TEST_BACKEND=wgpu`, which is how to test under wgpu on purpose)")),
+        Some(v) => p.push(format!(".cargo/config.toml: `ICED_TEST_BACKEND` is {v}: snora's own suite renders with tiny-skia")),
+    }
+    p
+}
+
 /// The members a root `members` pattern lists, as (directory, manifest text): `dir/*` reads the directory, a plain path is itself.
 fn list_members(pattern: &str) -> Vec<(String, String)> {
     let base = source_scan::root();
@@ -580,6 +595,19 @@ fn snora_is_six_crates() {
         &read("docs/src/reference/architecture.md"),
         &list_members,
     ));
+}
+
+/// **RFC-155 S1 (A3-027): snora's own suite renders with tiny-skia, set by `.cargo/config.toml`'s `[env]`, unforced.**
+/// `guides/testing.md`: "snora's own suite renders with tiny-skia, set in the workspace's `.cargo/config.toml`", and "Leaving it
+/// unforced is deliberate here: it is how to test under wgpu on purpose". Both CI tiny-skia jobs set the variable themselves
+/// (`ci.yaml`), so deleting the line fails no CI job; a developer's plain `cargo test` would then build a wgpu renderer per
+/// simulator, which crashed whole test binaries (RFC-099).
+///
+/// **What it would not catch:** that `iced_test` still reads the variable (the file's own comment says to re-check at the next
+/// iced major); a value exported in a shell, which Cargo's `[env]` does not override (the page says so, and wants it).
+#[test]
+fn the_workspace_config_renders_the_suite_with_tiny_skia_unforced() {
+    assert_none(cargo_config_problems(&read(".cargo/config.toml")));
 }
 
 // ---- the reader and the rules, shown to see what they are for, on literal sources ----------------------------------------
@@ -1076,4 +1104,46 @@ fn the_six_crates_rule_fails_a_seventh_a_missing_one_and_a_changed_page() {
     );
     // The reader finding no members is a failure, not a pass.
     assert!(!six_crates_problems("[workspace]\n", &page, &list_members).is_empty());
+}
+
+#[test]
+fn the_cargo_config_rule_fails_a_missing_a_forced_and_a_wrong_backend() {
+    let real = read(".cargo/config.toml");
+    assert_none(cargo_config_problems(&real));
+    let line = "ICED_TEST_BACKEND = \"tiny-skia\"";
+    assert!(
+        real.contains(line),
+        "the premise: the real file holds the line"
+    );
+    for (what, edit, expect) in [
+        (
+            "the line deleted",
+            real.replace(line, ""),
+            "no `ICED_TEST_BACKEND`",
+        ),
+        (
+            "forced",
+            real.replace(
+                line,
+                "ICED_TEST_BACKEND = { value = \"tiny-skia\", force = true }",
+            ),
+            "bare string",
+        ),
+        (
+            "wgpu",
+            real.replace(line, "ICED_TEST_BACKEND = \"wgpu\""),
+            "renders with tiny-skia",
+        ),
+        (
+            "under another table",
+            real.replace("[env]", "[build]"),
+            "no `ICED_TEST_BACKEND`",
+        ),
+    ] {
+        let found = cargo_config_problems(&edit);
+        assert!(
+            found.iter().any(|f| f.contains(expect)),
+            "{what}: expected a problem naming {expect:?}, got {found:?}"
+        );
+    }
 }
