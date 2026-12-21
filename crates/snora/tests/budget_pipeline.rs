@@ -2083,3 +2083,90 @@ fn the_runner_os_comes_from_snora_runner_os_in_the_script_and_the_workflows() {
         );
     }
 }
+
+/// **RFC-155 C2, C2-C33: `measure-render-cost.sh` builds the two examples `performance-envelope.md` says it does.** The page:
+/// "`scripts/measure-render-cost.sh` measures the release-baseline build time of two examples as a proxy for layout-composition
+/// compilation cost", `hello_ms` (the minimal skeleton) and `workbench_ms` (all surfaces). Held by running the script against the stub
+/// `cargo`: it builds **exactly two things, each `build --profile release-baseline -p <package>`**, each package being an example of
+/// `examples/*/Cargo.toml`; the first is the one whose name has `hello` and the second the one with `workbench`; **the row is
+/// `version,hello_ms,workbench_ms,...` with the first measured command's cost in `hello_ms`**; the page's two metric names are the
+/// script's own header comment's. **What it would not catch:** the page's "No workflow runs the script" (a workflow naming it would be
+/// a different sentence), and that the examples still draw all the surfaces the prose lists.
+#[test]
+fn the_render_cost_script_builds_the_two_examples_the_page_names() {
+    let page = read("docs/src/reference/performance-envelope.md");
+    let metrics: Vec<String> = table_after(&page, "compilation cost:")
+        .into_iter()
+        .map(|(n, _)| n)
+        .collect();
+    assert_eq!(
+        metrics,
+        ["hello_ms", "workbench_ms"],
+        "premise: the page's two metrics are read"
+    );
+    let script = read("scripts/measure-render-cost.sh");
+    assert!(
+        script.contains("version,hello_ms,workbench_ms,rustc,runner_os,date"),
+        "the script's own header comment names the page's two metrics, in the page's order"
+    );
+    let run = stub_run(
+        "render-cost",
+        "measure-render-cost.sh",
+        &["9.9.9"],
+        &[],
+        "100 200",
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(
+        run.measured.len(),
+        2,
+        "two measured commands: {:?}",
+        run.calls
+    );
+    let examples: BTreeSet<String> = std::fs::read_dir(source_scan::root().join("examples"))
+        .expect("examples/")
+        .flatten()
+        .filter_map(|e| std::fs::read_to_string(e.path().join("Cargo.toml")).ok())
+        .flat_map(|t| {
+            t.lines()
+                .filter_map(|l| {
+                    l.strip_prefix("name = \"")
+                        .and_then(|r| r.strip_suffix('"'))
+                        .map(str::to_owned)
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        examples.len() >= 10,
+        "premise: the example packages are read ({})",
+        examples.len()
+    );
+    let built: Vec<&str> = run
+        .measured
+        .iter()
+        .map(|c| {
+            c.strip_prefix("build --profile release-baseline -p ")
+                .unwrap_or_else(|| {
+                    panic!("`cargo {c}` is not `build --profile release-baseline -p <package>`")
+                })
+        })
+        .collect();
+    for name in &built {
+        assert!(
+            examples.contains(*name),
+            "`{name}` is a package of examples/*/Cargo.toml"
+        );
+    }
+    assert!(
+        built[0].contains("hello") && built[1].contains("workbench"),
+        "hello first, then the workbench: {built:?}"
+    );
+    let f: Vec<&str> = run.stdout.trim_end().split(',').collect();
+    assert_eq!(
+        (f.len(), f[0], f[1], f[2]),
+        (6, "9.9.9", "100", "200"),
+        "the row's second field is the first command's cost: {}",
+        run.stdout
+    );
+}
