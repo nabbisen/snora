@@ -2663,3 +2663,168 @@ fn the_index_names_every_pair_without_a_guide_and_no_other() {
     // No gap and no entry is a pass (the guides are all there).
     ok(&guides_repo("guides-none", &[], ""));
 }
+
+// ---- A2-033, A2-053, A2-064, A2-072: the book's commands and backticked paths name things that exist --------------------------------
+
+/// A scratch tree for `check-book-repo-references.py`: a workspace of twelve example packages (`snora-example-a0` ... `a11`, in
+/// `examples/a0` ...), sixty book pages that each run one of them and name its directory (the script's premise needs a tree of this
+/// size), the one page the script excuses a path on, and `extra` pages (path, text) added or replacing.
+fn book_tree(name: &str, extra: &[(&str, &str)]) -> PathBuf {
+    let mut files: Vec<(String, String)> = vec![(
+        "Cargo.toml".into(),
+        "[workspace]\nmembers = [\"examples/*\"]\n".into(),
+    )];
+    for i in 0..12 {
+        files.push((
+            format!("examples/a{i}/Cargo.toml"),
+            format!("[package]\nname = \"snora-example-a{i}\"\nversion = \"0.0.0\"\n"),
+        ));
+    }
+    for i in 0..60 {
+        let k = i % 12;
+        files.push((
+            format!("docs/src/page{i}.md"),
+            format!("Run `cargo run -p snora-example-a{k}`; the source is in `examples/a{k}`, the page is `docs/src/page{i}.md`.\n"),
+        ));
+    }
+    files.push((
+        "docs/src/contributing/release-process.md".into(),
+        "arama cites `docs/src/dev/workspace.md`.\n".into(),
+    ));
+    for (path, text) in extra {
+        files.retain(|(p, _)| p != path);
+        files.push(((*path).to_owned(), (*text).to_owned()));
+    }
+    let refs: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(p, c)| (p.as_str(), c.as_str()))
+        .collect();
+    fixture(name, &refs, &["scripts/check-book-repo-references.py"])
+}
+
+fn run_book_refs(dir: &Path) -> (i32, String) {
+    let out = Command::new("python3")
+        .arg("-I")
+        .arg(dir.join("scripts/check-book-repo-references.py"))
+        .arg(dir)
+        .output()
+        .expect("python3 runs");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
+}
+
+/// **RFC-155 C2, A2-033 / A2-053 / A2-064 / A2-072: the book's `cargo ... -p NAME`, its backticked `snora-example-*` names and its
+/// backticked `examples/` and `docs/src/` paths name things that exist.** `getting-started` and the guides tell a reader to
+/// `cargo run -p snora-example-workbench`, to open the starter example (`snora-example-starter`), and to read `examples/starter` and
+/// `docs/src/guides/overlays.md`; renaming a package or moving a file left the sentence pointing at nothing, and no check read it
+/// (`check-repo-links.py` reads Markdown links, and is not in CI). `scripts/check-book-repo-references.py` (the `docs` job) reads them.
+/// Run here on a scratch tree: **a package that is not in the workspace, in `cargo run -p`, in a second `-p` of one command, or as a
+/// backticked `snora-example-*` name, fails; a path that does not exist fails; `cargo update -p`, a migration guide, a path with a
+/// placeholder and the listed other-repository path do not; an allow-list entry that matches nothing fails; a tree too small to
+/// have been read fails.** The real tree is run in the `docs` job. **What it would not catch:** that the command works, that a
+/// path is the *right* file, a reference without backticks, and a root other than the two (`crates/...`).
+#[test]
+fn the_books_commands_and_backticked_paths_name_things_that_exist() {
+    let run = |name: &str, extra: &[(&str, &str)]| run_book_refs(&book_tree(name, extra));
+    let (code, out) = run("bookrefs-good", &[]);
+    assert_eq!(code, 0, "the control passes: {out}");
+    assert!(
+        out.contains("Pages read: 61; workspace packages: 12; package references: 60; paths: 120"),
+        "it says what it read: {out}"
+    );
+    let fails = |name: &str, extra: &[(&str, &str)], needle: &str| {
+        let (code, out) = run(name, extra);
+        assert_eq!(code, 1, "{name}: {out}");
+        assert!(
+            out.contains(needle),
+            "{name}: expected `{needle}` in:\n{out}"
+        );
+    };
+    fails(
+        "bookrefs-run-p",
+        &[("docs/src/new.md", "`cargo run -p snora-example-gone`\n")],
+        "docs/src/new.md:1: `snora-example-gone` is not a package",
+    );
+    fails(
+        "bookrefs-package-flag",
+        &[(
+            "docs/src/new.md",
+            "cargo build --release --package snora-example-gone\n",
+        )],
+        "`snora-example-gone` is not a package",
+    );
+    fails(
+        "bookrefs-second-p",
+        &[(
+            "docs/src/new.md",
+            "`cargo clean -p snora-example-a1 -p snora-example-gone`\n",
+        )],
+        "`snora-example-gone` is not a package",
+    );
+    fails(
+        "bookrefs-backticked-name",
+        &[(
+            "docs/src/new.md",
+            "the starter example (`snora-example-starter`)\n",
+        )],
+        "`snora-example-starter` is not a package",
+    );
+    fails(
+        "bookrefs-missing-dir",
+        &[("docs/src/new.md", "see `examples/starter`\n")],
+        "`examples/starter` does not exist",
+    );
+    fails(
+        "bookrefs-missing-file",
+        &[(
+            "docs/src/new.md",
+            "see `docs/src/guides/overlays.md` and `examples/a1/src/main.rs`\n",
+        )],
+        "`docs/src/guides/overlays.md` does not exist",
+    );
+    fails(
+        "bookrefs-slash-on-a-file",
+        &[("docs/src/new.md", "see `docs/src/page3.md/`\n")],
+        "`docs/src/page3.md/` does not exist",
+    );
+    fails(
+        "bookrefs-missing-file-line",
+        &[("docs/src/new.md", "see `examples/a1/src/main.rs:12`\n")],
+        "`examples/a1/src/main.rs:12` does not exist",
+    );
+    // Not read: `cargo update -p`, a migration guide, placeholders, the other repository's path, a trailing slash on a real directory.
+    let (code, out) = run(
+        "bookrefs-exempt",
+        &[
+            (
+                "docs/src/new.md",
+                "`cargo update -p tinyvec`, `examples/*`, `examples/<n>/`, `docs/src/guides/migration-X.Y-to-X.Z.md`, `examples/a2/`, `docs/src/page3.md#anchor`\n",
+            ),
+            (
+                "docs/src/guides/migration-0.1-to-0.2.md",
+                "`cargo run -p snora-example-removed` and `examples/removed`\n",
+            ),
+        ],
+    );
+    assert_eq!(code, 0, "{out}");
+    // The allow-list: its entry fails when the sentence it excuses is gone, and another page naming that path is not excused.
+    fails(
+        "bookrefs-entry-unmatched",
+        &[("docs/src/contributing/release-process.md", "nothing here\n")],
+        "matches no reference",
+    );
+    fails(
+        "bookrefs-entry-is-per-page",
+        &[("docs/src/new.md", "`docs/src/dev/workspace.md`\n")],
+        "docs/src/new.md:1: `docs/src/dev/workspace.md` does not exist",
+    );
+    // The premise: a tree that parses to nothing checks nothing.
+    let dir = book_tree("bookrefs-small", &[]);
+    for i in 0..30 {
+        std::fs::remove_file(dir.join(format!("docs/src/page{i}.md"))).unwrap();
+    }
+    let (code, out) = run_book_refs(&dir);
+    assert!(code == 1 && out.contains("premise: read"), "{out}");
+}

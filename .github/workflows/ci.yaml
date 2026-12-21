@@ -538,6 +538,11 @@ jobs:
         # `default = [...]` and "the default is `[...]`" in every page under docs/src (migration guides, which record the
         # past, excepted) against crates/snora/Cargo.toml. The pages are found by a walk, not from a list.
         run: python3 scripts/check-book-defaults.py
+      - name: The book's `cargo ... -p` packages and backticked example names and paths exist (RFC-155 C2)
+        # `cargo run -p snora-example-workbench`, `snora-example-starter`, `examples/starter`, `docs/src/guides/overlays.md`: a rename
+        # or a move left the sentence pointing at nothing, and no check read it. Packages come from the workspace manifests, paths from
+        # the tree; migration guides (the past) and placeholder paths are not read. The pages are found by a walk.
+        run: python3 scripts/check-book-repo-references.py
       - name: The consumer-requirements register has one current status per entry, first (0.67 follow-up)
         run: python3 scripts/check-consumer-requirements.py
       - name: The budget pages' prose numbers match the last rows of their CSVs (0.67 follow-up)
