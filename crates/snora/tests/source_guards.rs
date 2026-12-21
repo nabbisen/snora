@@ -1,4 +1,4 @@
-//! **Source guards: thirteen rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: fourteen rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -18,6 +18,7 @@
 //! | D11 | no widget of snora's applies a typography role's line height (RFC-155 S2, V2-102) | a `.line_height(` is one call in a widget, and the labels it would shrink look the same to every drawn test |
 //! | D12 | the only font weight is the header title's `Bold` (RFC-155 S2, W1-016) | a second `Weight` in any widget changes a surface's look, and a test of a drawn surface sees a weight only if it compares glyph widths |
 //! | D13 | snora never calls the chrome functions on the application's behalf (RFC-155 S2, W1-046) | a call inside `render` composes the chrome with tokens nobody passed, and every drawn test of the default path still passes |
+//! | D14 | nothing the caller passes is evaluated, expanded or deserialised (RFC-155 S2, C3-T-11) | a `serde` in a manifest or a `.parse` in a widget changes what an application's string can do, and no rendered frame shows it |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -2600,4 +2601,161 @@ fn the_chrome_call_rule_fails_each_edit_it_names() {
         p.iter().any(|m| m.contains("matches nothing")),
         "a stale entry was not found: {p:?}"
     );
+}
+
+// ---- D14 (C3-T-11): nothing the caller passes is evaluated, expanded or deserialised ----------------------------------------------
+
+/// What reading, parsing or evaluating text looks like in code, matched in the production code of the six crates with strings
+/// blanked (a message that says `from_str` is not a call).
+const DESERIALISER_CALLS: &[&str] = &[
+    "from_str(",
+    "from_reader(",
+    "from_slice(",
+    ".parse(",
+    ".parse::<",
+    "serde",
+    "deserialize",
+    "toml::",
+    "ron::",
+    "quick_xml",
+    "serde_json",
+    "eval(",
+];
+
+/// The crates that deserialise, and that no crate's own `[dependencies]` names.
+const DESERIALISER_DEPENDENCIES: &[&str] = &[
+    "serde",
+    "serde_derive",
+    "serde_json",
+    "serde_yaml",
+    "toml",
+    "ron",
+    "quick-xml",
+    "bincode",
+    "postcard",
+    "ciborium",
+    "rmp-serde",
+    "json5",
+    "roxmltree",
+    "csv",
+];
+
+/// The problems with what the six crates deserialise.
+fn deserialiser_problems(prod: &[(String, String)], manifests: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, code) in prod {
+        let bare = blank_literals(code);
+        for needle in DESERIALISER_CALLS {
+            if bare.contains(needle) {
+                problems.push(format!(
+                    "{file}: `{needle}`: text is read, parsed or evaluated"
+                ));
+            }
+        }
+    }
+    let mut keys = 0;
+    for (path, text) in manifests {
+        for (table, line) in manifest_dependency_lines(text) {
+            let key = line.split(['=', '.', ' ']).next().unwrap_or("");
+            keys += 1;
+            if DESERIALISER_DEPENDENCIES.contains(&key) {
+                problems.push(format!(
+                    "{path}: `{key}` in `[{table}]`: a crate that deserialises"
+                ));
+            }
+            // A crate's feature that turns a deserialiser on (iced's `serde`, say).
+            if features_of(&line).iter().any(|f| f == "serde") {
+                problems.push(format!("{path}: `{key}` is given the feature `serde`"));
+            }
+        }
+    }
+    if keys < 20 {
+        problems.push(format!(
+            "premise: only {keys} dependency lines were read from the manifests"
+        ));
+    }
+    problems
+}
+
+/// **RFC-155 S2 (C3-T-11): nothing the caller passes is evaluated, expanded or deserialised.** The threat model
+/// (`reference/threat-model.md`, section 2): "Almost everything you pass us is inert. `Element`s are rendered, strings are drawn.
+/// There is no evaluation, no template expansion, no deserialisation of caller input." (Its one exception is iced's, not snora's:
+/// an `Icon::Svg` path that iced reads and parses.) Held here: **no production code of the six crates calls `from_str`,
+/// `from_reader`, `from_slice`, `.parse`, `eval`, or names `serde` or `deserialize`, and no crate's own `[dependencies]` names
+/// a deserialiser (`serde`, `toml`, `ron`, `quick-xml` and their kind) or gives one a feature.** The crates' pinned direct
+/// dependencies (S1, `manifest_guard.rs`) would fail on a new one too, for another reason; this one says why it must not be `serde`.
+///
+/// **What it would not catch:** a parse that a dependency does for snora (iced's SVG reader, which is the page's exception); a
+/// parse written without one of these names (a hand-written scanner); a deserialiser reached through a crate not listed.
+#[test]
+fn nothing_the_caller_passes_is_evaluated_expanded_or_deserialised() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = deserialiser_problems(&prod, &crate_manifests());
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D14 shown to see what it is for: each call and each dependency it names is a finding; a string, a comment, a test module, a
+/// dev-dependency and a longer name are not.
+#[test]
+fn the_deserialiser_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    let manifests = crate_manifests();
+    assert!(
+        deserialiser_problems(&real, &manifests).is_empty(),
+        "premise: the real code passes"
+    );
+    let with = |text: &str| {
+        let mut v = real.clone();
+        v.extend(production_code(&[(
+            "crates/snora-core/src/x.rs".to_owned(),
+            text.to_owned(),
+        )]));
+        v
+    };
+    for needle in DESERIALISER_CALLS {
+        let p = deserialiser_problems(
+            &with(&format!("fn f() {{ let _ = x{needle}y); }}")),
+            &manifests,
+        );
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "`{needle}` was not found: {p:?}"
+        );
+    }
+    for (what, text) in [
+        ("a string", "fn f() { let _ = \"from_str(\"; }"),
+        ("a comment", "// serde\nfn f() {}"),
+        (
+            "a test module",
+            "#[cfg(test)]\nmod t { fn f() { x.parse::<f32>(); } }\n",
+        ),
+    ] {
+        let p = deserialiser_problems(&with(text), &manifests);
+        assert!(p.is_empty(), "{what} was read as a call: {p:?}");
+    }
+    let p = deserialiser_problems(
+        &with("#[cfg(test)]\nmod t { }\nfn g() { s.parse::<u8>(); }"),
+        &manifests,
+    );
+    assert!(!p.is_empty(), "a parse after a test module was not found");
+    let extra = |lines: &str| -> Vec<(String, String)> {
+        let mut m = manifests.clone();
+        m[0].1.push_str(lines);
+        m
+    };
+    for dep in DESERIALISER_DEPENDENCIES {
+        let p = deserialiser_problems(&real, &extra(&format!("\n[dependencies]\n{dep} = \"1\"\n")));
+        assert!(
+            p.iter().any(|m| m.contains(dep)),
+            "a dependency on `{dep}` was not found: {p:?}"
+        );
+    }
+    let p = deserialiser_problems(
+        &real,
+        &extra("\n[dependencies]\niced = { version = \"0.14\", features = [\"serde\"] }\n"),
+    );
+    assert!(p.iter().any(|m| m.contains("feature `serde`")), "{p:?}");
+    let p = deserialiser_problems(&real, &extra("\n[dev-dependencies]\nserde = \"1\"\n"));
+    assert!(p.is_empty(), "a dev-dependency was read: {p:?}");
 }
