@@ -3640,7 +3640,7 @@ mod engine_only_probe {
     }
 
     /// The text of the job `name` in a workflow: from its key to the next job's key.
-    fn job(workflow: &str, name: &str) -> Option<String> {
+    pub(super) fn job(workflow: &str, name: &str) -> Option<String> {
         let key = format!("  {name}:");
         let mut lines = workflow.lines().skip_while(|l| *l != key.as_str());
         let mut out = vec![lines.next()?];
@@ -4014,5 +4014,61 @@ mod no_accessibility_crate {
             )
             .is_empty()
         );
+    }
+}
+
+/// `check-advisory-chains.sh` is run by a job, and reads the chains `deny.toml` gives as the reasons for its ignores (C3-T-37, C3-T-47, C3-T-50).
+mod advisory_chains {
+    use super::engine_only_probe::job;
+    use super::*;
+
+    const SCRIPT: &str = "scripts/check-advisory-chains.sh";
+    const CI: &str = ".github/workflows/ci.yaml";
+
+    /// **RFC-155 C3, C3-T-37 / C3-T-47 / C3-T-50: the reachability chains that `deny.toml` and the threat model give for an advisory are
+    /// the chains Cargo resolves, and a job reads them.** `deny.toml`: RUSTSEC-2026-0253 "lru -> cryoglyph (glyph cache) -> iced_wgpu ->
+    /// iced_renderer -> iced"; RUSTSEC-2026-0370..0372 "Runtime on LINUX ONLY: zbus 5 -> mundy ... iced's default
+    /// `linux-theme-detection` (via iced_winit)"; the threat model: the two `quick-xml` advisories "reached only through
+    /// `wayland-scanner` — a build-time proc-macro ... so neither was present at run time", fixed by `quick-xml 0.41.0` and
+    /// `wayland-scanner 0.31.11`. `cargo deny --deny advisory-not-detected` watches that an advisory is still *found*, not that the graph
+    /// still has the shape its reason describes. The script reads `cargo tree` (output, never the exit code; targets pinned) and
+    /// `Cargo.lock`; **it is run on the real workspace by the `opt-out-probe` job and cannot be run on a fixture** (it asks Cargo about
+    /// the real graph): what is held here is that the job runs it and that it names the entries it reads. Its plants were run on the real
+    /// tree (`rfc155-c3/evidence/plants-log.txt`). **What it would not catch:** a chain through a feature this job's targets do not
+    /// build (`system-appearance`, the second route to zbus, is not read), and an advisory that has no `ignore` entry.
+    #[test]
+    fn a_job_runs_the_script_that_reads_the_advisory_chains() {
+        let ci = read(CI);
+        let job = job(&ci, "opt-out-probe").expect("the opt-out-probe job");
+        assert!(
+            job.lines().any(|l| l.trim() == format!("run: {SCRIPT}")),
+            "the opt-out-probe job does not run {SCRIPT}:\n{job}"
+        );
+        // The script reads the `ignore` entry it holds each chain for, by id and crate, and each entry is still in deny.toml.
+        let script = read(SCRIPT);
+        let deny = read("deny.toml");
+        for (id, read_as) in [
+            ("RUSTSEC-2026-0253", "ignore_version RUSTSEC-2026-0253 lru"),
+            ("RUSTSEC-2026-0370", "RUSTSEC-2026-0370:zvariant "),
+            ("RUSTSEC-2026-0371", "RUSTSEC-2026-0371:zbus_names "),
+            ("RUSTSEC-2026-0372", "RUSTSEC-2026-0372:zvariant_derive"),
+        ] {
+            assert!(
+                script.contains(read_as),
+                "{SCRIPT} does not read the entry for {id} (`{read_as}`)"
+            );
+            assert!(
+                deny.contains(&format!("id = \"{id}\"")),
+                "deny.toml has no entry for {id}"
+            );
+        }
+        // The claims about one platform name it: the script pins the three targets (a `cargo tree` without `--target` answers for the host).
+        for target in [
+            "x86_64-unknown-linux-gnu",
+            "x86_64-pc-windows-msvc",
+            "aarch64-apple-darwin",
+        ] {
+            assert!(script.contains(target), "{SCRIPT} does not pin {target}");
+        }
     }
 }

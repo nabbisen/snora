@@ -413,6 +413,12 @@ jobs:
         # `--no-default-features --features iced-default`, which is not the bare line, and check it under `--workspace`, where feature
         # unification can hide a feature the line does not enable. This is `cargo check -p snora-size-probe-engine`, and nothing else.
         run: scripts/check-engine-only.sh
+      - name: The advisories' reachability chains are the ones deny.toml and the threat model give (RFC-155 C3)
+        # `deny.toml` accepts four advisories with a reason that is a claim about the graph (lru <- cryoglyph <- iced_wgpu <- iced_renderer
+        # <- iced; zvariant, zbus_names and zvariant_derive on Linux only, through zbus 5 <- mundy <- iced_winit), and the threat model says
+        # the two quick-xml advisories were reached only through a build-time proc-macro. `--deny advisory-not-detected` watches that an
+        # advisory is still found, not that its reason is still true. Read from `cargo tree` (output, never the exit code) and `Cargo.lock`.
+        run: scripts/check-advisory-chains.sh
 
   msrv:
     # Audit 2026-09-12 (R-1): `rust-version` is a published contract every
