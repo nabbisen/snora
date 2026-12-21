@@ -6091,3 +6091,250 @@ mod renderer_parity {
         assert!(wiring_problems(&reordered).is_empty());
     }
 }
+
+/// The advisory gate `scripts/check-advisories.sh`: it refuses a configuration that leaves an advisory class unset, and the scanner it
+/// downloads is the pinned one, verified before it runs (C4, C3-T-35, C3-T-31). Run on fixtures with stub `cargo-deny`, `curl` and `uname`
+/// first on a `PATH` of nothing else: no network, no real scanner, and nothing written outside the fixture.
+mod advisory_gate {
+    use super::*;
+
+    const SCRIPT: &str = "scripts/check-advisories.sh";
+
+    /// A real tool of this machine, by absolute path (the gate's `PATH` holds only symlinks to what it needs, and no scanner).
+    fn system_tool(name: &str) -> PathBuf {
+        ["/usr/bin", "/bin", "/usr/local/bin"]
+            .iter()
+            .map(|d| Path::new(d).join(name))
+            .find(|p| p.is_file())
+            .unwrap_or_else(|| panic!("{name} is a tool of this machine"))
+    }
+
+    /// A `cargo-deny` that logs its arguments and exits `$STUB_DENY_EXIT` (default 0), saying it is `$STUB_DENY_VERSION` (default 0.20.2).
+    const STUB_DENY: &str = "#!/bin/sh
+    echo \"$*\" >> \"$STUB_DIR/deny.log\"
+    if [ \"$1\" = \"--version\" ]; then echo \"cargo-deny ${STUB_DENY_VERSION:-0.20.2}\"; exit 0; fi
+    exit ${STUB_DENY_EXIT:-0}
+    ";
+    /// A `uname` that says this is x86-64 Linux, or what `$STUB_OS` says.
+    const STUB_UNAME: &str = "#!/bin/sh
+    case \"$1\" in -s) echo \"${STUB_OS:-Linux}\";; -m) echo x86_64;; *) echo Linux;; esac
+    ";
+    /// A `curl` that logs its arguments and writes `$STUB_DIR/served` where `-o` says, or fails with 22 if there is no such file.
+    const STUB_CURL: &str = "#!/bin/sh
+    echo \"$*\" >> \"$STUB_DIR/curl.log\"
+    while [ $# -gt 0 ]; do case \"$1\" in -o) out=\"$2\"; shift;; esac; shift; done
+    [ -f \"$STUB_DIR/served\" ] || exit 22
+    cp \"$STUB_DIR/served\" \"$out\"
+    ";
+
+    struct Gate {
+        code: i32,
+        stdout: String,
+        stderr: String,
+        /// The arguments of every `cargo-deny` call, in order (the stub's, and the downloaded one's when it is a stub).
+        deny_log: Vec<String>,
+    }
+
+    /// What a gate run is given: the `deny.toml`, which stubs are on `PATH`, the bytes `curl` serves, the script (the real one, or this
+    /// text as the fixture's own copy), and environment.
+    struct Setup<'a> {
+        deny: &'a str,
+        scanner_on_path: bool,
+        served: Option<&'a [u8]>,
+        script: Option<&'a str>,
+        env: &'a [(&'a str, &'a str)],
+    }
+
+    fn run_gate(name: &str, s: Setup) -> Gate {
+        use std::os::unix::fs::PermissionsExt;
+        let mut files = vec![
+            ("deny.toml", s.deny),
+            ("bin/uname", STUB_UNAME),
+            ("bin/curl", STUB_CURL),
+        ];
+        if s.scanner_on_path {
+            files.push(("bin/cargo-deny", STUB_DENY));
+        }
+        if let Some(text) = s.script {
+            files.push(("scripts/check-advisories.sh", text));
+        }
+        let dir = fixture(&format!("gate-{name}"), &files, &[]);
+        std::fs::create_dir_all(dir.join("bin")).unwrap();
+        for stub in ["uname", "curl", "cargo-deny"] {
+            let p = dir.join("bin").join(stub);
+            if p.exists() {
+                std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+        }
+        if let Some(bytes) = s.served {
+            std::fs::write(dir.join("served"), bytes).unwrap();
+        }
+        // Only what the script runs, as symlinks: no other tool, and no scanner of this machine's.
+        for tool in [
+            "git",
+            "awk",
+            "grep",
+            "sha256sum",
+            "tar",
+            "rm",
+            "mkdir",
+            "chmod",
+            "dirname",
+            "basename",
+            "cut",
+            "head",
+            "cp",
+            "gzip",
+        ] {
+            let _ = std::os::unix::fs::symlink(system_tool(tool), dir.join("bin").join(tool));
+        }
+        git(&dir, "someone", &["init", "-q", "-b", "main"]);
+        let script = if s.script.is_some() {
+            dir.join("scripts/check-advisories.sh")
+        } else {
+            source_scan::root().join(SCRIPT)
+        };
+        let out = Command::new(system_tool("bash"))
+            .arg(&script)
+            .current_dir(&dir)
+            .env_clear()
+            .env("PATH", dir.join("bin"))
+            .env("STUB_DIR", &dir)
+            .env("TMPDIR", dir.join("tmp"))
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_SYSTEM", "/dev/null")
+            .envs(s.env.iter().copied())
+            .output()
+            .expect("bash runs");
+        let lines = |f: &str| {
+            std::fs::read_to_string(dir.join(f))
+                .unwrap_or_default()
+                .lines()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        Gate {
+            code: out.status.code().unwrap_or(-1),
+            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+            deny_log: lines("deny.log"),
+        }
+    }
+
+    fn with_stub<'a>(deny: &'a str) -> Setup<'a> {
+        Setup {
+            deny,
+            scanner_on_path: true,
+            served: None,
+            script: None,
+            env: &[],
+        }
+    }
+
+    /// `toml` without the lines that set `key` in the `[section]` table.
+    fn without_key(toml: &str, section: &str, key: &str) -> String {
+        let mut in_section = false;
+        toml.lines()
+            .filter(|l| {
+                if l.starts_with('[') {
+                    in_section = l.trim() == format!("[{section}]");
+                }
+                !(in_section && l.trim_start().starts_with(key) && l.contains('='))
+            })
+            .map(|l| format!("{l}\n"))
+            .collect()
+    }
+
+    /// **RFC-155 C4, C3-T-35: the gate refuses to run against a configuration that leaves an advisory class unset.** `threat-model.md` §4
+    /// (RFC-098): "the gate now refuses to run at all against a configuration that leaves any advisory class unset", because the failure was
+    /// "an absent key behaving as a permissive default". Run here with a stub `cargo-deny`: **the repository's own `deny.toml` passes, and
+    /// the stub is asked for the advisories check; with `unsound`, `unmaintained` or `yanked` removed from `[advisories]` in turn, the gate
+    /// exits 1 with `REFUSED`, names that class, and never asks the scanner to check anything; with the key only in another table, or only in
+    /// a comment, it is still unset; with no `[advisories]` table it refuses; with all three removed, all three are named.** **What it would
+    /// not catch:** that a *value* is the right one (the script says it checks presence only, on purpose); that "any advisory class" is
+    /// more than the three the script lists for cargo-deny 0.20.2 (there is no scanner here to ask); and what the real scanner does with a
+    /// configuration it accepts.
+    #[test]
+    fn the_gate_refuses_a_configuration_with_an_advisory_class_unset() {
+        let real = read("deny.toml");
+        // The positive the refusals are read against: the real file, accepted, and the scanner asked for the fatal check.
+        let ok = run_gate("class-ok", with_stub(&real));
+        assert_eq!(ok.code, 0, "{}{}", ok.stdout, ok.stderr);
+        assert!(
+            ok.stdout.contains(
+                "Advisory classes set explicitly in deny.toml: unsound unmaintained yanked"
+            ),
+            "{}",
+            ok.stdout
+        );
+        assert!(
+            ok.deny_log
+                .iter()
+                .any(|l| l == "check advisories --deny advisory-not-detected"),
+            "the scanner was asked for the advisories check: {:?}",
+            ok.deny_log
+        );
+        let refused = |name: &str, deny: &str, named: &[&str]| {
+            let g = run_gate(name, with_stub(deny));
+            assert_eq!(g.code, 1, "{name}: {}{}", g.stdout, g.stderr);
+            assert!(g.stderr.contains("REFUSED"), "{name}: {}", g.stderr);
+            for class in named {
+                assert!(
+                    g.stderr
+                        .contains(&format!("advisory class(es): {}", named.join(" ")))
+                        && g.stderr.contains(class),
+                    "{name}: the class `{class}` is named in {}",
+                    g.stderr
+                );
+            }
+            assert!(
+                g.deny_log.iter().all(|l| l == "--version"),
+                "{name}: the scanner was only asked its version, never to check: {:?}",
+                g.deny_log
+            );
+        };
+        for class in ["unsound", "unmaintained", "yanked"] {
+            refused(
+                &format!("class-no-{class}"),
+                &without_key(&real, "advisories", class),
+                &[class],
+            );
+        }
+        // Present, but not where the gate reads: another table, or a comment.
+        let elsewhere = format!(
+            "{}\n[licenses]\nyanked = \"deny\"\n",
+            without_key(&real, "advisories", "yanked")
+        );
+        refused("class-other-table", &elsewhere, &["yanked"]);
+        let commented = without_key(&real, "advisories", "unsound").replacen(
+            "[advisories]\n",
+            "[advisories]\n# unsound = \"all\"\n",
+            1,
+        );
+        refused("class-comment", &commented, &["unsound"]);
+        refused(
+            "class-all-three",
+            &without_key(
+                &without_key(
+                    &without_key(&real, "advisories", "unsound"),
+                    "advisories",
+                    "unmaintained",
+                ),
+                "advisories",
+                "yanked",
+            ),
+            &["unsound", "unmaintained", "yanked"],
+        );
+        let g = run_gate(
+            "class-no-table",
+            with_stub(&real.replacen("[advisories]", "[advisory]", 1)),
+        );
+        assert_eq!(g.code, 1);
+        assert!(
+            g.stderr
+                .contains("REFUSED: deny.toml has no [advisories] table"),
+            "{}",
+            g.stderr
+        );
+    }
+}
