@@ -1147,3 +1147,95 @@ fn the_cargo_config_rule_fails_a_missing_a_forced_and_a_wrong_backend() {
         );
     }
 }
+
+// ---- RFC-155 C1 (A2-002): no AccessKit or AT-SPI crate is in snora's resolved graph ------------------------------------------
+
+/// The names in a `Cargo.lock` that are an accessibility-tree crate: a package named `accesskit` or `accesskit_*`/`accesskit-*`, or
+/// `atspi` or `atspi-*`/`atspi_*` (the AccessKit and AT-SPI crates the book names). `lock` is the file's text; a package is a
+/// `[[package]]` table, and its name the `name = "..."` line under it.
+fn accessibility_tree_crates(lock: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut in_package = false;
+    for line in lock.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_package = line == "[[package]]";
+        } else if in_package && let Some(name) = line.strip_prefix("name = \"") {
+            let name = name.trim_end_matches('"');
+            let family = |prefix: &str| {
+                name == prefix
+                    || name
+                        .strip_prefix(prefix)
+                        .is_some_and(|rest| rest.starts_with(['-', '_']))
+            };
+            if family("accesskit") || family("atspi") {
+                found.push(name.to_owned());
+            }
+        }
+    }
+    found
+}
+
+/// **RFC-155 C1, A2-002: snora is "not assistive-technology support", and no accessibility-tree crate is in its graph.**
+/// `getting-started/05-when-to-use.md` says snora is for "visual accessibility … not assistive-technology support", and
+/// `contributing/consumer-requirements.md` (REQ-001, "Status at 0.73.0") says why that is still true: "no AccessKit or AT-SPI crate
+/// is in snora's resolved graph (`Cargo.lock` has no `accesskit` or `atspi` entry)". Held here: **the tracked `Cargo.lock` holds no
+/// package named `accesskit` or `atspi` (nor one that starts with either and a `-` or `_`)**. The lock file is the whole resolved
+/// graph for every feature and every platform, so an iced upgrade, a new dependency or a feature that brings one in turns this red,
+/// and the message says which pages to revisit. **What it would not catch:** an accessibility crate under another name; a crate
+/// that is in `Cargo.toml` and not yet in the lock (a lock is updated by any cargo command, and CI builds against it); the
+/// sentence's other half, that iced exposes no accessibility tree (that is iced's, and the page dates it).
+#[test]
+fn no_accesskit_or_atspi_crate_is_in_the_resolved_graph() {
+    let lock = read("Cargo.lock");
+    // The premise: the lock is read, and has packages in it (a regex that reads nothing cannot pass).
+    assert!(
+        lock.matches("[[package]]").count() > 100 && lock.contains("name = \"snora\""),
+        "premise: Cargo.lock is read and lists snora and its dependencies"
+    );
+    let found = accessibility_tree_crates(&lock);
+    assert!(
+        found.is_empty(),
+        "the resolved graph holds {found:?}: snora's pages say there is no AccessKit or AT-SPI crate in it. Revisit \
+         `getting-started/05-when-to-use.md`, `contributing/semantic-accessibility.md` and REQ-001 in \
+         `contributing/consumer-requirements.md` (and `design-decisions.md`) before this goes in"
+    );
+}
+
+#[test]
+fn the_accessibility_crate_rule_sees_each_name_and_only_those() {
+    let lock = |names: &[&str]| {
+        names
+            .iter()
+            .map(|n| format!("[[package]]\nname = \"{n}\"\nversion = \"1.0.0\"\n"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    // The control: a graph with the names the rule is for is seen, each of them.
+    for name in [
+        "accesskit",
+        "accesskit_winit",
+        "accesskit-consumer",
+        "atspi",
+        "atspi-connection",
+        "atspi_common",
+    ] {
+        assert_eq!(
+            accessibility_tree_crates(&lock(&["iced", name, "winit"])),
+            vec![name.to_owned()],
+            "the rule must see `{name}`"
+        );
+    }
+    // And not the neighbours: a crate whose name only begins with the letters, and a dependency listing that names one.
+    let good = lock(&["iced", "accessible", "accesskitten", "atspire", "snora"]);
+    assert!(
+        accessibility_tree_crates(&good).is_empty(),
+        "no false positive on look-alikes"
+    );
+    let listed = "[[package]]\nname = \"iced\"\ndependencies = [\n \"accesskit\",\n]\n";
+    assert!(
+        accessibility_tree_crates(listed).is_empty(),
+        "a name inside another package's `dependencies` list is that package's edge, not a package of the graph (the package itself \
+         is listed on its own `[[package]]` and is what the rule reads)"
+    );
+}
