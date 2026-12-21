@@ -6099,6 +6099,7 @@ mod advisory_gate {
     use super::*;
 
     const SCRIPT: &str = "scripts/check-advisories.sh";
+    const SUPPLY: &str = ".github/workflows/supply-chain.yaml";
 
     /// A real tool of this machine, by absolute path (the gate's `PATH` holds only symlinks to what it needs, and no scanner).
     fn system_tool(name: &str) -> PathBuf {
@@ -6133,6 +6134,8 @@ mod advisory_gate {
         stderr: String,
         /// The arguments of every `cargo-deny` call, in order (the stub's, and the downloaded one's when it is a stub).
         deny_log: Vec<String>,
+        curl_log: Vec<String>,
+        dir: PathBuf,
     }
 
     /// What a gate run is given: the `deny.toml`, which stubs are on `PATH`, the bytes `curl` serves, the script (the real one, or this
@@ -6218,6 +6221,8 @@ mod advisory_gate {
             stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
             deny_log: lines("deny.log"),
+            curl_log: lines("curl.log"),
+            dir,
         }
     }
 
@@ -6226,6 +6231,16 @@ mod advisory_gate {
             deny,
             scanner_on_path: true,
             served: None,
+            script: None,
+            env: &[],
+        }
+    }
+
+    fn no_scanner<'a>(deny: &'a str, served: Option<&'a [u8]>) -> Setup<'a> {
+        Setup {
+            deny,
+            scanner_on_path: false,
+            served,
             script: None,
             env: &[],
         }
@@ -6336,5 +6351,290 @@ mod advisory_gate {
             "{}",
             g.stderr
         );
+    }
+
+    /// The `NAME="..."` block of the script: its non-empty lines as (first word, second word).
+    fn table(script: &str, name: &str) -> Vec<(String, String)> {
+        let start = format!("{name}=\"");
+        script
+            .lines()
+            .skip_while(|l| l.trim_end() != start)
+            .skip(1)
+            .take_while(|l| l.trim() != "\"")
+            .filter_map(|l| {
+                let mut w = l.split_whitespace();
+                Some((w.next()?.to_owned(), w.next()?.to_owned()))
+            })
+            .collect()
+    }
+
+    /// Where the pin and its two tables are not what the threat model says: an exact version, a SHA-256 for every platform that has a download, and a URL
+    /// built from that version.
+    fn pin_problems(script: &str) -> Vec<String> {
+        let mut p = Vec::new();
+        let code: String = script
+            .lines()
+            .filter(|l| !l.trim_start().starts_with('#'))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        let version = code
+            .lines()
+            .find_map(|l| l.strip_prefix("CARGO_DENY_VERSION=\""))
+            .and_then(|r| r.strip_suffix('"'));
+        match version {
+            Some(v)
+                if v.split('.').count() == 3 && v.split('.').all(|n| n.parse::<u32>().is_ok()) =>
+            {
+                if !script.contains(&format!("releases/tag/{v}")) {
+                    p.push(format!(
+                        "the comment that gives the checksums' source does not name release {v}"
+                    ));
+                }
+            }
+            other => p.push(format!(
+                "CARGO_DENY_VERSION is not an exact X.Y.Z version: {other:?}"
+            )),
+        }
+        let (sums, triples) = (table(&code, "CHECKSUMS"), table(&code, "TRIPLES"));
+        if sums.len() < 3 {
+            p.push(format!("premise: CHECKSUMS lists {} platforms", sums.len()));
+        }
+        for (platform, sha) in &sums {
+            if sha.len() != 64 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
+                p.push(format!(
+                    "CHECKSUMS: `{platform}`'s entry is not 64 hex digits: {sha}"
+                ));
+            }
+            if !triples.iter().any(|(t, _)| t == platform) {
+                p.push(format!(
+                    "CHECKSUMS names `{platform}`, which TRIPLES does not"
+                ));
+            }
+        }
+        for (platform, triple) in &triples {
+            if !sums.iter().any(|(t, _)| t == platform) {
+                p.push(format!("TRIPLES names `{platform}` ({triple}), which has no checksum: it would be downloaded unverified"));
+            }
+        }
+        for needle in [
+            "stem=\"cargo-deny-${CARGO_DENY_VERSION}-${triple}\"",
+            "/releases/download/${CARGO_DENY_VERSION}/${stem}.tar.gz",
+        ] {
+            if !code.contains(needle) {
+                p.push(format!(
+                    "the download is not built from the pinned version: `{needle}` is gone"
+                ));
+            }
+        }
+        p
+    }
+
+    /// A crafted release archive: `<stem>/cargo-deny` is a stub scanner that logs and exits 0.
+    fn crafted_archive(name: &str, stem: &str) -> (Vec<u8>, String) {
+        let dir = fixture(
+            &format!("gate-archive-{name}"),
+            &[(&format!("{stem}/cargo-deny"), STUB_DENY)],
+            &[],
+        );
+        let archive = dir.join("a.tar.gz");
+        let status = Command::new(system_tool("tar"))
+            .args(["-czf"])
+            .arg(&archive)
+            .args(["-C"])
+            .arg(&dir)
+            .arg(stem)
+            .status()
+            .expect("tar runs");
+        assert!(status.success());
+        let bytes = std::fs::read(&archive).unwrap();
+        let sum = Command::new(system_tool("sha256sum"))
+            .arg(&archive)
+            .output()
+            .unwrap();
+        let sha = String::from_utf8_lossy(&sum.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_owned();
+        (bytes, sha)
+    }
+
+    /// **RFC-155 C4, C3-T-31: the scanner the gate downloads is pinned to an exact version and checksum-verified before it runs.** `threat-model.md`
+    /// §4: "The scanner is pinned to an exact version and checksum-verified before it runs, and it refuses rather than reporting clean when it
+    /// cannot be obtained." Held, with no scanner on `PATH` and stub `curl` and `uname`: **the pin is an exact `X.Y.Z` whose release the
+    /// checksum comment names; every platform in the download table has a 64-hex SHA-256 and the tables list the same platforms; the URL and the
+    /// archive name are built from the pinned version, and the URL asked for is exactly that; a download whose SHA-256 is not the pinned
+    /// one is refused (exit 1, "checksum mismatch", the archive deleted, no binary kept, no scan run); a download that cannot be made, and an
+    /// operating system with no entry, are refused too; and, as the positive control, an archive whose checksum is the pinned one (the
+    /// script's own copy, with its Linux entry replaced by the crafted archive's) is extracted and its binary is the one that runs.** **What it
+    /// would not catch:** that the pinned sums are the release's (they come from GitHub, which a test here does not reach), and that a
+    /// `cargo-deny` already on `PATH` is the pinned one: it is not checked, and the script says so (see the next test).
+    #[test]
+    fn the_scanner_the_gate_downloads_is_the_pinned_one_and_is_verified_first() {
+        let script = read(SCRIPT);
+        let problems = pin_problems(&script);
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        let real = read("deny.toml");
+        let (version, linux_sha) = (
+            script
+                .lines()
+                .find_map(|l| {
+                    l.strip_prefix("CARGO_DENY_VERSION=\"")
+                        .and_then(|r| r.strip_suffix('"'))
+                })
+                .unwrap()
+                .to_owned(),
+            table(&script, "CHECKSUMS")
+                .into_iter()
+                .find(|(p, _)| p == "linux_amd64")
+                .unwrap()
+                .1,
+        );
+        let stem = format!("cargo-deny-{version}-x86_64-unknown-linux-musl");
+        // Tampered: bytes whose SHA-256 is not the pinned one.
+        let bad = run_gate(
+            "pin-tampered",
+            no_scanner(&real, Some(b"not the release archive\n")),
+        );
+        assert_eq!(bad.code, 1, "{}{}", bad.stdout, bad.stderr);
+        assert!(
+            bad.stderr.contains("checksum mismatch")
+                && bad.stderr.contains("refusing to run an unverified binary"),
+            "{}",
+            bad.stderr
+        );
+        assert_eq!(bad.curl_log.len(), 1, "one download: {:?}", bad.curl_log);
+        assert!(
+            bad.curl_log[0].ends_with(&format!("https://github.com/EmbarkStudios/cargo-deny/releases/download/{version}/{stem}.tar.gz")),
+            "the URL asked for is the pinned version's: {:?}",
+            bad.curl_log
+        );
+        let cache = bad.dir.join(format!("target/cargo-deny-cache/{version}"));
+        assert!(
+            !cache.join(format!("{stem}.tar.gz")).exists() && !cache.join("cargo-deny").exists(),
+            "the unverified archive is deleted and no binary was made"
+        );
+        assert!(
+            bad.deny_log.is_empty() && !bad.stdout.contains("== advisories"),
+            "no scan ran: {}",
+            bad.stdout
+        );
+        // No download possible.
+        let offline = run_gate("pin-offline", no_scanner(&real, None));
+        assert_eq!(offline.code, 1);
+        assert!(
+            offline.stderr.contains("failed to download cargo-deny")
+                && offline
+                    .stderr
+                    .contains("REFUSED: cargo-deny is unavailable"),
+            "{}",
+            offline.stderr
+        );
+        // An operating system with no entry.
+        let plan9 = run_gate(
+            "pin-os",
+            Setup {
+                env: &[("STUB_OS", "Plan9")],
+                ..no_scanner(&real, None)
+            },
+        );
+        assert_eq!(plan9.code, 1);
+        assert!(
+            plan9.stderr.contains("has no pinned download entry") && plan9.curl_log.is_empty(),
+            "{}",
+            plan9.stderr
+        );
+        // The positive control: the same run, with the archive's own checksum pinned in a copy of the script.
+        let (archive, sha) = crafted_archive("good", &stem);
+        let patched = script.replacen(&linux_sha, &sha, 1);
+        assert_ne!(patched, script, "the control's edit is in the script");
+        let good = run_gate(
+            "pin-verified",
+            Setup {
+                script: Some(&patched),
+                ..no_scanner(&real, Some(&archive))
+            },
+        );
+        assert_eq!(good.code, 0, "{}{}", good.stdout, good.stderr);
+        assert!(
+            good.stdout.contains(&format!(
+                "Using cargo-deny: {}",
+                good.dir
+                    .join(format!("target/cargo-deny-cache/{version}/cargo-deny"))
+                    .display()
+            )),
+            "the downloaded binary is the one that ran: {}",
+            good.stdout
+        );
+        assert!(
+            good.deny_log
+                .iter()
+                .any(|l| l.starts_with("check advisories")),
+            "{:?}",
+            good.deny_log
+        );
+    }
+
+    /// **RFC-155 C4, C3-T-31 (the other half): a `cargo-deny` already on `PATH` is used as it is, whatever its version; and the workflow that runs
+    /// the gate installs none.** The script's own header: "`cargo-deny` already on PATH -- used as-is, whatever version, and the version
+    /// actually used is printed", so "pinned to an exact version" is true of what the script *downloads*, and of a job where nothing else
+    /// puts one on `PATH`. Held: **a stub `cargo-deny` of another version on `PATH` runs, and its version is printed; and
+    /// `supply-chain.yaml`'s steps are checkout, the toolchain script and the gate, with nothing in the workflow or in the toolchain script
+    /// that installs `cargo-deny` (`cargo install`, a setup action).** **What it would not catch:** a `cargo-deny` that the runner image
+    /// ships (outside the repository; the job's first log line, "Using cargo-deny: ..." or "no cargo-deny on PATH; downloading", says which).
+    #[test]
+    fn a_scanner_on_the_path_is_used_as_it_is_and_the_workflow_installs_none() {
+        let real = read("deny.toml");
+        let other = run_gate(
+            "path-other-version",
+            Setup {
+                env: &[("STUB_DENY_VERSION", "0.99.0")],
+                ..with_stub(&real)
+            },
+        );
+        assert_eq!(other.code, 0, "{}{}", other.stdout, other.stderr);
+        assert!(
+            other.stdout.contains("(cargo-deny 0.99.0)"),
+            "the version actually used is printed: {}",
+            other.stdout
+        );
+        assert!(
+            other.curl_log.is_empty(),
+            "nothing is downloaded when one is on PATH"
+        );
+        // The workflow.
+        let supply = read(SUPPLY);
+        let toolchain = read("scripts/install-rust-toolchain.sh");
+        let installs = |text: &str| -> Vec<String> {
+            text.lines()
+                .filter(|l| !l.trim_start().starts_with('#'))
+                .filter(|l| {
+                    let l = l.to_ascii_lowercase();
+                    l.contains("cargo install")
+                        || l.contains("cargo-deny-action")
+                        || l.contains("install-action")
+                        || l.contains("cargo binstall")
+                        || l.contains("cargo-binstall")
+                        || (l.contains("cargo-deny")
+                            && !l.contains("scripts/check-advisories.sh")
+                            && !l.contains("name:"))
+                })
+                .map(|l| l.trim().to_owned())
+                .collect()
+        };
+        assert!(
+            installs(&supply).is_empty(),
+            "supply-chain.yaml installs a scanner: {:?}",
+            installs(&supply)
+        );
+        assert!(
+            installs(&toolchain).is_empty(),
+            "install-rust-toolchain.sh installs a scanner: {:?}",
+            installs(&toolchain)
+        );
+        // The reader sees what it is looking for.
+        assert!(!installs("      - run: cargo install cargo-deny --locked\n").is_empty());
+        assert!(!installs("      - uses: taiki-e/install-action@v2\n").is_empty());
+        assert!(!installs("      - uses: EmbarkStudios/cargo-deny-action@v2\n").is_empty());
     }
 }
