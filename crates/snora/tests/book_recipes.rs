@@ -297,3 +297,239 @@ fn the_catalog_rule_passes_a_good_set_and_fails_each_edit() {
         vec![("Empty state".to_owned(), "empty-state.md".to_owned())]
     );
 }
+
+// ---- B3-001: the "Primitives used" cell is what the recipe's compiled snippet uses ----------------------------------------------
+
+use std::collections::BTreeSet;
+
+/// The modules of `snora::design` the catalog's cell names primitives of.
+const MODULES: [&str; 5] = ["card", "button", "chip", "progress", "notice"];
+
+/// The primitive a path names, if it names one: `card::surface` (a function of one of [`MODULES`], reached as `design::card::surface`,
+/// or as `card::surface` after a `use`), `notice::Notice`, `control` (`design::control`) or `radio_group`. A path such as
+/// `iced::widget::button::Style` names none: a module of [`MODULES`] counts only at the start of the path or right after `design`.
+fn primitive_of(path: &str) -> Option<String> {
+    let segs: Vec<&str> = path.split("::").filter(|s| !s.is_empty()).collect();
+    if segs.last() == Some(&"radio_group") {
+        return Some("radio_group".to_owned());
+    }
+    if segs.len() >= 2 && segs[segs.len() - 2..] == ["design", "control"] {
+        return Some("control".to_owned());
+    }
+    for (i, seg) in segs.iter().enumerate() {
+        if MODULES.contains(seg)
+            && (i == 0 || segs[i - 1] == "design")
+            && let Some(next) = segs.get(i + 1)
+        {
+            let item: String = next
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            if !item.is_empty() {
+                return Some(format!("{seg}::{item}"));
+            }
+        }
+    }
+    None
+}
+
+/// The primitives a piece of Rust source uses: every path token (letters, digits, `_` and `::`) that names one.
+fn primitives_of_source(src: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut token = String::new();
+    for c in src.chars().chain(std::iter::once(' ')) {
+        if c.is_alphanumeric() || c == '_' || c == ':' {
+            token.push(c);
+        } else {
+            out.extend(primitive_of(&token));
+            token.clear();
+        }
+    }
+    out
+}
+
+/// The backticked spans of `text`, with `outside`: those not inside parentheses, and `inside`: those inside.
+fn spans(text: &str) -> (Vec<String>, Vec<String>) {
+    let (mut outside, mut inside) = (Vec::new(), Vec::new());
+    let (mut depth, mut open): (i32, Option<String>) = (0, None);
+    for c in text.chars() {
+        match (c, open.as_mut()) {
+            ('`', Some(_)) => {
+                let s = open.take().unwrap();
+                if depth > 0 {
+                    inside.push(s)
+                } else {
+                    outside.push(s)
+                }
+            }
+            ('`', None) => open = Some(String::new()),
+            (c, Some(s)) => s.push(c),
+            ('(', None) => depth += 1,
+            (')', None) => depth -= 1,
+            _ => {}
+        }
+    }
+    (outside, inside)
+}
+
+/// A recipe page's section 5, "Snora primitives used": the text between `## 5.` and `## 6.`.
+fn section_five(page: &str) -> String {
+    let after = page.split("\n## 5.").nth(1).unwrap_or("");
+    after.split("\n## 6.").next().unwrap_or("").to_owned()
+}
+
+/// The snippet file a page includes: the file name in `{{#include ../../../../examples/book_snippets/src/<file>:<anchor>}}`.
+fn snippet_of(page: &str) -> Option<String> {
+    let at = page.find("examples/book_snippets/src/")? + "examples/book_snippets/src/".len();
+    let rest = &page[at..];
+    Some(rest[..rest.find(':')?].to_owned())
+}
+
+/// The rule for one recipe: the primitives its cell names **outside parentheses** are exactly the primitives its compiled snippet
+/// uses; those it names inside parentheses ("and optionally `chip::filter`") are named by the page's section 5 or used by the
+/// snippet. `cell` is the row's Primitives cell, `page` the recipe page, `snippet` the compiled snippet's source.
+fn primitives_problems(file: &str, cell: &str, page: &str, snippet: &str) -> Vec<String> {
+    let mut p = Vec::new();
+    let (outside, inside) = spans(cell);
+    let required: BTreeSet<String> = outside.iter().filter_map(|s| primitive_of(s)).collect();
+    let optional: BTreeSet<String> = inside.iter().filter_map(|s| primitive_of(s)).collect();
+    let used = primitives_of_source(snippet);
+    let named = primitives_of_source(&section_five(page).replace('`', " "));
+    for r in required.difference(&used) {
+        p.push(format!(
+            "{file}: the index lists `{r}`, the compiled snippet does not use it"
+        ));
+    }
+    for u in used.difference(&required) {
+        p.push(format!(
+            "{file}: the compiled snippet uses `{u}`, the index's cell does not list it"
+        ));
+    }
+    for o in &optional {
+        if !named.contains(o) && !used.contains(o) {
+            p.push(format!("{file}: the index lists `{o}` as optional, neither section 5 nor the snippet names it"));
+        }
+    }
+    if required.is_empty() {
+        p.push(format!(
+            "{file}: the index's cell names no primitive (read: {cell:?})"
+        ));
+    }
+    p
+}
+
+/// **RFC-155 C1, B3-001: the index's "Primitives used" cell is the primitives the recipe's compiled snippet uses.** The index says,
+/// for each recipe, which `snora::design` primitives it is built from ("Empty state: `card::surface`, `button::primary`"), and
+/// `6b4876f` had to correct three of the four cells by hand, because nothing compared them with the code. Held here, **for each of
+/// the index's rows: the primitives its cell names outside parentheses (`card::`, `button::`, `chip::`, `progress::`, `notice::`
+/// functions, `design::control`, `radio_group`) are exactly the ones the snippet the recipe's page includes uses; those named inside
+/// parentheses ("and optionally ...") are named by the page's section 5 or used by the snippet.** `style::*` helpers (text sizes,
+/// colors) are not primitives of the cell and are left out on both sides. **What it would not catch:** a primitive used by the
+/// recipe's prose and not by its snippet; a cell whose words are wrong around the names; a snippet that uses a primitive in a way
+/// the page's prose contradicts.
+#[test]
+fn each_recipes_primitives_cell_is_what_its_snippet_uses() {
+    let rows = index_rows(&read(&format!("{RECIPES_DIR}/index.md")));
+    assert!(
+        rows.len() >= 5,
+        "premise: the catalog's rows are read: {rows:?}"
+    );
+    let mut all = Vec::new();
+    for r in &rows {
+        let page = read(&format!("{RECIPES_DIR}/{}", r.file));
+        let snippet_file =
+            snippet_of(&page).unwrap_or_else(|| panic!("{} includes no compiled snippet", r.file));
+        let snippet = read(&format!("examples/book_snippets/src/{snippet_file}"));
+        all.extend(primitives_problems(&r.file, &r.primitives, &page, &snippet));
+    }
+    assert!(all.is_empty(), "\n  {}\n", all.join("\n  "));
+}
+
+#[test]
+fn the_primitives_rule_reads_what_it_is_for_and_fails_each_edit() {
+    // The readers, on literal text: the control that they see what they are for.
+    assert_eq!(
+        primitive_of("snora::design::card::surface").as_deref(),
+        Some("card::surface")
+    );
+    assert_eq!(
+        primitive_of("card::surface").as_deref(),
+        Some("card::surface")
+    );
+    assert_eq!(
+        primitive_of("notice::Notice").as_deref(),
+        Some("notice::Notice")
+    );
+    assert_eq!(primitive_of("design::control").as_deref(), Some("control"));
+    assert_eq!(
+        primitive_of("snora::design::control").as_deref(),
+        Some("control")
+    );
+    assert_eq!(
+        primitive_of("snora::radio_group").as_deref(),
+        Some("radio_group")
+    );
+    assert_eq!(
+        primitive_of("iced::widget::button::Style"),
+        None,
+        "an iced widget's own path is not a snora primitive"
+    );
+    assert_eq!(primitive_of("style::text::body_size"), None);
+    let (out, inside) = spans(
+        "`card::surface`, `button::ghost` (and optionally `chip::filter` for a pause toggle)",
+    );
+    assert_eq!(
+        (out, inside),
+        (
+            vec!["card::surface".into(), "button::ghost".into()],
+            vec!["chip::filter".into()]
+        )
+    );
+    // A good recipe: the control passes.
+    let page = "# Recipe: X\n\n## 5. Snora primitives used\n\n- `snora::design::card::surface`\n- `snora::design::chip::filter` (optional)\n\n## 6. Accessibility\n";
+    let snippet = "use snora::design::{card, button};\nfn f() { card::surface(); button::ghost(); iced::widget::button::Style::default(); }\n";
+    let cell = "`card::surface`, `button::ghost` (and optionally `chip::filter`)";
+    let page = page.replace(
+        "- `snora::design::chip::filter` (optional)",
+        "- `snora::design::button::ghost`\n- `snora::design::chip::filter` (optional)",
+    );
+    assert!(
+        primitives_problems("x.md", cell, &page, snippet).is_empty(),
+        "{:?}",
+        primitives_problems("x.md", cell, &page, snippet)
+    );
+    let sees = |p: Vec<String>, needle: &str| {
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "expected `{needle}` in {p:?}"
+        )
+    };
+    // The cell lists a primitive the snippet does not use; the snippet uses one the cell lacks; an optional one nobody names.
+    sees(
+        primitives_problems(
+            "x.md",
+            "`card::surface`, `button::ghost`, `card::selected`",
+            &page,
+            snippet,
+        ),
+        "the compiled snippet does not use it",
+    );
+    sees(
+        primitives_problems("x.md", "`card::surface`", &page, snippet),
+        "uses `button::ghost`, the index's cell does not",
+    );
+    sees(
+        primitives_problems(
+            "x.md",
+            "`card::surface`, `button::ghost` (and `progress::row`)",
+            &page,
+            snippet,
+        ),
+        "neither section 5 nor the snippet",
+    );
+    // The cell names nothing it can read.
+    sees(
+        primitives_problems("x.md", "`style::text::body_size`", &page, snippet),
+        "names no primitive",
+    );
+}
