@@ -314,6 +314,23 @@ The options, as asked by the owner (2026-12-22):
 | D | S-3, the window hidden until the answer | The default is never seen | An extra call for every application (fails criterion 1); ruled to return only if S-1 and S-2 both fail |
 | E | Measure more first (a desktop session; finer macOS sampling) | Narrows the limits above | No desktop session on a runner, and none on this machine (no real windows); S-1's criteria are already met, and a short macOS default frame, if any, is one S-2 would not remove either (the item is already first) |
 
+## The owner's ruling after Unit 0 (2026-12-22)
+
+**Option A: "Accepted."** S-1, nothing changes in code. It was checked against the earlier rulings before it was put to the owner:
+- **D-2's criteria and P-2:** S-1 meets all four. S-2's own condition is already true without it, and S-3 returns only if S-1 and S-2
+  fail.
+- **A-3:** no printed promise is withdrawn or changed in meaning. The rustdoc lines are a documentation entry, not Changed.
+- **V-3 and P-3:** one answer to stikk, who asked, after this ruling. No re-check line: no book sentence was false (A-4).
+- **Not by initial cost:** the shapes that change behaviour were set aside for their measured gain (none for a prompt system), not
+  for their cost.
+
+**What follows, all the architect's, at the 0.74 cut:**
+- the accessibility guide's paragraph;
+- `snora::system`'s rustdoc lines (`system.rs:39-40`);
+- the answer to stikk, sent with 0.74.
+
+**No dev-team unit:** RFC-156 moves to `done/` once these ship.
+
 ## Review against snora's principles
 
 | Principle | How this RFC meets it |
