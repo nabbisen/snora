@@ -20,6 +20,8 @@ mod source_scan;
 use source_scan::read;
 
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 const SIZE_CSV: &str = "docs/src/reference/binary-size-budget/binary-size.csv";
 
@@ -449,4 +451,270 @@ fn the_cold_rules_pass_a_good_script_and_fail_each_edit() {
         0,
         "restore-keys alone is not a cache step (it is only valid inside one)"
     );
+}
+
+// ---- D2-19, D2-22: a row is appended on a release tag, by the bot, to the CSV the pages read --------------------------------------
+
+/// The steps of a workflow: each `- name:` block, as (name, the block's text).
+fn steps(workflow: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for line in workflow.lines() {
+        if let Some(name) = line.trim_start().strip_prefix("- name: ") {
+            out.push((name.trim().to_owned(), String::new()));
+        } else if let Some(last) = out.last_mut() {
+            last.1.push_str(line);
+            last.1.push('\n');
+        }
+    }
+    out
+}
+
+/// The row-appending rule for one workflow: it triggers on a tag of the shape the project uses (`0.73.0`), with or without a `v`; the
+/// step that appends the row and the step that commits it back both run **only on a tag**; and the commit-back adds exactly `csv`, to
+/// `main`, as the bot, with `[skip ci]`.
+fn append_problems(
+    name: &str,
+    workflow: &str,
+    csv: &str,
+    append_step: &str,
+    append_cmd: &str,
+) -> Vec<String> {
+    let mut p = Vec::new();
+    let code = without_comments(workflow);
+    for pat in ["'[0-9]+.[0-9]+.[0-9]+'", "'v[0-9]+.[0-9]+.[0-9]+'"] {
+        if !code.contains(pat) {
+            p.push(format!("{name}: the tag trigger {pat} is gone (the project's tags are `0.73.0`; a `v`-less pattern missing disables the measurement silently, RFC-041)"));
+        }
+    }
+    let steps = steps(&code);
+    let find = |n: &str| steps.iter().find(|(s, _)| s.starts_with(n));
+    let tag_only = "if: startsWith(github.ref, 'refs/tags/')";
+    match find(append_step) {
+        None => p.push(format!("{name}: the step `{append_step}` is gone")),
+        Some((_, body)) => {
+            if !body.contains(tag_only) {
+                p.push(format!("{name}: `{append_step}` is not tag-only"));
+            }
+            if !body.contains(append_cmd) || !body.contains("steps.measure.outputs.row") {
+                p.push(format!(
+                    "{name}: `{append_step}` does not write the measured row with `{append_cmd}`"
+                ));
+            }
+        }
+    }
+    match find("Commit and push to main") {
+        None => p.push(format!(
+            "{name}: the step `Commit and push to main` is gone"
+        )),
+        Some((_, body)) => {
+            if !body.contains(tag_only) {
+                p.push(format!("{name}: `Commit and push to main` is not tag-only"));
+            }
+            for (want, why) in [
+                (format!("file_pattern: {csv}"), "adds exactly the CSV"),
+                ("branch: main".to_owned(), "commits to main"),
+                (
+                    "commit_user_name: github-actions[bot]".to_owned(),
+                    "commits as the bot",
+                ),
+                ("[skip ci]".to_owned(), "carries `[skip ci]`"),
+            ] {
+                if !body.contains(&want) {
+                    p.push(format!(
+                        "{name}: `Commit and push to main` no longer {why} (`{want}`)"
+                    ));
+                }
+            }
+        }
+    }
+    p
+}
+
+fn real_append_problems() -> Vec<String> {
+    let mut p = append_problems(
+        "binary-size.yaml",
+        &read(".github/workflows/binary-size.yaml"),
+        "docs/src/reference/binary-size-budget/binary-size.csv",
+        "Append row to budget CSV",
+        "scripts/append-binary-size-row.sh",
+    );
+    p.extend(append_problems(
+        "build-cost.yaml",
+        &read(".github/workflows/build-cost.yaml"),
+        "docs/src/reference/build-cost-budget/compile-time.csv",
+        "Append row to compile-time CSV",
+        "compile-time.csv",
+    ));
+    p
+}
+
+/// **RFC-155 C1, D2-19: both workflows append a row on every release tag, and only then.** `release-process.md` ("confirm a NEW ROW
+/// EXISTS for this version") reads the workflows' output; `binary-size-budget.md` says the CSV is "bot-only". Held here, for
+/// `binary-size.yaml` and `build-cost.yaml`: **they trigger on tags of both shapes (`0.73.0` and `v0.73.0`); the step that appends and
+/// the step that commits it back are tag-only; and the commit-back adds exactly its CSV, to `main`, as `github-actions[bot]`, with
+/// `[skip ci]`** (the recursion guard the workflow's own comment explains). **What it would not catch:** that the workflow *ran* on a
+/// given tag (that is the release checklist's, and a cut-time script cannot run in a CI that has no tags: the open question), and
+/// the runner's behaviour.
+#[test]
+fn both_workflows_append_a_row_on_a_tag_and_only_then() {
+    let p = real_append_problems();
+    assert!(p.is_empty(), "\n  {}\n", p.join("\n  "));
+}
+
+#[test]
+fn the_append_rule_fails_each_edit_of_a_workflow() {
+    let wf = read(".github/workflows/binary-size.yaml");
+    let csv = "docs/src/reference/binary-size-budget/binary-size.csv";
+    let go = |text: &str| {
+        append_problems(
+            "w",
+            text,
+            csv,
+            "Append row to budget CSV",
+            "scripts/append-binary-size-row.sh",
+        )
+    };
+    assert!(go(&wf).is_empty(), "the control passes: {:?}", go(&wf));
+    let sees = |text: String, needle: &str| {
+        let p = go(&text);
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "expected `{needle}` in {p:?}"
+        );
+    };
+    sees(
+        wf.replace("      - 'v[0-9]+.[0-9]+.[0-9]+'\n", ""),
+        "the tag trigger 'v[0-9]+",
+    );
+    sees(
+        wf.replace("      - '[0-9]+.[0-9]+.[0-9]+'\n", ""),
+        "the tag trigger '[0-9]+",
+    );
+    sees(
+        wf.replacen(
+            "        if: startsWith(github.ref, 'refs/tags/')\n        run: scripts/append",
+            "        run: scripts/append",
+            1,
+        ),
+        "`Append row to budget CSV` is not tag-only",
+    );
+    sees(
+        wf.replace("branch: main", "branch: other"),
+        "no longer commits to main",
+    );
+    sees(
+        wf.replace(
+            "[skip ci]\n          file_pattern",
+            "\n          file_pattern",
+        ),
+        "no longer carries `[skip ci]`",
+    );
+    sees(
+        wf.replace(
+            "commit_user_name: github-actions[bot]",
+            "commit_user_name: someone",
+        ),
+        "no longer commits as the bot",
+    );
+    sees(
+        wf.replace(
+            "file_pattern: docs/src/reference/binary-size-budget/binary-size.csv",
+            "file_pattern: docs/src/**",
+        ),
+        "no longer adds exactly the CSV",
+    );
+    sees(
+        wf.replace(
+            "scripts/append-binary-size-row.sh \"${{ steps.measure.outputs.row }}\"",
+            "true",
+        ),
+        "does not write the measured row",
+    );
+    sees(
+        wf.replace("- name: Commit and push to main", "- name: Push"),
+        "the step `Commit and push to main` is gone",
+    );
+    // A comment that mentions the pattern is not a trigger.
+    sees(
+        wf.replace(
+            "      - 'v[0-9]+.[0-9]+.[0-9]+'\n",
+            "      # - 'v[0-9]+.[0-9]+.[0-9]+'\n",
+        ),
+        "the tag trigger 'v[0-9]+",
+    );
+}
+
+// ---- the append script, on a fixture ---------------------------------------------------------------------------------------------
+
+/// A fixture workspace in `CARGO_TARGET_TMPDIR` with `files` (path, content) and the real scripts named in `copy` copied in.
+fn fixture(name: &str, files: &[(&str, &str)], copy: &[&str]) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("budget_pipeline-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    for (path, content) in files {
+        let at = dir.join(path);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, content).unwrap();
+    }
+    for script in copy {
+        let at = dir.join(script);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::copy(source_scan::root().join(script), at).unwrap();
+    }
+    dir
+}
+
+const HEADER: &str = "version,engine_bytes,widgets_bytes,widgets_diff_bytes,design_bytes,design_diff_bytes,rustc,runner_os,date\n";
+const ROW_A: &str = "0.1.0,100,150,50,170,20,rustc_1.0,ubuntu-latest,2026-01-01";
+const ROW_B: &str = "0.2.0,101,152,51,172,20,rustc_1.0,ubuntu-latest,2026-02-01";
+
+fn run_append(dir: &Path, args: &[&str]) -> (i32, String) {
+    let out = Command::new("bash")
+        .arg(dir.join("scripts/append-binary-size-row.sh"))
+        .args(args)
+        .output()
+        .expect("bash runs");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// **RFC-155 C1, D2-19 / D2-22 (what the append script does): it appends the given row, as one line, to the end of the CSV, and
+/// changes nothing else; it refuses a row of the wrong shape and leaves the file as it was.** `append-binary-size-row.sh`'s own header
+/// promises "Append-only is the entire behaviour". Run here on a copy in a temporary workspace, never on the real CSV. **What it would
+/// not catch (and what the script does not do today):** it does not refuse `widgets_diff_bytes` of 0 or less (RFC-041/043's failure: a
+/// probe that never calls the widget layer measures 0); that is an open question, because refusing blocks the row the release
+/// checklist needs, and the README says so.
+#[test]
+fn the_append_script_appends_one_line_and_refuses_a_row_of_the_wrong_shape() {
+    let csv_path = "docs/src/reference/binary-size-budget/binary-size.csv";
+    let dir = fixture(
+        "append",
+        &[(csv_path, &format!("{HEADER}{ROW_A}\n"))],
+        &["scripts/append-binary-size-row.sh"],
+    );
+    let csv = dir.join(csv_path);
+    let (code, _) = run_append(&dir, &[ROW_B]);
+    assert_eq!(code, 0, "a row of nine fields is appended");
+    assert_eq!(
+        std::fs::read_to_string(&csv).unwrap(),
+        format!("{HEADER}{ROW_A}\n{ROW_B}\n"),
+        "appended as one line at the end, nothing else touched"
+    );
+    let before = std::fs::read_to_string(&csv).unwrap();
+    for bad in ["0.3.0,1,2,3", "0.3.0,1,2,3,4,5,6,7,8,9", ""] {
+        let (code, err) = run_append(&dir, &[bad]);
+        assert_ne!(code, 0, "`{bad}` is refused ({err})");
+        assert_eq!(
+            std::fs::read_to_string(&csv).unwrap(),
+            before,
+            "a refused row leaves the file as it was"
+        );
+    }
+    let (code, _) = run_append(&dir, &[]);
+    assert_ne!(code, 0, "no row at all is refused");
+    std::fs::remove_file(&csv).unwrap();
+    let (code, err) = run_append(&dir, &[ROW_B]);
+    assert_ne!(code, 0, "a missing CSV is refused, not created ({err})");
+    assert!(!csv.exists(), "and not created");
 }
