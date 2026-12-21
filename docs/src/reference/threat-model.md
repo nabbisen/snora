@@ -86,7 +86,7 @@ takes a `PathBuf` does not tell you which of the two situations you are in.
 ## 3. The snora → dependency boundary
 
 **About 270 third-party packages** reach an application on Linux under `--all-features`, and about 400
-across every platform (273 and 402 at 0.73.0, counted with `cargo tree --workspace --all-features -e normal,build`,
+across every platform (273 and 401 at 0.74.0, counted with `cargo tree --workspace --all-features -e normal,build`,
 then `--target all`; snora's own crates left out). snora contributes a small
 fraction of the code that ends up in your binary; `iced`, `wgpu` and the
 SVG stack contribute most of it.
@@ -153,7 +153,9 @@ setting: crates.io never lets a published version be replaced.
 weekly over the resolved `--all-features` graph — the same graph the
 rest of CI builds. Advisories are fatal; licences, bans and
 sources are reported without failing. The scanner is pinned to an exact
-version and checksum-verified before it runs, and it refuses rather
+version and checksum-verified before it runs (a `cargo-deny` already
+installed is used only when it is that version, and then as it is, not
+checksum-verified), and it refuses rather
 than reporting clean when it cannot be obtained or when the advisory
 database cannot be fetched: an unscanned graph is not a clean one.
 

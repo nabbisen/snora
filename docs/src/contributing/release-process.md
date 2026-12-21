@@ -9,6 +9,10 @@ artifact.
 
 The rules are in the [versioning policy](versioning-policy.md), including that all member crates share one version.
 
+**No release without a crate change** (owner, 2026-11-18): work on the book, the tests or CI alone ships with no tag
+and no publish, and the version number goes to the next release that changes a crate. A change only to
+`#[cfg(test)]` code under `src/` is not a crate change for this rule: it is compiled for no adopter.
+
 ## One-edit release
 
 ```toml
@@ -516,7 +520,7 @@ restate the guide's content.
     no new row exists, treat it as a release blocker: check the Actions
     tab for whether the `binary-size` workflow triggered at all on the
     tag, not just whether a triggered run went green. If the diff column
-    exceeds 150 KB, follow up per feature-gating-criteria.md indicator 2.
+    exceeds 150 KiB (153,600 B), follow up per feature-gating-criteria.md indicator 2.
 [ ] CONTENT-check that same binary-size row (RFC-044 — a row existing says
     nothing about whether its fields are right; this is the check that
     would have caught RFC-043's `widgets_diff_bytes = 0` at release time
@@ -554,6 +558,9 @@ restate the guide's content.
     the "cold" build is warm — the exact defect RFC-043 fixed once
     already; treat it as a release blocker and check that
     `build-cost.yaml` still has no `Swatinem/rust-cache` step.
+[ ] After both budget workflows have finished for the tag:
+    `git fetch --tags && scripts/check-budget-rows.sh X.Y.Z`, on an up-to-date main.
+    Both CSVs hold exactly one row for the tag (RFC-155).
 [ ] cargo publish --workspace   — FROM A CLEAN TREE AT THE TAG
     # cargo packages the WORKING DIRECTORY, not the tagged commit. If other
     # work is in flight, publish from a throwaway worktree:

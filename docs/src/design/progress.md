@@ -14,7 +14,8 @@ semantics.
 
 The value is `Option<f32>`:
 
-- `Some(v)` — determinate progress. `v` is clamped to `0.0..=1.0`.
+- `Some(v)` — determinate progress. `v` is clamped to `0.0..=1.0`, the infinities
+  included. A NaN is not a known value and is drawn as `None`.
 - `None` — indeterminate. Renders as a 0% bar with a "…" suffix.
 
 **iced 0.14 limitation:** there is no native indeterminate animation. The

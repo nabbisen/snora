@@ -61,7 +61,9 @@ Enabled via the `design` feature (opt-in; the default is `["widgets", "iced-defa
 - Provide field widgets, validation, data tables, charts, or domain-specific widgets.
   (It does provide five form controls the keyboard can reach: `checkbox`, `toggler`,
   `radio_group`, `select` and `slider`, from 0.65, and a `text_input` from 0.74.)
-- Apply OS contrast or reduced-motion settings automatically.
+- Apply OS contrast or reduced-motion settings automatically. (The opt-in `system-appearance` feature
+  reports the system's color scheme and its "more contrast" setting, and your application chooses the
+  preset: see [Accessibility](../guides/accessibility.md). Reduced motion is not read.)
 
 ## Three usage paths
 

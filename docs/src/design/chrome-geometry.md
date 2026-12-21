@@ -88,7 +88,7 @@ styled path, except the rows marked "(unstyled)", whose styled-path mapping the 
 |---|---|---|
 | header | a fixed 20 px spacer | between the title and the first menu (title to menu is `gap + 20 + gap`) |
 | header, footer | `radius: 0.0` (unstyled) | square corners (see *Chrome radius*) |
-| sidebar | rail width 64, button 48 | the rail and each rail button |
+| sidebar | rail width 64, icon box 48 | with `Tooltip`, the rail is 64 wide and each button is the 48 square. With `Beneath` (the default) and `Beside`, the 48 square is the icon's box and the button adds the name; the rail is as wide as its longest name needs. An item grows past 48 where the control floor is larger, and the rail with it |
 | sidebar | horizontal padding 8 | derived: `(64 − 48) / 2` (RFC-099) |
 | sidebar | labelled rail at most 240 wide | its widest form |
 | sidebar | label gap `gap / 2` | between a button and its name; follows the mapped `gap` |

@@ -263,9 +263,15 @@ Three things the runs showed, so that you do not have to find them out:
 - **The first item can be late.** Timed in a small iced application on a runner, from the start of `main` until the first item
   reached its `update`: in the first program on a freshly started runner, 0.1 to 0.7 s on Linux, 1.7 to 2.7 s on Windows and 0.7
   to 3.4 s on macOS; in a program started later in the same run, 0.02 to 0.03 s, 0.07 to 0.13 s and 0.5 to 0.8 s (three runs of
-  each). The cause was not found. **Which appearance the window's first frame showed was not measured** (RFC-156 measures it), nor
-  was a person's machine (an application opened at login, just after the machine starts, may see the first kind of delay). Until
-  an item arrives your default stands, which is why the application above is drawn with one from its first frame.
+  each). The cause was not found. A person's machine was not measured (an application opened at login, just after the machine
+  starts, may see the first kind of delay). Until an item arrives your default stands, which is why the application above has one
+  from the start.
+- **When the system answers at once, the window's first frame already shows its answer** (RFC-156, measured on runners from the
+  window's own pixels): in 12 of 12 runs on macOS, 12 of 12 on Windows and 11 of 12 on Linux, where the other run showed the default
+  for at most about 63 ms. **When the system is slow or silent (measured on Linux), nothing waits for it:** the first frame shows
+  your default if the answer has not come, and it stands until it does. In a program started later in the run, that frame came
+  about 200 ms later than with a system that answers at once, which matches iced's own read of the scheme; snora adds no wait. *Limits:* no desktop session (Linux had no window manager or
+  compositor), three runs of each case, and on macOS a default frame shorter than the 0.5 to 2.2 s between two samples would not have been seen.
 - **On Windows, High Contrast and the scheme move together.** Turning High Contrast on, with the High Contrast theme the runner
   turned on, made the same program report the scheme as Dark within about 0.2 s, in each of the 6 runs; a light High Contrast
   theme was not tried. Do not expect the scheme and the contrast preference to be independent there.

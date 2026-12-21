@@ -88,7 +88,8 @@ Recommended deprecation process:
 
 *(Corrected 2026-11-28, from the 0.67 audit: this said "one or two minor releases" and a "Removed APIs" section,
 which contradicted the versioning policy. The four removals since the rule (0.57, 0.59, 0.60, 0.64) each came
-exactly three minors after their deprecation.)*
+exactly three minors after their deprecation.)* Since then, each also three minors on:
+`snora_interaction::Keyed` (0.72), the toast relay (0.73) and `snora_interaction::Control::on_key` (0.74).
 
 Do not deprecate an API that has no stable replacement yet. Mark it
 experimental instead and keep it until the replacement is ready.
@@ -293,7 +294,9 @@ from RFC-020 is permanent:
 - Form validation and form layout, data grids, charts, routing, workflow engines, and
   domain-specific cards are outside scope. **The five form controls the keyboard can reach** (checkbox, toggle,
   radio group, select, slider) **are in scope and shipped in 0.65** (RFC-134), because iced 0.14's cannot be
-  reached by the keyboard. *(Corrected 2026-11-28, from the 0.67 audit: this said forms were outside scope
+  reached by the keyboard. **The text input** is in scope from 0.74 (RFC-151), because iced's cannot draw a legible
+  edge, hint and disabled value. The rule for any other: snora draws its own only where iced's cannot meet snora's
+  rules. *(Corrected 2026-11-28, from the 0.67 audit: this said forms were outside scope
   forever.)*
 - When in doubt, write a recipe first.
 

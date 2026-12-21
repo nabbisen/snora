@@ -36,8 +36,8 @@
 //!
 //! # What you can rely on
 //!
-//! - **Until the system answers, your default stands.** Your application is drawn with its own default from its first frame; the
-//!   first item arrives when the system has answered. A system that says nothing (no session bus, no desktop portal on Linux) is
+//! - **Until the system answers, your default stands.** Give your application a default from the start: it is drawn with it until
+//!   the first item arrives. When the system has answered before the first frame, that frame already shows its answer. A system that says nothing (no session bus, no desktop portal on Linux) is
 //!   answered at once with "no preference" on both, and the default stands. A system that never replies gives **no item**, and
 //!   nothing waits for one: the subscription has no timeout and holds nothing up.
 //! - **Read the system once.** Do not also read `iced::system::theme` (or [`iced::theme::Mode`]) for the same purpose: two

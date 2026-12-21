@@ -2677,12 +2677,12 @@ mod budget_pipeline {
     /// fails (so does a column the workflow warns on that is neither named by the indicator nor here).
     const WARNED_BEYOND_THE_INDICATOR: [(&str, &str); 1] = [(
         "design_diff",
-        "the workflow also warns on the design probe's difference at the same bar; no page names it as policy (C2 README, Q-1)",
+        "the workflow also warns on the design probe's difference at the same bar; the page calls it a tripwire for the design feature, not a second indicator (binary-size-budget.md; C2's review, Q-1)",
     )];
 
     /// The rule: the column the criteria document's indicator 2 names in its threshold paragraph is (a) the one its status-table row
     /// names, (b) a column of the CSV header, and (c) one of the columns the workflow compares with the bar; every other column the
-    /// workflow compares is a `*_diff_bytes` column of the header (the page's "applies to `diff_bytes`") that is named in `allowed`.
+    /// workflow compares is a `*_diff_bytes` column of the header (the page's "applies to `widgets_diff_bytes`") that is named in `allowed`.
     fn bar_column_problems(
         workflow: &str,
         criteria: &str,
@@ -2720,8 +2720,8 @@ mod budget_pipeline {
                 "`{named}`, which indicator 2 names, is not a column of binary-size.csv"
             ));
         }
-        if !page.contains("applies to `diff_bytes`") {
-            p.push("binary-size-budget.md no longer says the threshold \"applies to `diff_bytes`\", which this reads the workflow against".to_owned());
+        if !page.contains("applies to `widgets_diff_bytes`") {
+            p.push("binary-size-budget.md no longer says the threshold \"applies to `widgets_diff_bytes`\", which this reads the workflow against".to_owned());
         }
         let warned = warned_columns(workflow);
         if !warned.iter().any(|w| format!("{w}_bytes") == named) {
@@ -2753,7 +2753,7 @@ mod budget_pipeline {
     /// **RFC-155 C2, C2-B24 / C2-C32 / C2-I01 (the columns half; the number is `the_150_kib_bar_is_one_number`): the bar is tested on the
     /// column indicator 2 names.** `feature-gating-criteria.md`, indicator 2: "**Threshold:** `widgets_diff_bytes` exceeds 150 KiB
     /// (153,600 B) stripped ... the figure `binary-size.yaml` warns at"; `binary-size-budget.md`: the threshold "from ... indicator (2)
-    /// applies to `diff_bytes`". Held: the column the indicator names in its paragraph is the one in its status-table row, is a CSV column,
+    /// applies to `widgets_diff_bytes`". Held: the column the indicator names in its paragraph is the one in its status-table row, is a CSV column,
     /// and **is one the workflow compares with the bar**; every other column the workflow compares is a `*_diff_bytes` column and is named in
     /// an allow-list with its reason (today `design_diff`, which the workflow warns on and no page sets as policy: the README asks which it
     /// should be). **What it would not catch:** the *prose* of the warning (it says "150 KB" for 153,600 B), that the warning is only in the
@@ -2781,7 +2781,7 @@ mod budget_pipeline {
     fn the_bar_column_rule_passes_a_good_set_and_fails_each_edit() {
         let wf = "      - run: |\n          if (( widgets_diff > 153600 )); then\n          if (( design_diff > 153600 )); then\n";
         let criteria = "### 2. Binary size x\n\n**Threshold:** `widgets_diff_bytes` exceeds\n\n### 3. Other\n| 2. Binary size | 150 KiB (`widgets_diff_bytes`) | x |\n";
-        let page = "the threshold applies to `diff_bytes`.";
+        let page = "the threshold applies to `widgets_diff_bytes`.";
         let header = [
             "version",
             "widgets_diff_bytes",

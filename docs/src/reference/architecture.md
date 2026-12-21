@@ -6,11 +6,12 @@ depends only on `snora-design` and `iced`; `snora-interaction` (how the
 reader operates snora: the focusable control, focus, Escape, covered
 layers) depends on `iced`, `iced_core` and `iced_graphics` and is internal (RFC-116; named
 `snora-control` until 0.57, whose last release is a deprecation notice);
-`snora-widgets` depends on `snora-core` and `snora-interaction`, and on
+`snora-widgets` depends on `snora-core`, `snora-interaction`, `iced` and `iced_core`, and on
 `snora-design` and `snora-style` behind its own `design` feature; `snora` depends on
-`snora-core` and `snora-interaction`
+`snora-core`, `snora-interaction`, `iced` and `iced_runtime`
 always and on the other three behind its `widgets` / `design` features
-— independently of each other (RFC-055).
+— independently of each other (RFC-055). Two more are optional: `lucide-icons`, in `snora-core` and
+`snora-widgets`, behind the feature of that name; and `mundy`, in `snora`, behind `system-appearance`.
 
 ```text
 your application
@@ -71,8 +72,8 @@ resolver, and the five form controls (`checkbox`, `toggler`,
 returning an `iced::Element`, so they slot into any `AppLayout`
 position by hand.
 
-`snora-widgets` depends on `snora-core` (vocabulary), `snora-interaction`
-and `iced`. It does **not** depend on `snora` — the widgets work against any engine
+`snora-widgets` depends on `snora-core` (vocabulary), `snora-interaction`,
+`iced` and `iced_core`. It does **not** depend on `snora` — the widgets work against any engine
 that consumes `snora-core`.
 
 Applications normally do not depend on `snora-widgets` directly.

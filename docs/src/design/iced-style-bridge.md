@@ -92,6 +92,10 @@ any other conditional style. That is not a snora capability; it is what
 `Fn` closures already let an application do, and `FocusTokens` supplies the
 color/width/offset vocabulary for it.
 
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/iced_style_bridge.rs:bridge_own_focus_style}}
+```
+
 What remains blocked: a focus ring through the **style bridge**, on an iced
 `button` or card that lets iced own focus. In iced 0.14 such a button takes no
 keyboard input at all, so the missing ring is not the whole gap (*corrected

@@ -238,7 +238,9 @@ Do not treat the 0.25.3 diffs as a baseline for drift detection.
 
 The 150 KiB (153,600 B) threshold from
 [`feature-gating-criteria.md`](../contributing/feature-gating-criteria.md)
-indicator (2) applies to `diff_bytes`. If a release crosses that
+indicator (2) applies to `widgets_diff_bytes`. The `binary-size` workflow also warns when
+`design_diff_bytes` passes the same figure: a tripwire for the design feature, not a second
+indicator. If a release crosses that
 threshold, the criteria document specifies what to do (it does
 not unilaterally trigger a per-widget feature split — see the
 document for the full rule).

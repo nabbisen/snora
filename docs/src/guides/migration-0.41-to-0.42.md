@@ -9,6 +9,10 @@
 > include a toast, they are invalidated** for `Warning` and `Info`
 > intents, and for the dismiss `×` on every intent.
 
+*(Added 2026-12-22: this release can also stop code from compiling, in one narrow case: code that relied on
+`iced::widget::canvas` or `iced/tokio` arriving through `snora`. If yours may, read
+[Also in 0.42.0](#also-in-0420--the-workspace-no-longer-forces-three-iced-features-nobody-asked-for-rfc-088) first.)*
+
 ## Who is affected
 
 Anyone who renders a `snora::Toast` with intent `Warning` or `Info`, or
