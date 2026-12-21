@@ -2170,3 +2170,239 @@ fn the_render_cost_script_builds_the_two_examples_the_page_names() {
         run.stdout
     );
 }
+
+// ---- C2-B24, C2-C32, C2-I01: the bar is tested on the column the criteria name ---------------------------------------------------
+
+/// The columns `binary-size.yaml` compares with a number: the left side of every `if (( NAME > N ))` in its non-comment text.
+fn warned_columns(workflow: &str) -> Vec<String> {
+    without_comments(workflow)
+        .lines()
+        .filter_map(|l| {
+            let inner = l.trim().strip_prefix("if ((")?.split("))").next()?;
+            let (name, _) = inner.split_once(" > ")?;
+            Some(name.trim().to_owned())
+        })
+        .collect()
+}
+
+/// Columns the workflow warns on although indicator 2 does not name them, each with its reason. An entry the workflow does not need
+/// fails (so does a column the workflow warns on that is neither named by the indicator nor here).
+const WARNED_BEYOND_THE_INDICATOR: [(&str, &str); 1] = [(
+    "design_diff",
+    "the workflow also warns on the design probe's difference at the same bar; no page names it as policy (C2 README, Q-1)",
+)];
+
+/// The rule: the column the criteria document's indicator 2 names in its threshold paragraph is (a) the one its status-table row
+/// names, (b) a column of the CSV header, and (c) one of the columns the workflow compares with the bar; every other column the
+/// workflow compares is a `*_diff_bytes` column of the header (the page's "applies to `diff_bytes`") that is named in `allowed`.
+fn bar_column_problems(
+    workflow: &str,
+    criteria: &str,
+    page: &str,
+    header: &[&str],
+    allowed: &[(&str, &str)],
+) -> Vec<String> {
+    let mut p = Vec::new();
+    let section = criteria
+        .split("### 2. Binary size")
+        .nth(1)
+        .and_then(|s| s.split("### 3.").next())
+        .unwrap_or("");
+    let named = section
+        .split("**Threshold:**")
+        .nth(1)
+        .and_then(first_span)
+        .unwrap_or_default();
+    let table_row = criteria
+        .lines()
+        .find(|l| l.starts_with("| 2. Binary size"))
+        .and_then(|l| l.split('|').nth(2))
+        .and_then(first_span)
+        .unwrap_or_default();
+    if named.is_empty() {
+        p.push("indicator 2's threshold paragraph names no column".to_owned());
+    }
+    if named != table_row {
+        p.push(format!(
+            "indicator 2's threshold paragraph names `{named}` and its status-table row `{table_row}`"
+        ));
+    }
+    if !header.contains(&named.as_str()) {
+        p.push(format!(
+            "`{named}`, which indicator 2 names, is not a column of binary-size.csv"
+        ));
+    }
+    if !page.contains("applies to `diff_bytes`") {
+        p.push("binary-size-budget.md no longer says the threshold \"applies to `diff_bytes`\", which this reads the workflow against".to_owned());
+    }
+    let warned = warned_columns(workflow);
+    if !warned.iter().any(|w| format!("{w}_bytes") == named) {
+        p.push(format!(
+            "binary-size.yaml does not compare `{named}` with the bar: it compares {warned:?}"
+        ));
+    }
+    for w in &warned {
+        let col = format!("{w}_bytes");
+        if col == named {
+            continue;
+        }
+        if !header.contains(&col.as_str()) || !col.ends_with("diff_bytes") {
+            p.push(format!("binary-size.yaml compares `{w}` with the bar, and `{col}` is not a `*_diff_bytes` column of the CSV"));
+        } else if !allowed.iter().any(|(a, _)| a == w) {
+            p.push(format!("binary-size.yaml compares `{w}` with the bar and neither indicator 2 nor the allow-list names it"));
+        }
+    }
+    for (a, why) in allowed {
+        if !warned.iter().any(|w| w == a) {
+            p.push(format!(
+                "the allow-list entry `{a}` matches no comparison in binary-size.yaml ({why})"
+            ));
+        }
+    }
+    p
+}
+
+/// **RFC-155 C2, C2-B24 / C2-C32 / C2-I01 (the columns half; the number is `the_150_kib_bar_is_one_number`): the bar is tested on the
+/// column indicator 2 names.** `feature-gating-criteria.md`, indicator 2: "**Threshold:** `widgets_diff_bytes` exceeds 150 KiB
+/// (153,600 B) stripped ... the figure `binary-size.yaml` warns at"; `binary-size-budget.md`: the threshold "from ... indicator (2)
+/// applies to `diff_bytes`". Held: the column the indicator names in its paragraph is the one in its status-table row, is a CSV column,
+/// and **is one the workflow compares with the bar**; every other column the workflow compares is a `*_diff_bytes` column and is named in
+/// an allow-list with its reason (today `design_diff`, which the workflow warns on and no page sets as policy: the README asks which it
+/// should be). **What it would not catch:** the *prose* of the warning (it says "150 KB" for 153,600 B), that the warning is only in the
+/// job summary and never fails a run (the page says "trend signals, not strict gates" and the workflow's `if` is not a `exit 1`: read,
+/// not held), and whether the indicator's *reading* of the number (what to do when crossed) is followed.
+#[test]
+fn the_size_bar_is_tested_on_the_column_indicator_two_names() {
+    let wf = read(".github/workflows/binary-size.yaml");
+    let criteria = read("docs/src/contributing/feature-gating-criteria.md");
+    let page = read("docs/src/reference/binary-size-budget.md");
+    let csv = read(SIZE_CSV);
+    let header: Vec<&str> = csv.lines().next().unwrap().split(',').collect();
+    assert_eq!(
+        warned_columns(&wf).len(),
+        2,
+        "premise: the workflow's two comparisons are read: {:?}",
+        warned_columns(&wf)
+    );
+    let problems =
+        bar_column_problems(&wf, &criteria, &page, &header, &WARNED_BEYOND_THE_INDICATOR);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+#[test]
+fn the_bar_column_rule_passes_a_good_set_and_fails_each_edit() {
+    let wf = "      - run: |\n          if (( widgets_diff > 153600 )); then\n          if (( design_diff > 153600 )); then\n";
+    let criteria = "### 2. Binary size x\n\n**Threshold:** `widgets_diff_bytes` exceeds\n\n### 3. Other\n| 2. Binary size | 150 KiB (`widgets_diff_bytes`) | x |\n";
+    let page = "the threshold applies to `diff_bytes`.";
+    let header = [
+        "version",
+        "widgets_diff_bytes",
+        "design_diff_bytes",
+        "engine_bytes",
+    ];
+    let allowed = [("design_diff", "why")];
+    let problems = |wf: &str, criteria: &str, page: &str, allowed: &[(&str, &str)]| {
+        bar_column_problems(wf, criteria, page, &header, allowed)
+    };
+    assert!(
+        problems(wf, criteria, page, &allowed).is_empty(),
+        "the control passes"
+    );
+    let sees = |p: Vec<String>, needle: &str| {
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "expected `{needle}` in {p:?}"
+        );
+    };
+    sees(
+        problems(
+            &wf.replace("widgets_diff >", "widgets_diff_x >"),
+            criteria,
+            page,
+            &allowed,
+        ),
+        "does not compare `widgets_diff_bytes`",
+    );
+    sees(
+        problems(
+            &wf.replace("if (( widgets_diff > 153600 )); then\n", ""),
+            criteria,
+            page,
+            &allowed,
+        ),
+        "does not compare `widgets_diff_bytes`",
+    );
+    sees(
+        problems(
+            &format!("{wf}          if (( engine > 153600 )); then\n"),
+            criteria,
+            page,
+            &allowed,
+        ),
+        "`engine_bytes` is not a `*_diff_bytes` column",
+    );
+    sees(
+        problems(
+            &format!("{wf}          if (( other_diff > 1 )); then\n"),
+            criteria,
+            page,
+            &allowed,
+        ),
+        "`other_diff_bytes` is not a `*_diff_bytes` column",
+    );
+    sees(
+        problems(wf, criteria, page, &[]),
+        "neither indicator 2 nor the allow-list names it",
+    );
+    sees(
+        problems(
+            wf,
+            criteria,
+            page,
+            &[("design_diff", "w"), ("gone_diff", "w")],
+        ),
+        "`gone_diff` matches no comparison",
+    );
+    sees(
+        problems(
+            wf,
+            &criteria.replace(
+                "**Threshold:** `widgets_diff_bytes`",
+                "**Threshold:** `design_diff_bytes`",
+            ),
+            page,
+            &allowed,
+        ),
+        "its status-table row",
+    );
+    sees(
+        problems(
+            wf,
+            &criteria.replace(
+                "**Threshold:** `widgets_diff_bytes`",
+                "**Threshold:** `widgets_diff`",
+            ),
+            page,
+            &allowed,
+        ),
+        "is not a column of binary-size.csv",
+    );
+    sees(
+        problems(
+            wf,
+            &criteria.replace("**Threshold:**", "**Limit:**"),
+            page,
+            &allowed,
+        ),
+        "names no column",
+    );
+    sees(
+        problems(wf, criteria, "the threshold applies to `size`.", &allowed),
+        "no longer says",
+    );
+    // A comparison that is only in a comment is not a comparison.
+    sees(
+        problems("# if (( widgets_diff > 1 )); then\n", criteria, page, &[]),
+        "does not compare",
+    );
+}
