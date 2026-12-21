@@ -86,7 +86,9 @@ if [[ "$qx_dependents" == "wayland-scanner " ]]; then
 else
   fail "quick-xml has dependents other than wayland-scanner (${qx_dependents:-none})"
 fi
-if cargo tree -p snora --all-features --target all -e normal -i quick-xml --depth 1 2>/dev/null | grep -qE '^[└├]── wayland-scanner v.* \(proc-macro\)'; then
+# `--prefix depth`, as the other reads here: a tree's own drawing characters (`└──`) are multibyte, and a `grep` bracket expression over them
+# matches one byte in a runner whose locale is not UTF-8 (the CI of 6d7f027 failed on this line, and this machine's UTF-8 passed it).
+if cargo tree -p snora --all-features --target all -e normal -i quick-xml --depth 1 --prefix depth 2>/dev/null | grep -qE '^1wayland-scanner v.* \(proc-macro\)'; then
   note "OK: wayland-scanner is a proc-macro"
 else
   fail "wayland-scanner is not a proc-macro dependent of quick-xml any more"

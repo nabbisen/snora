@@ -4113,6 +4113,53 @@ mod advisory_chains {
     }
 }
 
+/// What a check script's verdict may depend on: not the locale of the machine it runs on (the CI of `6d7f027`, RFC-155 C3).
+mod script_locale {
+    use super::*;
+
+    /// **A check script's `grep`, `sed` and `awk` patterns are ASCII: a pattern naming a character of `cargo tree`'s drawing (`└`, `├`, `─`)
+    /// is read byte by byte in a runner whose locale is not UTF-8, and a check that passed here fails there.** Held by
+    /// `scripts/check-advisory-chains.sh` line 89 at `6d7f027`: `grep -qE '^[└├]── wayland-scanner ...'` passed on this machine (UTF-8) and
+    /// failed on the CI runner, red `main`. Reading the tree with `--prefix depth` leaves nothing to match but ASCII. The rule is read on the
+    /// text of every `scripts/check-*.sh`: **a line that runs `grep`, `sed` or `awk` and is not a comment holds no byte above 0x7F.**
+    /// **What it would not catch:** a locale dependence that is not a literal character (a `sort` order, `[[:alpha:]]`, a `tr` range), a
+    /// pattern built from a variable, and a tool other than the three.
+    #[test]
+    fn no_check_script_matches_a_non_ascii_character() {
+        let mut offenders = Vec::new();
+        let mut seen = 0;
+        for entry in std::fs::read_dir(source_scan::root().join("scripts"))
+            .unwrap()
+            .flatten()
+        {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !(name.starts_with("check-") && name.ends_with(".sh")) {
+                continue;
+            }
+            seen += 1;
+            for (n, line) in read(&format!("scripts/{name}")).lines().enumerate() {
+                let t = line.trim_start();
+                let runs_a_matcher = ["grep", "sed", "awk"]
+                    .iter()
+                    .any(|w| line.split(|c: char| !c.is_alphanumeric()).any(|x| x == *w));
+                if !t.starts_with('#') && runs_a_matcher && !line.is_ascii() {
+                    offenders.push(format!("scripts/{name}:{}: {}", n + 1, line.trim()));
+                }
+            }
+        }
+        // The rule must be able to see its subject: there are check scripts, and it reads the lines a matcher is on.
+        assert!(
+            seen >= 5,
+            "only {seen} scripts/check-*.sh read: the rule sees nothing"
+        );
+        assert!(
+            offenders.is_empty(),
+            "a pattern with a non-ASCII character is read by bytes in a non-UTF-8 locale:\n  {}",
+            offenders.join("\n  ")
+        );
+    }
+}
+
 /// `check-migration-guide-content.py`: a migration guide is a guide, and a release that only adds says so (D1-002, D1-003, D1-006).
 mod guide_content {
     use super::*;
