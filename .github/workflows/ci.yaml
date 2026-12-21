@@ -552,6 +552,12 @@ jobs:
         # `default = [...]` and "the default is `[...]`" in every page under docs/src (migration guides, which record the
         # past, excepted) against crates/snora/Cargo.toml. The pages are found by a walk, not from a list.
         run: python3 scripts/check-book-defaults.py
+      - name: Each migration guide is a guide, and a release that only adds says nothing is required (RFC-155 C3)
+        # `versioning-policy.md`: "Every minor release ships a migration guide. No condition ... including a release that only adds API,
+        # where the guide says plainly that nothing is required." The step above holds that a file of the right name exists; an empty one
+        # satisfied it. This reads each guide from the adoption minor: its heading names its two versions, a summary opens it, and the
+        # guide of a release whose CHANGELOG entry only adds says plainly that nothing is required (and "Additions only" is said of no other).
+        run: python3 scripts/check-migration-guide-content.py
       - name: The book's `cargo ... -p` packages and backticked example names and paths exist (RFC-155 C2)
         # `cargo run -p snora-example-workbench`, `snora-example-starter`, `examples/starter`, `docs/src/guides/overlays.md`: a rename
         # or a move left the sentence pointing at nothing, and no check read it. Packages come from the workspace manifests, paths from

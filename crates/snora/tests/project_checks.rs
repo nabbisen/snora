@@ -4072,3 +4072,215 @@ mod advisory_chains {
         }
     }
 }
+
+/// `check-migration-guide-content.py`: a migration guide is a guide, and a release that only adds says so (D1-002, D1-003, D1-006).
+mod guide_content {
+    use super::*;
+
+    const SCRIPT: &str = "scripts/check-migration-guide-content.py";
+    const FIRST: u32 = 39;
+    const LAST: u32 = 62;
+    /// The releases of the scratch tree whose CHANGELOG entry only adds (they get a `### Added` and no `### Changed`).
+    const ADDITIVE: [u32; 3] = [43, 47, 55];
+
+    fn plain_guide(a: u32, b: u32) -> String {
+        format!(
+            "# Migration 0.{a} → 0.{b}\n\n> **Nothing breaks.** A summary sentence that is long enough to be one.\n\n## Who is affected\n\nNobody.\n"
+        )
+    }
+
+    fn breaking_guide(a: u32, b: u32) -> String {
+        format!(
+            "# Migration 0.{a} → 0.{b}\n\n> **One compile-time break:** a summary sentence that is long enough to be one.\n\n## Who is affected\n\nSome.\n"
+        )
+    }
+
+    /// A scratch tree: guides 0.38 → 0.39 up to 0.61 → 0.62, a CHANGELOG with an entry for each (the `ADDITIVE` ones add only), the
+    /// real shell script (the adoption constant is read from it), and `edits` (path, old, new) applied to the tree's files.
+    fn guide_tree(name: &str, edits: &[(&str, &str, &str)]) -> PathBuf {
+        let mut files: Vec<(String, String)> = Vec::new();
+        let mut changelog = String::from("# Changelog\n\n");
+        for b in (FIRST..=LAST).rev() {
+            let additive = ADDITIVE.contains(&b);
+            changelog.push_str(&format!(
+                "## [0.{b}.0] — 2026-01-01\n\n### {}\n\n- x\n\n",
+                if additive { "Added" } else { "Changed" }
+            ));
+            files.push((
+                format!("docs/src/guides/migration-0.{}-to-0.{b}.md", b - 1),
+                if additive {
+                    plain_guide(b - 1, b)
+                } else {
+                    breaking_guide(b - 1, b)
+                },
+            ));
+        }
+        files.push(("CHANGELOG.md".to_owned(), changelog));
+        for (path, old, new) in edits {
+            let (_, text) = files
+                .iter_mut()
+                .find(|(p, _)| p == path)
+                .unwrap_or_else(|| panic!("no file {path} in the tree"));
+            assert!(
+                text.contains(old),
+                "{path}: the edit's text is not there: {old}"
+            );
+            *text = text.replacen(old, new, 1);
+        }
+        let refs: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(p, c)| (p.as_str(), c.as_str()))
+            .collect();
+        fixture(name, &refs, &["scripts/check-migration-guides.sh"])
+    }
+
+    fn run_content(dir: &Path) -> (i32, String) {
+        let out = Command::new("python3")
+            .arg("-I")
+            .arg(source_scan::root().join(SCRIPT))
+            .arg(dir)
+            .output()
+            .expect("python3 runs");
+        (
+            out.status.code().unwrap_or(-1),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    }
+
+    /// **RFC-155 C3, D1-002 / D1-003 / D1-006: a migration guide is a guide, and the guide of a release that only adds says plainly that
+    /// nothing is required.** `versioning-policy.md`: "Every minor release ships a migration guide. No condition ... including a release
+    /// that only adds API, where the guide says plainly that nothing is required". `check-migration-guides.sh` held that a *file* of the
+    /// right name exists, so an empty one satisfied "ships a guide". `scripts/check-migration-guide-content.py` (the `docs` job) reads
+    /// each guide from the adoption minor: its first line names its two versions as its file name does, a summary blockquote follows
+    /// (the template's one sentence); a release whose CHANGELOG entry has no Changed, Removed or Fixed section says plainly nothing is
+    /// required; an opening that says "Additions only" belongs to such an entry. Run here on a scratch tree (24 guides, 24 entries)
+    /// and on edits of it; the real tree is run in the `docs` job. **What it would not catch:** that the guide's steps are right, which
+    /// releases break at compile time (the index's table, by hand), a release whose entry has a Changed section but breaks nothing
+    /// (it need not say so), and a guide that says it plainly in other words than the script's list.
+    #[test]
+    fn a_guide_names_its_versions_opens_with_a_summary_and_says_when_nothing_is_required() {
+        let ok = |name: &str, edits: &[(&str, &str, &str)]| {
+            let (code, out) = run_content(&guide_tree(name, edits));
+            assert_eq!(code, 0, "{name}: {out}");
+            out
+        };
+        let fails = |name: &str, edits: &[(&str, &str, &str)], needle: &str| {
+            let (code, out) = run_content(&guide_tree(name, edits));
+            assert_eq!(code, 1, "{name}: {out}");
+            assert!(
+                out.contains(needle),
+                "{name}: expected `{needle}` in:\n{out}"
+            );
+        };
+        let out = ok("content-good", &[]);
+        assert!(
+            out.contains("Guides read: 24 (from 0.39); CHANGELOG entries: 24; guides without an entry: 0; releases that only add: 3"),
+            "{out}"
+        );
+        let g = |a: u32, b: u32| format!("docs/src/guides/migration-0.{a}-to-0.{b}.md");
+        let (g50, g43) = (g(49, 50), g(42, 43));
+        // 1. A guide that is not one: the heading names another version or none, no summary, a short one, the template's placeholder.
+        fails(
+            "content-heading-version",
+            &[(&g50, "# Migration 0.49 → 0.50", "# Migration 0.49 → 0.51")],
+            "migration-0.49-to-0.50.md: first line is '# Migration 0.49 → 0.51'",
+        );
+        fails(
+            "content-heading-arrow",
+            &[(&g50, "# Migration 0.49 → 0.50", "# Migration 0.49 -> 0.50")],
+            "first line is '# Migration 0.49 -> 0.50'",
+        );
+        fails(
+            "content-no-summary",
+            &[(
+                &g50,
+                "> **One compile-time break:** a summary sentence that is long enough to be one.\n",
+                "",
+            )],
+            "migration-0.49-to-0.50.md: no opening blockquote of a summary",
+        );
+        fails(
+            "content-short-summary",
+            &[(
+                &g50,
+                "> **One compile-time break:** a summary sentence that is long enough to be one.",
+                "> Short.",
+            )],
+            "no opening blockquote of a summary",
+        );
+        fails(
+            "content-placeholder",
+            &[(
+                &g50,
+                "> **One compile-time break:** a summary sentence that is long enough to be one.",
+                "> Replace this line with a one-sentence summary of the most important change.",
+            )],
+            "no opening blockquote of a summary",
+        );
+        // 2. A release that only adds, whose guide does not say nothing is required.
+        fails(
+            "content-additive-silent",
+            &[(
+                &g43,
+                "> **Nothing breaks.** A summary",
+                "> **A summary headline.** A summary",
+            )],
+            "the 0.43.0 entry only adds (sections: Added), so the guide must say plainly that nothing is required",
+        );
+        // 3. "Additions only" on a release whose entry has a Changed or Fixed section.
+        fails(
+            "content-additions-only-but-changed",
+            &[(
+                &g50,
+                "> **One compile-time break:**",
+                "> **Additions only:**",
+            )],
+            "migration-0.49-to-0.50.md: opens 'Additions only', but the 0.50.0 entry has Changed",
+        );
+        // The same for Fixed and Removed: any of the three sections makes a release one that does more than add.
+        for section in ["Fixed", "Removed"] {
+            fails(
+                &format!("content-additions-only-but-{section}"),
+                &[
+                    (
+                        "CHANGELOG.md",
+                        "## [0.50.0] — 2026-01-01\n\n### Changed",
+                        &format!("## [0.50.0] — 2026-01-01\n\n### {section}"),
+                    ),
+                    (
+                        &g50,
+                        "> **One compile-time break:**",
+                        "> **Additions only:**",
+                    ),
+                ],
+                &format!("opens 'Additions only', but the 0.50.0 entry has {section}"),
+            );
+        }
+        // A guide before the adoption minor is not read; an entry with no guide's words is a note, not a failure.
+        let (code, out) = run_content(&guide_tree(
+            "content-no-entry",
+            &[(
+                "CHANGELOG.md",
+                "## [0.50.0] — 2026-01-01",
+                "## [0.50.1] — 2026-01-01",
+            )],
+        ));
+        assert_eq!(code, 0, "{out}");
+        assert!(out.contains("note: no CHANGELOG entry for 0.50.0"), "{out}");
+        // The `docs` job runs it.
+        let ci = read(".github/workflows/ci.yaml");
+        let docs = super::engine_only_probe::job(&ci, "docs").expect("the docs job");
+        assert!(
+            docs.lines()
+                .any(|l| l.trim() == format!("run: python3 {SCRIPT}")),
+            "the docs job does not run {SCRIPT}"
+        );
+        // The premise: a tree with too few guides checks nothing.
+        let dir = guide_tree("content-small", &[]);
+        for b in 41..=LAST {
+            std::fs::remove_file(dir.join(g(b - 1, b))).unwrap();
+        }
+        let (code, out) = run_content(&dir);
+        assert!(code == 1 && out.contains("premise: read"), "{out}");
+    }
+}
