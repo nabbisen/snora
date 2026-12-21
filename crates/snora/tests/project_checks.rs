@@ -3357,3 +3357,232 @@ mod budget_verdicts {
         );
     }
 }
+
+/// `check-literal-sizes.sh` fails on a literal text size, and scans every crate that has a `.size(` call (D3-22, D3-28).
+mod literal_sizes {
+    use super::*;
+
+    const SCRIPT: &str = "scripts/check-literal-sizes.sh";
+
+    /// The source directories the script's `find` names, in order (`crates/<name>/src`).
+    fn scanned(script: &str) -> Vec<String> {
+        let line = script
+            .lines()
+            .find(|l| l.trim_start().starts_with("find crates/"))
+            .expect("the script's `find` line");
+        line.split_whitespace()
+            .filter(|w| w.starts_with("crates/") && w.ends_with("/src"))
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// Every `.rs` file under `dir` (relative to the repository root), sorted.
+    fn rust_files(dir: &Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        let mut todo = vec![dir.to_path_buf()];
+        while let Some(d) = todo.pop() {
+            for entry in std::fs::read_dir(&d).expect("a source directory").flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    todo.push(p);
+                } else if p.extension().is_some_and(|e| e == "rs") {
+                    out.push(p);
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// The `file:line` of every `.size(` that is not inside a comment, in the non-test source of the crates under `crates/` that the
+    /// script does not scan.
+    fn unscanned_calls(root: &Path, scanned: &[String]) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut crates: Vec<PathBuf> = std::fs::read_dir(root.join("crates"))
+            .expect("crates/")
+            .flatten()
+            .map(|e| e.path().join("src"))
+            .filter(|p| p.is_dir())
+            .collect();
+        crates.sort();
+        for src in crates {
+            let rel = src
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            if scanned.contains(&rel) {
+                continue;
+            }
+            for file in rust_files(&src) {
+                let name = file.file_name().unwrap().to_string_lossy().into_owned();
+                if name == "tests.rs"
+                    || name.ends_with("_tests.rs")
+                    || name.ends_with("_register.rs")
+                {
+                    continue;
+                }
+                let text = std::fs::read_to_string(&file).unwrap();
+                for (i, line) in text.lines().enumerate() {
+                    let code = line.split("//").next().unwrap_or("");
+                    if code.contains(".size(") {
+                        out.push(format!(
+                            "{}:{}",
+                            file.strip_prefix(root).unwrap().display(),
+                            i + 1
+                        ));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// A scratch repository with the script and one clean source file in each of `dirs` (and a file the script's exclusions skip,
+    /// `tests.rs`, holding a literal in each: it must not fail).
+    fn size_repo(name: &str, dirs: &[String], planted: &[(&str, &str)]) -> PathBuf {
+        let mut files: Vec<(String, String)> = Vec::new();
+        for d in dirs {
+            files.push((
+                format!("{d}/lib.rs"),
+                "fn f(t: f32) { let _ = t; }\n".to_owned(),
+            ));
+            files.push((
+                format!("{d}/tests.rs"),
+                "fn g() { x.size(13); }\n".to_owned(),
+            ));
+        }
+        for (path, content) in planted {
+            files.push(((*path).to_owned(), (*content).to_owned()));
+        }
+        let refs: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(p, c)| (p.as_str(), c.as_str()))
+            .collect();
+        let dir = fixture(name, &refs, &[SCRIPT]);
+        git(&dir, "someone", &["init", "-q", "-b", "main"]);
+        dir
+    }
+
+    fn run_sizes(dir: &Path) -> (i32, String) {
+        let out = Command::new("bash")
+            .arg(dir.join(SCRIPT))
+            .current_dir(dir)
+            .output()
+            .expect("bash runs");
+        (
+            out.status.code().unwrap_or(-1),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+        )
+    }
+
+    /// **RFC-155 C3, D3-22 / D3-28: the scan fails the build on a literal text size in the non-test source of every crate it names.**
+    /// `check-literal-sizes.sh` ("fails the build on a literal text size in any non-test source"; the book quotes it as "a scan that
+    /// fails the build on a literal size"). Nothing showed it fail: it ran on a tree with none. Run here on a scratch repository with
+    /// the real script: one clean file in each directory it scans passes, and a literal, planted alone in each directory, fails and is
+    /// named. The `find` is read from the script, so a directory added or dropped changes what is planted in. Also: a numeric literal,
+    /// a number inside another call, and an upper-case constant fail; a variable and a token helper do not; the test files the script
+    /// skips (`tests.rs`) do not. **What it would not catch:** a size set another way (`Pixels(13.0)` outside `.size(`, a struct field),
+    /// and a crate with no `.size(` call today (the next test).
+    #[test]
+    fn the_scan_fails_on_a_literal_size_in_each_directory_it_names() {
+        let dirs = scanned(&read(SCRIPT));
+        // The three the script's own header names (`snora-interaction` since RFC-116, when `control` moved there): dropping one is a
+        // decision to make in this list, not a quiet edit of the script's `find`.
+        let want: BTreeSet<String> = [
+            "crates/snora-widgets/src",
+            "crates/snora/src",
+            "crates/snora-interaction/src",
+        ]
+        .map(str::to_owned)
+        .into();
+        assert_eq!(
+            dirs.iter().cloned().collect::<BTreeSet<_>>(),
+            want,
+            "{dirs:?}"
+        );
+        let (code, out) = run_sizes(&size_repo("sizes-clean", &dirs, &[]));
+        assert_eq!(code, 0, "{out}");
+        assert!(
+            out.contains("literal sizes ok: 3 non-test source files scanned"),
+            "{out}"
+        );
+        for dir in &dirs {
+            let file = format!("{dir}/planted.rs");
+            for (what, code_line, needle) in [
+                (
+                    "a number",
+                    "fn f() { text(\"a\").size(13); }\n",
+                    "a numeric literal",
+                ),
+                (
+                    "a number in another call",
+                    "fn f() { text(\"a\").size(iced::Pixels(13.0)); }\n",
+                    "a numeric literal",
+                ),
+                (
+                    "a constant",
+                    "fn f() { text(\"a\").size(LABEL); }\n",
+                    "an upper-case constant that is not allow-listed",
+                ),
+            ] {
+                let name = format!("sizes-{}-{}", dir.replace('/', "_"), what.replace(' ', "_"));
+                let (code, out) = run_sizes(&size_repo(&name, &dirs, &[(&file, code_line)]));
+                assert_eq!(code, 1, "{name}: {out}");
+                assert!(
+                    out.contains(&format!("{file}:1")) && out.contains(needle),
+                    "{name}: {out}"
+                );
+            }
+            // A variable and a token helper are the intended shape.
+            let ok =
+                "fn f(s: f32) { text(\"a\").size(s); text(\"a\").size(label_size(tokens)); }\n";
+            let (code, out) = run_sizes(&size_repo("sizes-intended", &dirs, &[(&file, ok)]));
+            assert_eq!(code, 0, "{out}");
+        }
+    }
+
+    /// **RFC-155 C3, D3-22 / D3-28: every crate with a `.size(` call outside a comment is one the script scans.** "A scan that names its
+    /// directories only covers what it names" (the script's own note, RFC-116, when `control` moved to its own crate). The script names
+    /// three directories; a crate that gains a `.size(` call and is not among them lets a literal in unseen. Read on the real tree: the
+    /// crates the script does not scan have none outside a comment (`snora-style/src/text.rs` has one inside a doc comment, an example;
+    /// `snora-core` and `snora-design` have none). A scanned directory that does not exist fails too: the premise.
+    /// **What it would not catch:** a crate outside `crates/` (the examples, which draw on purpose), and a size set without `.size(`.
+    #[test]
+    fn every_crate_with_a_size_call_is_scanned() {
+        let root = source_scan::root();
+        let dirs = scanned(&read(SCRIPT));
+        for d in &dirs {
+            assert!(
+                root.join(d).is_dir(),
+                "the script scans `{d}`, which does not exist"
+            );
+        }
+        let unscanned = unscanned_calls(&root, &dirs);
+        assert!(
+            unscanned.is_empty(),
+            "a `.size(` call in a crate that check-literal-sizes.sh does not scan; add its src to the script's `find`: {unscanned:?}"
+        );
+        // The check can see a call: the rule on a tree with one (the premise a negative result needs).
+        let scratch = fixture(
+            "sizes-unscanned",
+            &[
+                (
+                    "crates/zed/src/a.rs",
+                    "fn f() { t.size(13); } // .size(1)\n",
+                ),
+                ("crates/zed/src/b.rs", "//! t.size(13)\n"),
+            ],
+            &[],
+        );
+        assert_eq!(
+            unscanned_calls(&scratch, &[]),
+            vec!["crates/zed/src/a.rs:1".to_owned()]
+        );
+        assert!(unscanned_calls(&scratch, &["crates/zed/src".to_owned()]).is_empty());
+    }
+}
