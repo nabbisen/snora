@@ -30,7 +30,7 @@ measure_ms() {
     cargo clean -p snora-example-hello -p snora-example-workbench 2>/dev/null || true
     local start end
     start=$(date +%s%3N)
-    "$@" > "/tmp/snora-render-cost-${name}.log" 2>&1
+    "$@" > "${TMPDIR:-/tmp}/snora-render-cost-${name}.log" 2>&1
     end=$(date +%s%3N)
     echo $((end - start))
 }

@@ -1641,6 +1641,7 @@ fn stub_run(name: &str, script: &str, args: &[&str], env: &[(&str, &str)], costs
         let p = dir.join("bin").join(stub);
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
+    std::fs::create_dir_all(dir.join("logs")).unwrap();
     let out = Command::new("bash")
         .arg(dir.join(&copy))
         .args(args)
@@ -1652,6 +1653,8 @@ fn stub_run(name: &str, script: &str, args: &[&str], env: &[(&str, &str)], costs
         )
         .env("STUB_DIR", &dir)
         .env("STUB_COSTS", costs)
+        // The scripts write their logs under `${TMPDIR:-/tmp}`: here, a directory of the fixture's own, never this machine's `/tmp`.
+        .env("TMPDIR", dir.join("logs"))
         .envs(env.iter().copied())
         .output()
         .expect("bash runs");
@@ -1804,8 +1807,8 @@ fn significant_digits(s: &str) -> usize {
 /// and not a division by zero; nothing else reaches stdout (the build output goes to a log); and a missing version is refused. The
 /// workflow's summary step reads the row by position (`read -r v ws_ms ...`) and each of its names is the header's column at that
 /// position; the page's "Running locally" path is the one the workflow appends to. **What it would not catch:** the real `cargo`'s
-/// output, and a measured number that is wrong. (The script writes its logs to `/tmp/snora-build-cost-*.log`, as it does for real;
-/// those files are empty here.)
+/// output, and a measured number that is wrong. (The script writes its logs under `${TMPDIR:-/tmp}`; the run sets `TMPDIR` to a directory
+/// of the fixture's own, and `the_measuring_scripts_write_their_logs_under_tmpdir_and_leave_tmp_alone` holds that.)
 #[test]
 fn the_compile_time_script_writes_one_row_in_the_headers_shape() {
     let header = compile_header();
@@ -2080,6 +2083,86 @@ fn the_runner_os_comes_from_snora_runner_os_in_the_script_and_the_workflows() {
                 .lines()
                 .any(|l| l.trim_start().starts_with("RUNNER_OS:")),
             "{wf}: nothing sets RUNNER_OS (GitHub reserves the name and ignores it)"
+        );
+    }
+}
+
+/// **RFC-155 C2, L-1 of its review: the two measuring scripts write their logs under `${TMPDIR:-/tmp}`, and a test run leaves this
+/// machine's `/tmp` alone.** As landed first, every local run of these tests would have overwritten the real
+/// `/tmp/snora-build-cost-*.log` and `/tmp/snora-render-cost-*.log` with empty files (the stub `cargo` writes nothing); CI, where `TMPDIR`
+/// is unset and `/tmp` is the runner's, is unaffected. Held with the stubs: **after both scripts run, their logs are in the directory the
+/// run's `TMPDIR` names (one per measured command), and the `snora-*-cost-*.log` files in `/tmp`, if there are any, have the modification
+/// times they had before**; and each script writes through `${TMPDIR:-/tmp}`, so a run without `TMPDIR` still writes where the workflows
+/// upload from. **What it would not catch:** a script that writes somewhere else again (a new `/var/tmp` path): only the two named files'
+/// mtimes are read; and the default itself is read from the script's text, not run (running it is what this test exists not to do).
+#[test]
+fn the_measuring_scripts_write_their_logs_under_tmpdir_and_leave_tmp_alone() {
+    let snora_logs = || -> Vec<(String, std::time::SystemTime)> {
+        let mut v: Vec<_> = std::fs::read_dir("/tmp")
+            .map(|d| {
+                d.filter_map(Result::ok)
+                    .filter_map(|e| {
+                        let n = e.file_name().to_string_lossy().into_owned();
+                        let ours = (n.starts_with("snora-build-cost-")
+                            || n.starts_with("snora-render-cost-"))
+                            && n.ends_with(".log");
+                        ours.then(|| (n, e.metadata().and_then(|m| m.modified()).unwrap()))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        v.sort();
+        v
+    };
+    let before = snora_logs();
+    let compile = stub_run(
+        "tmpdir-compile",
+        "measure-compile-time.sh",
+        &["9.9.9"],
+        &[],
+        DEFAULT_COSTS,
+    );
+    let render = stub_run(
+        "tmpdir-render",
+        "measure-render-cost.sh",
+        &["9.9.9"],
+        &[],
+        "100 200",
+    );
+    assert_eq!((compile.code, render.code), (0, 0), "premise: both run");
+    let logs_of = |name: &str, prefix: &str| -> usize {
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("budget_pipeline-{name}"))
+            .join("logs");
+        std::fs::read_dir(&dir)
+            .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+            .filter_map(Result::ok)
+            .filter(|e| e.file_name().to_string_lossy().starts_with(prefix))
+            .count()
+    };
+    assert_eq!(
+        logs_of("tmpdir-compile", "snora-build-cost-"),
+        compile.measured.len(),
+        "one log per measured command, in the run's TMPDIR"
+    );
+    assert_eq!(
+        logs_of("tmpdir-render", "snora-render-cost-"),
+        render.measured.len(),
+        "one log per measured command, in the run's TMPDIR"
+    );
+    assert_eq!(
+        snora_logs(),
+        before,
+        "the snora-*-cost-*.log files in /tmp are as they were: a test run does not touch this machine's /tmp"
+    );
+    for (script, prefix) in [
+        ("scripts/measure-compile-time.sh", "snora-build-cost-"),
+        ("scripts/measure-render-cost.sh", "snora-render-cost-"),
+    ] {
+        let text = read(script);
+        assert!(
+            text.contains(&format!("\"${{TMPDIR:-/tmp}}/{prefix}")),
+            "{script} writes its logs through ${{TMPDIR:-/tmp}}"
         );
     }
 }

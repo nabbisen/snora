@@ -80,7 +80,7 @@ measure_ms() {
     cargo clean -p snora-core -p snora-design -p snora-style -p snora-interaction -p snora-widgets -p snora --profile release-baseline 2>/dev/null || true
     local start end
     start=$(date +%s%3N)
-    "$@" > "/tmp/snora-build-cost-${name}.log" 2>&1
+    "$@" > "${TMPDIR:-/tmp}/snora-build-cost-${name}.log" 2>&1
     end=$(date +%s%3N)
     echo $((end - start))
 }
