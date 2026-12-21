@@ -13,10 +13,15 @@
 #
 #     0.25.0,14000000,15800000,1800000,15900000,100000,rustc_1.96.0_(...),ubuntu-latest,2026-06-20
 #
-# This script is intentionally minimal: it does not parse, sort,
+# This script is intentionally minimal: it does not sort,
 # de-duplicate, or rewrite the file.  Append-only is the entire
 # behaviour.  Visualization, drift detection, and history pruning
-# are the consumer's concern, not the CSV's.
+# are the consumer's concern, not the CSV's.  It refuses two things
+# before it writes: a row of the wrong shape, and a row whose engine-only
+# build is not below the one with the widgets (a probe that never calls
+# the widget layer measures a widgets_diff_bytes of 0; RFC-041/043).
+# A refused row is no row, and release-process.md makes a missing row a
+# release blocker: fix the probe and run the workflow again.
 
 set -euo pipefail
 
@@ -38,6 +43,19 @@ fi
 field_count=$(awk -F, '{print NF}' <<<"$ROW")
 if [[ "$field_count" -ne 9 ]]; then
     echo "row has $field_count fields, expected 9: '$ROW'" >&2
+    exit 1
+fi
+
+# The rule of binary-size.csv's own test (crates/snora/tests/budget_pipeline.rs, A2-101): engine_bytes is below widgets_bytes, so
+# widgets_diff_bytes (their difference) is above 0.  The same comparison, in the one place a row is made.
+engine=$(awk -F, '{print $2}' <<<"$ROW")
+widgets=$(awk -F, '{print $3}' <<<"$ROW")
+if ! [[ "$engine" =~ ^[0-9]+$ && "$widgets" =~ ^[0-9]+$ ]]; then
+    echo "engine_bytes '$engine' and widgets_bytes '$widgets' must be whole numbers: '$ROW'" >&2
+    exit 1
+fi
+if (( 10#$engine >= 10#$widgets )); then
+    echo "engine_bytes $engine is not below widgets_bytes $widgets (widgets_diff_bytes would be 0 or less): the probe did not measure the widget layer. Row refused: '$ROW'" >&2
     exit 1
 fi
 

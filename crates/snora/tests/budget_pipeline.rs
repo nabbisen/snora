@@ -681,10 +681,13 @@ fn run_append(dir: &Path, args: &[&str]) -> (i32, String) {
 
 /// **RFC-155 C1, D2-19 / D2-22 (what the append script does): it appends the given row, as one line, to the end of the CSV, and
 /// changes nothing else; it refuses a row of the wrong shape and leaves the file as it was.** `append-binary-size-row.sh`'s own header
-/// promises "Append-only is the entire behaviour". Run here on a copy in a temporary workspace, never on the real CSV. **What it would
-/// not catch (and what the script does not do today):** it does not refuse `widgets_diff_bytes` of 0 or less (RFC-041/043's failure: a
-/// probe that never calls the widget layer measures 0); that is an open question, because refusing blocks the row the release
-/// checklist needs, and the README says so.
+/// promises "Append-only is the entire behaviour". Run here on a copy in a temporary workspace, never on the real CSV. **It also refuses a
+/// row whose engine-only build is not below the one with the widgets** (C-1 of C1's review): `engine_bytes >= widgets_bytes` means a
+/// `widgets_diff_bytes` of 0 or less, RFC-041/043's failure (a probe that never calls the widget layer measures 0); a zero and a negative
+/// difference are refused, as are non-numbers, and a good row still appends. The script's comparison is the one A2-101's test makes on the
+/// CSV (`engine < widgets`), and its message says so. **What it would not catch:** a row whose numbers are wrong and still ordered, or a
+/// `design_bytes` below `widgets_bytes` (the script checks the engine/widgets pair only); 0.25.3's recorded 0 stays (history, named by
+/// A2-101).
 #[test]
 fn the_append_script_appends_one_line_and_refuses_a_row_of_the_wrong_shape() {
     let csv_path = "docs/src/reference/binary-size-budget/binary-size.csv";
@@ -702,7 +705,15 @@ fn the_append_script_appends_one_line_and_refuses_a_row_of_the_wrong_shape() {
         "appended as one line at the end, nothing else touched"
     );
     let before = std::fs::read_to_string(&csv).unwrap();
-    for bad in ["0.3.0,1,2,3", "0.3.0,1,2,3,4,5,6,7,8,9", ""] {
+    for bad in [
+        "0.3.0,1,2,3",
+        "0.3.0,1,2,3,4,5,6,7,8,9",
+        "",
+        // C-1: the engine-only build is not below the one with the widgets.
+        "0.3.0,100,100,0,170,70,rustc_1.0,ubuntu-latest,2026-03-01",
+        "0.3.0,150,100,-50,170,70,rustc_1.0,ubuntu-latest,2026-03-01",
+        "0.3.0,x,150,50,170,20,rustc_1.0,ubuntu-latest,2026-03-01",
+    ] {
         let (code, err) = run_append(&dir, &[bad]);
         assert_ne!(code, 0, "`{bad}` is refused ({err})");
         assert_eq!(
@@ -711,6 +722,24 @@ fn the_append_script_appends_one_line_and_refuses_a_row_of_the_wrong_shape() {
             "a refused row leaves the file as it was"
         );
     }
+    // The refusal says which rule it is, the one A2-101's test holds on the CSV.
+    let (_, err) = run_append(
+        &dir,
+        &["0.3.0,100,100,0,170,70,rustc_1.0,ubuntu-latest,2026-03-01"],
+    );
+    assert!(
+        err.contains("not below widgets_bytes"),
+        "the message names the rule: {err}"
+    );
+    // And a good row still appends after the refusals.
+    let good = "0.4.0,100,151,51,171,20,rustc_1.0,ubuntu-latest,2026-04-01";
+    let (code, _) = run_append(&dir, &[good]);
+    assert_eq!(code, 0, "a good row still appends after refusals");
+    assert!(
+        std::fs::read_to_string(&csv)
+            .unwrap()
+            .ends_with(&format!("{good}\n"))
+    );
     let (code, _) = run_append(&dir, &[]);
     assert_ne!(code, 0, "no row at all is refused");
     std::fs::remove_file(&csv).unwrap();
