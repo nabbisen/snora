@@ -219,6 +219,152 @@ fn documented_identifiers_match_emitted_set() {
     );
 }
 
+/// The page's table, as (identifier, the file its "Source" column names): lines of the form `` | `snora-...` | ... | `file.rs` | ``.
+fn documented_sources(doc: &str) -> Vec<(String, String)> {
+    doc.lines()
+        .filter_map(|line| {
+            let cells: Vec<&str> = line
+                .trim()
+                .trim_matches('|')
+                .split(" | ")
+                .map(str::trim)
+                .collect();
+            let id = cells.first()?.strip_prefix('`')?.strip_suffix('`')?;
+            let source = cells.last()?.strip_prefix('`')?.strip_suffix('`')?;
+            id.starts_with("snora-")
+                .then(|| (id.to_owned(), source.to_owned()))
+        })
+        .collect()
+}
+
+/// The constants `identifiers.rs` declares, as (name, value): lines `pub(crate) const NAME: &str = "value";`.
+fn declared_constants(source: &str) -> Vec<(String, String)> {
+    source
+        .lines()
+        .filter_map(|line| {
+            let rest = line.trim().strip_prefix("pub(crate) const ")?;
+            let (name, rest) = rest.split_once(": &str = \"")?;
+            let (value, _) = rest.split_once("\";")?;
+            Some((name.to_owned(), value.to_owned()))
+        })
+        .collect()
+}
+
+/// The problems with the page's "Source" column: for each row, the file it names must put the identifier on a widget, i.e. contain
+/// `.id(identifiers::NAME` (or `.id(crate::identifiers::NAME`), whitespace aside. `read` gives a file's text by its name under `src/`.
+fn source_column_problems(
+    doc: &str,
+    constants: &[(String, String)],
+    read: &dyn Fn(&str) -> String,
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    let rows = documented_sources(doc);
+    if rows.is_empty() {
+        return vec!["the page's table was not read".to_owned()];
+    }
+    for (id, source) in rows {
+        let Some((name, _)) = constants.iter().find(|(_, value)| *value == id) else {
+            problems.push(format!(
+                "`{id}` is on the page and no constant of identifiers.rs has that value"
+            ));
+            continue;
+        };
+        let text: String = read(&source).split_whitespace().collect();
+        let emitted = text.contains(&format!(".id(identifiers::{name}"))
+            || text.contains(&format!(".id(crate::identifiers::{name}"));
+        if !emitted {
+            problems.push(format!(
+                "the page says `{id}` is emitted by `{source}`, and `src/{source}` has no `.id(identifiers::{name})`: the Source column is wrong, or the identifier moved"
+            ));
+        }
+    }
+    problems
+}
+
+fn source_file(name: &str) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src")
+        .join(name);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+const IDENTIFIERS_PAGE: &str =
+    include_str!("../../../../docs/src/reference/rendered-surface-identifiers.md");
+
+/// **RFC-155 S1 (C3-I-16): the table's "Source" column names the file that puts each identifier on a widget.**
+/// `reference/rendered-surface-identifiers.md`: `snora-header` | `render.rs`, `snora-dialog-card` | `overlay/dialog.rs`,
+/// `snora-sheet-panel` | `overlay/sheet.rs`, `snora-toast-stack` | `toast.rs`. [`documented_identifiers_match_emitted_set`] reads
+/// the first column only, so moving an identifier to another file left the second one wrong without a test noticing.
+///
+/// **What it would not catch:** that the file *reaches* the widget in every build (it holds the text `.id(identifiers::X)`, not a
+/// render: presence in a rendered tree is [`identifiers_present_in_rendered_output`]); an identifier emitted from two files, one of
+/// them the named one; a column that names a file correctly but not its directory (`dialog.rs` for `overlay/dialog.rs` is a missing
+/// file, which fails).
+#[test]
+fn the_source_column_names_the_file_that_emits_each_identifier() {
+    let constants = declared_constants(&source_file("identifiers.rs"));
+    // The premise: the reader found the constants the page's rows are about.
+    assert!(
+        constants.len() >= 10,
+        "identifiers.rs: the reader found only {} constants",
+        constants.len()
+    );
+    assert_eq!(
+        documented_sources(IDENTIFIERS_PAGE).len(),
+        10,
+        "the page's table has ten rows"
+    );
+    let problems = source_column_problems(IDENTIFIERS_PAGE, &constants, &source_file);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// The rule above shown to see what it is for: a Source cell naming another file, a file that no longer emits, and an identifier
+/// moved to a second file each fail it; the page's own table and the real sources pass.
+#[test]
+fn the_source_column_rule_fails_a_wrong_file_and_a_moved_identifier() {
+    let constants = declared_constants(&source_file("identifiers.rs"));
+    // Positive control: the rule sees a correct row (a rule that never sees a row passes everything).
+    let ok = "| `snora-header` | The header region. | `render.rs` |";
+    assert_eq!(
+        documented_sources(ok),
+        [("snora-header".to_owned(), "render.rs".to_owned())]
+    );
+    assert!(source_column_problems(ok, &constants, &source_file).is_empty());
+
+    // The page names another file than the one that emits.
+    let wrong = ok.replace("`render.rs`", "`toast.rs`");
+    let found = source_column_problems(&wrong, &constants, &source_file);
+    assert!(
+        found
+            .iter()
+            .any(|f| f.contains("`snora-header`") && f.contains("src/toast.rs")),
+        "{found:?}"
+    );
+    // The page is right and the identifier moved: the file no longer holds it.
+    let moved = |name: &str| {
+        source_file(name).replace("identifiers::HEADER_REGION", "identifiers::BODY_REGION")
+    };
+    let found = source_column_problems(ok, &constants, &moved);
+    assert!(
+        found.iter().any(|f| f.contains("src/render.rs")),
+        "{found:?}"
+    );
+    // A mention that does not put the identifier on a widget (a comment or a `use`) is not emitting it.
+    let mentioned = |_: &str| {
+        "// identifiers::HEADER_REGION\nuse crate::identifiers::HEADER_REGION;\n".to_owned()
+    };
+    assert!(!source_column_problems(ok, &constants, &mentioned).is_empty());
+    // A row whose identifier no constant has.
+    let unknown = ok.replace("snora-header", "snora-no-such");
+    assert!(
+        source_column_problems(&unknown, &constants, &source_file)
+            .iter()
+            .any(|f| f.contains("no constant"))
+    );
+    // A page whose table was not read.
+    assert!(!source_column_problems("no table here", &constants, &source_file).is_empty());
+}
+
 /// 0.67 follow-up, Unit 2 (guard 4): the identifiers are **pinned by literals typed here**, independent of the constants and
 /// of the page.
 ///
