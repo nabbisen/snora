@@ -1,4 +1,4 @@
-//! **Source guards: seventeen rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: nineteen rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -22,6 +22,8 @@
 //! | D15 | snora's own code reaches no network, file, process, environment or IPC (RFC-155 S2, C3-T-01) | a `std::fs::write` in a widget compiles, passes every drawn test, and persists something |
 //! | D16 | snora injects nothing at the OS level (RFC-155 S2, C3-I-20; "installs no input path" is the clippy-claims step) | an injector is one call and no frame shows it |
 //! | D17 | no snora style sets a shadow for anything a user must see (RFC-155 S2, A3-033) | tiny-skia fills a shape where wgpu draws a shadow only outside it, so one frame can look right on the renderer the author used |
+//! | D18 | every chrome widget's body is written once as a `build_*`, and the unstyled and the styled function each pass it a geometry (RFC-155 S2, W1-048) | a second copy of a body is a second place a fix lands, and the drawn tests of the two paths agree until the day they do not |
+//! | D19 | the side bar's styled tooltip body and the chip's close tooltip carry the same four values (RFC-155 S2, W1-049) | the two are "kept in step" by a comment, and a changed padding in one passes every test of the other |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -1510,7 +1512,7 @@ fn the_frame_image_rule_fails_each_edit_it_names() {
 
 // ---- RFC-155 S2: the book's structure sentences, read from the code of the six crates ------------------------------------------------
 //
-// The rules below (D10 to D17) hold sentences about what snora's own source does *not* contain: an OS preference read, a line height,
+// The rules below (D10 to D19) hold sentences about what snora's own source does *not* contain: an OS preference read, a line height,
 // a second weight, a call of the styled chrome functions, a deserialiser, an OS call, a shadow. They read **production code**: every
 // file of the six crates' `src` that is not test code, comments out, and with every `#[cfg(test)]` item taken out *where it stands*
 // (what comes after a test module is still read: a scanner that stops at the first `#[cfg(test)]` skips the rest of the file, and
@@ -3387,5 +3389,526 @@ fn the_shadow_rule_fails_each_edit_it_names() {
     assert!(
         p.iter().any(|m| m.contains("matches nothing")),
         "a stale entry was not found: {p:?}"
+    );
+}
+
+// ---- D18 (W1-048, W1-049): every chrome widget's body is written once, and both paths pass it a geometry ----------------------------
+
+/// The home of the styled functions: each `app_*` there is one call of a `build_*` with a geometry built from the tokens.
+const STYLED_CHROME_FILE: &str = "crates/snora-widgets/src/design/widget.rs";
+
+/// The six widget bodies: (the one `build_*` function, the module that defines it and whose unstyled function calls it, what that
+/// call passes, the file of the other call, and what that call or its function shows of the geometry's source).
+const CHROME_BODIES: &[(&str, &str, &str, &str, &str)] = &[
+    (
+        "build_header",
+        "crates/snora-widgets/src/header.rs",
+        "HeaderGeometry::unstyled()",
+        STYLED_CHROME_FILE,
+        "header_geometry(tokens)",
+    ),
+    (
+        "build_footer",
+        "crates/snora-widgets/src/footer.rs",
+        "FooterGeometry::unstyled()",
+        STYLED_CHROME_FILE,
+        "footer_geometry(tokens)",
+    ),
+    (
+        "build_side_bar",
+        "crates/snora-widgets/src/sidebar.rs",
+        "SideBarGeometry::unstyled()",
+        STYLED_CHROME_FILE,
+        "side_bar_geometry(tokens)",
+    ),
+    (
+        "build_tab_bar",
+        "crates/snora-widgets/src/tab.rs",
+        "TabGeometry::unstyled()",
+        STYLED_CHROME_FILE,
+        "tab_geometry(tokens)",
+    ),
+    (
+        "build_breadcrumb",
+        "crates/snora-widgets/src/crumb.rs",
+        "CrumbGeometry::unstyled()",
+        STYLED_CHROME_FILE,
+        "breadcrumb_geometry(tokens)",
+    ),
+    // The menu's second caller is the header's body, which hands each menu the geometry its own caller gave it.
+    (
+        "build_menu",
+        "crates/snora-widgets/src/menu.rs",
+        "MenuGeometry::unstyled()",
+        "crates/snora-widgets/src/header.rs",
+        "MenuGeometry{",
+    ),
+];
+
+/// What a styled function that builds a widget of its own would name. `design/widget.rs` holds geometry and calls, no widget.
+const WIDGET_BUILDERS: &[&str] = &[
+    "Row::",
+    "Column::",
+    "row!",
+    "column!",
+    "container(",
+    "button(",
+    "text(",
+    "tooltip(",
+    "scrollable(",
+    "Space::",
+    "stack!",
+];
+
+/// The calls of `name` in `code` (comments out, strings blanked): for each, the text from the start of the function that holds it to
+/// the call's closing parenthesis, whitespace removed, and the call's own arguments, whitespace removed.
+fn calls_of(code: &str, name: &str) -> Vec<(String, String)> {
+    let bare = blank_literals(code);
+    let chars: Vec<char> = bare.chars().collect();
+    let mut out = Vec::new();
+    let needle: Vec<char> = format!("{name}(").chars().collect();
+    let mut i = 0;
+    while i + needle.len() <= chars.len() {
+        if chars[i..].starts_with(&needle) && !(i > 0 && is_ident(chars[i - 1])) {
+            let before: String = chars[..i].iter().collect();
+            if !before.trim_end().ends_with("fn") {
+                let (mut depth, mut j) = (0, i + needle.len() - 1);
+                while j < chars.len() {
+                    match chars[j] {
+                        '(' => depth += 1,
+                        ')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                    j += 1;
+                }
+                let start = before.rfind("fn ").unwrap_or(0);
+                let upto: String = chars[start..(j + 1).min(chars.len())].iter().collect();
+                let args: String = chars[i + needle.len()..j.min(chars.len())].iter().collect();
+                out.push((
+                    upto.split_whitespace().collect(),
+                    args.split_whitespace().collect(),
+                ));
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// How many functions called `name` the code defines (`fn name`, then `(` or `<`).
+fn definitions_in(code: &str, name: &str) -> usize {
+    let bare = blank_literals(code);
+    bare.match_indices(&format!("fn {name}"))
+        .filter(|(at, _)| {
+            let after = bare[at + 3 + name.len()..].chars().next();
+            matches!(after, Some('(') | Some('<'))
+        })
+        .count()
+}
+
+/// The problems with how the six chrome bodies are written and called (D18).
+fn chrome_body_problems(prod: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let code_of = |path: &str| {
+        prod.iter()
+            .find(|(f, _)| f == path)
+            .map(|(_, c)| c.as_str())
+    };
+    for (build, home, unstyled, other_file, shows) in CHROME_BODIES {
+        // One definition in the six crates, and it is in the home module.
+        let defined: Vec<&str> = prod
+            .iter()
+            .filter(|(_, c)| definitions_in(c, build) > 0)
+            .map(|(f, _)| f.as_str())
+            .collect();
+        if defined != [*home] {
+            problems.push(format!("{build}: defined in {defined:?}, expected only in {home}: a second copy of a widget body"));
+        }
+        if code_of(home).map(|c| definitions_in(c, build)) != Some(1) {
+            problems.push(format!("{home}: `fn {build}` must be defined exactly once"));
+        }
+        // Two calls in the six crates: the home module's (unstyled) and the other's.
+        let mut callers: Vec<(&str, String, String)> = Vec::new();
+        for (file, code) in prod {
+            for (upto, args) in calls_of(code, build) {
+                callers.push((file.as_str(), upto, args));
+            }
+        }
+        let files: Vec<&str> = callers.iter().map(|(f, _, _)| *f).collect();
+        let mut expected = vec![*home, *other_file];
+        expected.sort_unstable();
+        let mut got = files.clone();
+        got.sort_unstable();
+        if got != expected {
+            problems.push(format!(
+                "{build}: called from {files:?}, expected exactly one call in each of {expected:?}"
+            ));
+        }
+        for (file, upto, args) in &callers {
+            if file == home && !args.contains(unstyled) {
+                problems.push(format!("{file}: the call of `{build}` does not pass `{unstyled}`: the unstyled path has its own geometry"));
+            }
+            if file == other_file && file != home {
+                // Fed by the geometry the tokens give: the call's own argument names it, or is a variable bound to it in the
+                // function (`let geometry = tab_geometry(tokens);`). Never `::unstyled()`.
+                // (`upto` has its whitespace removed, so the binding reads `letgeometry=tab_geometry(tokens)`.)
+                let bound = args.split(',').any(|arg| {
+                    !arg.is_empty()
+                        && arg.chars().all(is_ident)
+                        && upto.contains(&format!("let{arg}={shows}"))
+                });
+                if args.contains("::unstyled()") || !(args.contains(shows) || bound) {
+                    problems.push(format!(
+                        "{file}: the call of `{build}` is not fed by `{shows}`: the other path does not derive its geometry from where it should"
+                    ));
+                }
+            }
+        }
+    }
+    // The styled file builds no widget of its own.
+    match code_of(STYLED_CHROME_FILE) {
+        Some(code) => {
+            let bare: String = blank_literals(code).split_whitespace().collect();
+            for needle in WIDGET_BUILDERS {
+                if bare.contains(needle) {
+                    problems.push(format!("{STYLED_CHROME_FILE}: `{needle}`: a styled function builds a widget itself, where a second copy of a body could live"));
+                }
+            }
+        }
+        None => problems.push(format!("premise: {STYLED_CHROME_FILE} was not read")),
+    }
+    problems
+}
+
+/// **RFC-155 S2 (W1-048, W1-049): every widget body is written once, as a `build_*` taking a geometry; the unstyled and the styled
+/// function each call it with theirs, so drift between the two paths is structurally impossible.** The book
+/// (`design/chrome-geometry.md`, "One implementation, two geometry sources"). Held here, for the six bodies (`CHROME_BODIES`):
+/// **one `fn build_*`, defined once, in its home module and nowhere else in the six crates; called exactly twice in production code,
+/// once in the home module passing `<Geometry>::unstyled()` and once by the styled function in `design/widget.rs` fed by its
+/// `*_geometry(tokens)` (for the menu, by the header's body, which hands it the geometry it was given); and `design/widget.rs`
+/// builds no widget of its own.**
+///
+/// **What it would not catch:** a body that is written once and still reads something that differs between the paths (a
+/// `cfg`, a global); that a `*_geometry(tokens)` maps every field of the table (the `tests` module of `design/widget` holds the
+/// mapping); a body copied into a file that does not name `build_*`.
+#[test]
+fn every_chrome_body_is_written_once_and_both_paths_pass_it_a_geometry() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = chrome_body_problems(&prod);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D18 shown to see what it is for: a second `build_*`, a third call, an unstyled call with its own literals, a styled call that
+/// ignores the tokens, a styled function that builds a widget, and a body moved out of its home each fail; a comment and a test
+/// module that mention them do not.
+#[test]
+fn the_chrome_body_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    assert!(
+        chrome_body_problems(&real).is_empty(),
+        "premise: the real code passes"
+    );
+    let edit = |file: &str, f: &dyn Fn(&str) -> String| -> Vec<(String, String)> {
+        real.iter()
+            .map(|(p, t)| (p.clone(), if p == file { f(t) } else { t.clone() }))
+            .collect()
+    };
+    let says = |files: Vec<(String, String)>, what: &str| {
+        let p = chrome_body_problems(&files);
+        assert!(
+            p.iter().any(|m| m.contains(what)),
+            "expected a problem naming {what:?}, got {p:?}"
+        );
+    };
+    let footer = "crates/snora-widgets/src/footer.rs";
+    says(
+        edit(footer, &|t| {
+            format!("{t}\npub(crate) fn build_footer_again() {{}}\n")
+                .replace("build_footer_again", "build_footer")
+        }),
+        "must be defined exactly once",
+    );
+    says(
+        edit("crates/snora-widgets/src/crumb.rs", &|t| {
+            format!(
+                "{t}\nfn copy() {{ let _ = build_footer(c, FooterGeometry::unstyled(), d); }}\n"
+            )
+        }),
+        "called from",
+    );
+    says(
+        edit(footer, &|t| {
+            t.replace("FooterGeometry::unstyled()", "FooterGeometry { gap: 1.0 }")
+        }),
+        "does not pass `FooterGeometry::unstyled()`",
+    );
+    says(
+        edit(STYLED_CHROME_FILE, &|t| {
+            t.replace(
+                "build_footer(content, footer_geometry(tokens), direction)",
+                "build_footer(content, FooterGeometry::unstyled(), direction)",
+            )
+        }),
+        "is not fed by `footer_geometry(tokens)`",
+    );
+    // The tab bar's styled function binds its geometry to a variable: an unstyled geometry passed in its place fails too.
+    says(
+        edit(STYLED_CHROME_FILE, &|t| {
+            t.replace(
+                "build_tab_bar(bar, on_action, direction, geometry, style)",
+                "build_tab_bar(bar, on_action, direction, TabGeometry::unstyled(), style)",
+            )
+        }),
+        "is not fed by `tab_geometry(tokens)`",
+    );
+    // ...and a variable bound to something else passes for nothing.
+    says(
+        edit(STYLED_CHROME_FILE, &|t| {
+            t.replace(
+                "let geometry = tab_geometry(tokens);",
+                "let geometry = TabGeometry::unstyled();",
+            )
+        }),
+        "is not fed by `tab_geometry(tokens)`",
+    );
+    says(
+        edit(STYLED_CHROME_FILE, &|t| {
+            format!("{t}\nfn own(t: &Tokens) {{ let _ = row![text(\"x\")]; }}\n")
+        }),
+        "builds a widget itself",
+    );
+    says(
+        edit("crates/snora-widgets/src/chip.rs", &|t| t.to_owned())
+            .into_iter()
+            .chain([(
+                "crates/snora-widgets/src/other.rs".to_owned(),
+                "pub(crate) fn build_tab_bar() {}".to_owned(),
+            )])
+            .collect(),
+        "a second copy of a widget body",
+    );
+    // What is not read: a comment and a test module that name them. The text goes through `production_code`, as a real file does.
+    let raw_edit = |file: &str, tail: &str| -> Vec<(String, String)> {
+        let mut v: Vec<(String, String)> =
+            real.iter().filter(|(p, _)| p != file).cloned().collect();
+        let own = real.iter().find(|(p, _)| p == file).unwrap().1.clone();
+        v.extend(production_code(&[(
+            file.to_owned(),
+            format!("{own}\n{tail}"),
+        )]));
+        v
+    };
+    let quiet = raw_edit(
+        footer,
+        "// fn build_footer() {} build_footer(x, y);\n#[cfg(test)]\nmod t { fn f() { build_footer(a, b); row![]; } }\n",
+    );
+    assert!(
+        chrome_body_problems(&quiet).is_empty(),
+        "a comment or a test module was read as code"
+    );
+    // And a call after a test module is still a call.
+    says(
+        raw_edit(
+            footer,
+            "#[cfg(test)]\nmod t { }\nfn after() { let _ = build_footer(a, b, c); }\n",
+        ),
+        "called from",
+    );
+}
+
+// ---- D19 (W1-049): the two tooltip bodies that are kept in step carry the same four values -----------------------------------------
+
+/// The side bar's styled tooltip body and the chip's close tooltip, which "are deliberately kept in step" by a comment
+/// (`design/widget.rs`): (file, the function that builds it).
+const TOOLTIP_BODIES: [(&str, &str); 2] = [
+    (STYLED_CHROME_FILE, "side_bar_tooltip_body"),
+    (
+        "crates/snora-widgets/src/design/chip.rs",
+        "with_close_tooltip",
+    ),
+];
+
+/// The four values the two carry, each as it is written (whitespace removed): the style, the padding, the label-size text, the gap.
+const TOOLTIP_VALUES: [(&str, &str); 4] = [
+    ("the popover style", "card_raised(&"),
+    (
+        "the padding",
+        "[crate::sound::length(tokens.spacing.xs),crate::sound::length(tokens.spacing.sm),]",
+    ),
+    ("the label-size text", "text::label_size(tokens)"),
+    ("the gap", "crate::sound::length(tokens.spacing.xs)"),
+];
+
+/// The text of the function `name` in `code` (its signature to its closing brace), whitespace removed.
+fn function_text(code: &str, name: &str) -> Option<String> {
+    let bare = blank_literals(code);
+    let at = bare
+        .match_indices(&format!("fn {name}"))
+        .find(|(at, _)| {
+            matches!(
+                bare[at + 3 + name.len()..].chars().next(),
+                Some('(') | Some('<')
+            )
+        })?
+        .0;
+    let open = at + bare[at..].find('{')?;
+    let (mut depth, mut end) = (0, bare.len());
+    for (i, c) in bare[open..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    end = open + i + 1;
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    // The values contain strings of the original (a path), so read the original's characters over the same range.
+    Some(code[at..end].split_whitespace().collect())
+}
+
+/// The problems with the two tooltip bodies: each must carry each of the four values as written, and the gap's expression is the
+/// padding's `xs`, written once more (so a body that has the padding twice does not pass for having a gap).
+fn tooltip_body_problems(prod: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, name) in TOOLTIP_BODIES {
+        let Some(text) = prod
+            .iter()
+            .find(|(f, _)| f == file)
+            .and_then(|(_, c)| function_text(c, name))
+        else {
+            problems.push(format!("premise: `fn {name}` was not found in {file}"));
+            continue;
+        };
+        for (what, written) in TOOLTIP_VALUES {
+            if !text.contains(written) {
+                problems.push(format!("{file}: `{name}` does not carry {what} (`{written}`): the two bodies are no longer in step"));
+            }
+        }
+        let xs = "crate::sound::length(tokens.spacing.xs)";
+        let n = text.matches(xs).count();
+        if n != 2 {
+            problems.push(format!(
+                "{file}: `{name}` writes `{xs}` {n} times, expected 2 (the padding's and the gap's)"
+            ));
+        }
+    }
+    problems
+}
+
+/// **RFC-155 S2 (W1-049, the known second copy): the side bar's styled tooltip body and the chip's close tooltip carry the same four
+/// values.** `design/widget.rs` says of `side_bar_tooltip_body`: "these four values — `card_raised(tokens)`, padding `[xs, sm]`,
+/// label-size text, gap `xs` — are the same four RFC-100's `design::chip::with_close_tooltip` gives ... The two sites are
+/// deliberately kept in step ... If either set changes, change both." That was held by the comment alone. Held here: **each of the two
+/// functions writes each of the four values as the other does** (`TOOLTIP_VALUES`).
+///
+/// **What it would not catch:** the numbers the expressions resolve to (`crate::sound::length`'s meaning), or a fifth value one has
+/// and the other lacks (the chip's `max_width` and wrapping are not among the four); an equal text that reads a different `tokens`.
+#[test]
+fn the_sidebars_styled_tooltip_body_and_the_chips_carry_the_same_four_values() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = tooltip_body_problems(&prod);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D19 shown to see what it is for: each of the four values, changed in either body, fails; a body that is gone fails its premise.
+#[test]
+fn the_tooltip_body_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    assert!(
+        tooltip_body_problems(&real).is_empty(),
+        "premise: the real code passes"
+    );
+    let edit = |file: &str, f: &dyn Fn(&str) -> String| -> Vec<(String, String)> {
+        real.iter()
+            .map(|(p, t)| (p.clone(), if p == file { f(t) } else { t.clone() }))
+            .collect()
+    };
+    let says = |files: Vec<(String, String)>, what: &str| {
+        let p = tooltip_body_problems(&files);
+        assert!(
+            p.iter().any(|m| m.contains(what)),
+            "expected a problem naming {what:?}, got {p:?}"
+        );
+    };
+    let (chip, widget) = (
+        "crates/snora-widgets/src/design/chip.rs",
+        STYLED_CHROME_FILE,
+    );
+    says(
+        edit(widget, &|t| {
+            t.replacen(
+                "snora_style::container::card_raised(&for_style)",
+                "snora_style::container::card(&for_style)",
+                1,
+            )
+        }),
+        "the popover style",
+    );
+    says(
+        edit(chip, &|t| {
+            t.replacen(
+                "style::container::card_raised(&t)",
+                "style::container::card(&t)",
+                1,
+            )
+        }),
+        "the popover style",
+    );
+    says(
+        edit(widget, &|t| {
+            t.replacen(
+                "crate::sound::length(tokens.spacing.sm),\n        ]),",
+                "crate::sound::length(tokens.spacing.md),\n        ]),",
+                1,
+            )
+        }),
+        "the padding",
+    );
+    says(
+        edit(chip, &|t| {
+            t.replacen(
+                "crate::sound::length(tokens.spacing.sm),",
+                "crate::sound::length(tokens.spacing.md),",
+                1,
+            )
+        }),
+        "the padding",
+    );
+    says(
+        edit(widget, &|t| {
+            t.replacen(
+                "Some(snora_style::text::label_size(tokens).0),\n    )\n}\n\nfn side_bar_geometry",
+                "None,\n    )\n}\n\nfn side_bar_geometry",
+                1,
+            )
+        }),
+        "the label-size text",
+    );
+    says(
+        edit(chip, &|t| {
+            t.replacen(
+                ".gap(crate::sound::length(tokens.spacing.xs))",
+                ".gap(crate::sound::length(tokens.spacing.md))",
+                1,
+            )
+        }),
+        "writes",
+    );
+    says(
+        edit(chip, &|t| {
+            t.replace("fn with_close_tooltip", "fn with_close_tip")
+        }),
+        "premise",
     );
 }
