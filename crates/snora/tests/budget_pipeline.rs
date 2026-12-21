@@ -1,4 +1,5 @@
-//! RFC-155 C1 (A2-101, D2-12, D2-15, D2-19, D2-22, D2-20, C2-B15): **the pipeline that measures the two budgets, and the figures it
+//! RFC-155 C1 (A2-101, D2-12, D2-15, D2-19, D2-22, D2-20, C2-B15) and C2 (D2-19 second half, C2-B01, C2-B02, C2-B14, C2-B17, and what is
+//! added below): **the pipeline that measures the two budgets, and the figures it
 //! is read against, are what the budget pages say they are.**
 //!
 //! Two CSVs (`binary-size.csv`, `compile-time.csv`) are written by two workflows on a release tag, and three pages say what that
@@ -1328,4 +1329,268 @@ fn the_rows_script_passes_one_row_per_tag_and_fails_each_other_state() {
     );
     let (code, err) = run_rows(&shallow, &["--all-but-newest"]);
     assert_eq!((code, err.contains("shallow")), (1, true), "{err}");
+}
+
+// ---- C2-B17: the column table of binary-size.csv: names, formats --------------------------------------------------------------------
+
+/// The first cell of every row of the page's column table (the one under "Each CSV row records:"), backticks removed, with the
+/// whole row's second cell kept beside it.
+fn page_columns(page: &str) -> Vec<(String, String)> {
+    let after = page
+        .split("Each CSV row records:")
+        .nth(1)
+        .expect("the page has `Each CSV row records:`");
+    let mut out = Vec::new();
+    for line in after.lines().skip_while(|l| !l.starts_with('|')) {
+        if !line.starts_with('|') {
+            break;
+        }
+        let cells: Vec<&str> = line.trim_matches('|').splitn(2, '|').collect();
+        let name = cells[0].trim().trim_matches('`').to_owned();
+        if name == "Column" || name.starts_with("---") {
+            continue;
+        }
+        out.push((name, cells.get(1).copied().unwrap_or("").to_owned()));
+    }
+    out
+}
+
+/// `0.25.3` as numbers; `None` for anything else (a `v` prefix, a suffix).
+fn version_parts(v: &str) -> Option<(u32, u32, u32)> {
+    let mut it = v.split('.').map(|p| p.parse::<u32>().ok());
+    let t = (it.next()??, it.next()??, it.next()??);
+    it.next().is_none().then_some(t)
+}
+
+/// `YYYY-MM-DD` and nothing else (month 01-12, day 01-31: a shape, not a calendar).
+fn is_plain_date(d: &str) -> bool {
+    let b = d.as_bytes();
+    b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b.iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+        && (1..=12).contains(&d[5..7].parse::<u32>().unwrap_or(0))
+        && (1..=31).contains(&d[8..10].parse::<u32>().unwrap_or(0))
+}
+
+/// The first row measured by the tag automation (RFC-041): rows before it are the sandbox ones, with their own formats (the
+/// 0.17.0 `date` is a timestamp, its `runner_os` is `unknown`), named by `binary-size-budget.md` as not comparable.
+const FIRST_AUTOMATED: (u32, u32, u32) = (0, 25, 3);
+
+/// Rows whose `runner_os` is not `ubuntu-latest`, each with its reason (RFC-044: GitHub reserves `RUNNER_*`, so the first two
+/// automated rows read `Linux`; the CSV is append-only and they were left). An entry the data does not need fails.
+const RUNNER_OS_EXEMPT: [(&str, &str); 2] = [
+    (
+        "0.25.3",
+        "RFC-044: the override on RUNNER_OS did not take effect; the row stands as a recorded discontinuity",
+    ),
+    (
+        "0.26.0",
+        "RFC-044: the same, the last row before SNORA_RUNNER_OS",
+    ),
+];
+
+/// The rule: the CSV's header names are the page's column names in the page's order; every row has that many fields; and from
+/// [`FIRST_AUTOMATED`] on, `date` is `YYYY-MM-DD` and `runner_os` is `ubuntu-latest` (apart from `exempt`), the two shapes the
+/// page's table states. The page's own cells for those two columns must still say so.
+fn schema_problems(csv: &str, page: &str, exempt: &[(&str, &str)]) -> Vec<String> {
+    let mut p = Vec::new();
+    let cols = page_columns(page);
+    let names: Vec<&str> = cols.iter().map(|(n, _)| n.as_str()).collect();
+    let mut lines = csv.lines();
+    let header: Vec<&str> = lines.next().unwrap_or("").split(',').collect();
+    if header != names {
+        p.push(format!(
+            "the header is {header:?} but the page's table lists {names:?}"
+        ));
+    }
+    let cell = |name: &str| {
+        cols.iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, c)| c.as_str())
+            .unwrap_or("")
+    };
+    if !cell("date").contains("YYYY-MM-DD") {
+        p.push(
+            "the page's `date` row no longer says YYYY-MM-DD, which this reads the dates against"
+                .into(),
+        );
+    }
+    if !cell("runner_os").contains("ubuntu-latest") {
+        p.push("the page's `runner_os` row no longer says ubuntu-latest, which this reads the rows against".into());
+    }
+    let mut used = BTreeSet::new();
+    for line in lines.filter(|l| !l.trim().is_empty()) {
+        let f: Vec<&str> = line.split(',').collect();
+        let v = f[0];
+        if f.len() != names.len() {
+            p.push(format!(
+                "{v}: {} fields, the page lists {}",
+                f.len(),
+                names.len()
+            ));
+            continue;
+        }
+        match version_parts(v) {
+            None => p.push(format!("{v}: the version is not X.Y.Z")),
+            Some(t) if t >= FIRST_AUTOMATED => {
+                let at = |n: &str| names.iter().position(|c| *c == n).map_or("", |i| f[i]);
+                let (os, date) = (at("runner_os"), at("date"));
+                if !is_plain_date(date) {
+                    p.push(format!("{v}: date `{date}` is not YYYY-MM-DD"));
+                }
+                if os != "ubuntu-latest" {
+                    if exempt.iter().any(|(e, _)| *e == v) {
+                        used.insert(v.to_owned());
+                    } else {
+                        p.push(format!("{v}: runner_os `{os}` is not ubuntu-latest"));
+                    }
+                } else if exempt.iter().any(|(e, _)| *e == v) {
+                    p.push(format!(
+                        "the exemption for {v} is not needed: its runner_os is ubuntu-latest"
+                    ));
+                }
+            }
+            Some(_) => {}
+        }
+    }
+    for (v, why) in exempt {
+        if !used.contains(*v)
+            && !p
+                .iter()
+                .any(|m| m.contains(&format!("the exemption for {v}")))
+        {
+            p.push(format!(
+                "the exemption for {v} matches no row that needs it ({why})"
+            ));
+        }
+    }
+    p
+}
+
+/// **RFC-155 C2, C2-B17: the CSV is the table the page prints.** `binary-size-budget.md`, "Reading the numbers": nine columns, named
+/// and in this order, `runner_os` "e.g. `ubuntu-latest`", `date` "(`YYYY-MM-DD`)". The append script checks the field count when a row
+/// is added and nothing compared the names or the two formats. Held on the real CSV and the real page: header equals the table's first
+/// column, in order; every row has nine fields; from 0.25.3 on `date` is `YYYY-MM-DD` and `runner_os` is `ubuntu-latest` except the two
+/// `Linux` rows RFC-044 left (named, and failing if no longer needed). Rows before 0.25.3 are the sandbox ones and are not read. The
+/// diff arithmetic is `the_engine_only_size_is_below_widgets...` (A2-101); the probe feature wiring is C2's `E` row, not a test.
+/// **What it would not catch:** a `date` that has the shape and is wrong, a `runner_os` that is `ubuntu-latest` on a different
+/// machine, and a column added to both the CSV and the page together (that is the intended way to add one; the append script's
+/// "9 fields" then also changes).
+#[test]
+fn the_size_csv_has_the_columns_the_page_lists_and_their_formats() {
+    let page = read("docs/src/reference/binary-size-budget.md");
+    let csv = read(SIZE_CSV);
+    assert_eq!(
+        page_columns(&page).len(),
+        9,
+        "premise: the page's column table is read, nine rows"
+    );
+    let problems = schema_problems(&csv, &page, &RUNNER_OS_EXEMPT);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+#[test]
+fn the_schema_rule_passes_a_good_csv_and_fails_each_edit() {
+    let page = "\nEach CSV row records:\n\n| Column | Meaning |\n|---|---|\n| `version` | v |\n| `size` | s |\n| `runner_os` | e.g. `ubuntu-latest`. |\n| `date` | UTC date (`YYYY-MM-DD`). |\n\nAfter.\n| `not` | in the table |\n";
+    let csv = "version,size,runner_os,date\n0.1.0,N/A,unknown,2026-06-10T12:41:24Z\n0.25.3,1,Linux,2026-08-02\n0.27.0,2,ubuntu-latest,2026-08-03\n";
+    let ex = [("0.25.3", "why")];
+    assert_eq!(
+        page_columns(page)
+            .iter()
+            .map(|(n, _)| n.as_str())
+            .collect::<Vec<_>>(),
+        ["version", "size", "runner_os", "date"],
+        "the table stops at its last row"
+    );
+    let p = schema_problems(csv, page, &ex);
+    assert!(p.is_empty(), "the control passes: {p:?}");
+    let sees = |csv: &str, page: &str, ex: &[(&str, &str)], needle: &str| {
+        let p = schema_problems(csv, page, ex);
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "expected `{needle}` in {p:?}"
+        );
+    };
+    sees(&csv.replace("size,", "bytes,"), page, &ex, "the header is");
+    sees(
+        csv,
+        &page.replace("| `size` |", "| `bytes` |"),
+        &ex,
+        "the header is",
+    );
+    sees(
+        &csv.replace("version,size", "size,version"),
+        page,
+        &ex,
+        "the header is",
+    );
+    sees(
+        &format!("{csv}0.28.0,3,ubuntu-latest\n"),
+        page,
+        &ex,
+        "0.28.0: 3 fields, the page lists 4",
+    );
+    sees(
+        &csv.replace("2026-08-03", "2026-8-3"),
+        page,
+        &ex,
+        "date `2026-8-3` is not YYYY-MM-DD",
+    );
+    sees(
+        &csv.replace("2026-08-03", "2026-08-03T01:02:03Z"),
+        page,
+        &ex,
+        "is not YYYY-MM-DD",
+    );
+    sees(
+        &csv.replace("2026-08-03", "2026-13-03"),
+        page,
+        &ex,
+        "is not YYYY-MM-DD",
+    );
+    sees(
+        &csv.replace("0.27.0,2,ubuntu-latest", "0.27.0,2,Linux"),
+        page,
+        &ex,
+        "0.27.0: runner_os `Linux`",
+    );
+    sees(csv, page, &[], "0.25.3: runner_os `Linux`");
+    sees(
+        csv,
+        page,
+        &[("0.25.3", "why"), ("0.27.0", "why")],
+        "the exemption for 0.27.0 is not needed",
+    );
+    sees(
+        csv,
+        page,
+        &[("0.25.3", "why"), ("0.99.0", "why")],
+        "the exemption for 0.99.0 matches no row",
+    );
+    sees(
+        &csv.replace("0.27.0", "v0.27.0"),
+        page,
+        &ex,
+        "v0.27.0: the version is not X.Y.Z",
+    );
+    sees(
+        csv,
+        &page.replace("YYYY-MM-DD", "DD/MM/YYYY"),
+        &ex,
+        "no longer says YYYY-MM-DD",
+    );
+    sees(
+        csv,
+        &page.replace("ubuntu-latest", "ubuntu-22.04"),
+        &ex,
+        "no longer says ubuntu-latest",
+    );
+    // The 0.1.0 row's timestamp and `unknown` are not read (the control above has them), and `0.25.3` is read.
+    assert!(
+        version_parts("0.25.3") >= Some(FIRST_AUTOMATED)
+            && version_parts("0.25.2") < Some(FIRST_AUTOMATED)
+    );
 }
