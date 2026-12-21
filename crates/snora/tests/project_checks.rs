@@ -4790,7 +4790,7 @@ mod release_shape {
     }
 
     /// `text` without its comment lines (`#` first on the line, after spaces).
-    fn code(text: &str) -> String {
+    pub(super) fn code(text: &str) -> String {
         text.lines()
             .filter(|l| !l.trim_start().starts_with('#'))
             .collect::<Vec<_>>()
@@ -5672,5 +5672,422 @@ mod issue_templates {
             linked_forms("a?template=x.yml (issues/new?template=a-b_c.yml)"),
             ["a-b_c.yml"]
         );
+    }
+}
+
+/// The cross-renderer parity gate: what `check-renderer-parity.py` fails on, that it compares two files and names no baseline, and the CI
+/// wiring that gives it one file from each renderer (C4, D3-47, D3-49, D3-54).
+mod renderer_parity {
+    use super::engine_only_probe::job;
+    use super::release_shape::code;
+    use super::*;
+
+    const SCRIPT: &str = "scripts/check-renderer-parity.py";
+    const CI: &str = ".github/workflows/ci.yaml";
+
+    /// One recorded row: (element, kind, core color, bounds `x y w h`).
+    type Row = (&'static str, &'static str, &'static str, &'static str);
+
+    /// A file as `record_parity` writes it: `element<TAB>kind<TAB>renderer<TAB>#rrggbb<TAB>x y w h`.
+    fn file(renderer: &str, rows: &[Row]) -> String {
+        rows.iter()
+            .map(|(e, k, c, b)| format!("{e}\t{k}\t{renderer}\t{c}\t{b}\n"))
+            .collect()
+    }
+
+    /// The real script, run on two files in a fixture directory (nothing is written outside it): (exit code, stdout, stderr).
+    fn run(name: &str, files: &[&str]) -> (i32, String, String) {
+        let named: Vec<(String, &str)> = files
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (format!("f{i}.tsv"), *t))
+            .collect();
+        let dir = fixture(
+            &format!("parity-{name}"),
+            &named
+                .iter()
+                .map(|(n, t)| (n.as_str(), *t))
+                .collect::<Vec<_>>(),
+            &[],
+        );
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = Command::new(source_scan::root().join(SCRIPT))
+            .args(named.iter().map(|(n, _)| n))
+            .current_dir(&dir)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .output()
+            .expect("the script runs");
+        (
+            out.status.code().unwrap_or(-1),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    }
+
+    /// Three elements: a thin mark, a fill, and a second mark.
+    const BASE: [Row; 3] = [
+        ("ring", "mark", "#336699", "10 20 30 40"),
+        ("tab", "fill", "#ffffff", "0 0 100 30"),
+        ("rule", "mark", "#000000", "0 0 100 2"),
+    ];
+
+    /// `BASE` with row `i` replaced.
+    fn with(i: usize, row: Row) -> Vec<Row> {
+        let mut r = BASE.to_vec();
+        r[i] = row;
+        r
+    }
+
+    /// The elements a failure output names, and its count line.
+    fn failures(stderr: &str) -> (Option<String>, Vec<String>) {
+        let count = stderr.lines().next().map(str::to_owned);
+        let mut named: Vec<String> = stderr
+            .lines()
+            .skip(1)
+            .filter_map(|l| l.trim().split(':').next().map(str::to_owned))
+            .collect();
+        named.sort();
+        (
+            count.map(|c| c.split(" between").next().unwrap_or("").to_owned()),
+            named,
+        )
+    }
+
+    /// **RFC-155 C4, D3-47: the parity gate passes two files that agree and fails each way the book says it does.** `consumer-requirements.md`
+    /// (0.53.0): a job compares the elements across the two renderers, "core color and bounds, edge pixels excluded"; the script's header says what
+    /// it fails on. The script had no test. Run here on fixture files: **equal files pass; an element in one file and not the other fails
+    /// (either way round); a `mark`'s core color one level off fails, and a `fill`'s passes at one level and fails at two; bounds pass
+    /// at the row's allowance (1 physical pixel for a fill, 2 for a mark) and fail one over it; a mark and a fill of the same name fail; two
+    /// files from one renderer fail; a file with no row fails.** The allowances are pinned at the values the script's header gives,
+    /// so loosening one is a decision this test shows. **What it would not catch:** "edge pixels excluded" (that is `record_parity` in
+    /// `common/mod.rs`, which writes the file; this reads files), and that the tests record the elements that matter (A3-032).
+    #[test]
+    fn the_parity_gate_fails_each_way_it_says_it_does() {
+        let (a, b) = (file("wgpu", &BASE), file("tiny-skia", &BASE));
+        // The positive the negatives are read against.
+        let (code, out, err) = run("equal", &[&a, &b]);
+        assert_eq!((code, err.as_str()), (0, ""), "equal files pass: {out}");
+        assert_eq!(
+            out.trim(),
+            "OK: 3 elements agree between wgpu and tiny-skia."
+        );
+        let fails = |name: &str, other: &[Row], needle: &str| {
+            let (code, out, err) = run(name, &[&a, &file("tiny-skia", other)]);
+            assert_eq!(code, 1, "{name}: should fail ({out}{err})");
+            assert!(err.contains(needle), "{name}: expected `{needle}` in {err}");
+        };
+        let passes = |name: &str, other: &[Row]| {
+            let (code, out, err) = run(name, &[&a, &file("tiny-skia", other)]);
+            assert_eq!(code, 0, "{name}: should pass ({out}{err})");
+        };
+        // The element set, both ways round.
+        fails(
+            "missing-in-b",
+            &BASE[..2],
+            "rule: drawn by wgpu and missing from tiny-skia",
+        );
+        let mut extra = BASE.to_vec();
+        extra.push(("extra", "mark", "#111111", "1 1 1 1"));
+        fails(
+            "missing-in-a",
+            &extra,
+            "extra: drawn by tiny-skia and missing from wgpu",
+        );
+        // A mark's color: any difference. A fill's: one level.
+        fails(
+            "mark-one-level",
+            &with(0, ("ring", "mark", "#336698", "10 20 30 40")),
+            "ring: mark core color #336699 on wgpu against #336698",
+        );
+        passes(
+            "fill-one-level",
+            &with(1, ("tab", "fill", "#fefffe", "0 0 100 30")),
+        );
+        fails(
+            "fill-two-levels",
+            &with(1, ("tab", "fill", "#fdffff", "0 0 100 30")),
+            "tab: fill core color #ffffff on wgpu against #fdffff",
+        );
+        // Bounds: a fill's allowance is 1, a mark's 2.
+        passes(
+            "fill-bounds-1",
+            &with(1, ("tab", "fill", "#ffffff", "1 0 100 30")),
+        );
+        fails(
+            "fill-bounds-2",
+            &with(1, ("tab", "fill", "#ffffff", "2 0 100 30")),
+            "over the 1px allowance for a fill",
+        );
+        passes(
+            "mark-bounds-2",
+            &with(0, ("ring", "mark", "#336699", "12 20 30 40")),
+        );
+        fails(
+            "mark-bounds-3",
+            &with(0, ("ring", "mark", "#336699", "13 20 30 40")),
+            "over the 2px allowance for a mark",
+        );
+        // The same name, two kinds.
+        fails(
+            "kind",
+            &with(0, ("ring", "fill", "#336699", "10 20 30 40")),
+            "recorded as mark on wgpu and fill on tiny-skia",
+        );
+        // Two files from one renderer; a file with nothing in it.
+        let (code, _, err) = run("one-renderer", &[&a, &file("wgpu", &BASE)]);
+        assert_eq!(code, 1);
+        assert!(
+            err.contains("Parity needs two different renderers"),
+            "{err}"
+        );
+        let (code, _, err) = run("empty", &[&a, ""]);
+        assert_ne!(code, 0);
+        assert!(err.contains("no parity rows"), "{err}");
+    }
+
+    /// **RFC-155 C4, D3-49: the gate answers "do the two renderers draw this the same?", and never "which one changed?".** `consumer-requirements.md`
+    /// (0.53.0): "It answers 'do the two renderers draw this the same?', never 'which one changed?'", after reading a cross-renderer table as a
+    /// before-and-after twice. A property of the script: it takes **exactly two files (none, one, three, or a baseline flag with two files, are
+    /// refused), and it is symmetric: swapping the two files gives the same exit code, the same count and the same failing elements**, so
+    /// nothing in it can be a baseline; and a failure's text names neither a baseline nor an expected value. **What it would not catch:** a
+    /// wording that implies a direction in words this list does not have (the vocabulary check is the weakest half, and the symmetry above is
+    /// the real one), and a different script added beside it.
+    #[test]
+    fn the_parity_gate_compares_two_files_and_has_no_baseline() {
+        let (a, b) = (file("wgpu", &BASE), file("tiny-skia", &BASE));
+        for (name, files) in [
+            ("none", vec![]),
+            ("one", vec![a.as_str()]),
+            ("three", vec![a.as_str(), b.as_str(), b.as_str()]),
+        ] {
+            let (code, _, err) = run(name, &files);
+            assert_eq!(code, 1, "{name}: {err}");
+            assert!(
+                err.contains("usage: scripts/check-renderer-parity.py <file-a> <file-b>"),
+                "{name}: {err}"
+            );
+        }
+        // A baseline flag next to two files is a third argument, and refused as one.
+        let dir = fixture(
+            "parity-flag",
+            &[("a.tsv", a.as_str()), ("b.tsv", b.as_str())],
+            &[],
+        );
+        let out = Command::new(source_scan::root().join(SCRIPT))
+            .args(["--baseline", "a.tsv", "b.tsv"])
+            .current_dir(&dir)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .output()
+            .expect("the script runs");
+        assert_eq!(out.status.code(), Some(1));
+        assert!(String::from_utf8_lossy(&out.stderr).contains("usage:"));
+        // Symmetry: three kinds of failure, each both ways round.
+        let cases: [(&str, Vec<Row>); 3] = [
+            ("color", with(0, ("ring", "mark", "#336698", "10 20 30 40"))),
+            ("bounds", with(1, ("tab", "fill", "#ffffff", "5 0 100 30"))),
+            ("set", BASE[..2].to_vec()),
+        ];
+        for (name, rows) in cases {
+            let other = file("tiny-skia", &rows);
+            let (c1, _, e1) = run(&format!("{name}-ab"), &[&a, &other]);
+            let (c2, _, e2) = run(&format!("{name}-ba"), &[&other, &a]);
+            assert_eq!((c1, c2), (1, 1), "{name}: both fail");
+            assert_eq!(
+                failures(&e1),
+                failures(&e2),
+                "{name}: the same count and the same elements, either way round"
+            );
+            let lower = format!("{e1}{e2}").to_lowercase();
+            for word in [
+                "baseline",
+                "expected",
+                "reference",
+                "regress",
+                "moved",
+                "changed from",
+            ] {
+                assert!(
+                    !lower.contains(word),
+                    "{name}: the failure text says `{word}`: {e1}"
+                );
+            }
+        }
+    }
+
+    /// The inline `needs: [a, b]` list of a job, or `None` if it has none in that form.
+    fn needs(job_text: &str) -> Option<Vec<String>> {
+        let line = code(job_text)
+            .lines()
+            .find(|l| l.starts_with("    needs:"))?
+            .to_owned();
+        let inner = line.split_once('[')?.1.split_once(']')?.0.to_owned();
+        Some(inner.split(',').map(|s| s.trim().to_owned()).collect())
+    }
+
+    /// Where the parity job does not compare a file from each renderer: the two rendered jobs it waits for, the backend each sets next to the
+    /// file it records, the artifact each uploads, and the command that compares the two.
+    fn wiring_problems(ci: &str) -> Vec<String> {
+        let mut p = Vec::new();
+        let parity = job(ci, "renderer-parity");
+        match parity.as_deref().map(|j| (needs(j), j)) {
+            None => p.push("ci.yaml has no job `renderer-parity`".to_owned()),
+            Some((n, j)) => {
+                let n = n.unwrap_or_default();
+                for want in ["rendered-wgpu", "rendered-tiny-skia"] {
+                    if !n.iter().any(|x| x == want) {
+                        p.push(format!("`renderer-parity` does not need `{want}` (needs: {n:?}): it could compare a file that was never written"));
+                    }
+                }
+                if !code(j).contains(
+                    "scripts/check-renderer-parity.py parity-wgpu.tsv parity-tiny-skia.tsv",
+                ) {
+                    p.push("`renderer-parity` does not run `scripts/check-renderer-parity.py parity-wgpu.tsv parity-tiny-skia.tsv`".to_owned());
+                }
+                for art in ["parity-wgpu", "parity-tiny-skia"] {
+                    if !code(j).contains(&format!("name: {art}")) {
+                        p.push(format!(
+                            "`renderer-parity` does not download the artifact `{art}`"
+                        ));
+                    }
+                }
+            }
+        }
+        for (name, backend, out) in [
+            ("rendered-wgpu", "wgpu", "parity-wgpu"),
+            ("rendered-tiny-skia", "tiny-skia", "parity-tiny-skia"),
+        ] {
+            let Some(j) = job(ci, name) else {
+                p.push(format!("ci.yaml has no job `{name}`"));
+                continue;
+            };
+            let st = super::budget_pipeline::steps(&code(&j));
+            let writer = st.iter().find(|(_, b)| b.contains("SNORA_PARITY_OUT:"));
+            match writer {
+                None => p.push(format!(
+                    "no step of `{name}` sets SNORA_PARITY_OUT: it records no parity rows"
+                )),
+                Some((step, b)) => {
+                    if !b.contains(&format!("ICED_TEST_BACKEND: {backend}")) {
+                        p.push(format!("`{name}`'s step `{step}` records parity rows without `ICED_TEST_BACKEND: {backend}`"));
+                    }
+                    if !b.contains(&format!(
+                        "SNORA_PARITY_OUT: ${{{{ github.workspace }}}}/{out}.tsv"
+                    )) {
+                        p.push(format!(
+                            "`{name}`'s step `{step}` does not write `{out}.tsv` in the workspace"
+                        ));
+                    }
+                }
+            }
+            let c = code(&j);
+            if !c.contains(&format!("name: {out}")) || !c.contains(&format!("path: {out}.tsv")) {
+                p.push(format!(
+                    "`{name}` does not upload `{out}.tsv` as the artifact `{out}`"
+                ));
+            }
+            if !c.contains(&format!(
+                "test \"$(cut -f3 {out}.tsv | sort -u)\" = \"{backend}\""
+            )) {
+                p.push(format!(
+                    "`{name}` does not check that the renderer its rows name is `{backend}`"
+                ));
+            }
+        }
+        p
+    }
+
+    /// **RFC-155 C4, D3-54: the divergent-primitives guard is the rendered suite on both renderers in CI, and the parity job compares the two.**
+    /// `consumer-requirements.md` (0.53.0) and `testing.md`: CI runs the rendered tests on tiny-skia and on wgpu, and a parity job compares
+    /// what the two draw. Read here: **`renderer-parity` needs both `rendered-wgpu` and `rendered-tiny-skia`; each of those two jobs sets
+    /// `SNORA_PARITY_OUT` to its own file in the step that carries its own `ICED_TEST_BACKEND`, checks that the rows name its renderer, and uploads
+    /// the file; and the parity job downloads both and runs the script on them.** (The two backends differ because each job names its own
+    /// and the file names differ.) **What it would not catch:** that the script's own behaviour (the two tests above), that the files have the
+    /// rows that matter (A3-032), and a third job added to compare something else.
+    #[test]
+    fn the_parity_job_waits_for_a_file_from_each_renderer_and_compares_them() {
+        let ci = read(CI);
+        let problems = wiring_problems(&ci);
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        // The script is what CI runs: a shebang and the executable bit.
+        assert!(read(SCRIPT).starts_with("#!/usr/bin/env python3\n"));
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(source_scan::root().join(SCRIPT))
+                .unwrap()
+                .permissions()
+                .mode();
+            assert!(
+                mode & 0o111 != 0,
+                "{SCRIPT} is executable (CI runs it by path)"
+            );
+        }
+        // Each rule fails its edit.
+        let fails = |what: &str, old: &str, new: &str, needle: &str| {
+            assert!(ci.contains(old), "the edit's text is not in ci.yaml: {old}");
+            let p = wiring_problems(&ci.replacen(old, new, 1));
+            assert!(
+                p.iter().any(|x| x.contains(needle)),
+                "{what}: expected `{needle}` in {p:?}"
+            );
+        };
+        fails(
+            "waits for one",
+            "needs: [rendered-wgpu, rendered-tiny-skia]",
+            "needs: [rendered-wgpu]",
+            "does not need `rendered-tiny-skia`",
+        );
+        fails(
+            "waits for the other",
+            "needs: [rendered-wgpu, rendered-tiny-skia]",
+            "needs: [rendered-tiny-skia]",
+            "does not need `rendered-wgpu`",
+        );
+        fails(
+            "waits for none",
+            "needs: [rendered-wgpu, rendered-tiny-skia]",
+            "needs: []",
+            "does not need",
+        );
+        fails(
+            "compares one file with itself",
+            "check-renderer-parity.py parity-wgpu.tsv parity-tiny-skia.tsv",
+            "check-renderer-parity.py parity-wgpu.tsv parity-wgpu.tsv",
+            "does not run `scripts/check-renderer-parity.py",
+        );
+        fails(
+            "the backend of the tiny-skia job changed",
+            "          ICED_TEST_BACKEND: tiny-skia\n          # Absolute",
+            "          ICED_TEST_BACKEND: wgpu\n          # Absolute",
+            "without `ICED_TEST_BACKEND: tiny-skia`",
+        );
+        fails(
+            "the wgpu job writes to the other file",
+            "parity-wgpu.tsv\n        run: |",
+            "parity-tiny-skia.tsv\n        run: |",
+            "does not write `parity-wgpu.tsv`",
+        );
+        fails(
+            "the wgpu job's upload dropped",
+            "          name: parity-wgpu\n          path: parity-wgpu.tsv",
+            "          name: other\n          path: other.tsv",
+            "does not upload `parity-wgpu.tsv`",
+        );
+        fails(
+            "the renderer check dropped",
+            "test \"$(cut -f3 parity-wgpu.tsv | sort -u)\" = \"wgpu\"",
+            "true",
+            "does not check that the renderer its rows name is `wgpu`",
+        );
+        // A control: reordering the needs list is not a change.
+        let reordered = ci.replacen(
+            "needs: [rendered-wgpu, rendered-tiny-skia]",
+            "needs: [rendered-tiny-skia, rendered-wgpu]",
+            1,
+        );
+        assert!(wiring_problems(&reordered).is_empty());
     }
 }
