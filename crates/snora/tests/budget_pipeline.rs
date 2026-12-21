@@ -1060,3 +1060,272 @@ fn the_history_script_passes_the_bots_commits_and_fails_each_other_one() {
     assert_eq!(code, 1);
     assert!(err.contains("shallow"), "{err}");
 }
+
+// ---- D2-19, C2-B01, C2-B02, C2-B14: one release, one row -------------------------------------------------------------------------
+
+/// A repo with both CSVs (header and one row per version in `size` and `build`), the rows script, and a lightweight tag per `tags`.
+fn rows_repo(name: &str, tags: &[&str], size: &[&str], build: &[&str]) -> PathBuf {
+    let csv = |rows: &[&str]| {
+        let mut text = String::from("version,other\n");
+        for v in rows {
+            text.push_str(&format!("{v},1\n"));
+        }
+        text
+    };
+    let dir = fixture(
+        name,
+        &[(SIZE_CSV, &csv(size)), (BUILD_CSV, &csv(build))],
+        &[
+            "scripts/check-budget-rows.sh",
+            ".github/workflows/binary-size.yaml",
+            ".github/workflows/build-cost.yaml",
+        ],
+    );
+    git(&dir, "someone", &["init", "-q", "-b", "main"]);
+    git(&dir, "someone", &["add", "-A"]);
+    git(&dir, "someone", &["commit", "-q", "-m", "fixture"]);
+    for tag in tags {
+        git(&dir, "someone", &["tag", tag]);
+    }
+    dir
+}
+
+fn run_rows(dir: &Path, args: &[&str]) -> (i32, String) {
+    let out = Command::new("bash")
+        .arg(dir.join("scripts/check-budget-rows.sh"))
+        .args(args)
+        .arg(dir)
+        .output()
+        .expect("bash runs");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// **RFC-155 C2, D2-19 / C2-B01 / C2-B02 / C2-B14: every release tag has exactly one row in each budget CSV.**
+/// `binary-size-budget.md` ("CI appends one row on every release tag ... One release, one row") and `build-cost-budget.md`; the
+/// release checklist's "confirm a NEW ROW EXISTS for this version". `scripts/check-budget-rows.sh` has one rule and two callers: with
+/// `<tag>` it checks that tag (the releaser, after the two workflows have finished); with `--all-but-newest` it checks every release
+/// tag from 0.25.3 on except the newest (the `docs` job; the newest is exempt because the bot's commit comes after the tag). Both also
+/// check each CSV's versions: `X.Y.Z` with no `v`, a tag that exists (a scratch tag's row fails), unique, ascending; and, **before the
+/// rows**, that `on.push.tags` of both workflows has a pattern for each tag it checks (RFC-041's `v*.*.*` matched none of the project's
+/// tags, so no workflow ever fired: a filter that matches nothing, no filter, and a `!` pattern fail). A shallow clone, a
+/// clone with no tag from 0.25.3 on, and a clone with only one are refused. Run here on fixture repos (tags made in a scratch repo,
+/// never the real ones); **the real tags and CSVs are read by the `docs` job** (`fetch-depth: 0`), not here. **What it would not
+/// catch:** a row whose numbers are wrong (the arithmetic is `the_engine_only_size_is_below_widgets...`), a workflow that fired on a
+/// tag of another shape (the script reads tags of the shape `X.Y.Z` only: the project's), and a row that was added by hand (that is
+/// `check-budget-csv-commits.sh`).
+#[test]
+fn the_rows_script_passes_one_row_per_tag_and_fails_each_other_state() {
+    let tags = ["0.1.0", "0.25.3", "0.26.0", "0.27.0"];
+    let both = ["0.25.3", "0.26.0"];
+    // The control: 0.1.0 predates the CSVs (no row); the newest, 0.27.0, has no row yet.
+    let dir = rows_repo("rows-good", &tags, &both, &both);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 0, "the control passes: {err}");
+    assert!(
+        err.contains("checked 2 tags, 0.25.3 to 0.26.0 (the newest, 0.27.0, is exempt)"),
+        "it says what it checked: {err}"
+    );
+    let (code, err) = run_rows(&dir, &["0.26.0"]);
+    assert_eq!(code, 0, "a tag with its rows passes: {err}");
+    // The newest is exempt only in the docs job's mode: asked for by name, its missing row fails.
+    let (code, err) = run_rows(&dir, &["0.27.0"]);
+    assert_eq!(code, 1, "the newest, asked for, has no row: {err}");
+    assert!(
+        err.contains("has no row for 0.27.0") && err.contains(SIZE_CSV) && err.contains(BUILD_CSV),
+        "{err}"
+    );
+    // With its rows it passes, and a newer tag exempts it again.
+    let dir = rows_repo(
+        "rows-newest",
+        &tags,
+        &["0.25.3", "0.26.0", "0.27.0"],
+        &["0.25.3", "0.26.0", "0.27.0"],
+    );
+    assert_eq!(run_rows(&dir, &["0.27.0"]).0, 0);
+    assert_eq!(run_rows(&dir, &["--all-but-newest"]).0, 0);
+
+    // A missing row, in either CSV (the second is the one a half-fired release leaves).
+    let dir = rows_repo("rows-missing-build", &tags, &both, &["0.25.3"]);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains(&format!("{BUILD_CSV} has no row for 0.26.0"))
+            && !err.contains(&format!("{SIZE_CSV} has no row")),
+        "{err}"
+    );
+    let dir = rows_repo("rows-missing-size", &tags, &["0.26.0"], &both);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains(&format!("{SIZE_CSV} has no row for 0.25.3")),
+        "{err}"
+    );
+    // A duplicated row.
+    let dir = rows_repo(
+        "rows-duplicate",
+        &tags,
+        &["0.25.3", "0.26.0", "0.26.0"],
+        &both,
+    );
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains("has 2 rows for 0.26.0") && err.contains("more than one row for: 0.26.0"),
+        "{err}"
+    );
+    // A `v` prefix; and the row it was meant to be is then missing.
+    let dir = rows_repo("rows-v", &tags, &["0.25.3", "v0.26.0"], &both);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains("'v0.26.0' is not X.Y.Z (the CSV has no v prefix)")
+            && err.contains(&format!("{SIZE_CSV} has no row for 0.26.0")),
+        "{err}"
+    );
+    // A row for a version that is not a tag (the scratch tag of 2026-09-02).
+    let dir = rows_repo("rows-scratch", &tags, &["0.25.3", "0.26.0", "9.9.9"], &both);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("a row for 9.9.9, which is not a tag"), "{err}");
+    // Rows out of order.
+    let dir = rows_repo("rows-order", &tags, &["0.26.0", "0.25.3"], &both);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("not in ascending version order"), "{err}");
+    // Ten sorts after nine as a version, not as text.
+    let many = ["0.25.3", "0.26.0", "0.9.0", "0.10.0"];
+    let dir = rows_repo(
+        "rows-version-order",
+        &many,
+        &["0.9.0", "0.10.0", "0.25.3"],
+        &["0.25.3"],
+    );
+    let (_, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert!(
+        !err.contains("ascending"),
+        "0.9.0 before 0.10.0 before 0.25.3 is ascending: {err}"
+    );
+
+    // The premises. A tag that is not a tag, one before the CSVs began, and no argument.
+    let dir = rows_repo("rows-args", &tags, &both, &both);
+    let (code, err) = run_rows(&dir, &["0.99.0"]);
+    assert_eq!(
+        (code, err.contains("not a tag of this repository")),
+        (1, true),
+        "{err}"
+    );
+    let (code, err) = run_rows(&dir, &["0.1.0"]);
+    assert_eq!((code, err.contains("before 0.25.3")), (1, true), "{err}");
+    let (code, err) = run_rows(&dir, &["v0.26.0"]);
+    assert_eq!(
+        (code, err.contains("not a release tag of the shape X.Y.Z")),
+        (1, true),
+        "{err}"
+    );
+    let out = Command::new("bash")
+        .arg(dir.join("scripts/check-budget-rows.sh"))
+        .output()
+        .expect("bash runs");
+    assert_eq!(out.status.code(), Some(2), "no argument is a usage error");
+    // A clone that has no release tag from 0.25.3 on, or only one, would pass by seeing nothing.
+    let dir = rows_repo("rows-no-tags", &["0.1.0"], &[], &[]);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(
+        (code, err.contains("no release tag from 0.25.3 on")),
+        (1, true),
+        "{err}"
+    );
+    let dir = rows_repo("rows-one-tag", &["0.25.3"], &["0.25.3"], &["0.25.3"]);
+    let (code, err) = run_rows(&dir, &["--all-but-newest"]);
+    assert_eq!(
+        (code, err.contains("only one release tag")),
+        (1, true),
+        "{err}"
+    );
+    // The cause of a missing row: a workflow whose tag filter matches no tag (RFC-041's `v*.*.*`), has none, or negates.
+    let with_filter_args = |name: &str, tags_block: &str, args: &[&str]| {
+        let dir = rows_repo(name, &tags, &both, &both);
+        let wf = dir.join(".github/workflows/build-cost.yaml");
+        let text = std::fs::read_to_string(&wf).unwrap();
+        let (head, rest) = text
+            .split_once("    tags:\n")
+            .expect("the workflow has a tags block");
+        let after = rest
+            .split_once("  workflow_dispatch:")
+            .expect("and a dispatch trigger after it")
+            .1;
+        std::fs::write(
+            &wf,
+            format!("{head}{tags_block}  workflow_dispatch:{after}"),
+        )
+        .unwrap();
+        run_rows(&dir, args)
+    };
+    let with_filter =
+        |name: &str, tags_block: &str| with_filter_args(name, tags_block, &["--all-but-newest"]);
+    let (code, err) = with_filter("rows-filter-v-only", "    tags:\n      - 'v*.*.*'\n");
+    assert_eq!(code, 1, "{err}");
+    assert!(
+        err.contains(
+            "build-cost.yaml: on.push.tags (v*.*.*) matches no pattern for the tag 0.25.3"
+        ) && err.contains("for the tag 0.27.0")
+            && !err.contains("binary-size.yaml: on.push"),
+        "the exempt newest tag's filter is read too, and only the broken workflow is named: {err}"
+    );
+    // The same, asked about one tag (the releaser's call).
+    let (code, err) = with_filter_args(
+        "rows-filter-v-only-tag",
+        "    tags:\n      - 'v*.*.*'\n",
+        &["0.26.0"],
+    );
+    assert_eq!(code, 1, "{err}");
+    assert!(
+        err.contains("matches no pattern for the tag 0.26.0"),
+        "{err}"
+    );
+    let (code, err) = with_filter("rows-filter-none", "");
+    assert_eq!(code, 1, "{err}");
+    assert!(
+        err.contains("no pattern of on.push.tags was read from .github/workflows/build-cost.yaml"),
+        "{err}"
+    );
+    let (code, err) = with_filter(
+        "rows-filter-negated",
+        "    tags:\n      - '[0-9]+.[0-9]+.[0-9]+'\n      - '!0.26.0'\n",
+    );
+    assert_eq!(code, 1, "{err}");
+    assert!(err.contains("'!0.26.0' is a negation"), "{err}");
+    let (code, err) = with_filter("rows-filter-glob", "    tags:\n      - '*.*.*'\n");
+    assert_eq!(code, 0, "`*.*.*` matches every X.Y.Z tag: {err}");
+    let (code, err) = with_filter(
+        "rows-filter-second-pattern",
+        "    tags:\n      - 'v*.*.*'\n      - '*.*.*'\n",
+    );
+    assert_eq!(
+        code, 0,
+        "a tag matched by the second pattern only is matched: {err}"
+    );
+    let (code, err) = with_filter("rows-filter-bare-star", "    tags:\n      - '*'\n");
+    assert_eq!(code, 0, "{err}");
+    // A shallow clone is refused.
+    let dir = rows_repo("rows-full", &tags, &both, &both);
+    let shallow = dir.parent().unwrap().join("budget_pipeline-rows-shallow");
+    let _ = std::fs::remove_dir_all(&shallow);
+    git(
+        dir.parent().unwrap(),
+        "someone",
+        &[
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            &format!("file://{}", dir.display()),
+            shallow.to_str().unwrap(),
+        ],
+    );
+    let (code, err) = run_rows(&shallow, &["--all-but-newest"]);
+    assert_eq!((code, err.contains("shallow")), (1, true), "{err}");
+}

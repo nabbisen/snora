@@ -550,6 +550,12 @@ jobs:
         # bot's first commit, every commit that touches one is the bot's with the bot's subject, or is named in
         # scripts/budget-csv-exemptions.txt with a reason. It needs this job's full checkout (`fetch-depth: 0`) and refuses a shallow one.
         run: scripts/check-budget-csv-commits.sh
+      - name: Every release tag but the newest has its row in both budget CSVs (RFC-155 C2)
+        # "One release, one row" (binary-size-budget.md, build-cost-budget.md). A workflow that does not fire reports nothing; a tag
+        # with no row is how that shows. The newest tag is exempt: the bot's commit comes minutes after the tag, so this cannot be red in
+        # that gap, and a missing row is caught by the next release at the latest. The releaser runs `scripts/check-budget-rows.sh <tag>`
+        # after the two workflows finish. Needs this job's full checkout and its tags; it refuses a shallow clone.
+        run: scripts/check-budget-rows.sh --all-but-newest
       - name: Changelog is well-formed (RFC-107)
         # Seven rules, including that a released entry still says what
         # it said at its own tag. That one compares against `git show
