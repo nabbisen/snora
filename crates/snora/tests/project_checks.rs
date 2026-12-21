@@ -3770,3 +3770,184 @@ mod engine_only_probe {
         assert!(job(&ci, "nonexistent").is_none());
     }
 }
+
+/// The iced the book names is the iced the workspace builds against, and snora brings the executor the install page says it does (A1-020).
+mod iced_snippets {
+    use super::*;
+    use source_scan::{crate_manifests, entry, strings};
+
+    const INSTALL: &str = "docs/src/getting-started/01-install.md";
+
+    /// The `(line, version)` of every `iced = "X.Y"` or `iced = { version = "X.Y", .. }` in `text`: `iced` not part of a longer name, then
+    /// `=`, then a quoted version or an inline table whose `version` is on the same line.
+    fn iced_versions(text: &str) -> Vec<(usize, String)> {
+        let mut out = Vec::new();
+        for (n, line) in text.lines().enumerate() {
+            let mut from = 0;
+            while let Some(at) = line[from..].find("iced") {
+                let start = from + at;
+                from = start + 4;
+                let before = line[..start].chars().next_back();
+                if before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | ':'))
+                {
+                    continue;
+                }
+                let rest = line[start + 4..].trim_start();
+                let Some(rest) = rest.strip_prefix('=') else {
+                    continue;
+                };
+                let rest = rest.trim_start();
+                let version = if let Some(quoted) = rest.strip_prefix('"') {
+                    quoted.split('"').next().map(str::to_owned)
+                } else if rest.starts_with('{') {
+                    rest.find("version")
+                        .map(|v| rest[v + 7..].trim_start())
+                        .and_then(|v| v.strip_prefix('='))
+                        .map(str::trim_start)
+                        .and_then(|v| v.strip_prefix('"'))
+                        .and_then(|v| v.split('"').next())
+                        .map(str::to_owned)
+                } else {
+                    None
+                };
+                if let Some(v) =
+                    version.filter(|v| v.chars().next().is_some_and(|c| c.is_ascii_digit()))
+                {
+                    out.push((n + 1, v));
+                }
+            }
+        }
+        out
+    }
+
+    /// `major.minor` of a version requirement (`"0.14"` and `"0.14.2"` are `0.14`).
+    fn minor(version: &str) -> String {
+        version.split('.').take(2).collect::<Vec<_>>().join(".")
+    }
+
+    /// The pages and sources that carry a snippet a reader copies: the book's pages outside the migration guides (which record the
+    /// past), the README, and the crates' doc comments. Relative paths, sorted.
+    fn snippet_files() -> Vec<String> {
+        fn walk(dir: &Path, root: &Path, ext: &str, out: &mut Vec<String>) {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for e in entries.flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    walk(&p, root, ext, out);
+                } else if p.extension().is_some_and(|x| x == ext) {
+                    out.push(p.strip_prefix(root).unwrap().to_string_lossy().into_owned());
+                }
+            }
+        }
+        let root = source_scan::root();
+        let mut out = vec!["README.md".to_owned()];
+        walk(&root.join("docs/src"), &root, "md", &mut out);
+        walk(&root.join("crates"), &root, "rs", &mut out);
+        out.retain(|p| {
+            !p.contains("guides/migration-") && !p.contains("/tests/") && !p.contains("/target")
+        });
+        out.sort();
+        out
+    }
+
+    /// The workspace's iced line: (its version, its features).
+    fn workspace_iced(manifest: &str) -> Option<(String, Vec<String>)> {
+        let value = entry(manifest, "workspace.dependencies", "iced")?;
+        let version = strings(&value).into_iter().next()?;
+        let features = value
+            .find("features=[")
+            .map(|at| strings(&value[at..]))
+            .unwrap_or_default();
+        Some((version, features))
+    }
+
+    fn version_problems(files: &[(String, String)], workspace_version: &str) -> Vec<String> {
+        let mut problems = Vec::new();
+        for (path, text) in files {
+            for (line, v) in iced_versions(text) {
+                if minor(&v) != minor(workspace_version) {
+                    problems.push(format!(
+                        "{path}:{line}: `iced` is \"{v}\" here and the workspace builds against \"{workspace_version}\""
+                    ));
+                }
+            }
+        }
+        problems
+    }
+
+    /// **RFC-155 C3, A1-020: every `iced` version a snippet or sentence in the book, the README or a crate's docs gives is the
+    /// workspace's.** `01-install.md`: "snora targets **iced 0.14**" and `iced  = "0.14"`; `feature-flags.md`'s recipes; the
+    /// architecture page's "`iced = "0.14"` is a caret range". `check-version-snippets.sh` reads `snora*` snippets only (its
+    /// `SNIPPET_RE`), so an `iced` line could say 0.13 and pass. Read here, from every page outside the migration guides (the past), the
+    /// README and the crates' sources, against the workspace's `iced` line. **What it would not catch:** a version in prose with no `=`
+    /// ("iced 0.14" in a sentence), and the claim that snora *works* with the old version. The register's text for this row, `iced = {
+    /// version = "0.14", features = ["tokio"] }` "in the install snippet", is not on the page since 0.73 (the snippet is `iced  =
+    /// "0.14"`); what the page says now about the executor is the next test.
+    #[test]
+    fn every_iced_version_the_docs_give_is_the_workspaces() {
+        let manifest = read("Cargo.toml");
+        let (workspace_version, _) = workspace_iced(&manifest).expect("the workspace's iced line");
+        let files: Vec<(String, String)> = snippet_files()
+            .into_iter()
+            .map(|p| {
+                let t = read(&p);
+                (p, t)
+            })
+            .collect();
+        let problems = version_problems(&files, &workspace_version);
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        // The premise: it read the snippets (the install page, README, feature-flags twice, architecture), not nothing.
+        let found: usize = files.iter().map(|(_, t)| iced_versions(t).len()).sum();
+        assert!(
+            found >= 5,
+            "read {found} iced version(s); the premise is at least five"
+        );
+        // And the reader sees what it is meant to: a stale version in each of its shapes, on a scratch text.
+        let scratch = vec![(
+            "x.md".to_owned(),
+            "iced = \"0.13\"\niced  = { version = \"0.13.1\", default-features = false, features = [\n\"a\" ] }\nthe iced_core = \"0.99\" and snora-iced = \"0.99\"\niced = \"0.14\"\n".to_owned(),
+        )];
+        let problems = version_problems(&scratch, &workspace_version);
+        assert_eq!(problems.len(), 2, "{problems:?}");
+        assert!(problems[0].starts_with("x.md:1:") && problems[1].starts_with("x.md:2:"));
+    }
+
+    /// **RFC-155 C3, A1-020: snora puts iced's `tokio` executor on every application, so the application need not name one.**
+    /// `01-install.md`: "**snora runs your application on iced's `tokio` executor,** so you need not name one. It is kept on purpose".
+    /// That is the workspace's iced line naming `tokio`, with every crate that depends on iced inheriting that line (`workspace =
+    /// true`: a crate with an iced line of its own would be a second one that could drop it). The register's row asked that the book's
+    /// `iced` snippet carry `tokio`, because `toast::subscription` needed an executor; the subscription is gone (0.73.0) and the
+    /// reason is now the page's own (a panicking task does not stop the others, RFC-154), held by this. **What it would not catch:**
+    /// that the executor is *chosen* when an application's iced also enables `thread-pool` (iced's rule; RFC-154 measured it).
+    #[test]
+    fn snora_names_iceds_tokio_executor_on_every_crates_iced() {
+        let manifest = read("Cargo.toml");
+        let (_, features) = workspace_iced(&manifest).expect("the workspace's iced line");
+        assert!(
+            features.iter().any(|f| f == "tokio"),
+            "the workspace's iced line does not name tokio: {features:?}"
+        );
+        assert!(
+            read(INSTALL).contains("snora runs your application on iced's `tokio` executor"),
+            "{INSTALL} no longer says snora runs the application on iced's tokio executor"
+        );
+        let mut checked = 0;
+        for (name, text) in crate_manifests() {
+            for section in ["dependencies", "dev-dependencies"] {
+                if let Some(value) = entry(&text, section, "iced") {
+                    checked += 1;
+                    assert!(
+                        value.contains("workspace=true") && !value.contains("default-features"),
+                        "crates/{name}'s [{section}] iced line is `{value}`: it must inherit the workspace's (`workspace = true`) so that tokio stays"
+                    );
+                }
+            }
+        }
+        assert!(
+            checked >= 4,
+            "read {checked} iced dependency lines; the premise is at least four"
+        );
+    }
+}
