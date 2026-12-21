@@ -747,3 +747,90 @@ fn the_append_script_appends_one_line_and_refuses_a_row_of_the_wrong_shape() {
     assert_ne!(code, 0, "a missing CSV is refused, not created ({err})");
     assert!(!csv.exists(), "and not created");
 }
+
+// ---- D2-20: one bar ----------------------------------------------------------------------------------------------------------------
+
+/// The numbers written as the bar in each of its places: (where, the number). `binary-size.yaml`'s two comparisons, `check-budget-prose.py`'s
+/// `BAR`, and "(153,600 B)" in the two pages that state it.
+fn bar_figures() -> Vec<(String, u64)> {
+    let mut out = Vec::new();
+    let wf = without_comments(&read(".github/workflows/binary-size.yaml"));
+    for key in ["widgets_diff", "design_diff"] {
+        let needle = format!("{key} > ");
+        for (i, _) in wf.match_indices(&needle) {
+            let digits: String = wf[i + needle.len()..]
+                .chars()
+                .take_while(char::is_ascii_digit)
+                .collect();
+            out.push((
+                format!("binary-size.yaml `{key} > `"),
+                digits.parse().unwrap_or(0),
+            ));
+        }
+    }
+    let py = read("scripts/check-budget-prose.py");
+    if let Some(line) = py.lines().find(|l| l.starts_with("BAR = ")) {
+        out.push((
+            "check-budget-prose.py `BAR`".to_owned(),
+            line["BAR = ".len()..].trim().parse().unwrap_or(0),
+        ));
+    }
+    for page in [
+        "docs/src/contributing/feature-gating-criteria.md",
+        "docs/src/reference/binary-size-budget.md",
+    ] {
+        let text = read(page);
+        for (i, _) in text.match_indices("(153,600 B)") {
+            let _ = i;
+            out.push((format!("{page} `(153,600 B)`"), 153_600));
+        }
+        for (i, _) in text.match_indices("(") {
+            // "150 KiB (N B)": the figure in the parentheses after `150 KiB`.
+            if text[..i].ends_with("150 KiB ") {
+                let digits: String = text[i + 1..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit() || *c == ',')
+                    .filter(char::is_ascii_digit)
+                    .collect();
+                out.push((
+                    format!("{page} `150 KiB (N B)`"),
+                    digits.parse().unwrap_or(0),
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// **RFC-155 C1, D2-20: the 150 KiB bar is one number in every place it is written.** `feature-gating-criteria.md` indicator 2 and
+/// `binary-size-budget.md` say 150 KiB (153,600 B); `binary-size.yaml` warns at `153600` for `widgets_diff` and for `design_diff`
+/// (the second the page does not mention); `check-budget-prose.py`'s `BAR` is the divisor of "N% of the 153,600 B bar". Held here:
+/// **each of those figures is 153,600, which is 150 x 1024.** **What it would not catch:** a fifth place that writes the bar in
+/// words only ("150 KB", `release-process.md`: read, not held, since it states no number of bytes), or a changed bar changed in all
+/// places together (that is a decision, and the page says where to record it).
+#[test]
+fn the_150_kib_bar_is_one_number() {
+    let figures = bar_figures();
+    assert!(
+        figures.len() >= 6,
+        "premise: the bar is found in the workflow (2), the script (1) and the pages (3 or more): {figures:?}"
+    );
+    for place in [
+        "binary-size.yaml `widgets_diff",
+        "binary-size.yaml `design_diff",
+        "check-budget-prose.py",
+        "feature-gating-criteria.md",
+        "binary-size-budget.md",
+    ] {
+        assert!(
+            figures.iter().any(|(w, _)| w.contains(place)),
+            "premise: the bar is read from {place}: {figures:?}"
+        );
+    }
+    let bad: Vec<String> = figures
+        .iter()
+        .filter(|(_, n)| *n != 150 * 1024)
+        .map(|(w, n)| format!("{w} is {n}, not 153600"))
+        .collect();
+    assert!(bad.is_empty(), "\n  {}\n", bad.join("\n  "));
+}
