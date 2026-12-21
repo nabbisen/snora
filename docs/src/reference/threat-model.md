@@ -8,10 +8,18 @@ If you are reporting a suspected vulnerability, see
 
 ## What snora is, in security terms
 
-**A library, linked into your application's process.** It has no network
-client or server, no persistence, no IPC, no child processes, no
+**A library, linked into your application's process.** Its own code has no
+network client or server, no persistence, no IPC, no child processes, no
 credentials, and no privilege boundary of its own. It renders what your
 application hands it and returns an `iced::Element`.
+
+**One kind of IPC does reach your process through snora, on Linux:** a D-Bus
+read of the desktop's color scheme. iced's `linux-theme-detection` makes it at
+start, and snora's default build turns that feature on. snora's opt-in
+`system-appearance` feature makes the same kind of call for the color scheme
+and the contrast setting while the application runs. Leaving both off removes
+it; see [Supply chain and release](#4-supply-chain-and-release) (the advisories
+added at 0.53.0).
 
 That makes most of the usual categories inapplicable, and this document
 says so rather than inventing risk to fill a template. **There is one
