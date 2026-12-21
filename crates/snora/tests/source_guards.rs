@@ -1,4 +1,4 @@
-//! **Source guards: eight rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: nine rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -13,6 +13,7 @@
 //! | D6 | no crate reads an operating system's contrast preference (coverage tranche 4, P70) | a read is one call or one dependency line anywhere, and no drawn test sees it on a machine whose preference is off |
 //! | D7 | `snora::render` does not read `Responsive`, and has one definition (coverage tranche 4, P77) | a change that made `render` read the width would pass every test of a layout that does not use it |
 //! | D8 | a public item's doc does not point a reader to a module they cannot reach (coverage tranche 4, P81, audit C:T-5) | a pointer in a *public* module, which the reader can reach, is not read; and the paths in docs (D:T-9) are not held: see the request |
+//! | D9 | a frame's image is read only through `common::frame_pixels`, which asserts which renderer drew (RFC-155 S1, D3-45) | a test that wrote its own image would pass on whatever renderer `iced_test` silently fell back to, and read a pixel the run did not ask for |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -1299,5 +1300,202 @@ fn no_private_module_item_docs_point_a_reader_to_the_module() {
         "{} pointer(s) to a module page a reader cannot open:\n  {}",
         failures.len(),
         failures.join("\n  ")
+    );
+}
+
+// ---- D9: a frame's image is read only where the renderer is asserted --------------------------------------------------------------
+
+/// The one place a frame's image is written and decoded for a test to read.
+const FRAME_PIXELS_FILE: &str = "crates/snora/tests/common/mod.rs";
+
+/// The only other files that write a frame's image, each with the reason it asserts no renderer.
+const FRAME_IMAGE_EXCEPTIONS: [(&str, &str, &str); 1] = [(
+    "crates/snora-interaction/src/control/behaviour_tests.rs",
+    "The renderer is tiny-skia, always",
+    "it builds its own headless tiny-skia renderer (`iced_core::renderer::Headless`), whatever `ICED_TEST_BACKEND` says, and its module doc says so: no renderer is requested, so there is none to assert",
+)];
+
+/// The problems with how the files read a frame's image. `files` are (workspace-relative path, text) of every Rust file under
+/// `crates/`. A file names `matches_image` (comments stripped: a doc may talk about it) only if it is [`FRAME_PIXELS_FILE`], where
+/// `frame_pixels` must also compare the renderer in the file name with `ICED_TEST_BACKEND` in an `assert_eq!`, or an exception
+/// whose module doc says why.
+fn frame_image_problems(files: &[(String, String)]) -> Vec<String> {
+    let squash = |s: &str| s.split_whitespace().collect::<String>();
+    let mut problems = Vec::new();
+    for (path, raw) in files {
+        let code = strip_comments(raw);
+        if !code.contains("matches_image") {
+            continue;
+        }
+        if path == FRAME_PIXELS_FILE {
+            let body = code
+                .split("pub fn frame_pixels")
+                .nth(1)
+                .and_then(|rest| rest.split("\n}\n").next())
+                .map(squash)
+                .unwrap_or_default();
+            for (needle, what) in [
+                ("matches_image", "write the frame's image"),
+                (
+                    "ICED_TEST_BACKEND",
+                    "read the renderer the run asked for from `ICED_TEST_BACKEND`",
+                ),
+                (
+                    "assert_eq!(renderer,requested",
+                    "compare the renderer in the file's name with it in an `assert_eq!`",
+                ),
+            ] {
+                if !body.contains(needle) {
+                    problems.push(format!("{path}: `frame_pixels` must {what} (`{needle}` is not in its body): without the comparison a silent fallback to tiny-skia reports its pixels as wgpu's"));
+                }
+            }
+        } else if let Some((_, phrase, _)) =
+            FRAME_IMAGE_EXCEPTIONS.iter().find(|(f, _, _)| f == path)
+        {
+            if !raw.contains(phrase) {
+                problems.push(format!("{path}: writes a frame's image outside `frame_pixels` and no longer says \"{phrase}\" (its reason to be an exception)"));
+            }
+        } else {
+            problems.push(format!("{path}: writes a frame's image (`matches_image`) outside `common::frame_pixels`: the renderer that drew is not asserted, so a silent fallback passes (use `frame_pixels`, or list the file in `FRAME_IMAGE_EXCEPTIONS` with its reason)"));
+        }
+    }
+    // The premise: the scan saw the one place, so it is reading the files.
+    if !files
+        .iter()
+        .any(|(p, t)| p == FRAME_PIXELS_FILE && strip_comments(t).contains("matches_image"))
+    {
+        problems.push(format!("{FRAME_PIXELS_FILE}: not read, or no longer writes an image: the rule has nothing to hold"));
+    }
+    // Each exception is live and reasoned (the same rule as the other guards' allowlists).
+    for (file, _, reason) in FRAME_IMAGE_EXCEPTIONS {
+        if reason.trim().len() < 12 {
+            problems.push(format!("{file}: an exception with no reason written"));
+        }
+        if !files
+            .iter()
+            .any(|(p, t)| p == file && strip_comments(t).contains("matches_image"))
+        {
+            problems.push(format!("{file}: the exception matches nothing (the file does not write an image): delete it"));
+        }
+    }
+    problems
+}
+
+/// Every Rust file under `crates/` but this one, whose strings name the method it looks for.
+fn crate_files() -> Vec<(String, String)> {
+    rust_files("crates")
+        .into_iter()
+        .filter(|f| f != "crates/snora/tests/source_guards.rs")
+        .map(|f| {
+            let t = read(&f);
+            (f, t)
+        })
+        .collect()
+}
+
+/// **RFC-155 S1 (D3-45): a frame's pixels are read only where the renderer that drew them is asserted.** The 0.53.0 record in
+/// `contributing/consumer-requirements.md` says "Each test asserts which renderer drew its frame, from the frame's own file name",
+/// and `REQ-005` (current) says the rendered tests run on tiny-skia and on wgpu. **The sentence is a dated status block (N-12 of
+/// RFC-155 Unit 0), so this holds what it was about and still holds today, the pixel half**: `common::frame_pixels` compares the
+/// renderer named by `iced_test`'s file with `ICED_TEST_BACKEND`, and no other file in `crates/` writes a frame's image.
+///
+/// **What it does not hold, on purpose:** the tests that compare *hashes of two frames of one run* (`sidebar_tooltip_body.rs`,
+/// `public_control.rs`: "did this frame change", which does not depend on the renderer) and the keyboard and focus tests (which
+/// read no frame) assert no renderer, so the 0.53.0 sentence's "each test" is wider than what holds; **and the guard reads text**:
+/// it cannot see that `frame_pixels`' assertion fires (that needs a run on a machine where wgpu falls back); `examples/starter`
+/// writes an image too, but it is an example's own test, outside `crates/`.
+#[test]
+fn a_frames_image_is_read_only_through_the_renderer_asserting_helper() {
+    let files = crate_files();
+    assert!(
+        files.len() > 150,
+        "premise: the walk found only {} Rust files under crates/",
+        files.len()
+    );
+    let problems = frame_image_problems(&files);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D9 shown to see what it is for: a new file that writes an image, a `frame_pixels` without its comparison, a hash-only
+/// `frame_pixels`, an exception that lost its sentence, and a stale exception each fail; a comment that names `matches_image` does not.
+#[test]
+fn the_frame_image_rule_fails_each_edit_it_names() {
+    let real = crate_files();
+    assert!(
+        frame_image_problems(&real).is_empty(),
+        "premise: the real files pass"
+    );
+    let with = |extra: (&str, &str)| {
+        let mut v = real.clone();
+        v.push((extra.0.to_owned(), extra.1.to_owned()));
+        v
+    };
+    let edit = |file: &str, f: &dyn Fn(&str) -> String| -> Vec<(String, String)> {
+        real.iter()
+            .map(|(p, t)| {
+                if p == file {
+                    (p.clone(), f(t))
+                } else {
+                    (p.clone(), t.clone())
+                }
+            })
+            .collect()
+    };
+    let says = |problems: Vec<String>, what: &str| {
+        assert!(
+            problems.iter().any(|p| p.contains(what)),
+            "expected a problem naming {what:?}, got {problems:?}"
+        );
+    };
+    says(
+        frame_image_problems(&with((
+            "crates/snora/tests/new_drawn.rs",
+            "fn t() { snapshot.matches_image(dir.join(\"frame\")).unwrap(); }",
+        ))),
+        "crates/snora/tests/new_drawn.rs: writes a frame's image",
+    );
+    // A comment naming it is not a use.
+    assert!(
+        frame_image_problems(&with((
+            "crates/snora/tests/talks.rs",
+            "// `matches_image` writes a PNG\nfn t() {}"
+        )))
+        .is_empty()
+    );
+    says(
+        frame_image_problems(&edit(FRAME_PIXELS_FILE, &|t| {
+            t.replace(
+                "assert_eq!(\n        renderer, requested,",
+                "assert!(renderer.len() > 0, ",
+            )
+        })),
+        "compare the renderer",
+    );
+    says(
+        frame_image_problems(&edit(FRAME_PIXELS_FILE, &|t| {
+            t.replace(
+                "std::env::var(\"ICED_TEST_BACKEND\")",
+                "std::env::var(\"SOMETHING_ELSE\")",
+            )
+        })),
+        "`ICED_TEST_BACKEND`",
+    );
+    says(
+        frame_image_problems(&edit(FRAME_PIXELS_FILE, &|t| {
+            t.replace("matches_image", "matches_hash")
+        })),
+        "not read, or no longer writes an image",
+    );
+    says(
+        frame_image_problems(&edit(FRAME_IMAGE_EXCEPTIONS[0].0, &|t| {
+            t.replace("The renderer is tiny-skia, always", "A renderer")
+        })),
+        "no longer says",
+    );
+    says(
+        frame_image_problems(&edit(FRAME_IMAGE_EXCEPTIONS[0].0, &|t| {
+            t.replace("matches_image", "matches_hash")
+        })),
+        "matches nothing",
     );
 }
