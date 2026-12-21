@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const SIZE_CSV: &str = "docs/src/reference/binary-size-budget/binary-size.csv";
+const BUILD_CSV: &str = "docs/src/reference/build-cost-budget/compile-time.csv";
 
 // ---- A2-101: the engine-only build is the smaller one, and the CSV's own arithmetic holds ----------------------------------------
 
@@ -833,4 +834,229 @@ fn the_150_kib_bar_is_one_number() {
         .map(|(w, n)| format!("{w} is {n}, not 153600"))
         .collect();
     assert!(bad.is_empty(), "\n  {}\n", bad.join("\n  "));
+}
+
+// ---- C2-B15: the CSVs' commits are the bot's -------------------------------------------------------------------------------------
+
+fn git(dir: &Path, committer: &str, args: &[&str]) -> String {
+    let out = Command::new("git")
+        .current_dir(dir)
+        .args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ])
+        .args(args)
+        .env("GIT_AUTHOR_NAME", "someone")
+        .env("GIT_AUTHOR_EMAIL", "someone@example.invalid")
+        .env("GIT_COMMITTER_NAME", committer)
+        .env("GIT_COMMITTER_EMAIL", "committer@example.invalid")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .output()
+        .expect("git runs");
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}
+
+/// A repo with both CSVs and the exemption file (as `exempt`), and a way to commit a CSV change as a named committer. Returns the dir.
+fn history_repo(name: &str, exempt: &str) -> PathBuf {
+    let dir = fixture(
+        name,
+        &[
+            (SIZE_CSV, "h\n"),
+            (BUILD_CSV, "h\n"),
+            ("scripts/budget-csv-exemptions.txt", exempt),
+        ],
+        &["scripts/check-budget-csv-commits.sh"],
+    );
+    git(&dir, "someone", &["init", "-q", "-b", "main"]);
+    dir
+}
+
+/// Append `line` to `csv` and commit it as `committer` with `subject`; the new commit's full sha.
+fn commit_csv(dir: &Path, csv: &str, line: &str, committer: &str, subject: &str) -> String {
+    let path = dir.join(csv);
+    let mut text = std::fs::read_to_string(&path).unwrap();
+    text.push_str(line);
+    text.push('\n');
+    std::fs::write(&path, text).unwrap();
+    git(dir, committer, &["add", "--", csv]);
+    git(dir, committer, &["commit", "-q", "-m", subject]);
+    git(dir, committer, &["rev-parse", "HEAD"])
+}
+
+fn run_history(dir: &Path) -> (i32, String) {
+    let out = Command::new("bash")
+        .arg(dir.join("scripts/check-budget-csv-commits.sh"))
+        .arg(dir)
+        .output()
+        .expect("bash runs");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+const BOT: &str = "github-actions[bot]";
+
+/// **RFC-155 C1, C2-B15: after the bot's first row, every commit that touches a budget CSV is the bot's.** `binary-size-budget.md`
+/// ("Humans never edit the CSV directly") and `build-cost-budget.md` ("Do not hand-edit the CSV"). `scripts/check-budget-csv-commits.sh`
+/// reads `git log` of each CSV: from the first commit whose **committer** is `github-actions[bot]` on, each must be the bot's and carry
+/// the subject `docs: append (binary size|build cost) for [v]X.Y.Z [skip ci]`, or be named in `scripts/budget-csv-exemptions.txt` with a
+/// reason; an exemption that matches nothing fails; a shallow clone is refused. Run here on fixture repos, each case built commit by
+/// commit; **the real history is read by the docs job** (`fetch-depth: 0`), not here (a test cannot assume the history a CI checkout
+/// lacks). **What it would not catch:** a hand edit committed under the bot's name (a committer is what git was told), and a change
+/// to a CSV that was never committed.
+#[test]
+fn the_history_script_passes_the_bots_commits_and_fails_each_other_one() {
+    let sub = |what: &str, v: &str| format!("docs: append {what} for {v} [skip ci]");
+    // The control: a human era, then only the bot (both subjects, both tag shapes); an exempted human edit among them.
+    let dir = history_repo("history-good", "");
+    commit_csv(
+        &dir,
+        SIZE_CSV,
+        "0.1.0,human",
+        "someone",
+        "by hand, before the bot",
+    );
+    commit_csv(
+        &dir,
+        SIZE_CSV,
+        "0.2.0,bot",
+        BOT,
+        &sub("binary size", "0.2.0"),
+    );
+    commit_csv(
+        &dir,
+        BUILD_CSV,
+        "0.2.0,bot",
+        BOT,
+        &sub("build cost", "v0.2.0"),
+    );
+    commit_csv(
+        &dir,
+        SIZE_CSV,
+        "0.3.0,bot",
+        BOT,
+        &sub("binary size", "0.3.0"),
+    );
+    let (code, err) = run_history(&dir);
+    assert_eq!(code, 0, "the control passes: {err}");
+    // A human edit after the bot's first row.
+    let human = commit_csv(&dir, SIZE_CSV, "0.3.0,fixed", "someone", "fix a number");
+    let (code, err) = run_history(&dir);
+    assert_eq!(code, 1, "a human commit after the bot's first fails");
+    assert!(
+        err.contains("was committed by 'someone'") && err.contains(&human[..7]),
+        "{err}"
+    );
+    // The same edit named as an exemption passes, and an exemption naming nothing fails.
+    std::fs::write(
+        dir.join("scripts/budget-csv-exemptions.txt"),
+        format!("{human} fixing a number the bot wrote wrongly\n"),
+    )
+    .unwrap();
+    let (code, err) = run_history(&dir);
+    assert_eq!(code, 0, "an exempted commit passes: {err}");
+    std::fs::write(
+        dir.join("scripts/budget-csv-exemptions.txt"),
+        format!("{human} why\n{} why\n", "0".repeat(40)),
+    )
+    .unwrap();
+    let (code, err) = run_history(&dir);
+    assert_eq!(code, 1, "an exemption that matches nothing fails");
+    assert!(err.contains("matches no commit"), "{err}");
+    // An exemption without a reason, and one that is not a full sha, are refused.
+    std::fs::write(
+        dir.join("scripts/budget-csv-exemptions.txt"),
+        format!("{human}\n"),
+    )
+    .unwrap();
+    assert!(run_history(&dir).1.contains("has no reason"));
+    std::fs::write(
+        dir.join("scripts/budget-csv-exemptions.txt"),
+        format!("{} why\n", &human[..7]),
+    )
+    .unwrap();
+    assert!(run_history(&dir).1.contains("is not a full sha"));
+    // A bot commit with another subject; a bot commit on the other CSV.
+    let dir = history_repo("history-subject", "");
+    commit_csv(
+        &dir,
+        SIZE_CSV,
+        "0.2.0,bot",
+        BOT,
+        &sub("binary size", "0.2.0"),
+    );
+    commit_csv(
+        &dir,
+        BUILD_CSV,
+        "0.2.0,bot",
+        BOT,
+        &sub("build cost", "0.2.0"),
+    );
+    commit_csv(&dir, BUILD_CSV, "0.3.0,bot", BOT, "docs: tidy the CSV");
+    let (code, err) = run_history(&dir);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains("not 'docs: append ... for <tag> [skip ci]'"),
+        "{err}"
+    );
+    let dir = history_repo("history-other", "");
+    commit_csv(
+        &dir,
+        SIZE_CSV,
+        "0.2.0,bot",
+        BOT,
+        &sub("binary size", "0.2.0"),
+    );
+    commit_csv(
+        &dir,
+        BUILD_CSV,
+        "0.2.0,bot",
+        BOT,
+        &sub("build cost", "0.2.0"),
+    );
+    commit_csv(&dir, BUILD_CSV, "0.3.0,human", "someone", "by hand");
+    assert_eq!(run_history(&dir).0, 1, "the second CSV is read too");
+    // No bot commit at all: the boundary is not found, and passing would be seeing nothing.
+    let dir = history_repo("history-none", "");
+    commit_csv(&dir, SIZE_CSV, "0.1.0,human", "someone", "by hand");
+    commit_csv(&dir, BUILD_CSV, "0.1.0,human", "someone", "by hand");
+    let (code, err) = run_history(&dir);
+    assert_eq!(code, 1);
+    assert!(err.contains("the boundary is not found"), "{err}");
+    // A shallow clone is refused.
+    let shallow = dir
+        .parent()
+        .unwrap()
+        .join("budget_pipeline-history-shallow");
+    let _ = std::fs::remove_dir_all(&shallow);
+    git(
+        dir.parent().unwrap(),
+        "someone",
+        &[
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            &format!("file://{}", dir.display()),
+            shallow.to_str().unwrap(),
+        ],
+    );
+    std::fs::create_dir_all(shallow.join("scripts")).unwrap();
+    std::fs::copy(
+        dir.join("scripts/check-budget-csv-commits.sh"),
+        shallow.join("scripts/check-budget-csv-commits.sh"),
+    )
+    .unwrap();
+    let (code, err) = run_history(&shallow);
+    assert_eq!(code, 1);
+    assert!(err.contains("shallow"), "{err}");
 }

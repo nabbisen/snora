@@ -545,6 +545,11 @@ jobs:
         # page's update, on purpose: a page that quotes the previous release as the latest is a stale record. It checks
         # named numbers only (the header of the script lists them).
         run: python3 scripts/check-budget-prose.py
+      - name: Only the release bot has committed to the budget CSVs since its first row (RFC-155 C1)
+        # The budget pages say the two CSVs are bot-only ("Humans never edit the CSV directly"). This reads `git log` of each: after the
+        # bot's first commit, every commit that touches one is the bot's with the bot's subject, or is named in
+        # scripts/budget-csv-exemptions.txt with a reason. It needs this job's full checkout (`fetch-depth: 0`) and refuses a shallow one.
+        run: scripts/check-budget-csv-commits.sh
       - name: Changelog is well-formed (RFC-107)
         # Seven rules, including that a released entry still says what
         # it said at its own tag. That one compares against `git show

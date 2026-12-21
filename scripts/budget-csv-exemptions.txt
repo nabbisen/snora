@@ -1,0 +1,4 @@
+# Commits that touch a budget CSV after the bot's first row and are not the bot's. Read by scripts/check-budget-csv-commits.sh.
+# One `<full sha> <reason>` per line. An entry that matches nothing fails the script.
+8c363109e772ebd09e811fb1b7ef3f57365729a8 "Release 0.35.0" (2026-08-18): the release commit added the `design_overhead_ratio` column to compile-time.csv's header by hand (RFC-050; a schema change, which the bot only appends rows and cannot make)
+68861237d5e2c7558096b3e5874af81833636633 Revert of the 9.9.9 rows a scratch tag produced (2026-09-02): the bot wrote rows for a tag that was never a release, and the two CSVs were put back by hand (release-process.md names the revert)
