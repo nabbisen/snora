@@ -235,6 +235,75 @@ finding F-1 false.** It is corrected above. All three answers still hold, and fo
 
     stikk hears nothing until the ruling, as Q-3 says.
 
+## After Unit 0 (2026-12-22): brought back to the owner
+
+Unit 0 Step B ran once on GitHub's runners (run 50480093546, on `ea6c280`): 42 jobs, 84 rows, 0 capture errors. **The
+positive control saw its held default frame in 6 of 6 rows on each platform**, so each "no default frame seen" was read
+by a method shown to see one. The full tables are in the dev team's request (`rfc156-unit0b`). The architect recounted the
+at-once rows from the 84 raw row files. **Limits:** none of the runners was a desktop session (Linux was Xvfb with no
+window manager or compositor; the macOS and Windows runners were headless sessions); macOS samples only every 479 to
+2,197 ms, so a shorter default frame there is not excluded; each cell was run 3 times.
+
+### What was measured
+
+- **When the system answers at once, the first frame already shows its answer:**
+  - macOS: 12 of 12 runs;
+  - Windows: 12 of 12 runs;
+  - Linux: 11 of 12 runs. In the one other run, the window's pixels showed the default for at most about 63 ms, while the
+    program's own first-frame event said it showed the answer. Why the two disagree is not known.
+- **The item reached `update` before the first frame in 36 of 36 at-once runs,** on every platform.
+- **A silent or slow system (Linux, the stand-in portal):**
+  - The first frame came about 200 ms later than with a system that answers at once, in a program started later in the run.
+    The figure did not depend on how late the system answered (300 ms, 1 s, 3 s, or never). It matches iced's own
+    200 ms read (F-3), which is INFERRED from the match and not shown by a run with that read off.
+  - **The first frame did not wait for the answer.** The default stood until the item arrived.
+  - In a program started first on a fresh runner, the cold start's own spread hides the delay.
+- **The slow first frames on macOS (1.2 to 2.4 s) and Windows (1.6 to 2.2 s), in a program started first,** are the cold
+  start. The control, whose system answers at once, has the same.
+
+### Recommendation: S-1, nothing changes in code
+
+Checked against the criteria ruled before the numbers came in (P-2):
+1. **No extra call:** met. Nothing changes.
+2. **A silent system delays the first frame by a stated bound at most:** met.
+   - On Linux the bound is about 200 ms, and it is iced's own read. snora adds no wait.
+   - On macOS and Windows no silent case can be made on a runner, and the cold start, not the system, sets the first frame.
+   - The book prints both, as measured.
+3. **One reader:** met.
+4. **What a person sees first, stated for each platform as measured:** the book paragraph below.
+
+**Why not S-2.** Its own condition (P-2) was "only if Unit 0 shows the item then reaches `update` before the first frame".
+- When the system answers at once, the item already does so, in 36 of 36 runs. S-2 has nothing to bring forward.
+- It would change what a slow system does:
+  - every first frame would wait up to a new bound;
+  - "holds nothing up" (`system.rs:41-42`) and the book's sentence would become false (A-3);
+  - on macOS and Windows, mundy's read has no working time limit (F-3), so snora would need a bound mechanism of its own.
+- The gain would be the default frame avoided for systems that answer late but within the bound. That is not measured on
+  any desktop, and seen on runners only with a stand-in portal on Linux.
+- This is judged by gain, not by cost: the measured gain for a prompt system is nil.
+
+**S-3 does not come back.** It was only for the case where S-1 and S-2 both fail, and S-1 does not.
+
+### What S-1 prints, and when (A-3)
+
+**No printed promise is withdrawn or changed in meaning.** Two places gain what was measured:
+- **`guides/accessibility.md`, "The first item can be late":** "Which appearance the window's first frame showed was not
+  measured" is replaced with the paragraph above, in short, with the limits.
+- **`snora::system`'s rustdoc (`system.rs:39-40`):** "Your application is drawn with its own default from its first frame"
+  is true of the code, but a reader may take it as "the first frame always shows the default". It becomes: give your
+  application a default from its first frame, since it stands until the system answers; when the system answered first
+  (every runner measured but one Linux run), that frame already shows the answer.
+  - A documentation entry, not Changed: no behaviour and no promise changes.
+
+**Timing:** both are made at the 0.74 cut if the owner rules before it, otherwise in the next minor.
+
+**stikk** then receives one short answer, as P-3 and V-3 said. Our sentence to stikk ("may see the application's own
+default for over half a second") was true for a slow system and is not borne out for a prompt one. The answer says so, with
+the measurement and its limits. No book sentence was false (A-4 had already said the frame was not measured), so the
+migration guide needs no re-check line.
+
+**Q-4. Choose S-1, with the two texts above, at the 0.74 cut if ruled before it, and one answer to stikk?** **Suggest: yes.**
+
 ## Review against snora's principles
 
 | Principle | How this RFC meets it |
