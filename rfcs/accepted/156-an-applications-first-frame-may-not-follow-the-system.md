@@ -304,6 +304,16 @@ migration guide needs no re-check line.
 
 **Q-4. Choose S-1, with the two texts above, at the 0.74 cut if ruled before it, and one answer to stikk?** **Suggest: yes.**
 
+The options, as asked by the owner (2026-12-22):
+
+| | Option | For | Against |
+|---|---|---|---|
+| **A** | **S-1, texts at the 0.74 cut** (recommended) | Meets all four criteria; the book stops saying "not measured" as soon as it can; one answer to stikk with a released page to point at | None found |
+| B | S-1, texts in 0.75 | A smaller 0.74 cut | The book keeps "not measured" for a release with the numbers in hand; nothing gained by waiting |
+| C | S-2, a bounded first read | Would replace the default with the answer for a system that answers late but within the bound | Nothing to bring forward for a prompt system (36 of 36); every silent system's first frame waits; "holds nothing up" becomes false (a Changed entry); macOS and Windows need a bound of snora's own |
+| D | S-3, the window hidden until the answer | The default is never seen | An extra call for every application (fails criterion 1); ruled to return only if S-1 and S-2 both fail |
+| E | Measure more first (a desktop session; finer macOS sampling) | Narrows the limits above | No desktop session on a runner, and none on this machine (no real windows); S-1's criteria are already met, and a short macOS default frame, if any, is one S-2 would not remove either (the item is already first) |
+
 ## Review against snora's principles
 
 | Principle | How this RFC meets it |
