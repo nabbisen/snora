@@ -535,6 +535,12 @@ jobs:
         # precedent: a gate ships only once the number it checks is
         # known and stable).
         run: python3 scripts/check-built-links.py
+      - name: Every relative Markdown link in the repository resolves (RFC-155 C3)
+        # `check-built-links.py` reads the built book and cannot see `rfcs/`, `CHANGELOG.md` or the READMEs; fourteen handoff back-links had
+        # gone stale there unnoticed (2026-09-01) because an RFC moves between `accepted/`, `done/` and `archive/` as it ships. This reads
+        # every tracked Markdown file. It was manual from RFC-064 on ("the count is zero today and should be stable for a release before a
+        # gate is pointed at it"): 643 links, 0 broken, on the day it was wired here.
+        run: python3 scripts/check-repo-links.py
       - name: Version snippets match workspace version (RFC-074 / RFC-087)
         run: scripts/check-version-snippets.sh
       - name: Every feature combination icons.md offers is a row of the feature matrix (coverage tranche 4, P93)

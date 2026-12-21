@@ -9,10 +9,11 @@ between `accepted/`, `done/` and `archive/` as it ships.
 Checks every relative `.md` link in every tracked Markdown file outside
 `target/`, `.git/`, `docs/book/` and `.git-exclude/`.
 
-Manual for now, per RFC-064's precedent: the count is zero today and
-should be stable for a release before a gate is pointed at it. RFC-087
-covers wiring the existing manual checks into CI; this one joins that
-question rather than pre-empting it.
+Manual from RFC-064 on, per its precedent: the count was zero and should be
+stable for a release before a gate is pointed at it. Wired into CI's `docs`
+job (RFC-155 C3), when it had been zero for the releases since: a move of an
+RFC between `accepted/`, `done/` and `archive/` that leaves a link behind now
+fails the push that moves it, not the next time someone runs this by hand.
 """
 
 import os

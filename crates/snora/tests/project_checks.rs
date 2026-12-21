@@ -2894,6 +2894,21 @@ mod migration_guides {
 mod book_references {
     use super::*;
 
+    /// **RFC-155 C3: the `docs` job runs `check-repo-links.py`.** The script reads every relative Markdown link in the tracked tree
+    /// (`rfcs/`, the READMEs and the changelog included, which the built-book check cannot see); it was run by hand until C3, and an
+    /// RFC move that left a link behind showed only when someone ran it. **What it would not catch:** the script going stale in what
+    /// it reads (its own `SKIP` list) and a link that resolves to the wrong page.
+    #[test]
+    fn the_docs_job_runs_the_repository_link_check() {
+        let ci = read(".github/workflows/ci.yaml");
+        let docs = super::engine_only_probe::job(&ci, "docs").expect("the docs job");
+        assert!(
+            docs.lines()
+                .any(|l| l.trim() == "run: python3 scripts/check-repo-links.py"),
+            "the docs job does not run scripts/check-repo-links.py"
+        );
+    }
+
     // ---- A2-033, A2-053, A2-064, A2-072: the book's commands and backticked paths name things that exist --------------------------------
 
     /// A scratch tree for `check-book-repo-references.py`: a workspace of twelve example packages (`snora-example-a0` ... `a11`, in
