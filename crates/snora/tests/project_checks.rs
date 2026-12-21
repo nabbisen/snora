@@ -5,7 +5,11 @@
 //! `engine_only_probe` (the engine-only line is the probe, and a pull request builds it), `iced_snippets` (the iced version and
 //! executor the book gives), `no_accessibility_crate` (the lockfile), `advisory_chains` (a job reads the chains `deny.toml` gives),
 //! `guide_content` (a migration guide is a guide) and `release_shape` (the advisory scan is scheduled and the release runs none).
-//! C4 adds to this file where no existing file fits. (Renamed from `budget_pipeline.rs` in C2's last commit, as its review ruled: the file
+//! C4 (the last of the group) adds `renderer_parity` (the parity gate's behaviour and its CI wiring), `advisory_gate` (the gate refuses an
+//! unset advisory class and downloads only the pinned scanner), `issue_templates` (the issue forms the book links to exist) and
+//! `security_policy` (the threat model and `SECURITY.md` promise the same response); and to `release_shape` (no registry token, the signature
+//! check first), `no_accessibility_crate` (no manifest or source names AccessKit) and `budget_pipeline` (`measure-render-cost.sh`'s packages,
+//! profile and row). Later work adds to this file where no existing file fits. (Renamed from `budget_pipeline.rs` in C2's last commit, as its review ruled: the file
 //! held three subjects and the name said one; C1's README keeps the old name, a record of its time.)
 //!
 //! RFC-155 C1 (A2-101, D2-12, D2-15, D2-19, D2-22, D2-20, C2-B15) and C2 (D2-19 second half, C2-B01, C2-B02, C2-B14, C2-B17, and what is
