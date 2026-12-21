@@ -3055,7 +3055,7 @@ mod feature_recipe {
     }
 
     /// `name`'s dependency line in a manifest's `[dependencies]`: (does it turn the crate's defaults off, its features).
-    fn dependency(manifest: &str, name: &str) -> Option<(bool, BTreeSet<String>)> {
+    pub(super) fn dependency(manifest: &str, name: &str) -> Option<(bool, BTreeSet<String>)> {
         let value = entry(manifest, "dependencies", name)?;
         let features = value
             .find("features=[")
@@ -3584,5 +3584,189 @@ mod literal_sizes {
             vec!["crates/zed/src/a.rs:1".to_owned()]
         );
         assert!(unscanned_calls(&scratch, &["crates/zed/src".to_owned()]).is_empty());
+    }
+}
+
+/// The engine-only line the install page gives is `examples/size_probe_engine`, and a pull request builds it on its own (A1-033).
+mod engine_only_probe {
+    use super::feature_recipe::dependency;
+    use super::*;
+
+    const PAGE: &str = "docs/src/getting-started/01-install.md";
+    const PROBE: &str = "examples/size_probe_engine/Cargo.toml";
+    const CI: &str = ".github/workflows/ci.yaml";
+    const SCRIPT: &str = "scripts/check-engine-only.sh";
+
+    /// The first ```toml fence after the `## Engine-only build` heading, as a `[dependencies]` table.
+    fn page_line(page: &str) -> Option<String> {
+        let rest = &page[page.find("## Engine-only build")?..];
+        let rest = &rest[rest.find("```toml\n")? + "```toml\n".len()..];
+        Some(format!(
+            "[dependencies]\n{}\n",
+            &rest[..rest.find("\n```")?]
+        ))
+    }
+
+    /// Where the probe's `snora` line and the page's differ: turning defaults off, and the features named.
+    fn line_problems(page: &str, probe: &str) -> Vec<String> {
+        let Some(line) = page_line(page) else {
+            return vec![format!(
+                "{PAGE}: no ```toml fence after `## Engine-only build`"
+            )];
+        };
+        match (dependency(&line, "snora"), dependency(probe, "snora")) {
+            (None, _) => vec!["the page's engine-only fence has no `snora` line".to_owned()],
+            (_, None) => vec![format!("{PROBE} has no `snora` dependency")],
+            (Some((page_off, page_features)), Some((probe_off, probe_features))) => {
+                let mut problems = Vec::new();
+                if !page_off {
+                    problems.push(
+                        "the page's engine-only line does not turn snora's defaults off".to_owned(),
+                    );
+                }
+                if page_off != probe_off {
+                    problems.push(format!(
+                        "default-features = false is {page_off} on the page and {probe_off} in the probe"
+                    ));
+                }
+                if page_features != probe_features {
+                    problems.push(format!(
+                        "the page's line names features {page_features:?} and the probe's {probe_features:?}"
+                    ));
+                }
+                problems
+            }
+        }
+    }
+
+    /// The text of the job `name` in a workflow: from its key to the next job's key.
+    fn job(workflow: &str, name: &str) -> Option<String> {
+        let key = format!("  {name}:");
+        let mut lines = workflow.lines().skip_while(|l| *l != key.as_str());
+        let mut out = vec![lines.next()?];
+        for l in lines {
+            let is_key = l.starts_with("  ")
+                && !l.starts_with("   ")
+                && l.trim_end().ends_with(':')
+                && !l.trim_start().starts_with('#');
+            if is_key {
+                break;
+            }
+            out.push(l);
+        }
+        Some(out.join("\n"))
+    }
+
+    /// **RFC-155 C3, A1-033: the line the install page gives for an engine-only build is the probe a pull request builds, on its own.**
+    /// `01-install.md`: `snora = { version = "0.73", default-features = false }`. That line was built only by `binary-size.yaml`, on a
+    /// push to `main`, and the pull-request gates check `--no-default-features --features iced-default`, which is not the bare line,
+    /// under `--workspace` where unification can hide a feature the line does not enable. `scripts/check-engine-only.sh` is
+    /// `cargo check -p snora-size-probe-engine` and nothing else, run by the `opt-out-probe` job. Held here, on the real files: the
+    /// probe's `snora` line is the page's (defaults off, no features named), so that building the probe is building the line; and
+    /// the job runs the script. **What it would not catch:** that the application written against the line *works* (it is checked, not
+    /// run), and the other half of the sentence, that the engine alone is what is built (the tree, A1-034, is not this row's).
+    #[test]
+    fn the_engine_only_line_is_the_probe_and_a_pull_request_builds_it() {
+        let problems = line_problems(&read(PAGE), &read(PROBE));
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        let job = job(&read(CI), "opt-out-probe").expect("the opt-out-probe job");
+        assert!(
+            job.lines().any(|l| l.trim() == format!("run: {SCRIPT}")),
+            "the opt-out-probe job does not run {SCRIPT}:\n{job}"
+        );
+        // And the script is the whole command the claim is about: `-p` the probe, no `--workspace`, no `--all-features`, no `--features`.
+        let script = read(SCRIPT);
+        let checks: Vec<&str> = script
+            .lines()
+            .filter(|l| {
+                l.trim_start().starts_with("if cargo check")
+                    || l.trim_start().starts_with("cargo check")
+            })
+            .collect();
+        assert!(!checks.is_empty(), "no `cargo check` line in {SCRIPT}");
+        for line in checks {
+            assert!(line.contains("-p \"$PROBE\""), "{line}");
+            for flag in [
+                "--workspace",
+                "--all-features",
+                "--features",
+                "--no-default-features",
+                "--all",
+            ] {
+                assert!(
+                    !line.contains(flag),
+                    "{SCRIPT}: `{flag}` on `{line}` would make it not the bare line"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_engine_only_rule_passes_the_real_files_and_fails_each_edit() {
+        let (page, probe, ci) = (read(PAGE), read(PROBE), read(CI));
+        assert!(line_problems(&page, &probe).is_empty());
+        let edit = |text: &str, old: &str, new: &str| {
+            assert!(text.contains(old), "the edit's text is not there: {old}");
+            text.replacen(old, new, 1)
+        };
+        let fails = |page: &str, probe: &str, needle: &str| {
+            let problems = line_problems(page, probe);
+            assert!(
+                problems.iter().any(|p| p.contains(needle)),
+                "expected `{needle}` in {problems:?}"
+            );
+        };
+        // The probe grows a feature, or leaves defaults on; the page's line grows one, or leaves defaults on, or the heading is renamed.
+        fails(
+            &page,
+            &edit(
+                &probe,
+                "version = \"0.73\", default-features = false }",
+                "version = \"0.73\", default-features = false, features = [\"widgets\"] }",
+            ),
+            "names features",
+        );
+        fails(
+            &page,
+            &edit(
+                &probe,
+                "version = \"0.73\", default-features = false",
+                "version = \"0.73\"",
+            ),
+            "default-features = false is true on the page and false in the probe",
+        );
+        fails(
+            &edit(
+                &page,
+                "snora = { version = \"0.73\", default-features = false }",
+                "snora = { version = \"0.73\" }",
+            ),
+            &probe,
+            "does not turn snora's defaults off",
+        );
+        fails(
+            &edit(&page, "## Engine-only build", "## Engine build"),
+            &probe,
+            "no ```toml fence after",
+        );
+        // The job: with the step gone, or the step in another job, it is not the opt-out-probe job's.
+        let step = "      - name: The engine-only line builds on its own (RFC-155 C3, A1-033)";
+        assert!(job(&ci, "opt-out-probe").unwrap().contains(step));
+        let gone = ci.replace(
+            "        run: scripts/check-engine-only.sh\n",
+            "        run: true\n",
+        );
+        assert!(
+            !job(&gone, "opt-out-probe")
+                .unwrap()
+                .contains("check-engine-only.sh")
+        );
+        assert!(
+            job(&ci, "msrv").is_some()
+                && !job(&ci, "msrv").unwrap().contains("check-engine-only.sh")
+        );
+        // The job ends where the next begins: the one before `msrv` does not run into it.
+        assert!(!job(&ci, "opt-out-probe").unwrap().contains("\n  msrv:"));
+        assert!(job(&ci, "nonexistent").is_none());
     }
 }

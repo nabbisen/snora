@@ -405,6 +405,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: The opt-out resolves as RFC-112 specifies
         run: scripts/check-opt-out-probe.sh
+      - name: The engine-only line builds on its own (RFC-155 C3, A1-033)
+        # `getting-started/01-install.md` gives `snora = { version, default-features = false }` for an application that supplies all of
+        # its own parts. That line was built only by `binary-size.yaml`, on a push to `main` after a release; the gates above check
+        # `--no-default-features --features iced-default`, which is not the bare line, and check it under `--workspace`, where feature
+        # unification can hide a feature the line does not enable. This is `cargo check -p snora-size-probe-engine`, and nothing else.
+        run: scripts/check-engine-only.sh
 
   msrv:
     # Audit 2026-09-12 (R-1): `rust-version` is a published contract every
