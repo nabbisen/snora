@@ -336,16 +336,12 @@ jobs:
         run: cargo check -p snora-widgets --no-default-features --features iced-default
       - name: snora-design has no iced dependency (Q3)
         # Verify the iced-free guarantee: snora-design's dependency tree must
-        # not include iced. `cargo tree` is the authoritative tool; a clean
-        # exit with no iced lines means the gate holds.
-        run: |
-          TREE=$(cargo tree -p snora-design --prefix none)
-          if echo "$TREE" | grep -q "^iced "; then
-            echo "ERROR: snora-design depends on iced — Q3 gate violated"
-            echo "$TREE"
-            exit 1
-          fi
-          echo "Q3 pass: no iced in snora-design dependency tree"
+        # not include iced. `cargo tree` is the authoritative tool. RFC-155 S1
+        # (N-7): this used to grep `^iced ` -- the crate named `iced` alone --
+        # so a dependency on `iced_core` or `iced_widget` passed. It now
+        # refuses every `iced`, `iced_*` and `iced-*` crate, and any other
+        # snora crate (the leaf); `scripts/check-iced-free-leaves.sh` says how.
+        run: scripts/check-iced-free-leaves.sh snora-design
       - name: snora-core has no iced dependency, under any feature (RFC-083)
         # Same mechanism as the snora-design gate above, checked under
         # --all-features specifically: that is exactly the combination
@@ -353,14 +349,10 @@ jobs:
         # (and winit, and iced's `advanced` feature) into snora-core, the
         # vocabulary crate whose entire identity is "no GUI dependency" —
         # and the combination docs.rs builds, which is how this was found.
-        run: |
-          TREE=$(cargo tree -p snora-core --all-features --prefix none)
-          if echo "$TREE" | grep -q "^iced "; then
-            echo "ERROR: snora-core depends on iced under --all-features — RFC-083 gate violated"
-            echo "$TREE"
-            exit 1
-          fi
-          echo "RFC-083 pass: no iced in snora-core --all-features dependency tree"
+        #
+        # RFC-155 S1 (N-7): widened from the crate named `iced` to every iced
+        # crate, as the step above (`scripts/check-iced-free-leaves.sh`).
+        run: scripts/check-iced-free-leaves.sh snora-core --all-features
       - name: Workspace iced features are all used (RFC-088 Q-3)
         # The general property RFC-083's gates above don't check: not "does
         # a crate depend on iced" but "does the workspace ask iced for a
