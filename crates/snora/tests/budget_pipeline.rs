@@ -2406,3 +2406,104 @@ fn the_bar_column_rule_passes_a_good_set_and_fails_each_edit() {
         "does not compare",
     );
 }
+
+// ---- C2-C01: each metric's workflow appends to the CSV the page's table names -----------------------------------------------------
+
+/// The rows of `build-cost-budget.md`'s opening table (`Metric | CSV file | Workflow`): (metric, the CSV link's text, its target,
+/// the workflow named in the code span).
+fn metric_table(page: &str) -> Vec<(String, String, String, String)> {
+    page.split("Snora tracks two build-cost metrics per release:")
+        .nth(1)
+        .unwrap_or("")
+        .lines()
+        .skip_while(|l| !l.starts_with('|'))
+        .take_while(|l| l.starts_with('|'))
+        .skip(2)
+        .map(|l| {
+            let c: Vec<&str> = l.trim_matches('|').split('|').map(str::trim).collect();
+            let link = c[1];
+            let text = first_span(link).unwrap_or_default();
+            let target = link
+                .split("](")
+                .nth(1)
+                .and_then(|r| r.strip_suffix(')'))
+                .unwrap_or("")
+                .to_owned();
+            (
+                c[0].to_owned(),
+                text,
+                target,
+                first_span(c[2]).unwrap_or_default(),
+            )
+        })
+        .collect()
+}
+
+/// **RFC-155 C2, C2-C01: each of the two metrics is appended to the CSV the page's table names, by the workflow it names, on every
+/// tag.** `build-cost-budget.md`: "Snora tracks two build-cost metrics per release", with a table of metric, CSV file and workflow.
+/// D2-19 holds the workflows' own shape (`both_workflows_append_a_row_on_a_tag_and_only_then`); this ties the **page's names to it**:
+/// the table has two rows, each CSV link's text is its target, the target (from `docs/src/reference/`) is the CSV the budget tests read
+/// and a file that exists, the named workflow exists under `.github/workflows/`, and **that workflow's append and commit-back steps
+/// are tag-only and write that path** (`file_pattern`, the `>>` redirect, and for the size row the append script's own `CSV_PATH`).
+/// **What it would not catch:** a row that is not appended because the workflow did not run (the release checklist; D2-19's script),
+/// and a third metric added to the workflows and not the page (nothing lists the workflows' metrics but this table).
+#[test]
+fn the_page_tables_workflow_appends_to_the_page_tables_csv_on_a_tag() {
+    let rows = metric_table(&read("docs/src/reference/build-cost-budget.md"));
+    assert_eq!(rows.len(), 2, "premise: two metrics: {rows:?}");
+    let steps_and_cmds = [
+        (
+            "Append row to budget CSV",
+            "scripts/append-binary-size-row.sh",
+        ),
+        (
+            "Append row to compile-time CSV",
+            "scripts/measure-compile-time.sh",
+        ),
+    ];
+    let expected = [
+        (SIZE_CSV, "binary-size.yaml"),
+        (BUILD_CSV, "build-cost.yaml"),
+    ];
+    let mut problems = Vec::new();
+    for (i, (metric, text, target, workflow)) in rows.iter().enumerate() {
+        let csv = format!("docs/src/reference/{target}");
+        if *text != *target {
+            problems.push(format!(
+                "{metric}: the CSV link's text `{text}` is not its target `{target}`"
+            ));
+        }
+        if csv != expected[i].0 {
+            problems.push(format!(
+                "{metric}: the table names `{csv}`, the budget tests read `{}`",
+                expected[i].0
+            ));
+        }
+        if !source_scan::root().join(&csv).is_file() {
+            problems.push(format!("{metric}: `{csv}` is not a file"));
+        }
+        let path = format!(".github/workflows/{workflow}");
+        if !source_scan::root().join(&path).is_file() {
+            problems.push(format!("{metric}: the workflow `{workflow}` is not a file"));
+            continue;
+        }
+        let wf = read(&path);
+        // The step that appends is named by the workflow; the row it writes goes to the page's CSV.
+        let (step, _) = steps_and_cmds[i];
+        let cmd = if i == 0 {
+            steps_and_cmds[0].1
+        } else {
+            csv.as_str()
+        };
+        problems.extend(append_problems(workflow, &wf, &csv, step, cmd));
+        if i == 0
+            && !read("scripts/append-binary-size-row.sh")
+                .contains(&format!("CSV_PATH=\"$WORKSPACE_DIR/{csv}\""))
+        {
+            problems.push(format!(
+                "scripts/append-binary-size-row.sh does not append to `{csv}`"
+            ));
+        }
+    }
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
