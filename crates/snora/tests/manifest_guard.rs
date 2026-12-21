@@ -35,7 +35,7 @@
 
 mod source_scan;
 use source_scan::{
-    crate_manifests, dep_has, entries, entry, feature, is_exactly, read, strings,
+    crate_manifests, dep_has, entries, entry, feature, is_exactly, read, strings, strip_comment,
 };
 
 // ---- the rules, as pure functions from manifest text to problems ----------------------------------------------------------
@@ -227,6 +227,149 @@ const SIX: [&str; 6] = [
     "snora-widgets",
 ];
 
+/// What each crate's `[dependencies]` names, exactly (sorted), by the package's own name. **This is the page's dependency diagram
+/// as a list**: `reference/architecture.md` ("`snora-core` and `snora-design` are independent, iced-free leaves; `snora-style`
+/// depends only on `snora-design` and `iced`; `snora-interaction` … depends on `iced`, `iced_core` and `iced_graphics`;
+/// `snora-widgets` depends on `snora-core` and `snora-interaction`, and on `snora-design` and `snora-style` behind its own `design`
+/// feature; `snora` depends on `snora-core` and `snora-interaction` always and on the other three behind its `widgets` / `design`
+/// features"), plus the dependencies the page does not name and the manifests carry today: `iced_core` and `lucide-icons` in
+/// `snora-widgets`, `iced_runtime` and `mundy` in `snora`.
+/// **A new name here is a decision made in this list**, in the same change as the page.
+const DIRECT: [(&str, &[&str]); 6] = [
+    (
+        "snora",
+        &[
+            "iced",
+            "iced_runtime",
+            "mundy",
+            "snora-core",
+            "snora-design",
+            "snora-interaction",
+            "snora-style",
+            "snora-widgets",
+        ],
+    ),
+    ("snora-core", &["lucide-icons"]),
+    ("snora-design", &[]),
+    ("snora-interaction", &["iced", "iced_core", "iced_graphics"]),
+    ("snora-style", &["iced", "snora-design"]),
+    (
+        "snora-widgets",
+        &[
+            "iced",
+            "iced_core",
+            "lucide-icons",
+            "snora-core",
+            "snora-design",
+            "snora-interaction",
+            "snora-style",
+        ],
+    ),
+];
+
+/// The names a crate's `[dependencies]` declares: the package behind a renamed one (`x = { package = "y" }` is `y`), sorted.
+fn direct_dependencies(manifest: &str) -> Vec<String> {
+    let mut names: Vec<String> = entries(manifest, "dependencies")
+        .into_iter()
+        .map(|(key, value)| {
+            value
+                .split_once("package=")
+                .and_then(|(_, rest)| strings(rest).into_iter().next())
+                .unwrap_or(key)
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+/// Every table name a manifest opens (`[a]`, not `[[a]]`), in order.
+fn table_names(manifest: &str) -> Vec<String> {
+    manifest
+        .lines()
+        .map(|l| strip_comment(l).trim())
+        .filter(|l| {
+            l.starts_with('[') && !l.starts_with("[[") && l.ends_with(']') && !l.contains('=')
+        })
+        .map(|l| l[1..l.len() - 1].trim().to_owned())
+        .collect()
+}
+
+/// **C1-A03, C1-A20, C1-A43, A1-025, D2-24: each of the six crates depends on exactly what the page says.** The failure message of
+/// `snora-widgets` is **indicator 3** of `contributing/consumer-requirements.md` (D2-24): "no widget pulls a crate over 500 KB".
+fn direct_dependency_problems(manifests: &[(String, String)]) -> Vec<String> {
+    let mut p = Vec::new();
+    for (name, want) in DIRECT {
+        let Some((_, text)) = manifests.iter().find(|(n, _)| n == name) else {
+            p.push(format!("crates/{name}/Cargo.toml: not found"));
+            continue;
+        };
+        // A normal dependency written in a form the pin cannot read would make it pass for the wrong reason.
+        for table in table_names(text) {
+            let normal = table == "dependencies"
+                || table == "build-dependencies"
+                || table.starts_with("dependencies.")
+                || (table.starts_with("target.") && table.ends_with(".dependencies"))
+                || (table.starts_with("target.") && table.ends_with(".build-dependencies"));
+            if normal && table != "dependencies" {
+                p.push(format!("crates/{name}/Cargo.toml: the table [{table}] declares dependencies in a form the dependency list below does not read: write them under [dependencies]"));
+            }
+        }
+        let got = direct_dependencies(text);
+        let want: Vec<String> = want.iter().map(|w| (*w).to_owned()).collect();
+        if got != want {
+            let new: Vec<_> = got.iter().filter(|g| !want.contains(g)).collect();
+            let gone: Vec<_> = want.iter().filter(|w| !got.contains(w)).collect();
+            let why = match name {
+                "snora-widgets" => {
+                    " (indicator 3, `contributing/consumer-requirements.md`: a new dependency here: measure it against 500 KB, and open the per-widget gate)"
+                }
+                "snora-style" => {
+                    " (`architecture.md`: `snora-style` depends on `iced` and `snora-design` only, not `snora-core`)"
+                }
+                "snora-core" | "snora-design" => {
+                    " (`architecture.md`: `snora-core` and `snora-design` are independent, iced-free leaves)"
+                }
+                _ => "",
+            };
+            p.push(format!("crates/{name}/Cargo.toml: [dependencies] are {got:?}, the page's diagram says {want:?}; new {new:?}, gone {gone:?}{why}. A new dependency is a decision: change `DIRECT` and `architecture.md` in one change (`No persistence, networking or business logic`)"));
+        }
+    }
+    // A1-025: the one dependency `snora-core` has is optional, and is the icon font.
+    if let Some((_, core)) = manifests.iter().find(|(n, _)| n == "snora-core")
+        && dep_has(core, "dependencies", "lucide-icons", "optional=true") != Some(true)
+    {
+        p.push("crates/snora-core/Cargo.toml: `lucide-icons` must be `optional = true`: `snora-core`'s only dependency is the optional icon font".to_owned());
+    }
+    p
+}
+
+/// **C1-A02, C1-A11, C1-A17b, as far as a manifest says it:** no `iced*` dependency in `snora-core` or `snora-design`, and no other
+/// snora crate (a leaf). What the *tree* holds, through other crates, is the CI step "snora-core and snora-design have no iced-family
+/// crate" (`scripts/check-iced-free-leaves.sh`).
+fn leaf_problems(manifests: &[(String, String)]) -> Vec<String> {
+    let mut p = Vec::new();
+    for leaf in ["snora-core", "snora-design"] {
+        let Some((_, text)) = manifests.iter().find(|(n, _)| n == leaf) else {
+            p.push(format!("crates/{leaf}/Cargo.toml: not found"));
+            continue;
+        };
+        for dep in direct_dependencies(text) {
+            if dep == "iced" || dep.starts_with("iced_") || dep.starts_with("snora") {
+                p.push(format!("crates/{leaf}/Cargo.toml: depends on `{dep}`: `{leaf}` is an independent, iced-free leaf (`architecture.md`)"));
+            }
+        }
+        for (feat, value) in entries(text, "features") {
+            if strings(&value)
+                .iter()
+                .any(|f| f.starts_with("iced") || f.starts_with("snora"))
+            {
+                p.push(format!("crates/{leaf}/Cargo.toml: feature `{feat}` reaches `{value}`: a leaf's features reach no iced crate and no snora crate"));
+            }
+        }
+    }
+    p
+}
+
 /// **C1-A01: Snora is six crates.** The workspace's publishable library crates are the six the page names (not "at least six"), and
 /// the page's first sentence says six. `members` are the root manifest's patterns (`dir/*` or a path); `read_dir` lists a `dir/*`.
 fn six_crates_problems(
@@ -393,6 +536,35 @@ fn the_manifests_are_read_and_have_the_tables_the_rules_need() {
         is_exactly(&feature(&snora, "default"), &["widgets", "iced-default"]),
         "the premise: `default` is read, and is what `feature-flags.md` says it is"
     );
+}
+
+/// **RFC-155 S1 (C1-A03, C1-A20, C1-A43, A1-025, D2-24): each of the six crates depends on exactly what `architecture.md` says.**
+/// "`snora-style` depends only on `snora-design` and `iced`", "depends on `iced` and `snora-design` only — in particular, not
+/// `snora-core`", "`snora-core` … `iced`-free leaves", and the diagram. The CI step "Each build has exactly the snora crates"
+/// (`check-dependency-edges.sh`) reads which **snora** crates a build has; this reads every direct dependency, so a networking,
+/// persistence or heavy crate added to any of the six fails here by its name (the scope sentence "No persistence, networking or
+/// business logic" has nothing else to hold it). `snora-widgets` carries indicator 3 of `consumer-requirements.md`: "no widget
+/// pulls a crate over 500 KB".
+///
+/// **What it would not catch:** a *transitive* dependency (a dependency's own new dependency): `cargo deny` and the tree gates in
+/// `ci.yaml` look there; **a dependency added under a different table form** is caught only because a table other than
+/// `[dependencies]` that declares normal dependencies is itself a failure; that a dependency the list names is *used*; a crate
+/// named by a path or a git source (the list holds names, not sources).
+#[test]
+fn each_crate_depends_on_exactly_what_the_architecture_page_says() {
+    assert_none(direct_dependency_problems(&crate_manifests()));
+}
+
+/// **RFC-155 S1 (C1-A02, C1-A11, C1-A17b): `snora-core` and `snora-design` are iced-free, independent leaves, in their manifests.**
+/// `architecture.md`: "`snora-core` has zero dependency on iced"; "`snora-design` has zero dependency on iced, matching
+/// `snora-core`'s guarantee"; "independent … leaves". The two CI steps of the "Design feature isolation" job read the **tree**
+/// (`scripts/check-iced-free-leaves.sh`, widened by this batch from the crate named `iced` to every iced crate); this reads
+/// the **manifests** (a dependency, or a feature that reaches an iced or snora crate).
+///
+/// **What it would not catch:** an iced crate that arrives through a third crate: the tree gate.
+#[test]
+fn the_leaf_crates_name_no_iced_crate_and_no_snora_crate() {
+    assert_none(leaf_problems(&crate_manifests()));
 }
 
 /// **RFC-155 S1 (C1-A01): Snora is six crates.** The workspace's publishable crates (members that do not say `publish = false`) are
@@ -669,6 +841,187 @@ fn the_icon_rule_fails_each_edit_it_names() {
 }
 
 // ---- RFC-155 S1: each rule shown failing, on the real manifests with one edit each --------------------------------------------
+
+/// The real manifests, with `edit` applied to `crate_name`'s text.
+fn with_edit(crate_name: &str, edit: impl Fn(&str) -> String) -> Vec<(String, String)> {
+    crate_manifests()
+        .into_iter()
+        .map(|(n, t)| {
+            if n == crate_name {
+                let e = edit(&t);
+                (n, e)
+            } else {
+                (n, t)
+            }
+        })
+        .collect()
+}
+
+/// Adds a line right after the `[dependencies]` header.
+fn add_dependency(line: &'static str) -> impl Fn(&str) -> String {
+    move |t| {
+        let at = t
+            .find("\n[dependencies]\n")
+            .expect("a [dependencies] table")
+            + "\n[dependencies]\n".len();
+        format!("{}{line}\n{}", &t[..at], &t[at..])
+    }
+}
+
+/// The premise of the pin: the real manifests pass it, and the reader finds what each crate has.
+#[test]
+fn the_dependency_pin_reads_each_crates_dependencies_and_passes_the_real_ones() {
+    let manifests = crate_manifests();
+    assert_none(direct_dependency_problems(&manifests));
+    assert_none(leaf_problems(&manifests));
+    for (name, want) in DIRECT {
+        let text = &manifests.iter().find(|(n, _)| n == name).unwrap().1;
+        assert_eq!(
+            direct_dependencies(text),
+            want.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>(),
+            "{name}"
+        );
+    }
+    // A renamed dependency is read by its package: the plant below needs the reader to see through `package =`.
+    assert_eq!(
+        direct_dependencies(
+            "[dependencies]\nfoo = { package = \"iced_core\", version = \"0.14\" }\nbar = \"1\"\n"
+        ),
+        ["bar", "iced_core"]
+    );
+}
+
+#[test]
+fn the_dependency_pin_fails_each_edit_it_names() {
+    // (what, crate, edit, text the problem must contain)
+    type Edit = Box<dyn Fn(&str) -> String>;
+    let cases: Vec<(&str, &str, Edit, &str)> = vec![
+        (
+            "a heavy crate in snora-widgets (D2-24)",
+            "snora-widgets",
+            Box::new(add_dependency("pulldown-cmark = \"0.12\"")),
+            "indicator 3",
+        ),
+        (
+            "snora-core given to snora-style (C1-A20)",
+            "snora-style",
+            Box::new(add_dependency("snora-core = { workspace = true }")),
+            "not `snora-core`",
+        ),
+        (
+            "a networking crate in snora (C1-A43)",
+            "snora",
+            Box::new(add_dependency("reqwest = \"0.12\"")),
+            "reqwest",
+        ),
+        (
+            "a persistence crate in snora-interaction (C1-A43)",
+            "snora-interaction",
+            Box::new(add_dependency("rusqlite = \"0.32\"")),
+            "rusqlite",
+        ),
+        (
+            "iced given to snora-core (A1-025)",
+            "snora-core",
+            Box::new(add_dependency("iced = { workspace = true }")),
+            "new [\"iced\"]",
+        ),
+        (
+            "iced_core given to snora-design (C1-A17b)",
+            "snora-design",
+            Box::new(add_dependency("iced_core = \"0.14\"")),
+            "iced_core",
+        ),
+        (
+            "a renamed iced_core in snora-core",
+            "snora-core",
+            Box::new(add_dependency(
+                "tidy = { package = \"iced_core\", version = \"0.14\" }",
+            )),
+            "iced_core",
+        ),
+        (
+            "a dependency in a table of its own",
+            "snora-widgets",
+            Box::new(|t| format!("{t}\n[dependencies.pulldown-cmark]\nversion = \"0.12\"\n")),
+            "[dependencies.pulldown-cmark]",
+        ),
+        (
+            "a target-specific normal dependency",
+            "snora-style",
+            Box::new(|t| format!("{t}\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n")),
+            "[target.'cfg(unix)'.dependencies]",
+        ),
+        (
+            "lucide-icons made plain in snora-core (A1-025)",
+            "snora-core",
+            Box::new(|t| {
+                t.replace(
+                    "lucide-icons = { workspace = true, optional = true }",
+                    "lucide-icons = { workspace = true }",
+                )
+            }),
+            "must be `optional = true`",
+        ),
+        (
+            "snora-design dropped from snora-style (C1-A03)",
+            "snora-style",
+            Box::new(|t| t.replace("snora-design = { workspace = true }\n", "")),
+            "gone [\"snora-design\"]",
+        ),
+    ];
+    for (what, crate_name, edit, expect) in cases {
+        let found = direct_dependency_problems(&with_edit(crate_name, &edit));
+        assert!(
+            found.iter().any(|f| f.contains(expect)),
+            "{what}: expected a problem naming {expect:?}, got {found:?}"
+        );
+    }
+}
+
+#[test]
+fn the_leaf_rule_fails_each_edit_it_names() {
+    type Edit = Box<dyn Fn(&str) -> String>;
+    let cases: Vec<(&str, &str, Edit, &str)> = vec![
+        (
+            "iced_core in snora-design (the N-7 plant)",
+            "snora-design",
+            Box::new(add_dependency("iced_core = \"0.14\"")),
+            "depends on `iced_core`",
+        ),
+        (
+            "iced_widget in snora-core",
+            "snora-core",
+            Box::new(add_dependency("iced_widget = \"0.14\"")),
+            "depends on `iced_widget`",
+        ),
+        (
+            "iced in snora-core",
+            "snora-core",
+            Box::new(add_dependency("iced = { workspace = true }")),
+            "depends on `iced`",
+        ),
+        (
+            "snora-interaction in snora-core (a leaf has no other snora crate)",
+            "snora-core",
+            Box::new(add_dependency("snora-interaction = { workspace = true }")),
+            "depends on `snora-interaction`",
+        ),
+        (
+            "a feature reaching iced in snora-core",
+            "snora-core",
+            Box::new(|t| t.replace("[features]\n", "[features]\nrender = [\"iced/svg\"]\n")),
+            "feature `render`",
+        ),
+    ];
+    for (what, crate_name, edit, expect) in cases {
+        let found = leaf_problems(&with_edit(crate_name, &edit));
+        assert!(
+            found.iter().any(|f| f.contains(expect)),
+            "{what}: expected a problem naming {expect:?}, got {found:?}"
+        );
+    }
+}
 
 #[test]
 fn the_six_crates_rule_fails_a_seventh_a_missing_one_and_a_changed_page() {
