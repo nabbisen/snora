@@ -112,9 +112,7 @@ jobs:
       # Tag-only: append row to CSV and commit back with [skip ci].
       - name: Append row to compile-time CSV
         if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          echo "${{ steps.measure.outputs.row }}" >> \
-            docs/src/reference/build-cost-budget/compile-time.csv
+        run: scripts/append-compile-time-row.sh "${{ steps.measure.outputs.row }}"
 
       - name: Commit and push to main
         if: startsWith(github.ref, 'refs/tags/')

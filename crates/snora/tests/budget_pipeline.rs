@@ -545,7 +545,7 @@ fn real_append_problems() -> Vec<String> {
         &read(".github/workflows/build-cost.yaml"),
         "docs/src/reference/build-cost-budget/compile-time.csv",
         "Append row to compile-time CSV",
-        "compile-time.csv",
+        "scripts/append-compile-time-row.sh",
     ));
     p
 }
@@ -670,8 +670,12 @@ const ROW_A: &str = "0.1.0,100,150,50,170,20,rustc_1.0,ubuntu-latest,2026-01-01"
 const ROW_B: &str = "0.2.0,101,152,51,172,20,rustc_1.0,ubuntu-latest,2026-02-01";
 
 fn run_append(dir: &Path, args: &[&str]) -> (i32, String) {
+    run_append_script(dir, "scripts/append-binary-size-row.sh", args)
+}
+
+fn run_append_script(dir: &Path, script: &str, args: &[&str]) -> (i32, String) {
     let out = Command::new("bash")
-        .arg(dir.join("scripts/append-binary-size-row.sh"))
+        .arg(dir.join(script))
         .args(args)
         .output()
         .expect("bash runs");
@@ -742,10 +746,106 @@ fn the_append_script_appends_one_line_and_refuses_a_row_of_the_wrong_shape() {
             .unwrap()
             .ends_with(&format!("{good}\n"))
     );
+    // L-2 of C2's review: one release, one row. A version that already has a row is refused, at the tag, naming the version.
+    for again in [ROW_A, ROW_B, good] {
+        let version = again.split(',').next().unwrap();
+        let before = std::fs::read_to_string(&csv).unwrap();
+        let (code, err) = run_append(&dir, &[again]);
+        assert_ne!(code, 0, "a second row for {version} is refused");
+        assert!(
+            err.contains(&format!("already has a row for version {version}")),
+            "the message names the version: {err}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&csv).unwrap(),
+            before,
+            "a refused row leaves the file as it was"
+        );
+    }
+    // A prefix of a version is not the version: 0.4 is not 0.4.0.
+    let (code, _) = run_append(
+        &dir,
+        &["0.4,100,151,51,171,20,rustc_1.0,ubuntu-latest,2026-04-02"],
+    );
+    assert_eq!(code, 0, "a version is compared whole, not as a prefix");
     let (code, _) = run_append(&dir, &[]);
     assert_ne!(code, 0, "no row at all is refused");
     std::fs::remove_file(&csv).unwrap();
     let (code, err) = run_append(&dir, &[ROW_B]);
+    assert_ne!(code, 0, "a missing CSV is refused, not created ({err})");
+    assert!(!csv.exists(), "and not created");
+}
+
+/// **RFC-155 C2, L-2 of its review (the compile-time sibling): `append-compile-time-row.sh` appends one line to the compile-time CSV,
+/// and refuses a row of the wrong shape and a version that already has a row, naming the version.** "One release, one row"
+/// (`build-cost-budget.md`): the `build-cost` workflow's tag-only step runs this script (it was an inline `echo ... >>`), so a re-run
+/// of the workflow for a tag that has its row is said at the tag and not found on a later push by the `docs` job. Held on a copy in a
+/// temporary workspace, with the real header: a row of the header's field count is appended as one line; too few or too many fields,
+/// an empty version, no argument and a missing CSV are refused and leave the file as it was; a version that has a row is refused with
+/// its name in the message, whichever the row's other fields; a version that only begins like one (`0.4`, `0.4.0`) is not it.
+/// **What it would not catch:** a row whose numbers are wrong (the measuring script's matter), and the workflow step's own text
+/// (`the_append_rule_fails_each_edit_of_a_workflow` and C2-C01 hold that it runs this script, on a tag only).
+#[test]
+fn the_compile_time_append_script_appends_one_line_and_refuses_a_row_it_has() {
+    let header = compile_header().join(",");
+    let row = |v: &str| format!("{v},1,2,3,4,5,6,rustc_1.0,unknown,2026-01-01T00:00:00Z,1.5");
+    assert_eq!(
+        row("x").split(',').count(),
+        header.split(',').count(),
+        "premise: the fixture rows have the header's field count"
+    );
+    let csv_path = "docs/src/reference/build-cost-budget/compile-time.csv";
+    let dir = fixture(
+        "append-compile",
+        &[(csv_path, &format!("{header}\n{}\n", row("0.1.0")))],
+        &["scripts/append-compile-time-row.sh"],
+    );
+    let csv = dir.join(csv_path);
+    let run = |args: &[&str]| run_append_script(&dir, "scripts/append-compile-time-row.sh", args);
+    let (code, err) = run(&[&row("0.2.0")]);
+    assert_eq!(
+        code, 0,
+        "a row of the header's field count is appended: {err}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&csv).unwrap(),
+        format!("{header}\n{}\n{}\n", row("0.1.0"), row("0.2.0")),
+        "appended as one line at the end, nothing else touched"
+    );
+    let before = std::fs::read_to_string(&csv).unwrap();
+    let mut longer = row("0.3.0");
+    longer.push_str(",extra");
+    let other_fields = "0.2.0,9,9,9,9,9,9,rustc_2.0,ubuntu-latest,2027-01-01T00:00:00Z,9";
+    for (bad, why) in [
+        ("0.3.0,1,2,3", "too few fields"),
+        (longer.as_str(), "too many fields"),
+        (
+            ",1,2,3,4,5,6,rustc_1.0,unknown,2026-01-01T00:00:00Z,1.5",
+            "no version",
+        ),
+        ("", "an empty row"),
+        (row("0.1.0").as_str(), "a version that has a row"),
+        (other_fields, "a version that has a row, with other numbers"),
+    ] {
+        let (code, err) = run(&[bad]);
+        assert_ne!(code, 0, "{why} is refused ({err})");
+        assert_eq!(
+            std::fs::read_to_string(&csv).unwrap(),
+            before,
+            "{why}: a refused row leaves the file as it was"
+        );
+    }
+    let (_, err) = run(&[&row("0.2.0")]);
+    assert!(
+        err.contains("already has a row for version 0.2.0"),
+        "the message names the version: {err}"
+    );
+    let (code, _) = run(&[&row("0.2")]);
+    assert_eq!(code, 0, "a version is compared whole, not as a prefix");
+    let (code, _) = run(&[]);
+    assert_ne!(code, 0, "no row at all is refused");
+    std::fs::remove_file(&csv).unwrap();
+    let (code, err) = run(&[&row("0.9.0")]);
     assert_ne!(code, 0, "a missing CSV is refused, not created ({err})");
     assert!(!csv.exists(), "and not created");
 }
@@ -1992,8 +2092,10 @@ fn the_compile_time_script_writes_one_row_in_the_headers_shape() {
         .expect("the page's `Running locally` redirect");
     assert_eq!(local, BUILD_CSV, "the path the page redirects to");
     assert!(
-        wf.contains(&format!(">> \\\n            {BUILD_CSV}")),
-        "and the workflow appends to the same path"
+        wf.contains("scripts/append-compile-time-row.sh")
+            && read("scripts/append-compile-time-row.sh")
+                .contains(&format!("CSV_PATH=\"$WORKSPACE_DIR/{BUILD_CSV}\"")),
+        "and the workflow appends to the same path, through the append script"
     );
 }
 
@@ -2541,7 +2643,7 @@ fn the_page_tables_workflow_appends_to_the_page_tables_csv_on_a_tag() {
         ),
         (
             "Append row to compile-time CSV",
-            "scripts/measure-compile-time.sh",
+            "scripts/append-compile-time-row.sh",
         ),
     ];
     let expected = [
@@ -2573,19 +2675,10 @@ fn the_page_tables_workflow_appends_to_the_page_tables_csv_on_a_tag() {
         let wf = read(&path);
         // The step that appends is named by the workflow; the row it writes goes to the page's CSV.
         let (step, _) = steps_and_cmds[i];
-        let cmd = if i == 0 {
-            steps_and_cmds[0].1
-        } else {
-            csv.as_str()
-        };
+        let cmd = steps_and_cmds[i].1;
         problems.extend(append_problems(workflow, &wf, &csv, step, cmd));
-        if i == 0
-            && !read("scripts/append-binary-size-row.sh")
-                .contains(&format!("CSV_PATH=\"$WORKSPACE_DIR/{csv}\""))
-        {
-            problems.push(format!(
-                "scripts/append-binary-size-row.sh does not append to `{csv}`"
-            ));
+        if !read(cmd).contains(&format!("CSV_PATH=\"$WORKSPACE_DIR/{csv}\"")) {
+            problems.push(format!("{cmd} does not append to `{csv}`"));
         }
     }
     assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
