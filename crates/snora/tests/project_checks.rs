@@ -3207,3 +3207,153 @@ mod feature_recipe {
         );
     }
 }
+
+/// `check-budget-prose.py` part D: the indicator table's `Met?` verdicts follow the bar (D2-46).
+mod budget_verdicts {
+    use super::*;
+
+    const GATING: &str = "docs/src/contributing/feature-gating-criteria.md";
+    const BIN_PAGE: &str = "docs/src/reference/binary-size-budget.md";
+    const BUILD_PAGE: &str = "docs/src/reference/build-cost-budget.md";
+
+    /// A scratch tree with the five files `check-budget-prose.py` reads (the real ones, with `edits` applied to the first of them that
+    /// holds the text) and the script, run from its root as CI runs it. Returns the exit code and the output.
+    fn run_prose(name: &str, edits: &[(&str, &str, &str)]) -> (i32, String) {
+        let paths = [GATING, SIZE_CSV, BIN_PAGE, BUILD_PAGE, BUILD_CSV];
+        let mut texts: Vec<(String, String)> =
+            paths.iter().map(|p| (p.to_string(), read(p))).collect();
+        for (path, old, new) in edits {
+            let (_, text) = texts
+                .iter_mut()
+                .find(|(p, _)| p == path)
+                .expect("an edit of a file the script reads");
+            assert!(
+                text.contains(old),
+                "{path}: the edit's text is not there: {old}"
+            );
+            *text = text.replacen(old, new, 1);
+        }
+        let files: Vec<(&str, &str)> = texts
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let dir = fixture(name, &files, &["scripts/check-budget-prose.py"]);
+        let out = Command::new("python3")
+            .arg("-I")
+            .arg("scripts/check-budget-prose.py")
+            .current_dir(&dir)
+            .output()
+            .expect("python3 runs");
+        (
+            out.status.code().unwrap_or(-1),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+        )
+    }
+
+    /// The `FAIL` lines of part D in an output.
+    fn d_failures(out: &str) -> Vec<&str> {
+        out.lines()
+            .filter(|l| l.contains("FAIL D:") || l.contains("FAIL D "))
+            .collect()
+    }
+
+    /// **RFC-155 C3, D2-46: indicator 2's verdict follows the bar, and "No indicator is met" and "The trigger needs two or more; it
+    /// has none" hold only while the table lets them.** `feature-gating-criteria.md`, "Current status": the table's `Met?` column, and
+    /// under it "**No indicator is met, and that is now measured rather than open.** ... The trigger needs two or more; it has none."
+    /// `check-budget-prose.py` read the cell's *numbers* (part A) and never its verdict, so a release that put `widgets_diff_bytes`
+    /// over 153,600 left `**No**` and the sentence standing. Part D reads the `Met?` cells: indicator 2's is `**No**` exactly when the
+    /// last row is at or under the bar, and either sentence, while it is on the page, is true of the cells. Run here on the real
+    /// files, and on the real files edited (the last row's size over the bar; a `**Yes**` that the sentence does not follow; two).
+    /// **What it would not catch:** a verdict for indicators 1, 3, 4 and 5, which have no number in a file to read (1 is a timing, 3 and
+    /// 4 are manifest facts, 5 is a count of requests), and the cell's *reasons*.
+    #[test]
+    fn the_indicator_verdicts_follow_the_bar() {
+        // The control: the real files pass, and part D read all three of its premises (not nothing).
+        let (code, out) = run_prose("verdicts-real", &[]);
+        assert_eq!(code, 0, "{out}");
+        for line in [
+            "ok   D: indicator 2's Met? cell is **No**; the last row (",
+            "ok   D: 'No indicator is met' is on the page; 0 Met? cell(s) are not **No**",
+            "ok   D: 'The trigger needs two or more; it has none' is on the page; 0 Met? cell(s) are not **No**",
+        ] {
+            assert!(out.contains(line), "part D did not report `{line}`:\n{out}");
+        }
+        let last = read(SIZE_CSV);
+        let last = last.trim_end().lines().last().unwrap().to_owned();
+        let fields: Vec<&str> = last.split(',').collect();
+        let over = format!(
+            "{},{},{},200000,{}",
+            fields[0],
+            fields[1],
+            fields[2],
+            fields[4..].join(",")
+        );
+
+        let fails = |name: &str, edits: &[(&str, &str, &str)], needle: &str| {
+            let (code, out) = run_prose(name, edits);
+            assert_eq!(code, 1, "{name}: {out}");
+            assert!(
+                d_failures(&out).iter().any(|l| l.contains(needle)),
+                "{name}: expected a part D failure with `{needle}` in:\n{out}"
+            );
+        };
+        // The size goes over the bar, the cell and both sentences stay.
+        fails(
+            "verdicts-over-the-bar",
+            &[(SIZE_CSV, &last, &over)],
+            "indicator 2's Met? cell is **No**; the last row (0.73.0) has widgets_diff_bytes 200000, over the bar",
+        );
+        // The cell says met while the size is under the bar.
+        fails(
+            "verdicts-met-under-the-bar",
+            &[(GATING, "| **No** |\n| 3. Heavy", "| **Yes** |\n| 3. Heavy")],
+            "indicator 2's Met? cell is **Yes**",
+        );
+        // One indicator met: "No indicator is met" is false (two would make "it has none" false too).
+        fails(
+            "verdicts-one-met",
+            &[(GATING, "| **No** |\n| 5. Field", "| **Yes** |\n| 5. Field")],
+            "'No indicator is met' is on the page; 1 Met? cell(s)",
+        );
+        fails(
+            "verdicts-two-met",
+            &[
+                (GATING, "| **No** |\n| 5. Field", "| **Yes** |\n| 5. Field"),
+                (
+                    GATING,
+                    "| **No** |\n| 4. Platform",
+                    "| **Yes** |\n| 4. Platform",
+                ),
+            ],
+            "'The trigger needs two or more; it has none' is on the page; 2 Met? cell(s)",
+        );
+        // A page that stops saying it passes, and a table that lost a row does not.
+        let (code, out) = run_prose(
+            "verdicts-sentences-gone",
+            &[
+                (GATING, "| **No** |\n| 5. Field", "| **Yes** |\n| 5. Field"),
+                (
+                    GATING,
+                    "**No indicator is met, and that is now measured rather than open.**",
+                    "**One indicator is met.**",
+                ),
+                (
+                    GATING,
+                    "The trigger needs two or more; it has none.",
+                    "The trigger needs two or more.",
+                ),
+            ],
+        );
+        assert_eq!(code, 0, "{out}");
+        assert!(d_failures(&out).is_empty(), "{out}");
+        fails(
+            "verdicts-row-lost",
+            &[(GATING, "| 5. Field requests |", "| Field requests |")],
+            "the premise is five rows",
+        );
+    }
+}

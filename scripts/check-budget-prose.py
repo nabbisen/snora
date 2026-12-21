@@ -26,12 +26,18 @@ pages is a CSV number: the pages are full of thresholds, dates, run counts and h
      it does state are historical tables whose columns are releases (0.39.1, 0.39.2, 0.39.3): every cell of such a table whose
      row names a CSV column is compared with that release's row.
 
+  D. the same page's **"Current status" table, its `Met?` column** (RFC-155 C3, D2-46): indicator 2's cell is `**No**` exactly when the
+     last row's `widgets_diff_bytes` is at or under 153,600, and the two sentences under the table hold only while the cells let them:
+     "No indicator is met" while every cell is `**No**`, "The trigger needs two or more; it has none" while fewer than two are not.
+     (A page that says an indicator is met while its figure is under the bar, or says none is while one is, was the "Within
+     budget" beside a 3.2x-over figure that RFC-062 found; part A reads the cell's numbers, not its verdict.)
+
 What it does not check: any number not listed above, the prose's reading of a number ("not attributed", "a clean comparison"),
-and thresholds. What it requires of a **new release**: the bot appends the row; this goes red until the page is updated to the
+and thresholds other than indicator 2's 153,600 (indicators 1, 3, 4 and 5 are measured by other means, or not at all). What it requires of a **new release**: the bot appends the row; this goes red until the page is updated to the
 new last row, which is the point (a record that says the previous release's numbers are the latest).
 
-The premise: each part finds what it reads (A: every field above; B: at least 3 pairs; C: at least 12 cells), so a regex that
-reads nothing cannot pass.
+The premise: each part finds what it reads (A: every field above; B: at least 3 pairs; C: at least 12 cells; D: five indicator rows,
+each with a verdict), so a regex that reads nothing cannot pass.
 
 Usage: python3 scripts/check-budget-prose.py      Exit: 0 every number matches; 1 one does not (or a premise fails).
 """
@@ -209,10 +215,47 @@ def check_c():
         bad(f"C: compared {checked} cell(s); the premise is at least 12")
 
 
+# ---- D: the indicator table's verdicts -------------------------------------------------------------------------------------
+def check_d():
+    print(f"D. {GATING}, the 'Met?' column, against the bar and the sentences under the table")
+    page = text(GATING)
+    start = page.find("## Current status")
+    if start < 0:
+        return bad("D: no '## Current status' heading (the premise: the table is under it)")
+    section = page[start:]
+    end = section.find("\n## ", 1)
+    section = section if end < 0 else section[:end]
+    verdicts = {}
+    for line in section.splitlines():
+        m = re.match(r"\|\s*([1-5])\.\s", line)
+        if m:
+            # The last cell: the text after the final `|` once the row's closing `|` is dropped. A cell above it may hold a `|`.
+            verdicts[int(m.group(1))] = line.rstrip().rstrip("|").rsplit("|", 1)[1].strip()
+    if sorted(verdicts) != [1, 2, 3, 4, 5] or not all(verdicts.values()):
+        return bad(f"D: read verdicts for indicators {sorted(verdicts)}; the premise is five rows, 1 to 5, each with a verdict")
+    last = [r for r in read_csv(BIN_CSV) if r["widgets_diff_bytes"] not in ("N/A", "")][-1]
+    size = int(last["widgets_diff_bytes"])
+    says_no = verdicts[2] == "**No**"
+    (ok if says_no == (size <= BAR) else bad)(
+        f"D: indicator 2's Met? cell is {verdicts[2]}; the last row ({last['version']}) has widgets_diff_bytes {size}, "
+        f"{'at or under' if size <= BAR else 'over'} the bar of {BAR}")
+    met = sorted(i for i, v in verdicts.items() if v != "**No**")
+    flat = " ".join(section.split())
+    if "No indicator is met" in flat:
+        (ok if not met else bad)(f"D: 'No indicator is met' is on the page; {len(met)} Met? cell(s) are not **No**: {met}")
+    else:
+        ok("D: the page does not say 'No indicator is met'")
+    if "The trigger needs two or more; it has none" in flat:
+        (ok if len(met) < 2 else bad)(f"D: 'The trigger needs two or more; it has none' is on the page; {len(met)} Met? cell(s) are not **No**: {met}")
+    else:
+        ok("D: the page does not say 'The trigger needs two or more; it has none'")
+
+
 def main():
     check_a()
     check_b()
     check_c()
+    check_d()
     print()
     if problems:
         print(f"FAIL: {len(problems)} number(s) on the budget pages do not match their CSV.", file=sys.stderr)
