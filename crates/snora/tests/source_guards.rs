@@ -1,4 +1,4 @@
-//! **Source guards: fourteen rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: sixteen rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -19,6 +19,8 @@
 //! | D12 | the only font weight is the header title's `Bold` (RFC-155 S2, W1-016) | a second `Weight` in any widget changes a surface's look, and a test of a drawn surface sees a weight only if it compares glyph widths |
 //! | D13 | snora never calls the chrome functions on the application's behalf (RFC-155 S2, W1-046) | a call inside `render` composes the chrome with tokens nobody passed, and every drawn test of the default path still passes |
 //! | D14 | nothing the caller passes is evaluated, expanded or deserialised (RFC-155 S2, C3-T-11) | a `serde` in a manifest or a `.parse` in a widget changes what an application's string can do, and no rendered frame shows it |
+//! | D15 | snora's own code reaches no network, file, process, environment or IPC (RFC-155 S2, C3-T-01) | a `std::fs::write` in a widget compiles, passes every drawn test, and persists something |
+//! | D16 | snora injects nothing at the OS level (RFC-155 S2, C3-I-20; "installs no input path" is the clippy-claims step) | an injector is one call and no frame shows it |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -2758,4 +2760,362 @@ fn the_deserialiser_rule_fails_each_edit_it_names() {
     assert!(p.iter().any(|m| m.contains("feature `serde`")), "{p:?}");
     let p = deserialiser_problems(&real, &extra("\n[dev-dependencies]\nserde = \"1\"\n"));
     assert!(p.is_empty(), "a dev-dependency was read: {p:?}");
+}
+
+// ---- D15 (C3-T-01) and D16 (C3-I-20): snora's own code does no OS I/O, and installs and injects no input -------------------------------
+
+/// What reaching the operating system looks like in Rust source (whitespace removed, strings blanked): files, the environment,
+/// processes, sockets, and the async runtimes' versions of them.
+const OS_IO_PATHS: &[&str] = &[
+    "std::fs",
+    "std::process",
+    "std::net",
+    "std::env",
+    "std::os::",
+    "tokio::net",
+    "tokio::process",
+    "tokio::fs",
+    "async_std::fs",
+    "async_std::net",
+    "Command::new",
+    "TcpStream",
+    "TcpListener",
+    "UdpSocket",
+    "UnixStream",
+    "UnixListener",
+    "UnixDatagram",
+    "File::open",
+    "File::create",
+    "OpenOptions",
+    "env::var",
+    "env::args",
+];
+
+/// The members of `std` that a grouped import (`use std::{fs, io}`) must not name.
+const OS_IO_MEMBERS: &[&str] = &["fs", "process", "net", "env", "os"];
+
+/// The crates that reach the OS, or a network, or a credential store, and that no crate's own `[dependencies]` names.
+const OS_IO_DEPENDENCIES: &[&str] = &[
+    "reqwest",
+    "ureq",
+    "hyper",
+    "isahc",
+    "surf",
+    "attohttpc",
+    "tokio",
+    "async-std",
+    "smol",
+    "directories",
+    "dirs",
+    "tempfile",
+    "keyring",
+    "interprocess",
+    "ipc-channel",
+    "notify",
+    "nix",
+    "libc",
+    "zbus",
+    "ashpd",
+    "mundy",
+];
+
+/// The dependencies of that list a crate does name, each with why: the opt-in feature that follows the system's appearance reads the
+/// desktop through a dependency (D-Bus on Linux), which the threat model's section 4 says. **The sentence is about snora's own code.**
+const OS_IO_DEPENDENCY_USES: &[(&str, &str, &str)] = &[(
+    "crates/snora/Cargo.toml",
+    "mundy",
+    "the opt-in `system-appearance` feature reads the system's color scheme and contrast through mundy (D-Bus on Linux); the threat \
+     model's section 4 says so, and D6 and D10 hold what it may read",
+)];
+
+/// What injecting input at the OS level looks like, lower case, in code or a string key.
+const INJECTION_NAMES: &[&str] = &[
+    "sendinput",
+    "keybd_event",
+    "mouse_event",
+    "cgeventpost",
+    "xtestfake",
+    "uinput",
+    "xdotool",
+    "ydotool",
+    "enigo",
+    "evdev",
+    "autopilot",
+    "inputbot",
+];
+
+/// The crates that inject or install input at the OS level.
+const INJECTION_DEPENDENCIES: &[&str] = &[
+    "enigo",
+    "rdev",
+    "evdev",
+    "uinput",
+    "autopilot",
+    "inputbot",
+    "device_query",
+    "global-hotkey",
+    "willhook",
+];
+
+/// The group of a `use std::{..}` import in `squashed` (whitespace removed): the top-level member names.
+fn std_group_members(squashed: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, _) in squashed.match_indices("std::{") {
+        let body = &squashed[at + "std::{".len()..];
+        let (mut depth, mut member) = (0, String::new());
+        for c in body.chars() {
+            match c {
+                '{' => depth += 1,
+                '}' if depth == 0 => break,
+                '}' => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 && c != '{' && c != '}' {
+                member.push(c);
+            }
+        }
+        for m in member.split(',') {
+            out.push(m.split("::").next().unwrap_or("").to_owned());
+        }
+    }
+    out
+}
+
+/// The problems with what the production code and manifests of the six crates reach (D15).
+fn os_io_problems(prod: &[(String, String)], manifests: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, code) in prod {
+        let squashed: String = blank_literals(code).split_whitespace().collect();
+        for needle in OS_IO_PATHS {
+            if squashed.contains(needle) {
+                problems.push(format!(
+                    "{file}: `{needle}`: snora's own code reaches the operating system"
+                ));
+            }
+        }
+        for member in std_group_members(&squashed) {
+            if OS_IO_MEMBERS.contains(&member.as_str()) {
+                problems.push(format!(
+                    "{file}: `std::{{{member}, ..}}`: a grouped import of `std::{member}`"
+                ));
+            }
+        }
+    }
+    let mut live: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut keys = 0;
+    for (path, text) in manifests {
+        for (table, line) in manifest_dependency_lines(text) {
+            let key = line.split(['=', '.', ' ']).next().unwrap_or("").to_owned();
+            keys += 1;
+            if OS_IO_DEPENDENCIES.contains(&key.as_str()) {
+                if OS_IO_DEPENDENCY_USES
+                    .iter()
+                    .any(|(p, k, _)| p == path && *k == key)
+                {
+                    live.insert((path.clone(), key));
+                } else {
+                    problems.push(format!("{path}: `{key}` in `[{table}]`: a crate that reaches the OS, a network or a store"));
+                }
+            }
+        }
+    }
+    if keys < 20 {
+        problems.push(format!(
+            "premise: only {keys} dependency lines were read from the manifests"
+        ));
+    }
+    for (path, key, reason) in OS_IO_DEPENDENCY_USES {
+        if reason.trim().len() < 12 {
+            problems.push(format!(
+                "{path} `{key}`: an allowlist entry with no reason written"
+            ));
+        }
+        if !live.contains(&((*path).to_owned(), (*key).to_owned())) {
+            problems.push(format!(
+                "{path} `{key}`: the allowlist entry matches nothing: delete it"
+            ));
+        }
+    }
+    problems
+}
+
+/// The problems with what the six crates inject or install at the OS level (D16).
+fn injection_problems(prod: &[(String, String)], manifests: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, code) in prod {
+        let lower = code.to_lowercase();
+        for needle in INJECTION_NAMES {
+            if lower.contains(needle) {
+                problems.push(format!(
+                    "{file}: `{needle}`: input is injected at the OS level"
+                ));
+            }
+        }
+    }
+    for (path, text) in manifests {
+        for (table, line) in manifest_dependency_lines(text) {
+            let key = line.split(['=', '.', ' ']).next().unwrap_or("");
+            if INJECTION_DEPENDENCIES.contains(&key) {
+                problems.push(format!(
+                    "{path}: `{key}` in `[{table}]`: a crate that installs or injects input"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// **RFC-155 S2 (C3-T-01): snora's own code reaches no network, no file, no process, no environment and no IPC.** The threat model
+/// (`reference/threat-model.md`): "A library, linked into your application's process. Its own code has no network client or server,
+/// no persistence, no IPC, no child processes, no credentials", followed by the one kind of IPC that does reach the process: "a D-Bus
+/// read of the desktop's color scheme" (iced's `linux-theme-detection`, on in snora's default build; the opt-in `system-appearance`
+/// makes the same kind of call while the application runs). Held here, **of snora's own code**: no production code of the six
+/// crates names a path in `OS_IO_PATHS` (nor a grouped `use std::{fs, ..}`), and no crate's own `[dependencies]` names a crate that
+/// reaches the OS, a network or a store, **but `mundy`**, which the opt-in `system-appearance` feature reads the desktop through
+/// (D-Bus on Linux; the threat model's section 4 says so, and D6 and D10 hold what it may read).
+///
+/// **The sentence's "no IPC" is about snora's own code, and the page says so** (corrected at `9b57c3b`, 2026-12-21, as this guard's
+/// review ruled: a threat model is read for what happens in the process): with that feature on, a dependency makes
+/// D-Bus calls. **What it would not catch:** a dependency doing I/O for snora (iced reads an SVG file, the renderer talks to a GPU);
+/// the word "credentials", which is held only as far as the environment, the files and the stores are; code that reaches the OS by
+/// `libc` or a raw syscall in a crate not listed.
+#[test]
+fn the_library_source_does_no_os_io() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = os_io_problems(&prod, &crate_manifests());
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// **RFC-155 S2 (C3-I-20): we install no input path and inject nothing at the OS level.** The page
+/// (`reference/rendered-surface-identifiers.md`, "Driving a snora application under test"). Held here: **no production code names
+/// an injector (`INJECTION_NAMES`: `SendInput`, `CGEventPost`, `uinput`, `xdotool`, `enigo` and their kind), and no crate's own
+/// `[dependencies]` names a crate that installs or injects input (`INJECTION_DEPENDENCIES`).** "Installs no input path" in the sense
+/// of a subscription or a listener is held by the CI step that lints the libraries with `scripts/clippy-claims/clippy.toml`
+/// (`iced::event::listen`, `keyboard::listen`, `time::every` and `Subscription` are disallowed; the one allowance is
+/// `snora::system::appearance_changes`), which this does not repeat.
+///
+/// **What it would not catch:** an injector under a name not listed; input the application's own code injects into iced's event
+/// loop (a `Message` is not an OS event); a dependency's.
+#[test]
+fn the_library_installs_no_input_path_and_injects_nothing_at_the_os() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = injection_problems(&prod, &crate_manifests());
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D15 and D16 shown to see what they are for: each path, grouped import, dependency and injector they name is a finding; a
+/// string that says it, a comment, a test module, a dev-dependency and the listed `mundy` are not; a stale allowance fails.
+#[test]
+fn the_io_and_injection_rules_fail_each_edit_they_name() {
+    let real = production_code(&crate_sources());
+    let manifests = crate_manifests();
+    assert!(
+        os_io_problems(&real, &manifests).is_empty(),
+        "premise: the real code passes D15"
+    );
+    assert!(
+        injection_problems(&real, &manifests).is_empty(),
+        "premise: the real code passes D16"
+    );
+    let with = |text: &str| {
+        let mut v = real.clone();
+        v.extend(production_code(&[(
+            "crates/snora-widgets/src/x.rs".to_owned(),
+            text.to_owned(),
+        )]));
+        v
+    };
+    for needle in OS_IO_PATHS {
+        let p = os_io_problems(
+            &with(&format!("fn f() {{ let _ = {needle}; }}")),
+            &manifests,
+        );
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "`{needle}` was not found: {p:?}"
+        );
+    }
+    for member in OS_IO_MEMBERS {
+        for text in [
+            format!("use std::{{{member}, io}};"),
+            format!("use std::{{io, {member}::File}};"),
+            format!("use std::{{\n    io,\n    {member},\n}};"),
+        ] {
+            let p = os_io_problems(&with(&text), &manifests);
+            assert!(
+                p.iter().any(|m| m.contains("grouped import")),
+                "`{text}` was not found: {p:?}"
+            );
+        }
+    }
+    let p = os_io_problems(
+        &with("use std::{io, collections::BTreeMap, sync::{Arc, Mutex}};"),
+        &manifests,
+    );
+    assert!(
+        p.is_empty(),
+        "a group of harmless members was read as I/O: {p:?}"
+    );
+    for (what, text) in [
+        ("a string", "fn f() { let _ = \"std::fs::write\"; }"),
+        ("a comment", "// std::process::Command::new\nfn f() {}"),
+        (
+            "a test module",
+            "#[cfg(test)]\nmod t { fn f() { let _ = std::fs::read(p); } }\n",
+        ),
+    ] {
+        let p = os_io_problems(&with(text), &manifests);
+        assert!(p.is_empty(), "{what} was read as I/O: {p:?}");
+    }
+    let p = os_io_problems(
+        &with("#[cfg(test)]\nmod t { }\nfn g() { let _ = std::env::var(k); }"),
+        &manifests,
+    );
+    assert!(!p.is_empty(), "I/O after a test module was not found");
+    let extra = |lines: &str| -> Vec<(String, String)> {
+        let mut m = manifests.clone();
+        m[0].1.push_str(lines);
+        m
+    };
+    for dep in OS_IO_DEPENDENCIES.iter().filter(|d| **d != "mundy") {
+        let p = os_io_problems(&real, &extra(&format!("\n[dependencies]\n{dep} = \"1\"\n")));
+        assert!(
+            p.iter().any(|m| m.contains(dep)),
+            "a dependency on `{dep}` was not found: {p:?}"
+        );
+    }
+    let p = os_io_problems(&real, &extra("\n[dev-dependencies]\nzbus = \"5\"\n"));
+    assert!(p.is_empty(), "a dev-dependency was read: {p:?}");
+    let stale: Vec<(String, String)> = manifests
+        .iter()
+        .map(|(p, t)| (p.clone(), t.replace("mundy =", "other =")))
+        .collect();
+    let p = os_io_problems(&real, &stale);
+    assert!(
+        p.iter().any(|m| m.contains("matches nothing")),
+        "a stale `mundy` entry was not found: {p:?}"
+    );
+    for needle in INJECTION_NAMES {
+        let p = injection_problems(
+            &with(&format!(
+                "fn f() {{ let _ = \"{}\"; }}",
+                needle.to_uppercase()
+            )),
+            &manifests,
+        );
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "`{needle}` was not found: {p:?}"
+        );
+    }
+    for dep in INJECTION_DEPENDENCIES {
+        let p = injection_problems(&real, &extra(&format!("\n[dependencies]\n{dep} = \"1\"\n")));
+        assert!(
+            p.iter().any(|m| m.contains(dep)),
+            "a dependency on `{dep}` was not found: {p:?}"
+        );
+    }
+    assert!(injection_problems(&with("// SendInput\nfn f() {}"), &manifests).is_empty());
 }
