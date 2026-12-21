@@ -1,4 +1,4 @@
-//! **Source guards: ten rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: eleven rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -15,6 +15,7 @@
 //! | D8 | a public item's doc does not point a reader to a module they cannot reach (coverage tranche 4, P81, audit C:T-5) | a pointer in a *public* module, which the reader can reach, is not read; and the paths in docs (D:T-9) are not held: see the request |
 //! | D9 | a frame's image is read only through `common::frame_pixels`, which asserts which renderer drew (RFC-155 S1, D3-45) | a test that wrote its own image would pass on whatever renderer `iced_test` silently fell back to, and read a pixel the run did not ask for |
 //! | D10 | no crate reads an operating system's reduced-motion preference (RFC-155 S2, B2-041; the contrast half is D6) | the one reader of the system is allowed by D6 to read the contrast, and a motion key beside it is one more line there |
+//! | D11 | no widget of snora's applies a typography role's line height (RFC-155 S2, V2-102) | a `.line_height(` is one call in a widget, and the labels it would shrink look the same to every drawn test |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -1987,5 +1988,225 @@ fn the_motion_rule_fails_each_edit_it_names() {
     assert!(
         p.iter().any(|m| m.contains("premise")),
         "no mundy at all must fail the premise: {p:?}"
+    );
+}
+
+// ---- D11 (V2-102): no snora widget applies a typography role's line height ---------------------------------------------------------
+
+/// Every place the six crates' production code names a `LineHeight` or calls a role's line-height helper, each with why it applies
+/// no role's line height to a label's text. An entry that matches nothing fails.
+const LINE_HEIGHT_USES: &[(&str, &str, &str)] = &[
+    (
+        "crates/snora-interaction/src/slider_bar.rs",
+        "LineHeight::default()",
+        "the slider thumb's glyph square is drawn at the renderer's own default line height, which is no role's",
+    ),
+    (
+        "crates/snora-interaction/src/underlined.rs",
+        "LineHeight::default()",
+        "the plain line the underline's room is measured from: iced's own default line height, which is no role's",
+    ),
+    (
+        "crates/snora-interaction/src/underlined.rs",
+        "LineHeight::Absolute",
+        "the room an underlined label needs: iced's own default line height plus the underline's reach, not a role's multiplier",
+    ),
+    (
+        "crates/snora-interaction/src/mark.rs",
+        "LineHeight::default()",
+        "measures a mark's line at iced's own default line height, to size the mark; no text is drawn with a role's",
+    ),
+    (
+        "crates/snora-widgets/src/design/chip.rs",
+        "LineHeight::default()",
+        "measures the label's line at iced's own default (1.3), which is what the chip's text is drawn with, to size the pill",
+    ),
+    (
+        "crates/snora-widgets/src/design/chip.rs",
+        "label_line_height(",
+        "reads the role's line box to size the remove button's pointer target; the label text itself is drawn at iced's default, \
+         not at this height",
+    ),
+];
+
+/// The typography roles, whose `*_line_height` helpers `snora-style` gives the application.
+const TEXT_ROLES: [&str; 6] = ["body", "body_small", "label", "title", "heading", "display"];
+
+/// The problems with where the production code of `prod` applies a line height. **`snora-design` is not read** (it defines the
+/// tokens, `TextRole::line_height` among them) and neither is `snora-style`'s `text.rs` (the helpers an *application* calls, which
+/// no widget of snora's applies to a label).
+fn line_height_problems(prod: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut live: BTreeSet<(String, String)> = BTreeSet::new();
+    for (file, code) in prod {
+        if file.starts_with("crates/snora-design/") || file == "crates/snora-style/src/text.rs" {
+            continue;
+        }
+        let squashed: String = blank_literals(code).split_whitespace().collect();
+        if squashed.contains(".line_height") {
+            problems.push(format!(
+                "{file}: `.line_height` (a call, or a read of a role's multiplier): a widget of snora's applies a line height"
+            ));
+        }
+        // What is named: each helper call (not its definition, not a longer name) and each `LineHeight::` path.
+        let mut named: Vec<String> = Vec::new();
+        for role in TEXT_ROLES {
+            let call = format!("{role}_line_height(");
+            for (at, _) in squashed.match_indices(&call) {
+                let before = squashed[..at].chars().next_back();
+                if !squashed[..at].ends_with("fn") && !before.is_some_and(is_ident) {
+                    named.push(squashed[at..].to_owned());
+                }
+            }
+        }
+        for (at, _) in squashed.match_indices("LineHeight::") {
+            named.push(squashed[at..].to_owned());
+        }
+        for text in named {
+            match LINE_HEIGHT_USES
+                .iter()
+                .find(|(f, needle, _)| f == file && text.starts_with(needle))
+            {
+                Some((f, needle, _)) => {
+                    live.insert(((*f).to_owned(), (*needle).to_owned()));
+                }
+                None => problems.push(format!(
+                    "{file}: `{}`: a line height that `LINE_HEIGHT_USES` does not list with its reason",
+                    &text[..text.len().min(32)]
+                )),
+            }
+        }
+    }
+    for (file, needle, reason) in LINE_HEIGHT_USES {
+        if reason.trim().len() < 12 {
+            problems.push(format!(
+                "{file} `{needle}`: an allowlist entry with no reason written"
+            ));
+        }
+        if !live.contains(&((*file).to_owned(), (*needle).to_owned())) {
+            problems.push(format!(
+                "{file} `{needle}`: the allowlist entry matches nothing: delete it"
+            ));
+        }
+    }
+    problems
+}
+
+/// **RFC-155 S2 (V2-102): snora's single-line labels adopt no line height.** The text module's own doc (`snora-style/src/text.rs`,
+/// RFC-068 Q-2) and the accessibility checklist: "Snora's own prefab widgets still do not apply line-height to the text they render
+/// internally ... short-label widgets (button, chip, tab labels, and similar) will NOT adopt it — label's line-height (1.2) is
+/// tighter than iced's own Relative(1.3) default". Held here: **no production code of any crate but `snora-design` and the
+/// application-side helpers calls `.line_height(`, reads a role's `line_height`, calls a `*_line_height` helper, or names a
+/// `LineHeight`, but the two draws listed in `LINE_HEIGHT_USES` with their reasons.**
+///
+/// **Wider than the sentence, on purpose.** The checklist leaves the widgets that render wrapping prose (notice bodies, dialog
+/// bodies) "open for adoption, not ruled out"; none adopts one today, and the day one does, this fails and the adoption gets listed
+/// with its decision beside it, which is where a reviewer wants to see it. **What it would not catch:** a line height reached
+/// through a function that returns an iced `Text` already carrying one; the token values themselves (`book_figures.rs` pins them).
+#[test]
+fn no_widget_of_snora_applies_a_roles_line_height() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = line_height_problems(&prod);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D11 shown to see what it is for: each way of applying a line height, in production code of a widget crate, is a finding; the
+/// helpers' own file, a comment, a test module and a listed draw are not; a stale entry fails.
+#[test]
+fn the_line_height_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    assert!(
+        line_height_problems(&real).is_empty(),
+        "premise: the real code passes"
+    );
+    let with = |file: &str, text: &str| {
+        let mut v = real.clone();
+        v.extend(production_code(&[(file.to_owned(), text.to_owned())]));
+        v
+    };
+    let widget = "crates/snora-widgets/src/x.rs";
+    for (what, text) in [
+        (
+            "a call",
+            "fn f(t: iced::widget::Text<'_>) { t.line_height(1.4); }",
+        ),
+        (
+            "a spaced call",
+            "fn f(t: iced::widget::Text<'_>) { t\n    .line_height (1.4); }",
+        ),
+        (
+            "a read of a role",
+            "fn f(t: &Tokens) -> f32 { t.typography.label.line_height }",
+        ),
+        (
+            "a helper call",
+            "fn f(t: &Tokens) { let _ = label_line_height(t); }",
+        ),
+        (
+            "a path call",
+            "fn f(t: &Tokens) { let _ = text::body_small_line_height(t); }",
+        ),
+        (
+            "a LineHeight",
+            "fn f() { let _ = LineHeight::Relative(1.4); }",
+        ),
+    ] {
+        let p = line_height_problems(&with(widget, text));
+        assert!(
+            p.iter()
+                .any(|m| m.contains("crates/snora-widgets/src/x.rs")),
+            "{what} was not found: {p:?}"
+        );
+    }
+    // What is not read.
+    for (what, file, text) in [
+        ("a comment", widget, "// t.line_height(1.4)\nfn f() {}"),
+        ("a doc", widget, "/// `label_line_height(t)`\nfn f() {}"),
+        ("a string", widget, "fn f() { let _ = \".line_height(\"; }"),
+        (
+            "a test module",
+            widget,
+            "#[cfg(test)]\nmod t { fn f(t: &T) { t.line_height(1.0); } }\n",
+        ),
+        (
+            "a test file",
+            "crates/snora-widgets/src/x_tests.rs",
+            "fn f(t: &T) { t.line_height(1.0); }",
+        ),
+        (
+            "a definition",
+            widget,
+            "pub fn label_line_height(t: &Tokens) -> f32 { 1.2 }",
+        ),
+        (
+            "the token crate",
+            "crates/snora-design/src/typography.rs",
+            "fn f(r: &TextRole) -> f32 { r.line_height }",
+        ),
+        (
+            "the helpers' file",
+            "crates/snora-style/src/text.rs",
+            "fn f(t: &Tokens) { t.typography.body.line_height; }",
+        ),
+    ] {
+        let p = line_height_problems(&with(file, text));
+        assert!(p.is_empty(), "{what} was read as a use: {p:?}");
+    }
+    // A read after a test module is still a read.
+    let p = line_height_problems(&with(
+        widget,
+        "#[cfg(test)]\nmod t { }\nfn g(t: Text) { t.line_height(1.0); }",
+    ));
+    assert!(!p.is_empty(), "a use after a test module was not found");
+    // A stale entry fails: the same code without the listed `LineHeight`.
+    let without: Vec<(String, String)> = real
+        .iter()
+        .map(|(f, c)| (f.clone(), c.replace("LineHeight::default()", "()")))
+        .collect();
+    let p = line_height_problems(&without);
+    assert!(
+        p.iter().any(|m| m.contains("matches nothing")),
+        "a stale entry was not found: {p:?}"
     );
 }
