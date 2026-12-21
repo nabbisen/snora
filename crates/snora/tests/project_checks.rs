@@ -1,6 +1,11 @@
 //! **The project's own checks** (RFC-155's name for the group: the scripts, workflows and gates the repository runs on itself), one module
-//! per subject: `budget_pipeline` (the two budget CSVs and what measures and appends them), `migration_guides` and `book_references`.
-//! C3 and C4 add to this file where no existing file fits. (Renamed from `budget_pipeline.rs` in C2's last commit, as its review ruled: the file
+//! per subject: `budget_pipeline` (the two budget CSVs and what measures and appends them), `migration_guides` and `book_references`
+//! (C2); and, from C3, `feature_recipe` (the book's iced recipe is the opt-out probe's manifest), `budget_verdicts` (the indicator table's
+//! verdicts follow the bar), `literal_sizes` (the literal-size scan fails, and scans every crate that has a `.size(` call),
+//! `engine_only_probe` (the engine-only line is the probe, and a pull request builds it), `iced_snippets` (the iced version and
+//! executor the book gives), `no_accessibility_crate` (the lockfile), `advisory_chains` (a job reads the chains `deny.toml` gives),
+//! `guide_content` (a migration guide is a guide) and `release_shape` (the advisory scan is scheduled and the release runs none).
+//! C4 adds to this file where no existing file fits. (Renamed from `budget_pipeline.rs` in C2's last commit, as its review ruled: the file
 //! held three subjects and the name said one; C1's README keeps the old name, a record of its time.)
 //!
 //! RFC-155 C1 (A2-101, D2-12, D2-15, D2-19, D2-22, D2-20, C2-B15) and C2 (D2-19 second half, C2-B01, C2-B02, C2-B14, C2-B17, and what is
@@ -4282,5 +4287,299 @@ mod guide_content {
         }
         let (code, out) = run_content(&dir);
         assert!(code == 1 && out.contains("premise: read"), "{out}");
+    }
+}
+
+/// The advisory scan is scheduled and run on demand, never per push, and the release workflow runs none (C3-T-44).
+mod release_shape {
+    use super::*;
+
+    const SUPPLY: &str = ".github/workflows/supply-chain.yaml";
+    const RELEASE: &str = ".github/workflows/release.yaml";
+
+    /// The trigger names of a workflow's `on:` (block form, or an inline word or list).
+    fn triggers(workflow: &str) -> Vec<String> {
+        let mut lines = workflow.lines();
+        let Some(on) = lines.find(|l| l.trim_end() == "on:" || l.starts_with("on: ")) else {
+            return Vec::new();
+        };
+        if let Some(inline) = on
+            .strip_prefix("on:")
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+        {
+            return inline
+                .trim_matches(|c| c == '[' || c == ']')
+                .split(',')
+                .map(|t| t.trim().to_owned())
+                .collect();
+        }
+        let mut out = Vec::new();
+        for l in lines {
+            if !l.is_empty() && !l.starts_with(' ') && !l.starts_with('#') {
+                break; // the next top-level key
+            }
+            if l.starts_with("  ") && !l.starts_with("   ") && !l.trim_start().starts_with('#') {
+                out.push(l.trim().split(':').next().unwrap_or_default().to_owned());
+            }
+        }
+        out
+    }
+
+    /// `text` without its comment lines (`#` first on the line, after spaces).
+    fn code(text: &str) -> String {
+        text.lines()
+            .filter(|l| !l.trim_start().starts_with('#'))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    /// The `scripts/<file>` names `text` mentions.
+    fn scripts_named(text: &str) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut rest = text;
+        while let Some(at) = rest.find("scripts/") {
+            let tail = &rest[at..];
+            let end = tail
+                .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '-' | '_')))
+                .unwrap_or(tail.len());
+            let name = &tail[..end];
+            if name.ends_with(".sh") || name.ends_with(".py") {
+                out.insert(name.to_owned());
+            }
+            rest = &tail[end..];
+        }
+        out
+    }
+
+    /// What starts an advisory scan: the repository's script, `cargo deny`, `cargo audit`, and the actions that wrap them.
+    const SCANS: [&str; 6] = [
+        "check-advisories",
+        "cargo deny",
+        "cargo-deny",
+        "cargo audit",
+        "cargo-audit",
+        "rustsec/audit-check",
+    ];
+
+    fn scans_in(text: &str) -> Vec<&'static str> {
+        let text = code(text);
+        SCANS.iter().copied().filter(|s| text.contains(s)).collect()
+    }
+
+    /// Where the scan's workflow is not scheduled-and-on-demand-only.
+    fn scan_problems(supply: &str) -> Vec<String> {
+        let on = triggers(supply);
+        let mut problems = Vec::new();
+        for want in ["schedule", "workflow_dispatch"] {
+            if !on.iter().any(|t| t == want) {
+                problems.push(format!(
+                    "the scan's workflow has no `{want}` trigger (it has {on:?})"
+                ));
+            }
+        }
+        for forbidden in [
+            "push",
+            "pull_request",
+            "pull_request_target",
+            "merge_group",
+            "workflow_run",
+            "release",
+            "create",
+        ] {
+            if on.iter().any(|t| t == forbidden) {
+                problems.push(format!("the scan's workflow runs on `{forbidden}`: the ruling is a schedule, not per push"));
+            }
+        }
+        let runs: String = supply
+            .lines()
+            .map(|l| l.trim_start().trim_start_matches("- "))
+            .filter(|l| l.starts_with("run:"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if scans_in(&runs).is_empty() {
+            problems.push("the scan's workflow runs no advisory scan (premise: a `run:` line names check-advisories.sh or cargo deny)".to_owned());
+        }
+        problems
+    }
+
+    /// Where the release workflow, or a script it runs (followed through the scripts they name), starts an advisory scan.
+    fn release_problems(release: &str, script: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
+        let mut problems: Vec<String> = scans_in(release)
+            .into_iter()
+            .map(|s| format!("{RELEASE} runs `{s}`: the release-time decision about an advisory is a person's"))
+            .collect();
+        let mut todo: Vec<String> = scripts_named(&code(release)).into_iter().collect();
+        let mut seen = BTreeSet::new();
+        while let Some(name) = todo.pop() {
+            if !seen.insert(name.clone()) {
+                continue;
+            }
+            let Some(text) = script(&name) else {
+                problems.push(format!("{RELEASE} names `{name}`, which does not exist"));
+                continue;
+            };
+            for s in scans_in(&text) {
+                problems.push(format!("{name} (run by the release workflow) runs `{s}`"));
+            }
+            todo.extend(scripts_named(&code(&text)));
+        }
+        if seen.len() < 4 {
+            problems.push(format!(
+                "premise: followed {} script(s) from {RELEASE}; it runs at least four",
+                seen.len()
+            ));
+        }
+        problems
+    }
+
+    /// **RFC-155 C3, C3-T-44: the advisory scan is scheduled (and run by hand during a cut), is not per push, and is not a refusal in
+    /// the release workflow.** `supply-chain.yaml`: "Why scheduled, and not per-push (Q-2, ruled 2026-09-12)" and "Why this is not a
+    /// refusal in release.yaml either"; the threat model says the release-time decision is a person's, on the checklist. Read here:
+    /// the scan's workflow triggers on `schedule` and `workflow_dispatch` and on no push-like event, and runs the scan; the release
+    /// workflow, and every `scripts/` file it runs (followed through the files they name), names no scan. **What it would not
+    /// catch:** the *human* step (it is on the release checklist, which is process), a scan wrapped under a name not in the list (the
+    /// list is the repository's script, `cargo deny`, `cargo audit` and the actions that wrap them), and a second workflow that
+    /// scans on a push (this reads the one the ruling is about).
+    #[test]
+    fn the_scan_is_scheduled_and_the_release_runs_none() {
+        let problems = scan_problems(&read(SUPPLY));
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        let release = read(RELEASE);
+        let reader = |name: &str| std::fs::read_to_string(source_scan::root().join(name)).ok();
+        let problems = release_problems(&release, &reader);
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+    }
+
+    #[test]
+    fn the_shape_rules_pass_the_real_files_and_fail_each_edit() {
+        let (supply, release) = (read(SUPPLY), read(RELEASE));
+        let edit = |text: &str, old: &str, new: &str| {
+            assert!(text.contains(old), "the edit's text is not there: {old}");
+            text.replacen(old, new, 1)
+        };
+        // The trigger reader sees the real triggers, and the other shapes of `on:`.
+        assert_eq!(triggers(&supply), ["schedule", "workflow_dispatch"]);
+        assert_eq!(triggers("name: x\non: push\njobs:\n"), ["push"]);
+        assert_eq!(
+            triggers("on: [push, pull_request]\n"),
+            ["push", "pull_request"]
+        );
+        assert_eq!(
+            triggers("on:\n  push:\n    tags: ['*']\njobs:\n  a:\n"),
+            ["push"]
+        );
+        assert!(
+            triggers(&release).contains(&"push".to_owned()),
+            "release.yaml runs on a tag push"
+        );
+        // The scan's workflow.
+        let fails = |what: &str, text: String, needle: &str| {
+            let problems = scan_problems(&text);
+            assert!(
+                problems.iter().any(|p| p.contains(needle)),
+                "{what}: expected `{needle}` in {problems:?}"
+            );
+        };
+        fails(
+            "per-push added",
+            edit(&supply, "on:\n", "on:\n  push:\n    branches: [main]\n"),
+            "runs on `push`",
+        );
+        fails(
+            "pull requests added",
+            edit(&supply, "on:\n", "on:\n  pull_request:\n"),
+            "runs on `pull_request`",
+        );
+        fails(
+            "schedule dropped",
+            edit(&supply, "  schedule:\n", "  scheduled:\n"),
+            "no `schedule` trigger",
+        );
+        fails(
+            "on-demand dropped",
+            edit(&supply, "  workflow_dispatch:\n", ""),
+            "no `workflow_dispatch` trigger",
+        );
+        fails(
+            "scan removed",
+            edit(&supply, "run: scripts/check-advisories.sh", "run: true"),
+            "runs no advisory scan",
+        );
+        // The release workflow, and the scripts it runs (a fixture: scripts as a map).
+        let scripts = |name: &str| -> Option<String> {
+            match name {
+                "scripts/a.sh" => {
+                    Some("echo a\n# check-advisories.sh is not run here\n".to_owned())
+                }
+                "scripts/b.sh" => Some("scripts/c.sh\n".to_owned()),
+                "scripts/c.sh" => Some("echo c\ncargo deny check advisories\n".to_owned()),
+                "scripts/d.sh" | "scripts/e.sh" => Some("echo\n".to_owned()),
+                _ => None,
+            }
+        };
+        let base = "on:\n  push:\njobs:\n  x:\n    steps:\n      - run: scripts/a.sh\n      - run: scripts/d.sh\n      - run: scripts/e.sh\n      # scripts/check-advisories.sh is not run here\n";
+        let with = |extra: &str| release_problems(&format!("{base}{extra}"), &scripts);
+        assert!(
+            with("      - run: scripts/f.sh\n")
+                .iter()
+                .any(|p| p.contains("`scripts/f.sh`, which does not exist"))
+        );
+        let problems = release_problems(base, &scripts);
+        assert!(
+            problems.iter().any(|p| p.contains("premise: followed 3")),
+            "{problems:?}"
+        );
+        let mut four = base.to_owned();
+        four.push_str("      - run: scripts/g.sh\n");
+        let four_scripts = |name: &str| {
+            if name == "scripts/g.sh" {
+                Some("echo g\n".to_owned())
+            } else {
+                scripts(name)
+            }
+        };
+        assert_eq!(release_problems(&four, &four_scripts), Vec::<String>::new());
+        let problems = release_problems(
+            &format!("{four}      - run: cargo deny check\n"),
+            &four_scripts,
+        );
+        assert!(
+            problems.iter().any(|p| p.contains("runs `cargo deny`")),
+            "{problems:?}"
+        );
+        let problems = release_problems(&format!("{four}      - run: scripts/b.sh\n"), &|n| {
+            if n == "scripts/g.sh" {
+                Some("g".to_owned())
+            } else {
+                scripts(n)
+            }
+        });
+        assert!(problems.iter().any(|p| p.contains("scripts/c.sh (run by the release workflow) runs `cargo deny`")), "{problems:?}");
+        let problems = release_problems(
+            &format!("{four}      - uses: EmbarkStudios/cargo-deny-action@v2\n"),
+            &four_scripts,
+        );
+        assert!(
+            problems.iter().any(|p| p.contains("`cargo-deny`")),
+            "{problems:?}"
+        );
+        let problems = release_problems(
+            &format!("{four}      - run: scripts/check-advisories.sh\n"),
+            &|n| four_scripts(n).or(Some("x".to_owned())),
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("runs `check-advisories`")),
+            "{problems:?}"
+        );
+        // On the real release workflow: a scan added to the workflow, or to a script it runs.
+        let reader = |name: &str| std::fs::read_to_string(source_scan::root().join(name)).ok();
+        assert!(release_problems(&release, &reader).is_empty());
+        assert!(
+            !release_problems(&format!("{release}\n      - run: cargo audit\n"), &reader)
+                .is_empty()
+        );
     }
 }
