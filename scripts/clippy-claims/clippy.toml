@@ -1,6 +1,8 @@
 # Two claims the book makes about snora's own source, checked by name resolution (the 0.62 audit):
 #   "every control snora draws is reachable by the keyboard" (accessibility.md): no iced `button`
 #   "snora installs no subscription" (keyboard.md): no `Subscription`, no listener, no timer
+#   "Prefab widgets: no hidden background work; pure view functions" (performance-envelope.md): no thread, and no iced `Task` that
+#   runs a future or a stream (RFC-155 C3, C3-P-06); `Task::none`, `done`, `batch`, `map`, `chain`... run nothing and are not listed
 #
 # NOT a workspace clippy.toml. CI selects this directory with CLIPPY_CONF_DIR for one step that lints
 # the library targets of the snora crates (`--lib`: no tests, no examples; examples subscribe and
@@ -18,6 +20,16 @@ disallowed-methods = [
   { path = "iced::event::listen_raw", reason = "snora installs no subscription" },
   { path = "iced::time::every", reason = "snora installs no subscription" },
   { path = "iced::Subscription::run", reason = "snora installs no subscription" },
+  { path = "iced::Task::perform", reason = "snora starts no background work" },
+  { path = "iced::Task::run", reason = "snora starts no background work" },
+  { path = "iced::Task::future", reason = "snora starts no background work" },
+  { path = "iced::Task::stream", reason = "snora starts no background work" },
+  { path = "std::thread::spawn", reason = "snora starts no background work" },
+  { path = "std::thread::Builder::spawn", reason = "snora starts no background work" },
+  { path = "std::thread::Scope::spawn", reason = "snora starts no background work" },
+  # No snora crate depends on tokio, so this path resolves to nothing today and clippy would warn about it; `allow-invalid` keeps the
+  # entry for the day one does (iced's executor is tokio; a crate that names it could spawn on it without `Task`).
+  { path = "tokio::spawn", reason = "snora starts no background work", allow-invalid = true },
 ]
 disallowed-types = [
   { path = "iced::widget::Button", reason = "iced 0.14's button takes no keyboard input" },

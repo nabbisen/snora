@@ -73,14 +73,16 @@ jobs:
         # `widgets` uses) is invisible there: `toast/contrast_tests.rs` carried one through
         # 0.60. This is the feature set a plain `cargo add snora` gets.
         run: cargo clippy -p snora --all-targets -- -D warnings
-      - name: snora draws no iced button and installs no subscription (0.62 audit A-012, S-017)
+      - name: snora draws no iced button, installs no subscription and starts no background work (0.62 audit A-012, S-017; RFC-155 C3)
         # accessibility.md: every control snora draws is reachable by the keyboard, and iced 0.14's
         # `button` takes no keyboard input. keyboard.md: snora installs no subscription. Both are
         # claims about the library's own code, so clippy checks them by NAME (an aliased import is
         # still `iced::widget::button`): scripts/clippy-claims/clippy.toml lists the paths, and this
         # step selects it (CLIPPY_CONF_DIR) for the library targets only, which leaves tests and
         # examples out. `--cfg clippy_claims` turns the one allowance, `system::appearance_changes`,
-        # into an `expect`, so a config this step failed to read fails it too.
+        # into an `expect`, so a config this step failed to read fails it too. It also lists what starts work in the background
+        # (`performance-envelope.md`: "Prefab widgets: no hidden background work; pure view functions"): a thread, and an iced `Task`
+        # that runs a future or a stream; `tokio::spawn` is listed for the day a crate depends on tokio.
         env:
           RUSTFLAGS: "--cfg clippy_claims"
           CLIPPY_CONF_DIR: ${{ github.workspace }}/scripts/clippy-claims
