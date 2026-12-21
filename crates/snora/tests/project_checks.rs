@@ -3036,3 +3036,174 @@ mod book_references {
         assert!(code == 1 && out.contains("premise: read"), "{out}");
     }
 }
+
+/// The recipe `feature-flags.md` gives for choosing iced's features is the manifest CI resolves from a consumer's position (B1-050).
+mod feature_recipe {
+    use super::*;
+    use source_scan::{entry, strings};
+
+    const PAGE: &str = "docs/src/reference/feature-flags.md";
+    const PROBE: &str = "examples/opt_out_probe/Cargo.toml";
+    const HEADING: &str = "## Choosing iced's features yourself";
+
+    /// The body of the first `toml` fence after the heading that begins with `heading`, as a `[dependencies]` table.
+    fn recipe_after(page: &str, heading: &str) -> Option<String> {
+        let rest = &page[page.find(heading)?..];
+        let rest = &rest[rest.find("```toml\n")? + "```toml\n".len()..];
+        let body = &rest[..rest.find("\n```")?];
+        Some(format!("[dependencies]\n{body}\n"))
+    }
+
+    /// `name`'s dependency line in a manifest's `[dependencies]`: (does it turn the crate's defaults off, its features).
+    fn dependency(manifest: &str, name: &str) -> Option<(bool, BTreeSet<String>)> {
+        let value = entry(manifest, "dependencies", name)?;
+        let features = value
+            .find("features=[")
+            .map(|at| &value[at..])
+            .map(|list| strings(&list[..list.find(']').unwrap_or(list.len())]))
+            .unwrap_or_default();
+        Some((
+            value.contains("default-features=false"),
+            features.into_iter().collect(),
+        ))
+    }
+
+    /// Where the page's recipe and the probe's manifest disagree about `snora` and `iced`: whether each turns its defaults off, and
+    /// which features it names. The version strings are not compared (`check-version-snippets.sh` holds those); the order of a list is
+    /// not a claim.
+    fn recipe_problems(page: &str, probe: &str) -> Vec<String> {
+        let Some(recipe) = recipe_after(page, HEADING) else {
+            return vec![format!("{PAGE}: no ```toml fence after `{HEADING}`")];
+        };
+        let mut problems = Vec::new();
+        for name in ["snora", "iced"] {
+            match (dependency(&recipe, name), dependency(probe, name)) {
+                (None, _) => problems.push(format!("the page's recipe has no `{name}` line")),
+                (_, None) => problems.push(format!("{PROBE} has no `{name}` dependency")),
+                (Some((page_off, page_features)), Some((probe_off, probe_features))) => {
+                    if page_off != probe_off {
+                        problems.push(format!(
+                            "`{name}`: default-features = false is {page_off} on the page and {probe_off} in the probe"
+                        ));
+                    }
+                    for f in page_features.difference(&probe_features) {
+                        problems.push(format!(
+                            "`{name}`: the page names \"{f}\" and the probe does not"
+                        ));
+                    }
+                    for f in probe_features.difference(&page_features) {
+                        problems.push(format!(
+                            "`{name}`: the probe names \"{f}\" and the page does not"
+                        ));
+                    }
+                }
+            }
+        }
+        problems
+    }
+
+    /// **RFC-155 C3, B1-050: the page's recipe is the manifest the `opt-out-probe` job resolves.** `feature-flags.md`: "CI proves this
+    /// recipe from a consumer's position (`examples/opt_out_probe`)". The probe is `cargo check`ed and its tree asserted by
+    /// `check-opt-out-probe.sh`, so the *probe* works; nothing compared the page's block with it, so the block could drift and the
+    /// sentence stay. This reads the first `toml` fence under "Choosing iced's features yourself" and the probe's `[dependencies]`:
+    /// `snora` and `iced` each turn their defaults off or not alike and name the same features.
+    /// **What it would not catch:** a recipe that is wrong in both places alike (the probe's tree is `check-opt-out-probe.sh`'s), the
+    /// versions (`check-version-snippets.sh`), and the second recipe on the page (the software-only build, `gpu_free_probe`).
+    #[test]
+    fn the_feature_recipe_is_the_opt_out_probes_manifest() {
+        let problems = recipe_problems(&read(PAGE), &read(PROBE));
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        // The premise: it read the five iced features and two snora ones, not nothing.
+        let recipe = recipe_after(&read(PAGE), HEADING).expect("the recipe");
+        assert_eq!(dependency(&recipe, "iced").expect("iced").1.len(), 5);
+        assert_eq!(dependency(&recipe, "snora").expect("snora").1.len(), 2);
+    }
+
+    #[test]
+    fn the_recipe_rule_passes_the_real_pair_and_fails_each_edit() {
+        let (page, probe) = (read(PAGE), read(PROBE));
+        let edit = |text: &str, old: &str, new: &str| {
+            assert!(text.contains(old), "the edit's text is not there: {old}");
+            text.replacen(old, new, 1)
+        };
+        assert_eq!(recipe_problems(&page, &probe), Vec::<String>::new());
+        let fails = |what: &str, page: String, probe: String, needle: &str| {
+            let problems = recipe_problems(&page, &probe);
+            assert!(
+                problems.iter().any(|p| p.contains(needle)),
+                "{what}: expected `{needle}` in {problems:?}"
+            );
+        };
+        // A feature the page dropped, one it added, and one the probe dropped.
+        fails(
+            "page drops x11",
+            edit(
+                &page,
+                "\"thread-pool\", \"x11\", \"wayland\"",
+                "\"thread-pool\", \"wayland\"",
+            ),
+            probe.clone(),
+            "the probe names \"x11\" and the page does not",
+        );
+        fails(
+            "page adds svg",
+            edit(
+                &page,
+                "\"thread-pool\", \"x11\"",
+                "\"thread-pool\", \"svg\", \"x11\"",
+            ),
+            probe.clone(),
+            "the page names \"svg\" and the probe does not",
+        );
+        fails(
+            "probe drops design",
+            page.clone(),
+            edit(&probe, "    \"design\",\n", ""),
+            "the page names \"design\" and the probe does not",
+        );
+        // Defaults on one side only, on either crate.
+        fails(
+            "page leaves iced's defaults on",
+            edit(
+                &page,
+                "iced  = { version = \"0.14\", default-features = false,",
+                "iced  = { version = \"0.14\",",
+            ),
+            probe.clone(),
+            "`iced`: default-features = false is false on the page and true in the probe",
+        );
+        fails(
+            "probe leaves snora's defaults on",
+            page.clone(),
+            edit(
+                &probe,
+                "version = \"0.73\", default-features = false,",
+                "version = \"0.73\",",
+            ),
+            "`snora`: default-features = false is true on the page and false in the probe",
+        );
+        // A line that is gone from either side, and a page without the recipe.
+        fails(
+            "page has no iced line",
+            edit(
+                &page,
+                "iced  = { version = \"0.14\", default-features = false, features = [\n    \"wgpu\", \"tiny-skia\", \"thread-pool\", \"x11\", \"wayland\",\n] }\n",
+                "",
+            ),
+            probe.clone(),
+            "the page's recipe has no `iced` line",
+        );
+        fails(
+            "probe has no iced line",
+            page.clone(),
+            probe.replace("iced = {", "iced_renamed = {"),
+            "has no `iced` dependency",
+        );
+        fails(
+            "the heading is renamed",
+            edit(&page, HEADING, "## Choosing features"),
+            probe,
+            "no ```toml fence after",
+        );
+    }
+}
