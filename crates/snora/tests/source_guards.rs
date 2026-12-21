@@ -1,4 +1,4 @@
-//! **Source guards: twelve rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: thirteen rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -17,6 +17,7 @@
 //! | D10 | no crate reads an operating system's reduced-motion preference (RFC-155 S2, B2-041; the contrast half is D6) | the one reader of the system is allowed by D6 to read the contrast, and a motion key beside it is one more line there |
 //! | D11 | no widget of snora's applies a typography role's line height (RFC-155 S2, V2-102) | a `.line_height(` is one call in a widget, and the labels it would shrink look the same to every drawn test |
 //! | D12 | the only font weight is the header title's `Bold` (RFC-155 S2, W1-016) | a second `Weight` in any widget changes a surface's look, and a test of a drawn surface sees a weight only if it compares glyph widths |
+//! | D13 | snora never calls the chrome functions on the application's behalf (RFC-155 S2, W1-046) | a call inside `render` composes the chrome with tokens nobody passed, and every drawn test of the default path still passes |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -2415,5 +2416,188 @@ fn the_weight_rule_fails_each_edit_it_names() {
     assert!(
         header.contains("Weight::Bold"),
         "premise: the header's code holds the weight"
+    );
+}
+
+// ---- D13 (W1-046): snora never calls the chrome functions on the application's behalf ----------------------------------------------
+
+/// The chrome functions the application calls itself, in both sets: the unstyled `snora::widget::*` and the styled
+/// `snora::design::widget::*` carry the same names.
+const CHROME_FUNCTIONS: &[&str] = &[
+    "app_header",
+    "app_footer",
+    "app_side_bar_with",
+    "app_side_bar",
+    "app_tab_bar",
+    "app_breadcrumb",
+];
+
+/// The calls of a chrome function that production code makes, each with why: a function handing its work to its own sibling in the
+/// same module (one unstyled, one styled), which is not snora calling it for the application.
+const CHROME_CALLS: &[(&str, &str, &str)] = &[
+    (
+        "crates/snora-widgets/src/sidebar.rs",
+        "app_side_bar_with",
+        "the unstyled `app_side_bar` hands its labels to its own sibling, the unstyled `app_side_bar_with`, in the same module",
+    ),
+    (
+        "crates/snora-widgets/src/design/widget.rs",
+        "app_side_bar_with",
+        "the styled `app_side_bar` hands its labels to its own sibling, the styled `app_side_bar_with`, in the same module",
+    ),
+];
+
+/// Every call of a chrome function in `prod`, as (file, name): the name followed by `(` or `::<`, not part of a longer name and not
+/// a definition (`fn name`) or a `use`.
+fn chrome_calls(prod: &[(String, String)]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for (file, code) in prod {
+        let bare = blank_literals(code);
+        for name in CHROME_FUNCTIONS {
+            for (at, _) in bare.match_indices(name) {
+                let before = bare[..at].chars().next_back();
+                let after = bare[at + name.len()..].trim_start();
+                let called = after.starts_with('(') || after.starts_with("::<");
+                let defined = bare[..at].trim_end().ends_with("fn");
+                if called && !defined && !before.is_some_and(is_ident) {
+                    out.push((file.clone(), (*name).to_owned()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The problems with who calls a chrome function: any call outside `CHROME_CALLS`, and an entry that matches nothing.
+fn chrome_call_problems(prod: &[(String, String)]) -> Vec<String> {
+    let calls = chrome_calls(prod);
+    let mut problems = Vec::new();
+    for (file, name) in &calls {
+        if !CHROME_CALLS.iter().any(|(f, n, _)| f == file && n == name) {
+            problems.push(format!(
+                "{file}: calls `{name}(`: snora composes the chrome through its own builders, and the application calls these"
+            ));
+        }
+    }
+    for (file, name, reason) in CHROME_CALLS {
+        if reason.trim().len() < 12 {
+            problems.push(format!(
+                "{file} `{name}`: an allowlist entry with no reason written"
+            ));
+        }
+        if !calls.iter().any(|(f, n)| f == file && n == name) {
+            problems.push(format!(
+                "{file} `{name}`: the allowlist entry matches nothing: delete it"
+            ));
+        }
+    }
+    // The premise: the functions are defined where the page says, so a name that no longer exists does not pass for silence.
+    let bares: Vec<String> = prod.iter().map(|(_, code)| blank_literals(code)).collect();
+    for name in CHROME_FUNCTIONS {
+        let defined = bares.iter().any(|bare| {
+            bare.match_indices(name)
+                .any(|(at, _)| bare[..at].trim_end().ends_with("fn"))
+        });
+        if !defined {
+            problems.push(format!("premise: no production file defines `fn {name}`: the rule names a function that is gone"));
+        }
+    }
+    problems
+}
+
+/// **RFC-155 S2 (W1-046): snora never calls the styled chrome functions on the application's behalf.** The book
+/// (`design/chrome-geometry.md`: "Snora never calls these on the application's behalf"; `engine-surfaces.md` says it of the
+/// engine's `render`). Held here: **no production code of any crate calls `app_header`, `app_footer`, `app_side_bar`,
+/// `app_side_bar_with`, `app_tab_bar` or `app_breadcrumb`, but the two sibling calls in `CHROME_CALLS`**, so the application's own
+/// call is the only one that composes the chrome with tokens.
+///
+/// **Wider than the sentence, on purpose:** the unstyled functions share the names, and a text reading cannot tell which set a call
+/// reaches; none is called today either, and the day snora calls one, this fails and the call gets listed with its reason.
+/// **What it would not catch:** a call through a function pointer or a re-export under another name; the `build_*` bodies, which
+/// are `pub(crate)` and which snora cannot call from outside `snora-widgets`.
+#[test]
+fn snora_never_calls_the_chrome_functions_on_the_applications_behalf() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = chrome_call_problems(&prod);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D13 shown to see what it is for: a call of each function, by name or by path, with a turbofish or a line break before the
+/// parenthesis, is a finding; a definition, a re-export, a comment, a string, a longer name and a test module are not; a stale
+/// sibling entry fails.
+#[test]
+fn the_chrome_call_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    assert!(
+        chrome_call_problems(&real).is_empty(),
+        "premise: the real code passes"
+    );
+    let with = |file: &str, text: &str| {
+        let mut v = real.clone();
+        v.extend(production_code(&[(file.to_owned(), text.to_owned())]));
+        v
+    };
+    let engine = "crates/snora/src/render.rs";
+    for name in CHROME_FUNCTIONS {
+        for text in [
+            format!("fn f() {{ let _ = {name}(t); }}"),
+            format!("fn f() {{ let _ = snora_widgets::design::widget::{name}(t); }}"),
+            format!("fn f() {{ let _ = {name}::<M>(t); }}"),
+            format!("fn f() {{ let _ = {name}\n    (t); }}"),
+        ] {
+            let p = chrome_call_problems(&with(engine, &text));
+            assert!(
+                p.iter()
+                    .any(|m| m.contains("render.rs") && m.contains(name)),
+                "`{text}` was not found: {p:?}"
+            );
+        }
+    }
+    for (what, text) in [
+        ("a definition", "pub fn app_header<'a>() {}"),
+        (
+            "a re-export",
+            "pub use crumb::app_breadcrumb;\npub use header::{app_header, app_footer};",
+        ),
+        (
+            "a comment",
+            "// app_header(t)\n/// `app_footer(t)`\nfn f() {}",
+        ),
+        ("a string", "fn f() { let _ = \"app_tab_bar(\"; }"),
+        (
+            "a longer name",
+            "fn f() { let _ = my_app_header(t); let _ = app_header_title(t); }",
+        ),
+        (
+            "a test module",
+            "#[cfg(test)]\nmod t { fn f() { app_header(t); } }\n",
+        ),
+    ] {
+        let p = chrome_call_problems(&with(engine, text));
+        assert!(p.is_empty(), "{what} was read as a call: {p:?}");
+    }
+    let p = chrome_call_problems(&with(
+        engine,
+        "#[cfg(test)]\nmod t { }\nfn g() { app_footer(t); }",
+    ));
+    assert!(!p.is_empty(), "a call after a test module was not found");
+    let without: Vec<(String, String)> = real
+        .iter()
+        .map(|(f, c)| {
+            (
+                f.clone(),
+                if f.ends_with("design/widget.rs") {
+                    c.replace("app_side_bar_with(", "other(")
+                } else {
+                    c.clone()
+                },
+            )
+        })
+        .collect();
+    let p = chrome_call_problems(&without);
+    assert!(
+        p.iter().any(|m| m.contains("matches nothing")),
+        "a stale entry was not found: {p:?}"
     );
 }
