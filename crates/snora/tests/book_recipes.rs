@@ -533,3 +533,316 @@ fn the_primitives_rule_reads_what_it_is_for_and_fails_each_edit() {
         "names no primitive",
     );
 }
+
+// ---- B3-006, B3-007: the nine-section format and the status key -----------------------------------------------------------------
+
+/// The headings of the recipe format, as `N. Title`: the `### N. Title` lines between `## Recipe format` and the next `##` of
+/// `contributing/recipes.md`.
+fn format_headings(contributing: &str) -> Vec<String> {
+    let section = contributing
+        .split("\n## Recipe format")
+        .nth(1)
+        .unwrap_or("");
+    let section = section.split("\n## ").next().unwrap_or("");
+    section
+        .lines()
+        .filter_map(|l| l.strip_prefix("### "))
+        .map(|h| h.trim().to_owned())
+        .collect()
+}
+
+/// A recipe page's own headings (`## N. Title`, outside code fences), as `N. Title`.
+fn page_headings(page: &str) -> Vec<String> {
+    let mut in_fence = false;
+    let mut out = Vec::new();
+    for line in page.lines() {
+        if line.starts_with("```") {
+            in_fence = !in_fence;
+        } else if !in_fence && let Some(h) = line.strip_prefix("## ") {
+            out.push(h.trim().to_owned());
+        }
+    }
+    out
+}
+
+/// The format rule: a page has exactly the format's headings, in the format's order.
+fn format_problems(file: &str, page: &str, format: &[String]) -> Vec<String> {
+    let have = page_headings(page);
+    if have == format {
+        return Vec::new();
+    }
+    let mut p = Vec::new();
+    for f in format {
+        if !have.contains(f) {
+            p.push(format!("{file}: the section `## {f}` of the recipe format is missing (or is named otherwise)"));
+        }
+    }
+    for h in &have {
+        if !format.contains(h) {
+            p.push(format!(
+                "{file}: the heading `## {h}` is not a section of the recipe format"
+            ));
+        }
+    }
+    if p.is_empty() {
+        p.push(format!(
+            "{file}: the nine sections are all there but not in the format's order: {have:?}"
+        ));
+    }
+    p
+}
+
+/// The statuses `contributing/recipes.md` defines: the bold names of the bullets under `### 9. Promotion status`.
+fn defined_statuses(contributing: &str) -> Vec<String> {
+    let section = contributing
+        .split("### 9. Promotion status")
+        .nth(1)
+        .unwrap_or("");
+    let section = section.split("\n---").next().unwrap_or("");
+    section
+        .lines()
+        .filter_map(|l| l.strip_prefix("- **"))
+        .filter_map(|l| l.split("**").next())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The statuses of the index's `## Status key` table: the bold first cells.
+fn key_statuses(index: &str) -> Vec<String> {
+    let section = index.split("## Status key").nth(1).unwrap_or("");
+    section
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("| **"))
+        .filter_map(|l| l.split("**").next())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// A page's status: the word after `**Promotion status:**` on the line that carries it.
+fn page_status(page: &str) -> Option<String> {
+    let line = page
+        .lines()
+        .find(|l| l.starts_with("**Promotion status:**"))?;
+    let rest = line.trim_start_matches("**Promotion status:**").trim();
+    Some(
+        rest.split([' ', '\u{2014}'])
+            .next()?
+            .trim_end_matches('.')
+            .to_owned(),
+    )
+}
+
+/// The status rule: the index's key lists exactly the statuses the contributing page defines; every catalog row, and every
+/// recipe page's `**Promotion status:**` line, names one of them, and a page and its row agree.
+fn status_problems(
+    defined: &[String],
+    key: &[String],
+    rows: &[Row],
+    pages: &[(String, String)],
+) -> Vec<String> {
+    let mut p = Vec::new();
+    if key != defined {
+        p.push(format!(
+            "the index's status key lists {key:?}, `contributing/recipes.md` defines {defined:?}"
+        ));
+    }
+    for r in rows {
+        if !defined.contains(&r.status) {
+            p.push(format!(
+                "the index gives `{}` the status \"{}\", which is not one of {defined:?}",
+                r.file, r.status
+            ));
+        }
+        match pages
+            .iter()
+            .find(|(f, _)| *f == r.file)
+            .and_then(|(_, page)| page_status(page))
+        {
+            None => p.push(format!(
+                "{}: the page has no `**Promotion status:**` line",
+                r.file
+            )),
+            Some(s) if s != r.status => p.push(format!(
+                "{}: the page says \"{s}\", the index row says \"{}\"",
+                r.file, r.status
+            )),
+            Some(_) => {}
+        }
+    }
+    p
+}
+
+fn real_pages(files: &[String]) -> Vec<(String, String)> {
+    files
+        .iter()
+        .map(|f| (f.clone(), read(&format!("{RECIPES_DIR}/{f}"))))
+        .collect()
+}
+
+/// **RFC-155 C1, B3-006: every recipe has the nine sections of the format, in order.** `contributing/recipes.md`, "Recipe format":
+/// "Every recipe document must include all nine sections", `### 1. Purpose` to `### 9. Promotion status`; the index points to it for
+/// "the nine-section format". Held here: **each page of `docs/src/design/recipes/` other than the index has, outside code fences,
+/// exactly the headings of that list, in that order.** **What it would not catch:** a section that is there and empty or wrong (a
+/// reviewer's), and a tenth section a recipe adds on purpose (it fails; the format says nine).
+#[test]
+fn every_recipe_has_the_nine_sections_of_the_format_in_order() {
+    let format = format_headings(&read("docs/src/contributing/recipes.md"));
+    assert_eq!(
+        format.len(),
+        9,
+        "premise: the format's nine headings are read: {format:?}"
+    );
+    assert_eq!(
+        format[0], "1. Purpose",
+        "premise: they are `N. Title`: {format:?}"
+    );
+    let files = recipe_files();
+    assert!(
+        files.len() >= 6,
+        "premise: the recipe pages are listed: {files:?}"
+    );
+    let mut all = Vec::new();
+    for (f, page) in real_pages(&files) {
+        assert!(
+            page_headings(&page).len() >= 9,
+            "premise: {f}'s headings are read"
+        );
+        all.extend(format_problems(&f, &page, &format));
+    }
+    assert!(all.is_empty(), "\n  {}\n", all.join("\n  "));
+}
+
+/// **RFC-155 C1, B3-007: the status key is Recipe, Candidate, Promoted, and every recipe carries one of them.**
+/// `design/recipes/index.md`, "Status key" (Recipe, Candidate, Promoted) and `contributing/recipes.md`, "9. Promotion status": "One
+/// of: Recipe, Candidate, Promoted". Held here: **the index's key lists exactly the statuses the contributing page defines; each
+/// catalog row, and each recipe page's `**Promotion status:**` line, names one of them; and a page and its row name the same.**
+/// **What it would not catch:** the meaning of a status (prose), the "from v0.NN" after the status (a record), and whether a recipe
+/// deserves its status (the promotion checklist's).
+#[test]
+fn the_status_key_is_the_three_statuses_and_every_recipe_carries_one() {
+    let contributing = read("docs/src/contributing/recipes.md");
+    let index = read(&format!("{RECIPES_DIR}/index.md"));
+    let defined = defined_statuses(&contributing);
+    assert_eq!(
+        defined,
+        ["Recipe", "Candidate", "Promoted"],
+        "premise: the three statuses are read from the contributing page"
+    );
+    let rows = index_rows(&index);
+    assert!(
+        rows.len() >= 5,
+        "premise: the catalog's rows are read: {rows:?}"
+    );
+    let files = recipe_files();
+    let problems = status_problems(&defined, &key_statuses(&index), &rows, &real_pages(&files));
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+#[test]
+fn the_format_and_status_rules_see_each_edit() {
+    let format: Vec<String> = (1..=9).map(|n| format!("{n}. S{n}")).collect();
+    let page = |skip: Option<usize>, swap: bool, extra: bool| {
+        let mut heads: Vec<String> = format.clone();
+        if let Some(i) = skip {
+            heads.remove(i);
+        }
+        if swap {
+            heads.swap(2, 3);
+        }
+        if extra {
+            heads.push("10. Extra".into());
+        }
+        let mut s = String::from(
+            "# Recipe: X\n\n**Promotion status:** Recipe \u{2014} v0.1\n\n```text\n## not a heading\n```\n\n",
+        );
+        for h in heads {
+            s.push_str(&format!("## {h}\n\ntext\n\n"));
+        }
+        s
+    };
+    assert!(
+        format_problems("x.md", &page(None, false, false), &format).is_empty(),
+        "the control passes (a heading inside a fence is not one)"
+    );
+    let sees = |p: Vec<String>, needle: &str| {
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "expected `{needle}` in {p:?}"
+        )
+    };
+    sees(
+        format_problems("x.md", &page(Some(4), false, false), &format),
+        "`## 5. S5` of the recipe format is missing",
+    );
+    sees(
+        format_problems("x.md", &page(None, true, false), &format),
+        "not in the format's order",
+    );
+    sees(
+        format_problems("x.md", &page(None, false, true), &format),
+        "`## 10. Extra` is not a section",
+    );
+    // The readers, on literal text.
+    assert_eq!(
+        format_headings(
+            "# T\n\n## Recipe format\n\n### 1. A\n\ntext\n\n### 2. B\n\n## The catalog\n\n### 3. C\n"
+        ),
+        ["1. A", "2. B"]
+    );
+    assert_eq!(
+        defined_statuses(
+            "### 9. Promotion status\n\nOne of:\n\n- **Recipe** \u{2014} a\n- **Promoted** \u{2014} b\n\n---\n\n- **Other** \u{2014} c\n"
+        ),
+        ["Recipe", "Promoted"]
+    );
+    assert_eq!(
+        key_statuses(
+            "## Status key\n\n| Status | Meaning |\n|---|---|\n| **Recipe** | a |\n| **Candidate** | b |\n"
+        ),
+        ["Recipe", "Candidate"]
+    );
+    assert_eq!(
+        page_status("# R\n\n**Promotion status:** Recipe \u{2014} from v0.74\n").as_deref(),
+        Some("Recipe")
+    );
+    // The status rule.
+    let defined: Vec<String> = ["Recipe", "Candidate", "Promoted"]
+        .map(String::from)
+        .to_vec();
+    let row = |status: &str| Row {
+        title: "X".into(),
+        file: "x.md".into(),
+        primitives: String::new(),
+        status: status.into(),
+        added: String::new(),
+    };
+    let pages = vec![(
+        "x.md".to_owned(),
+        "# Recipe: X\n\n**Promotion status:** Recipe \u{2014} v0.1\n".to_owned(),
+    )];
+    assert!(
+        status_problems(&defined, &defined, &[row("Recipe")], &pages).is_empty(),
+        "the control passes"
+    );
+    sees(
+        status_problems(&defined, &defined[..2], &[row("Recipe")], &pages),
+        "the index's status key lists",
+    );
+    sees(
+        status_problems(&defined, &defined, &[row("Stable")], &pages),
+        "which is not one of",
+    );
+    sees(
+        status_problems(&defined, &defined, &[row("Candidate")], &pages),
+        "the page says \"Recipe\", the index row says \"Candidate\"",
+    );
+    sees(
+        status_problems(
+            &defined,
+            &defined,
+            &[row("Recipe")],
+            &[("x.md".into(), "# Recipe: X\n".into())],
+        ),
+        "no `**Promotion status:**` line",
+    );
+}
