@@ -4310,6 +4310,132 @@ mod no_accessibility_crate {
             .is_empty()
         );
     }
+
+    /// The manifests and Rust sources a snora crate or example is built from, as (path, text, comment prefix): the root `Cargo.toml`, each
+    /// `crates/*/Cargo.toml` and `examples/*/Cargo.toml`, and every `.rs` file under `crates/*/src`.
+    fn manifests_and_sources() -> Vec<(String, String, &'static str)> {
+        fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
+            for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    rs_files(&p, out);
+                } else if p.extension().is_some_and(|x| x == "rs") {
+                    out.push(p);
+                }
+            }
+        }
+        let root = source_scan::root();
+        let rel = |p: &Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
+        let mut out = vec![("Cargo.toml".to_owned(), read("Cargo.toml"), "#")];
+        for group in ["crates", "examples"] {
+            for e in std::fs::read_dir(root.join(group))
+                .expect("a group")
+                .flatten()
+            {
+                let manifest = e.path().join("Cargo.toml");
+                if let Ok(text) = std::fs::read_to_string(&manifest) {
+                    out.push((rel(&manifest), text, "#"));
+                }
+            }
+        }
+        let mut sources = Vec::new();
+        for e in std::fs::read_dir(root.join("crates"))
+            .expect("crates/")
+            .flatten()
+        {
+            rs_files(&e.path().join("src"), &mut sources);
+        }
+        for p in sources {
+            if let Ok(text) = std::fs::read_to_string(&p) {
+                out.push((rel(&p), text, "//"));
+            }
+        }
+        out
+    }
+
+    /// The lines that are not comments and name AccessKit or AT-SPI (in any case), as `path: line`.
+    fn naming_lines(files: &[(String, String, &str)]) -> Vec<String> {
+        let mut out = Vec::new();
+        for (path, text, comment) in files {
+            for line in text.lines() {
+                let l = line.trim();
+                let lower = l.to_ascii_lowercase();
+                if !l.starts_with(comment)
+                    && (lower.contains("accesskit")
+                        || lower.contains("atspi")
+                        || lower.contains("at-spi"))
+                {
+                    out.push(format!("{path}: {l}"));
+                }
+            }
+        }
+        out
+    }
+
+    /// **RFC-155 C4, A-001 and S-025: no manifest and no source of snora's names AccessKit or AT-SPI.** `accessibility.md`: "no accessibility
+    /// tree, no AccessKit integration"; `semantic-accessibility.md`'s "Screen-reader announcements: None. iced 0.14 has no accessibility tree
+    /// and no AccessKit integration". **The resolved graph is held twice already** (`manifest_guard.rs`'s
+    /// `no_accesskit_or_atspi_crate_is_in_the_resolved_graph`, C1, and this module's test above, C3); what neither reads is the day
+    /// *before* the lock: a dependency written into a `Cargo.toml` (the workspace's, a crate's, an example's) or a `use accesskit` in a source,
+    /// in a change whose lockfile has not been updated. Read here: **no non-comment line of the workspace manifest, of any
+    /// `crates/*/Cargo.toml` or `examples/*/Cargo.toml`, or of any `.rs` under `crates/*/src` contains `accesskit`, `atspi` or `at-spi` (any
+    /// case).** A comment may name it (the pages' own sentence). **What it would not catch:** another accessibility crate under a name that
+    /// is neither; a source in `tests/` or `examples/` (those are not what snora ships; their manifests are read); and "no semantic
+    /// identifiers", which is a statement about what an `Id` means, not about code.
+    #[test]
+    fn no_manifest_and_no_source_names_accesskit_or_atspi() {
+        let files = manifests_and_sources();
+        let manifests = files.iter().filter(|(_, _, c)| *c == "#").count();
+        let sources = files.len() - manifests;
+        assert!(
+            manifests >= 20 && sources >= 100,
+            "premise: the manifests and sources are read ({manifests} manifests, {sources} sources)"
+        );
+        let found = naming_lines(&files);
+        assert!(
+            found.is_empty(),
+            "a manifest or source of snora's now names AccessKit or AT-SPI: {found:#?}. The pages say there is none \
+             (`guides/accessibility.md`, `contributing/semantic-accessibility.md`, REQ-001 in `consumer-requirements.md`); revisit them first"
+        );
+    }
+
+    #[test]
+    fn the_manifest_and_source_rule_sees_each_form_and_skips_comments() {
+        let f = |path: &str, text: &str, c: &'static str| (path.to_owned(), text.to_owned(), c);
+        let files = vec![
+            f(
+                "a/Cargo.toml",
+                "[dependencies]\naccesskit = \"0.17\"\n",
+                "#",
+            ),
+            f(
+                "b/Cargo.toml",
+                "[dependencies]\natspi-connection = \"0.9\"\n",
+                "#",
+            ),
+            f("c.rs", "use accesskit::Role;\n", "//"),
+            f("d.rs", "let x = AtSpi::new();\n", "//"),
+            f("e/Cargo.toml", "[dependencies]\nat-spi = \"1\"\n", "#"),
+        ];
+        assert_eq!(naming_lines(&files).len(), 5, "{:?}", naming_lines(&files));
+        let quiet = vec![
+            f(
+                "a/Cargo.toml",
+                "# no AccessKit here, by design\n[dependencies]\niced = \"0.14\"\n",
+                "#",
+            ),
+            f(
+                "c.rs",
+                "// no accesskit integration\n    //! nor atspi\nfn x() {}\n",
+                "//",
+            ),
+        ];
+        assert!(
+            naming_lines(&quiet).is_empty(),
+            "{:?}",
+            naming_lines(&quiet)
+        );
+    }
 }
 
 /// `check-advisory-chains.sh` is run by a job, and reads the chains `deny.toml` gives as the reasons for its ignores (C3-T-37, C3-T-47, C3-T-50).
