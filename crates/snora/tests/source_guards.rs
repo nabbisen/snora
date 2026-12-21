@@ -1,4 +1,4 @@
-//! **Source guards: eleven rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: twelve rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -16,6 +16,7 @@
 //! | D9 | a frame's image is read only through `common::frame_pixels`, which asserts which renderer drew (RFC-155 S1, D3-45) | a test that wrote its own image would pass on whatever renderer `iced_test` silently fell back to, and read a pixel the run did not ask for |
 //! | D10 | no crate reads an operating system's reduced-motion preference (RFC-155 S2, B2-041; the contrast half is D6) | the one reader of the system is allowed by D6 to read the contrast, and a motion key beside it is one more line there |
 //! | D11 | no widget of snora's applies a typography role's line height (RFC-155 S2, V2-102) | a `.line_height(` is one call in a widget, and the labels it would shrink look the same to every drawn test |
+//! | D12 | the only font weight is the header title's `Bold` (RFC-155 S2, W1-016) | a second `Weight` in any widget changes a surface's look, and a test of a drawn surface sees a weight only if it compares glyph widths |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -2208,5 +2209,211 @@ fn the_line_height_rule_fails_each_edit_it_names() {
     assert!(
         p.iter().any(|m| m.contains("matches nothing")),
         "a stale entry was not found: {p:?}"
+    );
+}
+
+// ---- D12 (W1-016): the only weight is the header title's Bold ------------------------------------------------------------------------
+
+/// The one file that sets a weight, and the one expression it sets (whitespace removed).
+const WEIGHT_FILE: &str = "crates/snora-widgets/src/header.rs";
+const WEIGHT_USE: &str = "weight:iced::font::Weight::Bold,";
+
+/// The words that set or name a font weight, matched as whole identifiers.
+const WEIGHT_WORDS: &[&str] = &[
+    "Weight",
+    "weight",
+    "Bold",
+    "bold",
+    "SemiBold",
+    "ExtraBold",
+    "Black",
+    "Heavy",
+];
+
+/// Whether `word` occurs in `code` as a whole identifier.
+fn count_ident(code: &str, word: &str) -> usize {
+    code.match_indices(word)
+        .filter(|(i, _)| {
+            !code[..*i].chars().next_back().is_some_and(is_ident)
+                && !code[i + word.len()..].chars().next().is_some_and(is_ident)
+        })
+        .count()
+}
+
+/// The problems with where the production code of `prod` sets a font weight.
+fn weight_problems(prod: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut header_use = None;
+    for (file, code) in prod {
+        let bare = blank_literals(code);
+        let squashed: String = bare.split_whitespace().collect();
+        if file == WEIGHT_FILE {
+            header_use = Some(squashed.matches(WEIGHT_USE).count());
+            // Its one use accounts for one `Weight`, one `weight` and one `Bold`: any more is a second weight.
+            for (word, allowed) in [("Weight", 1), ("weight", 1), ("Bold", 1)] {
+                let n = count_ident(&bare, word);
+                if n != allowed {
+                    problems.push(format!(
+                        "{file}: `{word}` appears {n} times, and the title's one `{WEIGHT_USE}` accounts for {allowed}"
+                    ));
+                }
+            }
+            for word in &WEIGHT_WORDS[3..] {
+                if count_ident(&bare, word) > 0 {
+                    problems.push(format!(
+                        "{file}: `{word}`: a second weight beside the title's `Bold`"
+                    ));
+                }
+            }
+        } else {
+            for word in WEIGHT_WORDS {
+                if count_ident(&bare, word) > 0 {
+                    problems.push(format!(
+                        "{file}: `{word}`: snora's only weight is the header title's `Bold` ({WEIGHT_FILE})"
+                    ));
+                }
+            }
+        }
+        // A face that is bold by its name is a weight too (`Font::with_name("..")`; strings are kept in `code`).
+        let mut rest = code.as_str();
+        while let Some(at) = rest.find("Font::with_name(\"") {
+            let after = &rest[at + "Font::with_name(\"".len()..];
+            let name = after.split('"').next().unwrap_or("").to_lowercase();
+            for heavy in ["bold", "black", "heavy"] {
+                if name.contains(heavy) {
+                    problems.push(format!(
+                        "{file}: `Font::with_name(\"{name}\")`: a face named for a weight (`{heavy}`)"
+                    ));
+                }
+            }
+            rest = after;
+        }
+    }
+    match header_use {
+        Some(1) => {}
+        other => problems.push(format!(
+            "premise: {WEIGHT_FILE} has `{WEIGHT_USE}` {other:?} times (one expected): the rule has nothing to hold, or the title is not bold"
+        )),
+    }
+    problems
+}
+
+/// **RFC-155 S2 (W1-016): snora's only weight is the header title's `Bold`.** The book (`docs/src/design/typography.md`, the
+/// role table: a `TextRole` is a size and a line height, and no weight) and `snora-core/src/toast.rs`'s rustdoc agree with the source:
+/// the one `weight` in the six crates' production code is `header.rs`'s `weight: iced::font::Weight::Bold`. Held here: **no
+/// production file but `header.rs` names a weight word (`Weight`, `weight`, `Bold`, `SemiBold`, `ExtraBold`, `Black`, `Heavy`), the
+/// header names exactly its one, and no `Font::with_name("..")` is a face named for a weight.** (An italic `style` is not a weight:
+/// the text input's hint is italic, and is not read.)
+///
+/// **What it would not catch:** a weight reached through a font the application hands in, or through a face loaded from bytes whose
+/// name says nothing; `Font::DEFAULT` of a renderer whose default is not regular.
+#[test]
+fn the_only_weight_is_the_header_titles_bold() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = weight_problems(&prod);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D12 shown to see what it is for: a second weight anywhere, a second use in the header, a face named for a weight, and a header
+/// that lost its `Bold` each fail; a comment, a test module, an italic and `Font::with_name("lucide")` do not.
+#[test]
+fn the_weight_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    assert!(
+        weight_problems(&real).is_empty(),
+        "premise: the real code passes"
+    );
+    let with = |file: &str, text: &str| {
+        let mut v = real.clone();
+        v.extend(production_code(&[(file.to_owned(), text.to_owned())]));
+        v
+    };
+    let widget = "crates/snora-widgets/src/x.rs";
+    for (what, text) in [
+        (
+            "a second Bold",
+            "fn f() { let _ = iced::Font { weight: iced::font::Weight::Bold, ..Default::default() }; }",
+        ),
+        (
+            "a Semibold",
+            "fn f() { let _ = iced::font::Weight::Semibold; }",
+        ),
+        ("a Light", "fn f(w: iced::font::Weight) {}"),
+        (
+            "a weight field",
+            "fn f(f: &mut iced::Font) { f.weight = w; }",
+        ),
+        (
+            "a bold face",
+            "fn f() { let _ = iced::Font::with_name(\"Inter-Bold\"); }",
+        ),
+    ] {
+        let p = weight_problems(&with(widget, text));
+        assert!(
+            p.iter()
+                .any(|m| m.contains("crates/snora-widgets/src/x.rs")),
+            "{what} was not found: {p:?}"
+        );
+    }
+    for (what, text) in [
+        (
+            "a comment",
+            "// weight: iced::font::Weight::Bold\nfn f() {}",
+        ),
+        (
+            "an italic",
+            "fn f() { let _ = iced::Font { style: iced::font::Style::Italic, ..Default::default() }; }",
+        ),
+        (
+            "lucide",
+            "fn f() { let _ = iced::Font::with_name(\"lucide\"); }",
+        ),
+        (
+            "a test module",
+            "#[cfg(test)]\nmod t { fn f() { let _ = iced::font::Weight::Bold; } }\n",
+        ),
+        (
+            "a longer word",
+            "fn f() { let _ = bolder(); let w = Weighted; }",
+        ),
+    ] {
+        let p = weight_problems(&with(widget, text));
+        assert!(p.is_empty(), "{what} was read as a weight: {p:?}");
+    }
+    let p = weight_problems(&with(
+        widget,
+        "#[cfg(test)]\nmod t { }\nfn g() { let _ = Weight::Bold; }",
+    ));
+    assert!(!p.is_empty(), "a weight after a test module was not found");
+    // The header: a second use, and none.
+    let header = real
+        .iter()
+        .find(|(f, _)| f == WEIGHT_FILE)
+        .unwrap()
+        .1
+        .clone();
+    let edit = |f: &dyn Fn(&str) -> String| -> Vec<(String, String)> {
+        real.iter()
+            .map(|(p, t)| (p.clone(), if p == WEIGHT_FILE { f(t) } else { t.clone() }))
+            .collect()
+    };
+    let twice = edit(&|t| {
+        format!(
+            "{t}\nfn again() {{ let _ = iced::Font {{ weight: iced::font::Weight::Bold, ..Default::default() }}; }}\n"
+        )
+    });
+    assert!(
+        !weight_problems(&twice).is_empty(),
+        "a second use in the header was not found"
+    );
+    let none = edit(&|t| t.replace("Weight::Bold", "Weight::Normal"));
+    assert!(
+        !weight_problems(&none).is_empty(),
+        "a header that lost its Bold was not found"
+    );
+    assert!(
+        header.contains("Weight::Bold"),
+        "premise: the header's code holds the weight"
     );
 }
