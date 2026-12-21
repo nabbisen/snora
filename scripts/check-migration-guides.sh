@@ -17,6 +17,12 @@ set -euo pipefail
 # close yet, is a check people learn to ignore — and there is no way to
 # notice a check that someone quietly stopped running.
 #
+# THE PAGE'S LIST OF GAPS (RFC-155 C2, A3-075, A3-076, A3-083). `migrations.md` names the pairs that have no guide in its per-version
+# list ("**0.37 -> 0.38: no guide.**", a range "**0.1 -> 0.4**" covering every tagged pair from 0.1 to 0.4). The two lists are compared:
+# every pair this check finds without a guide file must be named there, and every pair the page names must be a tagged pair with no
+# guide file. So the page cannot promise a guide that does not exist, a written guide cannot stay listed as missing, and a gap cannot
+# lose its entry. The sentence "if you are jumping more than one minor, apply each guide in order" is only as true as that list.
+#
 # Wired into CI's docs job (RFC-087), alongside
 # scripts/check-version-snippets.sh (RFC-074) and
 # scripts/check-built-links.py (RFC-073).
@@ -126,6 +132,7 @@ if [[ -z "$minors" ]]; then
 fi
 
 prev=""
+missing_pairs=()
 gaps_total=0
 gaps_post_adoption=0
 
@@ -134,6 +141,7 @@ while IFS= read -r minor; do
     guide="docs/src/guides/migration-${prev}-to-${minor}.md"
     if [[ ! -f "$guide" ]]; then
       gaps_total=$((gaps_total + 1))
+      missing_pairs+=("${prev}>${minor}")
       curr_minor_num="${minor#*.}"
       if [[ "$curr_minor_num" -ge "$ADOPTION_MINOR" ]]; then
         echo "GAP (post-adoption, fails)   ${prev} -> ${minor}   missing: $guide"
@@ -146,6 +154,51 @@ while IFS= read -r minor; do
   prev="$minor"
 done <<<"$minors"
 
+# The page's own list of the pairs it says have no guide, against the pairs found without one.
+list_bad=0
+check_gap_list() {
+  local line text token a b i from to in_range pair n=0
+  local -A named=()
+  local -a mv=()
+  mapfile -t mv <<<"$minors"
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    if [[ ! "$line" =~ ^-\ \*\*([^*]*):\ no\ guide\.\*\* ]]; then
+      echo "FAIL (gap list): $JUMP_PAGE has a gap entry this check cannot read: '$line'" >&2; list_bad=1; continue
+    fi
+    text="${BASH_REMATCH[1]// and /, }"
+    while IFS= read -r token; do
+      [[ -z "$token" ]] && continue
+      if [[ ! "$token" =~ ^([0-9]+\.[0-9]+)\ →\ ([0-9]+\.[0-9]+)$ ]]; then
+        echo "FAIL (gap list): '$token' in '$line' is not 'X.Y → X.Z'" >&2; list_bad=1; continue
+      fi
+      a="${BASH_REMATCH[1]}"; b="${BASH_REMATCH[2]}"; from=-1; to=-1
+      for i in "${!mv[@]}"; do
+        [[ "${mv[$i]}" == "$a" ]] && from=$i
+        [[ "${mv[$i]}" == "$b" ]] && to=$i
+      done
+      if [[ $from -lt 0 || $to -le $from ]]; then
+        echo "FAIL (gap list): '$token' names a minor that is not tagged, or runs backwards (tagged minors: ${mv[0]} to ${mv[${#mv[@]} - 1]})" >&2; list_bad=1; continue
+      fi
+      for ((i = from; i < to; i++)); do named["${mv[$i]}>${mv[$((i + 1))]}"]=1; done
+    done < <(sed 's/, /\n/g' <<<"$text")
+  done < <(grep -E '^- \*\*.*no guide' "$JUMP_PAGE" || true)
+  for pair in "${missing_pairs[@]}"; do
+    if [[ -z "${named[$pair]+x}" ]]; then
+      echo "FAIL (gap list): ${pair/>/ -> } has no guide and $JUMP_PAGE does not name it as a gap" >&2; list_bad=1
+    fi
+  done
+  for pair in "${!named[@]}"; do
+    n=$((n + 1))
+    a="${pair%%>*}"; b="${pair##*>}"
+    if [[ -f "docs/src/guides/migration-${a}-to-${b}.md" ]]; then
+      echo "FAIL (gap list): $JUMP_PAGE names ${a} -> ${b} as having no guide, and docs/src/guides/migration-${a}-to-${b}.md exists" >&2; list_bad=1
+    fi
+  done
+  echo "Gap list: $n pair(s) named on the page, ${#missing_pairs[@]} found without a guide file."
+}
+check_gap_list
+
 echo
 echo "$gaps_total total gap(s) found; $gaps_post_adoption at or after 0.$ADOPTION_MINOR."
 if [[ $gaps_post_adoption -gt 0 ]]; then
@@ -156,4 +209,8 @@ if [[ $table_bad -ne 0 ]]; then
   echo "FAIL: the 'Jumping several minors' table of $JUMP_PAGE has a row without its guide." >&2
   exit 1
 fi
-echo "OK — no gaps at or after 0.$ADOPTION_MINOR (the rule's adoption version), and every row of the jump table has its guide."
+if [[ $list_bad -ne 0 ]]; then
+  echo "FAIL: the page's list of known gaps and the guide files disagree (see 'gap list' above)." >&2
+  exit 1
+fi
+echo "OK — no gaps at or after 0.$ADOPTION_MINOR (the rule's adoption version), every row of the jump table has its guide, and the page's list of gaps is the pairs without one."

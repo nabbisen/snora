@@ -2507,3 +2507,159 @@ fn the_page_tables_workflow_appends_to_the_page_tables_csv_on_a_tag() {
     }
     assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
 }
+
+// ---- A3-075, A3-076, A3-083: every pair without a guide is named on the index, and every pair it names has none --------------------
+
+/// The minors the fixture tags: a run of three missing steps (0.30 to 0.32), a jump (0.32 to 0.37), one more (0.37 to 0.38), then the
+/// adopted ones (0.38 on), which the script requires to have a guide.
+const GUIDE_MINORS: [u32; 22] = [
+    30, 31, 32, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
+];
+
+/// A repo with `GUIDE_MINORS` tagged, a guide file for every consecutive pair except those in `without`, and `migrations.md` with its
+/// jump table (nine rows, as the script requires) and `gap_lines` as its per-version list's entries.
+fn guides_repo(name: &str, without: &[(u32, u32)], gap_lines: &str) -> PathBuf {
+    let pairs: Vec<(u32, u32)> = GUIDE_MINORS.windows(2).map(|w| (w[0], w[1])).collect();
+    let mut page = String::from(
+        "# Migrating\n\n## Jumping several minors: what changes your code\n\n| Release | What |\n|---|---|\n",
+    );
+    for (a, b) in pairs.iter().filter(|(a, _)| *a >= 39).take(9) {
+        page.push_str(&format!("| [0.{b}](migration-0.{a}-to-0.{b}.md) | x |\n"));
+    }
+    page.push_str(&format!("\n## Per-version guides\n\n{gap_lines}\n"));
+    let mut files = vec![("docs/src/guides/migrations.md".to_owned(), page)];
+    for (a, b) in &pairs {
+        if !without.contains(&(*a, *b)) {
+            files.push((
+                format!("docs/src/guides/migration-0.{a}-to-0.{b}.md"),
+                "# guide\n".to_owned(),
+            ));
+        }
+    }
+    let refs: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(p, c)| (p.as_str(), c.as_str()))
+        .collect();
+    let dir = fixture(name, &refs, &["scripts/check-migration-guides.sh"]);
+    git(&dir, "someone", &["init", "-q", "-b", "main"]);
+    git(&dir, "someone", &["add", "-A"]);
+    git(&dir, "someone", &["commit", "-q", "-m", "fixture"]);
+    for m in GUIDE_MINORS {
+        git(&dir, "someone", &["tag", &format!("0.{m}.0")]);
+    }
+    dir
+}
+
+fn run_guides(dir: &Path) -> (i32, String) {
+    let out = Command::new("bash")
+        .arg(dir.join("scripts/check-migration-guides.sh"))
+        .current_dir(dir)
+        .output()
+        .expect("bash runs");
+    (
+        out.status.code().unwrap_or(-1),
+        format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        ),
+    )
+}
+
+/// The page's gap entries for the fixture's four missing pairs, in the page's own two shapes (a range of consecutive pairs, and a
+/// jump between consecutive tagged minors that are not consecutive numbers).
+const GOOD_GAPS: &str = "- **0.37 → 0.38 and 0.32 → 0.37: no guide.** Not written.\n- **0.30 → 0.32: no guide.** Not written.\n";
+const MISSING: [(u32, u32); 4] = [(30, 31), (31, 32), (32, 37), (37, 38)];
+
+/// **RFC-155 C2, A3-075 / A3-076 / A3-083: the index names every pair that has no guide, and names no pair that has one.**
+/// `guides/migrations.md`: "**0.37 → 0.38: no guide.** Not written", "**0.31 → 0.32, 0.30 → 0.31 and 0.29 → 0.30: no guide**", "**0.1 → 0.4,
+/// 0.7 → 0.10 and 0.11 → 0.18: no guide**", and "if you are jumping more than one minor ... apply each guide in order". Nothing read
+/// the page: `check-migration-guides.sh` found the gaps from the tags and printed them. It now **compares** them with the page's
+/// entries (`X → Y` covers every tagged pair from X to Y): a pair with no guide file that the page does not name fails; a pair the page
+/// names that has a guide file fails (a guide written later and left listed); an entry that is not `X → Y`, or names a minor that is
+/// not tagged, fails. Run on fixtures; **on the real tree the script runs in the `docs` job** (18 pairs named, 18 found, today).
+/// **What it would not catch:** the *reason* an entry gives ("by the owner's ruling", "One adopting team crossed them (0.25 → 0.39,
+/// August 2026)" is a dated record: changed, nothing built), and a gap named in prose other than the list.
+#[test]
+fn the_index_names_every_pair_without_a_guide_and_no_other() {
+    let ok = |dir: &Path| {
+        let (code, out) = run_guides(dir);
+        assert_eq!(code, 0, "{out}");
+        out
+    };
+    let fails = |name: &str, without: &[(u32, u32)], gaps: &str, needle: &str| {
+        let dir = guides_repo(name, without, gaps);
+        let (code, out) = run_guides(&dir);
+        assert_eq!(code, 1, "{name}: {out}");
+        assert!(
+            out.contains(needle),
+            "{name}: expected `{needle}` in:\n{out}"
+        );
+    };
+    // The control: the four gaps named, two as single pairs joined by `and`, two as a range, and the script passes.
+    let out = ok(&guides_repo("guides-good", &MISSING, GOOD_GAPS));
+    assert!(
+        out.contains("Gap list: 4 pair(s) named on the page, 4 found without a guide file."),
+        "{out}"
+    );
+    // A gap that lost its entry (0.37 -> 0.38), and one the range does not reach (0.31 -> 0.32 under "0.30 -> 0.31").
+    fails(
+        "guides-unnamed",
+        &MISSING,
+        &GOOD_GAPS.replace("0.37 → 0.38 and ", ""),
+        "0.37 -> 0.38 has no guide and",
+    );
+    fails(
+        "guides-range-short",
+        &MISSING,
+        &GOOD_GAPS.replace("0.30 → 0.32", "0.30 → 0.31"),
+        "0.31 -> 0.32 has no guide and",
+    );
+    // A guide written later and left listed.
+    fails(
+        "guides-written-but-listed",
+        &MISSING[..3],
+        GOOD_GAPS,
+        "names 0.37 -> 0.38 as having no guide, and docs/src/guides/migration-0.37-to-0.38.md exists",
+    );
+    // A range that spans a pair that has a guide.
+    fails(
+        "guides-range-too-long",
+        &MISSING,
+        &GOOD_GAPS.replace("0.30 → 0.32", "0.30 → 0.39"),
+        "names 0.38 -> 0.39 as having no guide, and docs/src/guides/migration-0.38-to-0.39.md exists",
+    );
+    // Entries the script cannot read.
+    fails(
+        "guides-no-arrow",
+        &MISSING,
+        &format!("{GOOD_GAPS}- **0.38 to 0.39: no guide.** x\n"),
+        "'0.38 to 0.39' in",
+    );
+    fails(
+        "guides-untagged-minor",
+        &MISSING,
+        &format!("{GOOD_GAPS}- **0.33 → 0.34: no guide.** x\n"),
+        "'0.33 → 0.34' names a minor that is not tagged",
+    );
+    fails(
+        "guides-start-untagged",
+        &MISSING,
+        &format!("{GOOD_GAPS}- **0.29 → 0.31: no guide.** x\n"),
+        "'0.29 → 0.31' names a minor that is not tagged",
+    );
+    fails(
+        "guides-backwards",
+        &MISSING,
+        &format!("{GOOD_GAPS}- **0.38 → 0.37: no guide.** x\n"),
+        "or runs backwards",
+    );
+    fails(
+        "guides-unreadable-entry",
+        &MISSING,
+        &format!("{GOOD_GAPS}- **0.40 → 0.41 has no guide**\n"),
+        "a gap entry this check cannot read",
+    );
+    // No gap and no entry is a pass (the guides are all there).
+    ok(&guides_repo("guides-none", &[], ""));
+}
