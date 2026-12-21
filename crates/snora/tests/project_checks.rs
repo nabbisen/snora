@@ -4938,4 +4938,224 @@ mod release_shape {
             "once, as `id-token: write`",
         );
     }
+
+    /// The `on:` block of a workflow: its non-comment lines from `on:` to the next top-level key.
+    fn on_block(workflow: &str) -> String {
+        let text = code(workflow);
+        let mut lines = text.lines().skip_while(|l| l.trim_end() != "on:");
+        let mut out = vec![lines.next().unwrap_or_default()];
+        for l in lines {
+            if !l.is_empty() && !l.starts_with(' ') {
+                break;
+            }
+            out.push(l);
+        }
+        out.join("\n")
+    }
+
+    /// What the publish job runs that the signature check must come before: the toolchain, the plan, the login, the upload.
+    const AFTER_THE_SIGNATURE: [(&str, &str); 4] = [
+        (
+            "scripts/install-rust-toolchain.sh",
+            "installs the toolchain",
+        ),
+        ("scripts/publish-plan.sh", "plans the publish"),
+        (
+            "uses: rust-lang/crates-io-auth-action@",
+            "logs in to crates.io",
+        ),
+        ("cargo publish", "uploads"),
+    ];
+
+    /// Where the release workflow does not refuse an unsigned tag before it does anything else, or can be started by something but a tag.
+    fn signing_problems(release: &str) -> Vec<String> {
+        let mut p = Vec::new();
+        let on = on_block(release);
+        if triggers(release) != ["push"] {
+            p.push(format!(
+                "the release workflow's triggers are {:?}: a tag push (`push`) and nothing else (a `workflow_dispatch` would let `publish` start from a branch)",
+                triggers(release)
+            ));
+        }
+        if !on.contains("tags:") {
+            p.push("the `push` trigger names no `tags:`".to_owned());
+        }
+        if on.contains("branches") || on.contains("paths") {
+            p.push("the `push` trigger names `branches` or `paths`: a branch push could start a release".to_owned());
+        }
+        let Some(publish) = job(release, "publish") else {
+            p.push("release.yaml has no job `publish`".to_owned());
+            return p;
+        };
+        let st = steps(&code(&publish));
+        let runs_it = |b: &str| {
+            b.lines()
+                .any(|l| l.trim().starts_with("run: scripts/check-tag-signature.sh"))
+        };
+        let Some(sig) = st.iter().position(|(_, b)| runs_it(b)) else {
+            p.push("the publish job runs no `scripts/check-tag-signature.sh`".to_owned());
+            return p;
+        };
+        let body = &st[sig].1;
+        for bad in ["if:", "continue-on-error"] {
+            if body.lines().any(|l| l.trim().starts_with(bad)) {
+                p.push(format!("the signature step has `{bad}`: a refusal that can be skipped or ignored is not one"));
+            }
+        }
+        if !body.contains("TAG: ${{ github.ref_name }}")
+            || !body.contains("check-tag-signature.sh \"$TAG\"")
+        {
+            p.push("the signature step does not check the pushed tag (`TAG: ${{ github.ref_name }}`, `check-tag-signature.sh \"$TAG\"`)".to_owned());
+        }
+        for (needle, what) in AFTER_THE_SIGNATURE {
+            match st.iter().position(|(_, b)| b.contains(needle)) {
+                None => p.push(format!(
+                    "premise: no publish step has `{needle}` (the step that {what})"
+                )),
+                Some(at) if at < sig => p.push(format!(
+                    "the step that {what} (`{needle}`) comes before the signature check"
+                )),
+                Some(_) => {}
+            }
+        }
+        if !source_scan::root()
+            .join("scripts/check-tag-signature.sh")
+            .is_file()
+        {
+            p.push("scripts/check-tag-signature.sh does not exist".to_owned());
+        }
+        p
+    }
+
+    /// **RFC-155 C4, C3-T-23: a release is published on a tag push, and the tag's signature is checked before anything else runs.**
+    /// `threat-model.md` §4: "releases are published by `release.yaml` on a signed tag push", and "the tag's signature is checked (0.67,
+    /// RFC-140)". The script and its self-test are held by Workflow lint (`test-check-tag-signature.sh`); what no test held is the wiring.
+    /// Read here: **the workflow's only trigger is `push` of `tags:` (no `workflow_dispatch`, no branches or paths); the `publish` job runs
+    /// `scripts/check-tag-signature.sh "$TAG"` with `TAG` the pushed ref name, in a step with no `if:` and no `continue-on-error`; and the
+    /// steps that install the toolchain, plan the publish, log in to crates.io and run `cargo publish` all come after it.** **What it would
+    /// not catch:** that the script refuses (its own self-test), that the key the tag is checked against is the owner's, and a second
+    /// workflow that publishes (C3-T-24's test reads every workflow for that).
+    #[test]
+    fn the_publish_job_checks_the_tags_signature_first_and_only_a_tag_push_starts_it() {
+        let problems = signing_problems(&read(RELEASE));
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+    }
+
+    #[test]
+    fn the_signature_wiring_rules_fail_each_edit() {
+        let release = read(RELEASE);
+        assert!(
+            signing_problems(&release).is_empty(),
+            "the real file passes"
+        );
+        // The reader sees the on-block, and the other shapes of it.
+        assert!(on_block(&release).contains("tags:") && !on_block(&release).contains("jobs"));
+        let edit = |old: &str, new: &str| {
+            assert!(release.contains(old), "the edit's text is not there: {old}");
+            release.replacen(old, new, 1)
+        };
+        let fails = |what: &str, text: String, needle: &str| {
+            let p = signing_problems(&text);
+            assert!(
+                p.iter().any(|x| x.contains(needle)),
+                "{what}: expected `{needle}` in {p:?}"
+            );
+        };
+        // Triggers.
+        fails(
+            "a manual start",
+            edit("on:\n  push:", "on:\n  workflow_dispatch:\n  push:"),
+            "triggers are",
+        );
+        fails(
+            "a pull request",
+            edit("on:\n  push:", "on:\n  pull_request:\n  push:"),
+            "triggers are",
+        );
+        fails(
+            "a branch push",
+            edit(
+                "    tags: ['[0-9]+.[0-9]+.[0-9]+']",
+                "    tags: ['[0-9]+.[0-9]+.[0-9]+']\n    branches: [main]",
+            ),
+            "names `branches`",
+        );
+        fails(
+            "no tag filter",
+            edit(
+                "    tags: ['[0-9]+.[0-9]+.[0-9]+']",
+                "    branches-ignore: []",
+            ),
+            "names no `tags:`",
+        );
+        // The step.
+        fails(
+            "the step is gone",
+            edit("run: scripts/check-tag-signature.sh \"$TAG\"", "run: true"),
+            "runs no `scripts/check-tag-signature.sh`",
+        );
+        fails(
+            "the step can be skipped",
+            edit(
+                "      - name: Refuse unless the tag is signed by the release key\n",
+                "      - name: Refuse unless the tag is signed by the release key\n        if: always()\n",
+            ),
+            "has `if:`",
+        );
+        fails(
+            "the step can fail without failing the job",
+            edit(
+                "      - name: Refuse unless the tag is signed by the release key\n",
+                "      - name: Refuse unless the tag is signed by the release key\n        continue-on-error: true\n",
+            ),
+            "has `continue-on-error`",
+        );
+        fails(
+            "the step checks something else",
+            edit(
+                "run: scripts/check-tag-signature.sh \"$TAG\"",
+                "run: scripts/check-tag-signature.sh main",
+            ),
+            "does not check the pushed tag",
+        );
+        fails(
+            "the tag is not the pushed one",
+            edit(
+                "          TAG: ${{ github.ref_name }}\n        run: scripts/check-tag-signature.sh",
+                "          TAG: main\n        run: scripts/check-tag-signature.sh",
+            ),
+            "does not check the pushed tag",
+        );
+        // The order: each of the four steps put before it.
+        let early = |step: &str| {
+            edit(
+                "      - name: Refuse if the tag does not match Cargo.toml's version\n",
+                &format!(
+                    "      - name: early\n        {step}\n\n      - name: Refuse if the tag does not match Cargo.toml's version\n"
+                ),
+            )
+        };
+        fails(
+            "toolchain first",
+            early("run: scripts/install-rust-toolchain.sh stable"),
+            "installs the toolchain",
+        );
+        fails(
+            "plan first",
+            early("run: scripts/publish-plan.sh x"),
+            "plans the publish",
+        );
+        fails(
+            "login first",
+            early("uses: rust-lang/crates-io-auth-action@x"),
+            "logs in to crates.io",
+        );
+        fails(
+            "upload first",
+            early("run: cargo publish --workspace"),
+            "uploads",
+        );
+        // A control: a step that is not one of the four may come first (the two refusals above it do).
+        assert!(signing_problems(&early("run: echo hello")).is_empty());
+    }
 }
