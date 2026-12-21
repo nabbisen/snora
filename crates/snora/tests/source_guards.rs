@@ -1,4 +1,4 @@
-//! **Source guards: nine rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: ten rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -14,6 +14,7 @@
 //! | D7 | `snora::render` does not read `Responsive`, and has one definition (coverage tranche 4, P77) | a change that made `render` read the width would pass every test of a layout that does not use it |
 //! | D8 | a public item's doc does not point a reader to a module they cannot reach (coverage tranche 4, P81, audit C:T-5) | a pointer in a *public* module, which the reader can reach, is not read; and the paths in docs (D:T-9) are not held: see the request |
 //! | D9 | a frame's image is read only through `common::frame_pixels`, which asserts which renderer drew (RFC-155 S1, D3-45) | a test that wrote its own image would pass on whatever renderer `iced_test` silently fell back to, and read a pixel the run did not ask for |
+//! | D10 | no crate reads an operating system's reduced-motion preference (RFC-155 S2, B2-041; the contrast half is D6) | the one reader of the system is allowed by D6 to read the contrast, and a motion key beside it is one more line there |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -1497,5 +1498,494 @@ fn the_frame_image_rule_fails_each_edit_it_names() {
             t.replace("matches_image", "matches_hash")
         })),
         "matches nothing",
+    );
+}
+
+// ---- RFC-155 S2: the book's structure sentences, read from the code of the six crates ------------------------------------------------
+//
+// The rules below (D10 to D17) hold sentences about what snora's own source does *not* contain: an OS preference read, a line height,
+// a second weight, a call of the styled chrome functions, a deserialiser, an OS call, a shadow. They read **production code**: every
+// file of the six crates' `src` that is not test code, comments out, and with every `#[cfg(test)]` item taken out *where it stands*
+// (what comes after a test module is still read: a scanner that stops at the first `#[cfg(test)]` skips the rest of the file, and
+// `the_motion_rule_fails_each_edit_it_names` plants a read after one).
+
+/// `s` with the contents of every string and character literal blanked (length and newlines kept, so a position in the result is a
+/// position in `s`). A lifetime (`'a`) is left alone.
+fn blank_literals(s: &str) -> String {
+    let b: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let blank = |c: char| if c == '\n' { '\n' } else { ' ' };
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        if c == '"' {
+            out.push('"');
+            i += 1;
+            while i < b.len() {
+                if b[i] == '\\' && i + 1 < b.len() {
+                    out.push(' ');
+                    out.push(blank(b[i + 1]));
+                    i += 2;
+                } else if b[i] == '"' {
+                    out.push('"');
+                    i += 1;
+                    break;
+                } else {
+                    out.push(blank(b[i]));
+                    i += 1;
+                }
+            }
+        } else if c == '\'' {
+            let next = b.get(i + 1).copied();
+            let len = if next == Some('\\') && b.get(i + 3) == Some(&'\'') {
+                4
+            } else if next.is_some() && next != Some('\'') && b.get(i + 2) == Some(&'\'') {
+                3
+            } else {
+                1
+            };
+            out.push('\'');
+            for _ in 2..len {
+                out.push(' ');
+            }
+            if len > 1 {
+                out.push('\'');
+            }
+            i += len;
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// The character ranges of `blanked` (a file with comments out and literals blanked) that are items under `#[cfg(test)]`: from the
+/// attribute to the item's closing `}` (or its `;`), past any attribute between.
+fn cfg_test_ranges(blanked: &str) -> Vec<(usize, usize)> {
+    const ATTR: &str = "#[cfg(test)]";
+    let chars: Vec<char> = blanked.chars().collect();
+    let attr: Vec<char> = ATTR.chars().collect();
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(found) = (from..chars.len()).find(|&i| chars[i..].starts_with(&attr)) {
+        let mut j = found + attr.len();
+        loop {
+            while chars.get(j).is_some_and(|c| c.is_whitespace()) {
+                j += 1;
+            }
+            if chars.get(j) == Some(&'#') && chars.get(j + 1) == Some(&'[') {
+                while j < chars.len() && chars[j] != ']' {
+                    j += 1;
+                }
+                j += 1;
+            } else {
+                break;
+            }
+        }
+        let mut end = chars.len();
+        let mut k = j;
+        while k < chars.len() {
+            if chars[k] == ';' {
+                end = k + 1;
+                break;
+            }
+            if chars[k] == '{' {
+                let mut depth = 0;
+                while k < chars.len() {
+                    match chars[k] {
+                        '{' => depth += 1,
+                        '}' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                    k += 1;
+                }
+                end = (k + 1).min(chars.len());
+                break;
+            }
+            k += 1;
+        }
+        out.push((found, end));
+        from = end;
+    }
+    out
+}
+
+/// The production code of `files` (workspace-relative path, text of every Rust file under the six crates' `src`), as (path, code):
+/// comments out (strings kept: a settings key is a string), every `#[cfg(test)]` item blanked where it stands, and no test file at
+/// all. A file is test code if it is [`is_test_file`], or if its crate declares it by `#[cfg(test)] mod name;`.
+/// **A `#[cfg(all(test, ..))]` item is not removed**: it is read as code, which can only add a finding.
+fn production_code(files: &[(String, String)]) -> Vec<(String, String)> {
+    let krate = |f: &str| f.split('/').nth(1).unwrap_or("").to_owned();
+    let mut test_modules: BTreeSet<(String, String)> = BTreeSet::new();
+    for (f, t) in files {
+        let code = strip_comments(t);
+        let lines: Vec<&str> = code.lines().map(str::trim).collect();
+        for (n, line) in lines.iter().enumerate() {
+            if *line != "#[cfg(test)]" {
+                continue;
+            }
+            let item = lines[n + 1..].iter().find(|l| !l.starts_with("#["));
+            if let Some(rest) = item.and_then(|l| {
+                l.strip_prefix("mod ")
+                    .or_else(|| l.strip_prefix("pub mod "))
+                    .or_else(|| l.strip_prefix("pub(crate) mod "))
+            }) && let Some(name) = rest.strip_suffix(';')
+            {
+                test_modules.insert((krate(f), name.trim().to_owned()));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (f, t) in files {
+        let stem = f.rsplit('/').next().unwrap().trim_end_matches(".rs");
+        let name = if stem == "mod" {
+            f.rsplit('/').nth(1).unwrap_or("")
+        } else {
+            stem
+        };
+        if is_test_file(f) || test_modules.contains(&(krate(f), name.to_owned())) {
+            continue;
+        }
+        let code = strip_comments(t);
+        let ranges = cfg_test_ranges(&blank_literals(&code));
+        let mut chars: Vec<char> = code.chars().collect();
+        for (from, to) in ranges {
+            for c in chars.iter_mut().take(to).skip(from) {
+                if *c != '\n' {
+                    *c = ' ';
+                }
+            }
+        }
+        out.push((f.clone(), chars.into_iter().collect()));
+    }
+    out
+}
+
+/// Every Rust file under the six crates' `src`, as (workspace-relative path, text), sorted.
+fn crate_sources() -> Vec<(String, String)> {
+    rust_files("crates")
+        .into_iter()
+        .filter(|f| f.contains("/src/"))
+        .map(|f| {
+            let t = read(&f);
+            (f, t)
+        })
+        .collect()
+}
+
+/// The premise of every rule below: the walk found the crates' production code, and read it as balanced code (a test item that
+/// ended where it did not would leave a stray `}` and fail this).
+fn assert_production_code_was_read(prod: &[(String, String)]) {
+    assert!(
+        prod.len() >= 60,
+        "premise: the walk found only {} production files under crates/*/src",
+        prod.len()
+    );
+    for (f, code) in prod {
+        let bare = blank_literals(code);
+        let (open, close) = (
+            bare.matches('{').count() as i64,
+            bare.matches('}').count() as i64,
+        );
+        assert_eq!(
+            open, close,
+            "premise: {f}'s production code is unbalanced ({open} `{{`, {close} `}}`): a `#[cfg(test)]` item ended in the wrong place"
+        );
+    }
+}
+
+/// A manifest's dependency lines, as (table, trimmed code line), for the tables that are a crate's own `[dependencies]` (or its
+/// `[target.*.dependencies]`): the dev- and build-dependency tables are not read, and a comment is not a line.
+fn manifest_dependency_lines(manifest: &str) -> Vec<(String, String)> {
+    let mut table = String::new();
+    let mut out = Vec::new();
+    for raw in manifest.lines() {
+        let line = toml_code(raw).trim();
+        if line.starts_with('[') {
+            table = line.trim_matches(|c| c == '[' || c == ']').to_owned();
+        } else if !line.is_empty()
+            && table.ends_with("dependencies")
+            && !table.ends_with("dev-dependencies")
+            && !table.ends_with("build-dependencies")
+        {
+            out.push((table.clone(), line.to_owned()));
+        }
+    }
+    out
+}
+
+/// The quoted names of `features = [..]` in one dependency line.
+fn features_of(line: &str) -> Vec<String> {
+    let Some(at) = line.find("features") else {
+        return Vec::new();
+    };
+    let rest = &line[at..];
+    let (Some(open), Some(close)) = (rest.find('['), rest.find(']')) else {
+        return Vec::new();
+    };
+    rest[open + 1..close]
+        .split(',')
+        .map(|s| s.trim().trim_matches('"').to_owned())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+// ---- D10 (B2-041): no crate reads an OS reduced-motion preference ----------------------------------------------------------------
+
+/// What reading an OS reduced-motion (animation) preference looks like in Rust source, each with where it comes from. Matched in any
+/// case, in the production code of every file of the six crates, **`system.rs` included**: the one file that reads the system reads
+/// the color scheme and the contrast, and no motion.
+const MOTION_READS: &[(&str, &str)] = &[
+    (
+        "prefers-reduced-motion",
+        "the CSS media feature, on the web",
+    ),
+    ("reduced_motion", "a settings key, in snake case"),
+    (
+        "reducedmotion",
+        "mundy's `Interest::ReducedMotion`, GTK's key",
+    ),
+    ("reduce_motion", "a settings key, in snake case"),
+    (
+        "shouldreducemotion",
+        "macOS' `accessibilityDisplayShouldReduceMotion`",
+    ),
+    (
+        "spi_getclientareaanimation",
+        "the Windows call that reads the animation setting",
+    ),
+    (
+        "animationsenabled",
+        "Windows' `UISettings.AnimationsEnabled`",
+    ),
+    ("enable-animations", "the GNOME settings key"),
+    (
+        "uisettings",
+        "the Windows class that reads the animation setting",
+    ),
+];
+
+/// The dependencies that read what an OS says about accessibility, and are not `mundy` (D6 holds `mundy` and `ashpd`): named in a
+/// crate's own `[dependencies]`, they are a way in.
+const MOTION_DEPENDENCIES: &[&str] = &[
+    "ashpd",
+    "dark-light",
+    "winreg",
+    "zbus",
+    "windows",
+    "windows-sys",
+    "objc2-app-kit",
+];
+
+/// Mundy's features that would read the motion setting (`reduced-motion`), or all of them (its default, `_all-preferences`).
+const MOTION_FEATURES: &[&str] = &["reduced-motion", "_all-preferences", "default"];
+
+/// The problems with how the six crates read the OS about motion. `prod` is [`production_code`], `manifests` are (path, text) of
+/// each crate's `Cargo.toml`.
+fn motion_problems(prod: &[(String, String)], manifests: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, code) in prod {
+        let lower = code.to_lowercase();
+        for (needle, what) in MOTION_READS {
+            if lower.contains(needle) {
+                problems.push(format!(
+                    "{file}: `{needle}` ({what}): snora reads an OS motion preference"
+                ));
+            }
+        }
+    }
+    let mut mundy_seen = false;
+    for (path, text) in manifests {
+        for (table, line) in manifest_dependency_lines(text) {
+            let key = line.split(['=', '.', ' ']).next().unwrap_or("");
+            if MOTION_DEPENDENCIES.contains(&key) {
+                problems.push(format!(
+                    "{path}: `{key}` in `[{table}]`: a crate that reads what the OS says about accessibility"
+                ));
+            }
+            if key == "mundy" {
+                mundy_seen = true;
+                let features = features_of(&line);
+                // The premise: the reader saw the two preferences snora reports, so a missing `reduced-motion` means something.
+                if !(features.iter().any(|f| f == "color-scheme")
+                    && features.iter().any(|f| f == "contrast"))
+                {
+                    problems.push(format!(
+                        "{path}: premise: `mundy`'s features were read as {features:?}, without `color-scheme` and `contrast`"
+                    ));
+                }
+                for f in &features {
+                    if MOTION_FEATURES.contains(&f.as_str()) {
+                        problems.push(format!(
+                            "{path}: `mundy` is given the feature `{f}`, which reads the motion setting"
+                        ));
+                    }
+                }
+                if !line.contains("default-features = false") {
+                    problems.push(format!(
+                        "{path}: `mundy` keeps its default features, which are `_all-preferences`, motion among them"
+                    ));
+                }
+            }
+        }
+    }
+    if !mundy_seen {
+        problems.push(
+            "premise: no crate's `[dependencies]` names `mundy`: the feature check read nothing"
+                .to_owned(),
+        );
+    }
+    problems
+}
+
+/// The manifests of the six crates, as (path, text).
+fn crate_manifests() -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = fs::read_dir(root().join("crates"))
+        .expect("crates/")
+        .flatten()
+        .filter(|e| e.path().join("Cargo.toml").is_file())
+        .map(|e| {
+            let p = format!("crates/{}/Cargo.toml", e.file_name().to_string_lossy());
+            let t = read(&p);
+            (p, t)
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// **RFC-155 S2 (B2-041, the motion half): no snora crate reads an operating system's reduced-motion preference.** The book
+/// (`docs/src/design/overview.md`, "What it does not do"): "Apply OS contrast or reduced-motion settings automatically"; the
+/// checklist: "OS reduced-motion synchronization — not implemented." **The contrast half was guarded already**, by D6
+/// (`no_crate_reads_an_os_contrast_preference`), which also holds that the one reader of the system, the opt-in `system-appearance`
+/// feature, is `optional` and not in `default`, so nothing is read unless the application asks. This holds what D6 does not: that
+/// the one reader reads **no motion** (the production code of every crate, `system.rs` too, names none of `MOTION_READS`), that
+/// `mundy` is given neither `reduced-motion` nor its defaults, and that no crate's own `[dependencies]` names another reader of the OS
+/// (`MOTION_DEPENDENCIES`).
+///
+/// **What it would not catch:** a read through a crate not named here, or through a dependency of a dependency that turns it on
+/// (a new `mundy` default); a read that builds the key from pieces (`"reduced".to_owned() + "_motion"`); a read in `examples/`.
+#[test]
+fn no_crate_reads_an_os_reduced_motion_preference() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = motion_problems(&prod, &crate_manifests());
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D10 shown to see what it is for, on literal sources: each name in `MOTION_READS`, in production code, in any case; a dependency
+/// that reads the OS; `mundy` given `reduced-motion` or its defaults; and the premises. And what it must not see: a comment, a test
+/// module, a dev-dependency. **A production read after a test module is still found** (the hole a scanner has when it stops at the
+/// first `#[cfg(test)]`).
+#[test]
+fn the_motion_rule_fails_each_edit_it_names() {
+    let manifest = |extra: &str| {
+        vec![(
+            "crates/snora/Cargo.toml".to_owned(),
+            format!(
+                "[dependencies]\nmundy = {{ version = \"0.2\", default-features = false, features = [\"async-io\", \"color-scheme\", \"contrast\"], optional = true }}\n{extra}"
+            ),
+        )]
+    };
+    let file =
+        |text: &str| production_code(&[("crates/snora/src/x.rs".to_owned(), text.to_owned())]);
+    assert!(
+        motion_problems(&file("fn f() {}\n"), &manifest("")).is_empty(),
+        "premise: a clean source and the real kind of manifest pass"
+    );
+    for (needle, _) in MOTION_READS {
+        let p = motion_problems(
+            &file(&format!(
+                "fn f() {{ let _ = \"{}\"; }}\n",
+                needle.to_uppercase()
+            )),
+            &manifest(""),
+        );
+        assert!(
+            p.iter().any(|m| m.contains(needle)),
+            "`{needle}` in a string of production code was not found: {p:?}"
+        );
+    }
+    // What is not read: a comment, a test module, the dev-dependency table.
+    assert!(
+        motion_problems(
+            &file("// reduced_motion\n/// reduced_motion\nfn f() {}\n"),
+            &manifest("")
+        )
+        .is_empty()
+    );
+    assert!(
+        motion_problems(
+            &file("#[cfg(test)]\nmod t {\n    fn f() { let _ = \"reduced_motion\"; }\n}\n"),
+            &manifest("")
+        )
+        .is_empty()
+    );
+    assert!(
+        motion_problems(
+            &file("fn f() {}\n"),
+            &manifest("[dev-dependencies]\nzbus = \"5\"\n")
+        )
+        .is_empty()
+    );
+    // A production read after a test module is found; so is one in a test module that is not closed where a scanner stops.
+    let after = file("#[cfg(test)]\nmod t { fn f() {} }\nfn g() { let _ = \"reduced_motion\"; }\n");
+    assert!(
+        !motion_problems(&after, &manifest("")).is_empty(),
+        "a read after a test module was not found"
+    );
+    let attributed = file(
+        "#[cfg(test)]\n#[allow(dead_code)]\nmod t { fn f() { let _ = \"x\"; } }\nfn g() { let _ = \"reduced_motion\"; }\n",
+    );
+    assert!(!motion_problems(&attributed, &manifest("")).is_empty());
+    // The manifest.
+    for dep in MOTION_DEPENDENCIES {
+        let p = motion_problems(&file(""), &manifest(&format!("{dep} = \"1\"\n")));
+        assert!(
+            p.iter().any(|m| m.contains(dep)),
+            "a dependency on `{dep}` was not found: {p:?}"
+        );
+    }
+    let given = |features: &str, keep_defaults: bool| {
+        vec![(
+            "crates/snora/Cargo.toml".to_owned(),
+            format!(
+                "[dependencies]\nmundy = {{ version = \"0.2\", {}features = [{features}] }}\n",
+                if keep_defaults {
+                    ""
+                } else {
+                    "default-features = false, "
+                }
+            ),
+        )]
+    };
+    let p = motion_problems(
+        &file(""),
+        &given("\"color-scheme\", \"contrast\", \"reduced-motion\"", false),
+    );
+    assert!(p.iter().any(|m| m.contains("reduced-motion")), "{p:?}");
+    let p = motion_problems(&file(""), &given("\"color-scheme\", \"contrast\"", true));
+    assert!(p.iter().any(|m| m.contains("default features")), "{p:?}");
+    let p = motion_problems(&file(""), &given("\"async-io\"", false));
+    assert!(
+        p.iter().any(|m| m.contains("premise")),
+        "mundy's features read as empty must fail the premise: {p:?}"
+    );
+    let p = motion_problems(
+        &file(""),
+        &[(
+            "crates/snora/Cargo.toml".to_owned(),
+            "[dependencies]\n".to_owned(),
+        )],
+    );
+    assert!(
+        p.iter().any(|m| m.contains("premise")),
+        "no mundy at all must fail the premise: {p:?}"
     );
 }
