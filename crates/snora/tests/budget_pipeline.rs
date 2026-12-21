@@ -1594,3 +1594,402 @@ fn the_schema_rule_passes_a_good_csv_and_fails_each_edit() {
             && version_parts("0.25.2") < Some(FIRST_AUTOMATED)
     );
 }
+
+// ---- C2-C03, C2-C31, C2-C10, C2-C33: the measurement scripts, run against a stub `cargo` --------------------------------------------
+
+/// A `cargo` that logs its arguments, and for every command that is not `cargo clean` moves a fake clock forward by the next number of
+/// `$STUB_COSTS` (so the n-th measured command takes exactly the n-th number of milliseconds), and a `date` that reads that clock for
+/// `+%s%3N` and is the real one otherwise. Nothing is built, nothing is timed, nothing sleeps.
+const STUB_CARGO: &str = "#!/bin/sh
+echo \"$*\" >> \"$STUB_DIR/calls.log\"
+[ \"$1\" = clean ] && exit 0
+n=$(cat \"$STUB_DIR/n\" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > \"$STUB_DIR/n\"
+set -- $STUB_COSTS
+eval \"c=\\${$n}\"
+echo $(( $(cat \"$STUB_DIR/clock\") + c )) > \"$STUB_DIR/clock\"
+";
+const STUB_DATE: &str = "#!/bin/sh
+if [ \"$1\" = \"+%s%3N\" ]; then cat \"$STUB_DIR/clock\"; else exec /usr/bin/date \"$@\"; fi
+";
+const STUB_RUSTC: &str = "#!/bin/sh\necho 'rustc 1.2.3 (abcdef012 2026-01-01)'\n";
+
+struct StubRun {
+    code: i32,
+    stdout: String,
+    stderr: String,
+    /// The `cargo` calls that are not `cargo clean`, as `$*` (the measured commands, in order).
+    measured: Vec<String>,
+    /// Every `cargo` call.
+    calls: Vec<String>,
+}
+
+/// Runs `script` (a name under `scripts/`) in a fixture with the stubs first on `PATH` and nothing else in the environment but `env`.
+fn stub_run(name: &str, script: &str, args: &[&str], env: &[(&str, &str)], costs: &str) -> StubRun {
+    use std::os::unix::fs::PermissionsExt;
+    let copy = format!("scripts/{script}");
+    let dir = fixture(
+        name,
+        &[
+            ("bin/cargo", STUB_CARGO),
+            ("bin/date", STUB_DATE),
+            ("bin/rustc", STUB_RUSTC),
+            ("clock", "1000000\n"),
+        ],
+        &[copy.as_str()],
+    );
+    for stub in ["cargo", "date", "rustc"] {
+        let p = dir.join("bin").join(stub);
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let out = Command::new("bash")
+        .arg(dir.join(&copy))
+        .args(args)
+        .current_dir(&dir)
+        .env_clear()
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", dir.join("bin").display()),
+        )
+        .env("STUB_DIR", &dir)
+        .env("STUB_COSTS", costs)
+        .envs(env.iter().copied())
+        .output()
+        .expect("bash runs");
+    let calls: Vec<String> = std::fs::read_to_string(dir.join("calls.log"))
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    StubRun {
+        code: out.status.code().unwrap_or(-1),
+        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+        measured: calls
+            .iter()
+            .filter(|c| !c.starts_with("clean"))
+            .cloned()
+            .collect(),
+        calls,
+    }
+}
+
+/// The first backticked span of `text`.
+fn first_span(text: &str) -> Option<String> {
+    let mut it = text.split('`');
+    it.next()?;
+    it.next().map(str::to_owned)
+}
+
+/// The rows of the table that follows `intro` in `page`, as (the first backticked span of the first cell, the second cell).
+fn table_after(page: &str, intro: &str) -> Vec<(String, String)> {
+    let after = page
+        .split(intro)
+        .nth(1)
+        .unwrap_or_else(|| panic!("the page has `{intro}`"));
+    after
+        .lines()
+        .skip_while(|l| !l.starts_with('|'))
+        .take_while(|l| l.starts_with('|'))
+        .filter_map(|l| {
+            let cells: Vec<&str> = l.trim_matches('|').splitn(2, '|').collect();
+            let name = first_span(cells[0])?;
+            Some((name, cells.get(1).copied().unwrap_or("").trim().to_owned()))
+        })
+        .collect()
+}
+
+/// The page's table of the six measured columns and the ratio: (column, the cell).
+fn compile_table() -> Vec<(String, String)> {
+    table_after(
+        &read("docs/src/reference/build-cost-budget.md"),
+        "`scripts/measure-compile-time.sh` records six cold-build durations:",
+    )
+}
+
+/// The CSV's header names.
+fn compile_header() -> Vec<String> {
+    read(BUILD_CSV)
+        .lines()
+        .next()
+        .unwrap()
+        .split(',')
+        .map(str::to_owned)
+        .collect()
+}
+
+const DEFAULT_COSTS: &str = "100 200 300 400 500 600";
+
+/// **RFC-155 C2, C2-C03: the compile-time script runs the six commands `build-cost-budget.md`'s table lists, and each column holds
+/// the one its row names.** The page: "`scripts/measure-compile-time.sh` records six cold-build durations", then a table of the column
+/// and "what it measures". Held by **running the script against a stub `cargo`** that gives the n-th command exactly n x 100 ms:
+/// the commands it ran, in order, are the page's six (each the first code span of the row's cell, less `cargo `), the page's column
+/// order is the CSV header's, and the value the script wrote in column k is the cost of the k-th command. Nothing is built.
+/// **What it would not catch:** a command that is the page's text and does not measure what its prose says (the prose is not read),
+/// and the dependency closure being warm (that is `the_compile_time_workflow_has_no_cache`). The page's row for a column that is not
+/// a build (`design_overhead_ratio`) is read by the next test.
+#[test]
+fn the_compile_time_script_runs_the_commands_the_page_lists_in_the_columns_it_names() {
+    let table = compile_table();
+    let header = compile_header();
+    assert_eq!(
+        table.len(),
+        7,
+        "premise: the page's table has six columns and the ratio: {table:?}"
+    );
+    let run = stub_run(
+        "compile-cmds",
+        "measure-compile-time.sh",
+        &["9.9.9"],
+        &[],
+        DEFAULT_COSTS,
+    );
+    assert_eq!(
+        run.code, 0,
+        "the script runs against the stub: {}",
+        run.stderr
+    );
+    assert!(
+        run.calls.len() > run.measured.len(),
+        "premise: the stub saw the script's `cargo clean` calls as well as its builds: {:?}",
+        run.calls
+    );
+    assert_eq!(
+        run.measured.len(),
+        6,
+        "six measured commands (the script records six durations): {:?}",
+        run.measured
+    );
+    let page_cmds: Vec<String> = table[..6]
+        .iter()
+        .map(|(_, cell)| {
+            first_span(cell)
+                .and_then(|c| c.strip_prefix("cargo ").map(str::to_owned))
+                .unwrap_or_default()
+        })
+        .collect();
+    assert_eq!(
+        run.measured, page_cmds,
+        "the commands the script ran are the page's, in the page's order"
+    );
+    let names: Vec<&str> = table.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(
+        names[..6],
+        header[1..7],
+        "the page's columns are the CSV header's columns 2 to 7, in order"
+    );
+    let fields: Vec<&str> = run.stdout.trim_end().split(',').collect();
+    assert_eq!(
+        fields[1..7],
+        ["100", "200", "300", "400", "500", "600"],
+        "column k holds the k-th command's cost: {:?}",
+        run.stdout
+    );
+}
+
+/// The significant digits of a decimal rendering such as `0.060444`, `1.5` or `12345`.
+fn significant_digits(s: &str) -> usize {
+    s.chars()
+        .filter(char::is_ascii_digit)
+        .collect::<String>()
+        .trim_start_matches('0')
+        .len()
+}
+
+/// **RFC-155 C2, C2-C31 (and the ratio half of C2-C03): the script writes one CSV row to stdout in the header's shape, with the
+/// ratio the page defines.** `build-cost-budget.md`, "Running locally": "The script writes one CSV row to stdout. Redirect to append"
+/// to `docs/src/reference/build-cost-budget/compile-time.csv`; the table: `design_overhead_ratio` is "`example_workbench_ms /
+/// example_hello_ms`, at 5 significant figures". Held with the stub `cargo`: **stdout is one line of eleven fields, the version first,
+/// then six whole numbers, then `rustc_...`, the runner, a UTC timestamp, and the ratio**; the ratio is the quotient of the two columns
+/// the *page's formula* names, to at most five significant figures (`1.5` for 600/400; 11/7 is `1.5714`); a hello of 0 ms gives `N/A`
+/// and not a division by zero; nothing else reaches stdout (the build output goes to a log); and a missing version is refused. The
+/// workflow's summary step reads the row by position (`read -r v ws_ms ...`) and each of its names is the header's column at that
+/// position; the page's "Running locally" path is the one the workflow appends to. **What it would not catch:** the real `cargo`'s
+/// output, and a measured number that is wrong. (The script writes its logs to `/tmp/snora-build-cost-*.log`, as it does for real;
+/// those files are empty here.)
+#[test]
+fn the_compile_time_script_writes_one_row_in_the_headers_shape() {
+    let header = compile_header();
+    assert_eq!(header.len(), 11, "premise: the header has eleven columns");
+    let table = compile_table();
+    let ratio_cell = &table
+        .iter()
+        .find(|(n, _)| n == "design_overhead_ratio")
+        .expect("the ratio row")
+        .1;
+    let formula = first_span(ratio_cell).expect("the ratio row has its formula in a code span");
+    let (num, den) = formula.split_once(" / ").expect("the formula is `a / b`");
+    assert!(
+        ratio_cell.contains("5 significant figures"),
+        "premise: the page says five significant figures"
+    );
+    let at = |name: &str| {
+        header
+            .iter()
+            .position(|h| h == name)
+            .unwrap_or_else(|| panic!("`{name}` is not a header column"))
+    };
+
+    let run = stub_run(
+        "compile-row",
+        "measure-compile-time.sh",
+        &["9.9.9"],
+        &[("SNORA_RUNNER_OS", "ubuntu-latest")],
+        DEFAULT_COSTS,
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    let lines: Vec<&str> = run.stdout.lines().collect();
+    assert_eq!(lines.len(), 1, "one line on stdout: {:?}", run.stdout);
+    let f: Vec<&str> = lines[0].split(',').collect();
+    assert_eq!(
+        f.len(),
+        header.len(),
+        "one field per header column: {}",
+        lines[0]
+    );
+    assert_eq!(f[at("version")], "9.9.9");
+    assert!(
+        f[at("rustc")].starts_with("rustc_1.2.3_("),
+        "the rustc field is `rustc --version` with `_` for spaces: {}",
+        f[at("rustc")]
+    );
+    assert_eq!(f[at("runner_os")], "ubuntu-latest");
+    let d = f[at("date")].as_bytes();
+    assert!(
+        d.len() == 20
+            && d[10] == b'T'
+            && d[19] == b'Z'
+            && f[at("date")][..10]
+                .chars()
+                .filter(char::is_ascii_digit)
+                .count()
+                == 8,
+        "the date is a UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`: {}",
+        f[at("date")]
+    );
+    for name in &header[1..7] {
+        assert!(
+            f[at(name)].parse::<u64>().is_ok(),
+            "{name} is a whole number: {}",
+            f[at(name)]
+        );
+    }
+    let ratio = f[at("design_overhead_ratio")];
+    assert_eq!(ratio, "1.5", "600 / 400");
+    // The ratio is what the page's formula says, to five significant figures, and never divides by zero.
+    let costs = "100 200 300 7 500 11";
+    let run = stub_run(
+        "compile-ratio",
+        "measure-compile-time.sh",
+        &["9.9.9"],
+        &[],
+        costs,
+    );
+    let f: Vec<String> = run
+        .stdout
+        .trim_end()
+        .split(',')
+        .map(str::to_owned)
+        .collect();
+    let (n, d): (f64, f64) = (f[at(num)].parse().unwrap(), f[at(den)].parse().unwrap());
+    assert_eq!(
+        (n, d),
+        (11.0, 7.0),
+        "the formula's two columns are where the page's names put them"
+    );
+    assert_eq!(
+        f[at("design_overhead_ratio")],
+        "1.5714",
+        "11 / 7 at five significant figures"
+    );
+    assert!(significant_digits("1.5714") == 5 && significant_digits("1.5") == 2);
+    let run = stub_run(
+        "compile-zero",
+        "measure-compile-time.sh",
+        &["9.9.9"],
+        &[],
+        "100 200 300 0 500 11",
+    );
+    assert_eq!(
+        run.code, 0,
+        "a zero hello does not fail the script: {}",
+        run.stderr
+    );
+    assert!(
+        run.stdout.trim_end().ends_with(",N/A"),
+        "and the ratio is N/A: {}",
+        run.stdout
+    );
+    assert_eq!(run.stdout.lines().count(), 1);
+    // A missing version is refused with the usage.
+    let run = stub_run(
+        "compile-usage",
+        "measure-compile-time.sh",
+        &[],
+        &[],
+        DEFAULT_COSTS,
+    );
+    assert!(
+        run.code != 0
+            && run
+                .stderr
+                .contains("Usage: measure-compile-time.sh <version>")
+            && run.stdout.is_empty(),
+        "{}",
+        run.stderr
+    );
+
+    // The workflow reads the row by position.
+    let wf = read(".github/workflows/build-cost.yaml");
+    let line = wf
+        .lines()
+        .find(|l| l.contains("read -r v "))
+        .expect("the summary step reads the row with `read -r`");
+    let vars: Vec<&str> = line
+        .split("read -r")
+        .nth(1)
+        .unwrap()
+        .split("<<<")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect();
+    let by_position = [
+        ("v", "version"),
+        ("ws_ms", "check_workspace_ms"),
+        ("wid_ms", "build_widgets_ms"),
+        ("eng_ms", "build_engine_only_ms"),
+        ("hel_ms", "example_hello_ms"),
+        ("wid_design_ms", "build_widgets_design_ms"),
+        ("wb_ms", "example_workbench_ms"),
+        ("rustc", "rustc"),
+        ("os", "runner_os"),
+        ("date", "date"),
+        ("ratio", "design_overhead_ratio"),
+    ];
+    assert_eq!(
+        vars.len(),
+        by_position.len(),
+        "the summary step reads {} fields: {vars:?}",
+        header.len()
+    );
+    for (i, (var, col)) in by_position.iter().enumerate() {
+        assert_eq!(vars[i], *var, "variable {i} of the summary step");
+        assert_eq!(
+            header[i], *col,
+            "the header's column {i}, which the summary step's `{var}` reads"
+        );
+    }
+    // The page's "Running locally" appends to the file the workflow appends to.
+    let page = read("docs/src/reference/build-cost-budget.md");
+    let local = page
+        .split("scripts/measure-compile-time.sh 0.12.0 >> \\")
+        .nth(1)
+        .and_then(|t| t.lines().nth(1))
+        .map(str::trim)
+        .expect("the page's `Running locally` redirect");
+    assert_eq!(local, BUILD_CSV, "the path the page redirects to");
+    assert!(
+        wf.contains(&format!(">> \\\n            {BUILD_CSV}")),
+        "and the workflow appends to the same path"
+    );
+}
