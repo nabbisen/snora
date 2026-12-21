@@ -6638,3 +6638,143 @@ mod advisory_gate {
         assert!(!installs("      - uses: EmbarkStudios/cargo-deny-action@v2\n").is_empty());
     }
 }
+
+/// The security policy is stated twice, in `.github/SECURITY.md` and in the threat model, and the two agree (C4, C3-T-55).
+mod security_policy {
+    use super::*;
+
+    const POLICY: &str = ".github/SECURITY.md";
+    const MODEL: &str = "docs/src/reference/threat-model.md";
+    const URL: &str = "https://github.com/nabbisen/snora/security/advisories/new";
+
+    /// `text` as one line of lowercase words: whitespace collapsed, so a sentence wrapped differently is the same sentence.
+    fn flat(text: &str) -> String {
+        text.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    }
+
+    /// The periods a text promises, in order: the words in each `within <word> days`.
+    fn periods(text: &str) -> Vec<String> {
+        let flat = flat(text);
+        let mut out = Vec::new();
+        let mut rest = flat.as_str();
+        while let Some(at) = rest.find("within ") {
+            let tail = &rest[at + "within ".len()..];
+            let mut words = tail.split(' ');
+            if let (Some(n), Some(unit)) = (words.next(), words.next())
+                && unit.trim_matches(|c: char| !c.is_alphabetic()) == "days"
+            {
+                out.push(n.to_owned());
+            }
+            rest = tail;
+        }
+        out
+    }
+
+    /// Where the two statements of the policy differ: the periods, what the second runs from, the place to report, and where the model sends a reader.
+    fn problems(policy: &str, model: &str) -> Vec<String> {
+        let mut p = Vec::new();
+        let (a, b) = (periods(policy), periods(model));
+        if a != ["seven", "thirty"] {
+            p.push(format!("{POLICY} promises {a:?}: the policy is acknowledgement within seven days and a fix or timeline within thirty"));
+        }
+        if a != b {
+            p.push(format!("the threat model promises {b:?}, {POLICY} {a:?}"));
+        }
+        for (name, text) in [(POLICY, policy), (MODEL, model)] {
+            if !flat(text).contains("within thirty days of acknowledgement") {
+                p.push(format!(
+                    "{name} does not say the thirty days run \"of acknowledgement\""
+                ));
+            }
+            if !text.contains(URL) {
+                p.push(format!(
+                    "{name} does not give the private reporting address {URL}"
+                ));
+            }
+        }
+        if !model.contains("blob/main/.github/SECURITY.md") {
+            p.push("the threat model does not link to .github/SECURITY.md".to_owned());
+        }
+        p
+    }
+
+    /// **RFC-155 C4, C3-T-55: the threat model and `SECURITY.md` promise the same response, in the same words' numbers, to the same address.**
+    /// `.github/SECURITY.md`: "We aim to acknowledge any report within seven days, and to publish a fix or a clear timeline within thirty days of
+    /// acknowledgement"; `threat-model.md` §6: "Acknowledgement within seven days, a fix or a clear timeline within thirty days of
+    /// acknowledgement", with the same advisory address, and a link to the policy. The two were written apart, and `check-repo-links.py` reads
+    /// no external link. Held: **both say `within seven days` and then `within thirty days of acknowledgement`, in that order (a wrapped line does not
+    /// matter), both name `https://github.com/nabbisen/snora/security/advisories/new`, and the threat model links to `.github/SECURITY.md`.**
+    /// **What it would not catch:** that the promise is kept (a response time cannot be tested), that the address works (GitHub's), and a
+    /// third place that states the periods in other words (none today: `git grep -i "seven days"` finds these two).
+    #[test]
+    fn the_threat_model_and_security_md_promise_the_same_response() {
+        let (policy, model) = (read(POLICY), read(MODEL));
+        let p = problems(&policy, &model);
+        assert!(p.is_empty(), "\n  {}\n", p.join("\n  "));
+        // The reader sees what it is looking for, on a sentence wrapped across lines.
+        assert_eq!(
+            periods(
+                "We aim to acknowledge any report within seven\ndays, and a fix within\nthirty days of acknowledgement."
+            ),
+            ["seven", "thirty"]
+        );
+        let edit = |text: &str, old: &str, new: &str| {
+            assert!(text.contains(old), "the edit's text is not there: {old}");
+            text.replacen(old, new, 1)
+        };
+        let fails = |what: &str, policy: String, model: String, needle: &str| {
+            let p = problems(&policy, &model);
+            assert!(
+                p.iter().any(|x| x.contains(needle)),
+                "{what}: expected `{needle}` in {p:?}"
+            );
+        };
+        fails(
+            "the policy's first period",
+            edit(&policy, "within seven days", "within ten days"),
+            model.clone(),
+            "promises [\"ten\", \"thirty\"]",
+        );
+        fails(
+            "the model's second period",
+            policy.clone(),
+            edit(&model, "within thirty", "within sixty"),
+            "the threat model promises",
+        );
+        fails(
+            "the model's first period",
+            policy.clone(),
+            edit(&model, "within seven days", "within five days"),
+            "the threat model promises",
+        );
+        fails(
+            "what the thirty days run from",
+            edit(&policy, "of acknowledgement", "of the report"),
+            model.clone(),
+            "\"of acknowledgement\"",
+        );
+        fails(
+            "the model's address",
+            policy.clone(),
+            edit(&model, URL, "https://github.com/nabbisen/snora/security"),
+            "private reporting address",
+        );
+        fails(
+            "the policy's address",
+            edit(&policy, URL, "mailto:someone@example.invalid"),
+            model.clone(),
+            "private reporting address",
+        );
+        fails(
+            "the model's link to the policy",
+            policy.clone(),
+            model.replace("blob/main/.github/SECURITY.md", "blob/main/SECURITY.md"),
+            "does not link to .github/SECURITY.md",
+        );
+        // The link's target is a file the repository has.
+        assert!(source_scan::root().join(".github/SECURITY.md").is_file());
+    }
+}
