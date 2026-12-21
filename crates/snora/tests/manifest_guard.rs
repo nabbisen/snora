@@ -34,7 +34,9 @@
 //! workspace root's `[workspace.dependencies]`, which names `iced` with its defaults off for every crate.
 
 mod source_scan;
-use source_scan::{crate_manifests, dep_has, entries, entry, feature, is_exactly, read};
+use source_scan::{
+    crate_manifests, dep_has, entries, entry, feature, is_exactly, read, strings,
+};
 
 // ---- the rules, as pure functions from manifest text to problems ----------------------------------------------------------
 
@@ -213,6 +215,94 @@ fn icon_feature_problems(manifests: &[(String, String)]) -> Vec<String> {
 
 // ---- the real manifests ---------------------------------------------------------------------------------------------------
 
+// ---- RFC-155 S1: the crate graph the architecture page draws, as the manifests say it ----------------------------------------
+
+/// The six crates the architecture page names, in the order it names them.
+const SIX: [&str; 6] = [
+    "snora",
+    "snora-core",
+    "snora-design",
+    "snora-interaction",
+    "snora-style",
+    "snora-widgets",
+];
+
+/// **C1-A01: Snora is six crates.** The workspace's publishable library crates are the six the page names (not "at least six"), and
+/// the page's first sentence says six. `members` are the root manifest's patterns (`dir/*` or a path); `read_dir` lists a `dir/*`.
+fn six_crates_problems(
+    root: &str,
+    page: &str,
+    listing: &dyn Fn(&str) -> Vec<(String, String)>,
+) -> Vec<String> {
+    let mut p = Vec::new();
+    let members = entry(root, "workspace", "members")
+        .map(|v| strings(&v))
+        .unwrap_or_default();
+    if members.is_empty() {
+        return vec!["Cargo.toml: no workspace `members` read".to_owned()];
+    }
+    let mut published = Vec::new();
+    for pattern in &members {
+        for (dir, text) in listing(pattern) {
+            let says_false = entry(&text, "package", "publish").is_some_and(|v| v == "false");
+            let name = entry(&text, "package", "name").map(|v| v.trim_matches('"').to_owned());
+            match (says_false, name) {
+                (false, Some(name)) => published.push(name),
+                (false, None) => {
+                    p.push(format!("{dir}/Cargo.toml: a member with no [package] name"))
+                }
+                _ => {}
+            }
+        }
+    }
+    published.sort();
+    let want: Vec<String> = SIX.iter().map(|s| (*s).to_owned()).collect();
+    if published != want {
+        p.push(format!("the workspace's publishable crates are {published:?}, the architecture page names {want:?} (\"Snora is six crates\"): a new crate is a decision, in this list and on that page together"));
+    }
+    if !page.contains("Snora is six crates") {
+        p.push("docs/src/reference/architecture.md: the page no longer opens with \"Snora is six crates\": change `SIX` with it".to_owned());
+    }
+    p
+}
+
+/// The members a root `members` pattern lists, as (directory, manifest text): `dir/*` reads the directory, a plain path is itself.
+fn list_members(pattern: &str) -> Vec<(String, String)> {
+    let base = source_scan::root();
+    let dirs: Vec<std::path::PathBuf> = match pattern.strip_suffix("/*") {
+        Some(parent) => {
+            let mut v: Vec<_> = std::fs::read_dir(base.join(parent))
+                .unwrap_or_else(|e| panic!("members pattern {pattern}: {e}"))
+                .flatten()
+                .map(|e| e.path())
+                .filter(|d| d.join("Cargo.toml").is_file())
+                .collect();
+            v.sort();
+            v
+        }
+        None => {
+            assert!(
+                !pattern.contains('*'),
+                "members pattern {pattern}: only `dir/*` and a plain path are read; teach `list_members` the new form"
+            );
+            vec![base.join(pattern)]
+        }
+    };
+    dirs.into_iter()
+        .map(|d| {
+            let text = std::fs::read_to_string(d.join("Cargo.toml"))
+                .unwrap_or_else(|e| panic!("{d:?}: {e}"));
+            (
+                d.strip_prefix(&base)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned(),
+                text,
+            )
+        })
+        .collect()
+}
+
 fn snora_toml() -> String {
     read("crates/snora/Cargo.toml")
 }
@@ -303,6 +393,21 @@ fn the_manifests_are_read_and_have_the_tables_the_rules_need() {
         is_exactly(&feature(&snora, "default"), &["widgets", "iced-default"]),
         "the premise: `default` is read, and is what `feature-flags.md` says it is"
     );
+}
+
+/// **RFC-155 S1 (C1-A01): Snora is six crates.** The workspace's publishable crates (members that do not say `publish = false`) are
+/// the six the page names, no more and no fewer, and the page opens with "Snora is six crates". `forbid_unsafe_guard.rs` asserts
+/// `>= 6`: a seventh crate passed it.
+///
+/// **What it would not catch:** a seventh crate that says `publish = false` while being shipped some other way; a crate outside
+/// `crates/*` and `examples/*` (a new `members` pattern of another shape stops this test with a message rather than passing).
+#[test]
+fn snora_is_six_crates() {
+    assert_none(six_crates_problems(
+        &read("Cargo.toml"),
+        &read("docs/src/reference/architecture.md"),
+        &list_members,
+    ));
 }
 
 // ---- the reader and the rules, shown to see what they are for, on literal sources ----------------------------------------
@@ -561,4 +666,61 @@ fn the_icon_rule_fails_each_edit_it_names() {
             .iter()
             .any(|f| f.contains("must list \"iced/svg\""))
     );
+}
+
+// ---- RFC-155 S1: each rule shown failing, on the real manifests with one edit each --------------------------------------------
+
+#[test]
+fn the_six_crates_rule_fails_a_seventh_a_missing_one_and_a_changed_page() {
+    let root = read("Cargo.toml");
+    let page = read("docs/src/reference/architecture.md");
+    assert_none(six_crates_problems(&root, &page, &list_members));
+    // A seventh publishable crate under crates/.
+    let seventh = |pattern: &str| {
+        let mut v = list_members(pattern);
+        if pattern == "crates/*" {
+            v.push((
+                "crates/snora-extra".to_owned(),
+                "[package]\nname = \"snora-extra\"\nversion = \"0.1.0\"\n".to_owned(),
+            ));
+        }
+        v
+    };
+    let found = six_crates_problems(&root, &page, &seventh);
+    assert!(
+        found
+            .iter()
+            .any(|f| f.contains("snora-extra") && f.contains("six")),
+        "{found:?}"
+    );
+    // The same crate saying `publish = false` is not a seventh crate (the examples are such).
+    let unpublished = |pattern: &str| {
+        let mut v = list_members(pattern);
+        v.push((
+            "examples/more".to_owned(),
+            "[package]\nname = \"more\"\npublish = false\n".to_owned(),
+        ));
+        v
+    };
+    assert_none(six_crates_problems(&root, &page, &unpublished));
+    // One of the six gone.
+    let fewer = |pattern: &str| {
+        let mut v = list_members(pattern);
+        v.retain(|(d, _)| d != "crates/snora-style");
+        v
+    };
+    let found = six_crates_problems(&root, &page, &fewer);
+    assert!(found.iter().any(|f| f.contains("six")), "{found:?}");
+    // The page's number.
+    let found = six_crates_problems(
+        &root,
+        &page.replace("Snora is six crates", "Snora is seven crates"),
+        &list_members,
+    );
+    assert!(
+        found.iter().any(|f| f.contains("Snora is six crates")),
+        "{found:?}"
+    );
+    // The reader finding no members is a failure, not a pass.
+    assert!(!six_crates_problems("[workspace]\n", &page, &list_members).is_empty());
 }
