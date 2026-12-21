@@ -17,6 +17,8 @@
 
 #![cfg(feature = "widgets")]
 
+mod common;
+
 use iced::{Element, Settings};
 use iced_test::Simulator;
 
@@ -682,6 +684,299 @@ mod styled {
             }
         }
     }
+
+    // ---- RFC-155 S1 (W1-020) --------------------------------------------------------------------------------------------
+
+    /// `Tokens::light()` with the named roles redefined: size x1.75 and line height +0.4, which is a change no text can hide.
+    fn with_roles_moved(roles: &[&str]) -> Tokens {
+        let mut tokens = Tokens::light();
+        for role in roles {
+            let role = match *role {
+                "body_small" => &mut tokens.typography.body_small,
+                "heading" => &mut tokens.typography.heading,
+                "display" => &mut tokens.typography.display,
+                "title" => &mut tokens.typography.title,
+                "label" => &mut tokens.typography.label,
+                "body" => &mut tokens.typography.body,
+                other => panic!("no role {other}"),
+            };
+            role.size *= 1.75;
+            role.line_height += 0.4;
+        }
+        tokens
+    }
+
+    type Build = Box<dyn for<'a> Fn(&'a Tokens) -> Element<'a, Msg>>;
+
+    /// The frame `build` draws from `tokens`: 360 x 140 logical px, the renderer asserted by `frame_pixels`.
+    fn frame_of(build: &Build, tokens: &Tokens, name: &str) -> common::Frame {
+        let mut ui = Simulator::with_size(
+            Settings::default(),
+            iced::Size::new(360.0, 140.0),
+            build(tokens),
+        );
+        common::frame_pixels(&mut ui, &snora::design::theme(tokens), name)
+    }
+
+    fn same_frame(a: &common::Frame, b: &common::Frame) -> bool {
+        (a.width, a.height) == (b.width, b.height) && a.rgba == b.rgba
+    }
+
+    /// **RFC-155 S1 (W1-020): "`body_small`, `heading` and `display` are applied by nothing in any snora crate" — drawn.**
+    /// `design/typography.md`: "snora uses three of these six roles: `label`, `body` and `title`. `body_small`, `heading` and
+    /// `display` are applied by **nothing in any snora crate**: not `snora-widgets`, not the engine, not the style bridge … an
+    /// application can safely redefine `body_small`, `heading` or `display` on its own `Tokens` knowing snora's chrome will not
+    /// shift underneath it."
+    ///
+    /// **The read:** each surface below is drawn from `Tokens::light()` and from the same tokens with only those three roles
+    /// redefined (each alone, then all three: size x1.75, line height +0.4), and the **frames are the same pixels**. The surfaces
+    /// are every one the register names (header and its menu, tab, crumb, the open menu's item, rail names, button, chip, notice
+    /// title, body and action label, progress row, the toast's title and message, checkbox, toggler, radio option) and the four
+    /// the B4 review added for this row: **a notice's action label, a select's option text, a text input's value and its hint**.
+    /// **The positive control, per surface:** the same frame *does* change when the role the surface follows (`own`) is
+    /// redefined the same way, so "unchanged" cannot be a frame that nothing moves.
+    ///
+    /// **What it would not catch:** a surface this list does not draw (the source rule beside it,
+    /// [`the_three_roles_are_read_by_no_source_file_but_their_definitions`], reads every crate's source for it); a role applied only
+    /// in a state the frame does not show (a pressed or disabled look at the same text); text drawn at another scale factor.
+    #[test]
+    fn body_small_heading_and_display_move_no_drawn_surface() {
+        let surfaces: Vec<(&str, &str, Build)> = vec![
+            (
+                "header title and menu trigger",
+                "title",
+                Box::new(|t| {
+                    snora::design::widget::app_header(
+                        t,
+                        HEADER_TITLE,
+                        vec![menu()],
+                        &ON_MENU,
+                        None,
+                        None,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "open menu's item",
+                "label",
+                Box::new(|t| {
+                    snora::design::widget::app_header(
+                        t,
+                        "App",
+                        vec![menu()],
+                        &ON_MENU,
+                        Some(&0u8),
+                        None,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "tab bar",
+                "label",
+                Box::new(|t| {
+                    snora::design::widget::app_tab_bar(t, tab_bar(), &ON_TAB, LayoutDirection::Ltr)
+                }),
+            ),
+            (
+                "breadcrumb",
+                "label",
+                Box::new(|t| {
+                    snora::design::widget::app_breadcrumb(
+                        t,
+                        crumbs(),
+                        &ON_CRUMB,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "rail names (Beneath)",
+                "label",
+                Box::new(|t| {
+                    snora::design::widget::app_side_bar_with(
+                        t,
+                        snora::SideBar {
+                            items: vec![snora::SideBarItem {
+                                view_id: 0u8,
+                                icon: snora::Icon::Text("1".to_owned()),
+                                tooltip: RAIL_NAME.to_owned(),
+                                on_press: Msg::Tab(TabAction::Pressed(0)),
+                            }],
+                            active: 0u8,
+                        },
+                        LayoutDirection::Ltr,
+                        snora::widget::SideBarLabels::Beneath,
+                    )
+                }),
+            ),
+            (
+                "button",
+                "label",
+                Box::new(|t| {
+                    snora::design::button::primary(t, "Go", Msg::Tab(TabAction::Pressed(0))).into()
+                }),
+            ),
+            (
+                "chip",
+                "label",
+                Box::new(|t| {
+                    snora::design::chip::filter(
+                        t,
+                        "Chip",
+                        false,
+                        Msg::Tab(TabAction::Pressed(0)),
+                        LayoutDirection::Ltr,
+                    )
+                    .into()
+                }),
+            ),
+            (
+                "notice: title, body and action label",
+                "label",
+                Box::new(|t| {
+                    snora::design::notice::Notice::new(
+                        t,
+                        snora::design::Tone::Info,
+                        "NoticeBody",
+                        LayoutDirection::Ltr,
+                    )
+                    .title("NoticeTitle")
+                    .action("Retry", Msg::Tab(TabAction::Pressed(0)))
+                    .render()
+                }),
+            ),
+            (
+                "progress row",
+                "body",
+                Box::new(|t| {
+                    snora::design::progress::row(
+                        t,
+                        "Sync",
+                        Some(0.5),
+                        snora::design::Tone::Accent,
+                        LayoutDirection::Ltr,
+                    )
+                }),
+            ),
+            (
+                "toast title and message",
+                "title",
+                Box::new(|t| {
+                    let toast = snora::Toast::new(
+                        7,
+                        snora::ToastIntent::Info,
+                        TOAST_TITLE,
+                        TOAST_MESSAGE,
+                        Msg::Tab(TabAction::Pressed(0)),
+                    );
+                    let body: Element<'_, Msg> = iced::widget::text("body").into();
+                    snora::design::render(snora::AppLayout::new(body).toasts(vec![toast]), t)
+                }),
+            ),
+            (
+                "checkbox label",
+                "label",
+                Box::new(|t| {
+                    snora::design::checkbox(t, false, LayoutDirection::Ltr)
+                        .label("CheckLabel")
+                        .on_toggle(|_| Msg::Tab(TabAction::Pressed(0)))
+                        .into()
+                }),
+            ),
+            (
+                "toggler label",
+                "label",
+                Box::new(|t| {
+                    snora::design::toggler(t, false, LayoutDirection::Ltr)
+                        .label("ToggleLabel")
+                        .on_toggle(|_| Msg::Tab(TabAction::Pressed(0)))
+                        .into()
+                }),
+            ),
+            (
+                "radio option",
+                "label",
+                Box::new(|t| {
+                    snora::design::radio_group(
+                        t,
+                        vec!["RadioOption"],
+                        None,
+                        |_| Msg::Tab(TabAction::Pressed(0)),
+                        LayoutDirection::Ltr,
+                    )
+                    .into()
+                }),
+            ),
+            (
+                "select's option text",
+                "label",
+                Box::new(|t| {
+                    snora::design::select(
+                        t,
+                        vec!["Alpha", "Beta"],
+                        Some(&"Alpha"),
+                        |_| Msg::Tab(TabAction::Pressed(0)),
+                        LayoutDirection::Ltr,
+                    )
+                    .into()
+                }),
+            ),
+            (
+                "text input's value",
+                "label",
+                Box::new(|t| {
+                    snora::design::text_input(t, "typed value", LayoutDirection::Ltr)
+                        .on_input(|_| Msg::Tab(TabAction::Pressed(0)))
+                        .into()
+                }),
+            ),
+            (
+                "text input's hint",
+                "label",
+                Box::new(|t| {
+                    snora::design::text_input(t, "", LayoutDirection::Ltr)
+                        .hint("a hint")
+                        .on_input(|_| Msg::Tab(TabAction::Pressed(0)))
+                        .into()
+                }),
+            ),
+        ];
+        let unused = ["body_small", "heading", "display"];
+        let base = Tokens::light();
+        let mut compared = 0;
+        for (i, (what, own, build)) in surfaces.iter().enumerate() {
+            let at_base = frame_of(build, &base, &format!("w1020-{i}-base"));
+            // The positive control: the role this surface follows moves it.
+            let followed = frame_of(
+                build,
+                &with_roles_moved(&[own]),
+                &format!("w1020-{i}-{own}"),
+            );
+            assert!(
+                !same_frame(&at_base, &followed),
+                "{what}: the premise: redefining `{own}` (x1.75) draws the same pixels, so this read cannot see a change on this surface"
+            );
+            // Each unused role alone, then the three together.
+            let mut moves: Vec<Vec<&str>> = unused.iter().map(|r| vec![*r]).collect();
+            moves.push(unused.to_vec());
+            for roles in moves {
+                let moved = with_roles_moved(&roles);
+                let drawn = frame_of(build, &moved, &format!("w1020-{i}-{}", roles.join("-")));
+                assert!(
+                    same_frame(&at_base, &drawn),
+                    "{what}: redefining {roles:?} changes what is drawn: snora applies a role the page says nothing in snora applies"
+                );
+                compared += 1;
+            }
+        }
+        assert_eq!(
+            compared,
+            surfaces.len() * 4,
+            "every surface was read under each of the three roles and under all three"
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -735,4 +1030,209 @@ fn the_labelled_rails_names_follow_the_host_text_size() {
             heights[1]
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// RFC-155 S1 (W1-020), by source: the three roles are read by no file but their definitions
+// ---------------------------------------------------------------------------
+
+/// The files that *define* the roles, and are the only ones allowed to name them: the token type (`snora-design`), the `Tokens`
+/// that scale and check every role, and the style bridge's `text` module, whose helpers are the public way to read a role.
+const ROLE_DEFINITIONS: [&str; 3] = [
+    "crates/snora-design/src/typography.rs",
+    "crates/snora-design/src/tokens.rs",
+    "crates/snora-style/src/text.rs",
+];
+
+/// The spellings of a use of `body_small`, `heading` or `display`: the name `body_small` anywhere (the field and both helpers),
+/// the four helpers of the other two, and the field read as `.heading` / `.display` (not a call: `path.display()` is a path).
+/// Returns the 1-based lines of `source` (non-test part) that have one.
+fn role_uses(source: &str) -> Vec<usize> {
+    let mut lines = Vec::new();
+    // A `#[cfg(test)]` item may name any role: `mod tests;` is one line, `mod tests { .. }` runs to its closing brace.
+    let (mut skipping, mut depth, mut armed) = (false, 0i32, false);
+    for (i, raw) in source.lines().enumerate() {
+        let line = raw.split("//").next().unwrap_or(raw);
+        if armed || skipping {
+            if armed && line.trim().starts_with("#[") {
+                continue;
+            }
+            armed = false;
+            skipping = true;
+            depth += line.matches('{').count() as i32 - line.matches('}').count() as i32;
+            if depth <= 0 && (line.trim_end().ends_with(';') || line.contains('}')) {
+                skipping = false;
+                depth = 0;
+            }
+            continue;
+        }
+        if line.trim() == "#[cfg(test)]" {
+            armed = true;
+            continue;
+        }
+        let field = |name: &str| {
+            line.match_indices(name).any(|(at, _)| {
+                !line[at + name.len()..]
+                    .starts_with(|c: char| c.is_alphanumeric() || c == '_' || c == '(')
+            })
+        };
+        if line.contains("body_small")
+            || [
+                "heading_size",
+                "heading_line_height",
+                "display_size",
+                "display_line_height",
+            ]
+            .iter()
+            .any(|h| line.contains(h))
+            || field(".heading")
+            || field(".display")
+        {
+            lines.push(i + 1);
+        }
+    }
+    lines
+}
+
+/// Every non-test Rust source under `crates/*/src`, as (path from the root, text). A `tests.rs`, a `tests/` directory and a
+/// `*_tests.rs` are test code.
+fn crate_sources() -> Vec<(String, String)> {
+    fn walk(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<(String, String)>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .expect("a source directory")
+            .flatten()
+            .collect();
+        entries.sort_by_key(|e| e.path());
+        for e in entries {
+            let path = e.path();
+            if path.is_dir() {
+                if path.file_name().is_some_and(|n| n == "tests") {
+                    continue;
+                }
+                walk(&path, root, out);
+            } else if path.extension().is_some_and(|x| x == "rs") {
+                let name = path.file_name().unwrap().to_string_lossy();
+                if name == "tests.rs" || name.ends_with("_tests.rs") {
+                    continue;
+                }
+                let rel = path
+                    .strip_prefix(root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned();
+                out.push((rel, std::fs::read_to_string(&path).expect("a source file")));
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut out = Vec::new();
+    let mut crates: Vec<_> = std::fs::read_dir(root.join("crates"))
+        .expect("crates/")
+        .flatten()
+        .collect();
+    crates.sort_by_key(|e| e.path());
+    for c in crates {
+        if c.path().join("src").is_dir() {
+            walk(&c.path().join("src"), &root, &mut out);
+        }
+    }
+    out
+}
+
+fn role_problems(sources: &[(String, String)]) -> Vec<String> {
+    sources
+        .iter()
+        .filter(|(path, _)| !ROLE_DEFINITIONS.contains(&path.replace('\\', "/").trim_start_matches("./")))
+        .flat_map(|(path, text)| {
+            role_uses(text).into_iter().map(move |line| {
+                format!("{path}:{line}: names `body_small`, `heading` or `display`: no snora crate applies those three roles (`design/typography.md`, \"What snora's own widgets use today\"); a widget that starts to is a rendered change the page says will be announced, and this list and the page change with it")
+            })
+        })
+        .collect()
+}
+
+/// **RFC-155 S1 (W1-020), by source.** The same sentence as [`body_small_heading_and_display_move_no_drawn_surface`], read where a
+/// drawn surface cannot reach: in every non-test source of the six crates, the roles are named only in their definitions
+/// ([`ROLE_DEFINITIONS`]).
+///
+/// **What it would not catch:** a use through an alias the spellings do not see (`let y = &t.typography; y.heading` is seen,
+/// `let r = t.typography.roles()[4]` is not: there is no such method today); a use in a `#[cfg(test)]` module (test code is
+/// allowed to name them); a use in `examples/`, which are applications and are *meant* to (`design_workbench`). The drawn test
+/// holds the surfaces it draws; this holds the text of the crates.
+#[test]
+fn the_three_roles_are_read_by_no_source_file_but_their_definitions() {
+    let sources = crate_sources();
+    // The premise: the walk found the crates, and the scanner sees a use where there is one.
+    assert!(
+        sources.len() > 50,
+        "the walk found only {} source files",
+        sources.len()
+    );
+    for (path, text) in &sources {
+        if ROLE_DEFINITIONS.contains(&path.as_str()) {
+            assert!(
+                !role_uses(text).is_empty(),
+                "{path}: the scanner sees no role in a file that defines them"
+            );
+        }
+    }
+    let problems = role_problems(&sources);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// The scanner shown to see each spelling, and not the look-alikes: a field read, a helper call, a `body_small`, and a plant in a
+/// widget file fail; `path.display()`, `fmt::Display`, a comment and a test module do not.
+#[test]
+fn the_role_scanner_sees_each_spelling_and_not_its_look_alikes() {
+    for use_ in [
+        "let s = tokens.typography.body_small.size;",
+        "text(x).size(heading_size(t))",
+        "text(x).line_height(display_line_height(t))",
+        "let r = &t.typography.heading;",
+        "let r = y.display;",
+        "text(x).size(body_small_size(t))",
+    ] {
+        assert_eq!(role_uses(use_), [1], "{use_}");
+    }
+    for not_use in [
+        "println!(\"{}\", path.display());",
+        "impl std::fmt::Display for X {}",
+        "// heading_size is not used here",
+        "let heading = 3;",
+        "fn display(&self) {}",
+    ] {
+        assert!(role_uses(not_use).is_empty(), "{not_use}");
+    }
+    assert!(
+        role_uses("fn a() {}\n#[cfg(test)]\nmod t { fn b() { body_small_size(&x); } }").is_empty()
+    );
+    assert!(role_uses("fn a() {}\n#[cfg(test)]\nmod t {\n    fn b() {\n        body_small_size(&x);\n    }\n}\n").is_empty());
+    // An out-of-line test module (`mod tests;`) is one line: what follows it is code (the plant that taught this put a use there).
+    assert_eq!(
+        role_uses("#[cfg(test)]\nmod tests;\nfn plant(t: &T) { heading_size(t); }"),
+        [3]
+    );
+    assert_eq!(
+        role_uses(
+            "#[cfg(test)]\n#[allow(dead_code)]\nmod t { }\nfn plant(t: &T) { heading_size(t); }"
+        ),
+        [4]
+    );
+    // A plant in a widget's source fails the rule; the same text in a definition file does not.
+    let plant = vec![
+        (
+            "crates/snora-widgets/src/header.rs".to_owned(),
+            "fn t() { text(x).size(heading_size(&tokens)) }".to_owned(),
+        ),
+        (
+            "crates/snora-style/src/text.rs".to_owned(),
+            "pub fn heading_size(t: &Tokens) {}".to_owned(),
+        ),
+    ];
+    let found = role_problems(&plant);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("crates/snora-widgets/src/header.rs:1:"),
+        "{found:?}"
+    );
 }
