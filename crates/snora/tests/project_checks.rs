@@ -5922,6 +5922,100 @@ mod renderer_parity {
         }
     }
 
+    /// The three files `testing.md` names as measuring "properties that do not depend on the renderer".
+    const BOUNDS_SUITES: [&str; 3] = [
+        "crates/snora/tests/side_bar_fit.rs",
+        "crates/snora/tests/dismiss_remove_controls.rs",
+        "crates/snora/tests/tab_bar_edges.rs",
+    ];
+
+    /// What a test reads to learn, or choose, the renderer: the backend variable, the parity file, a renderer's name, the `Frame`'s field.
+    const RENDERER_TOKENS: [&str; 6] = [
+        "ICED_TEST_BACKEND",
+        "SNORA_PARITY_OUT",
+        "wgpu",
+        "tiny_skia",
+        "tiny-skia",
+        ".renderer",
+    ];
+
+    /// The (line number, line) pairs of `source` that are code and name a renderer token. A line that starts with `//` is a comment, and a
+    /// trailing ` // ...` is cut; nothing else is removed.
+    fn renderer_mentions(source: &str) -> Vec<(usize, String)> {
+        let mut out = Vec::new();
+        for (i, line) in source.lines().enumerate() {
+            let t = line.trim_start();
+            if t.starts_with("//") {
+                continue;
+            }
+            let code = line.split(" // ").next().unwrap_or(line);
+            if RENDERER_TOKENS.iter().any(|tok| code.contains(tok)) {
+                out.push((i + 1, line.trim().to_owned()));
+            }
+        }
+        out
+    }
+
+    /// **RFC-155 C4, A3-032 (L-1 of C4's review): the three bounds suites run on both renderers against the same expectations.** `testing.md`:
+    /// "Layout agrees across renderers. Bounds, positions and hit-testing come from iced's layout pass ... The rendered-bounds and click-probe tests
+    /// (`side_bar_fit.rs`, `dismiss_remove_controls.rs`, `tab_bar_edges.rs`) measure properties that do not depend on the renderer." The sentence is
+    /// a reason with examples: tests that measure layout describe both renderers. Held in two halves. `rendered-targets.sh check` holds that each
+    /// target runs in one job per renderer. **This holds the other: no non-comment line of the three files reads `ICED_TEST_BACKEND` or
+    /// `SNORA_PARITY_OUT`, names `wgpu`, `tiny_skia` or `tiny-skia`, or reads a frame's `.renderer`.** A test that expected 40 under one renderer and 41
+    /// under the other would pass both jobs while layout disagreed, and the sentence would be false with every job green. **What it would not catch:** a
+    /// branch written some other way (a helper in `common` that hides the renderer: its name would have to be added to the list), a renderer-specific
+    /// number chosen without a branch (a constant that happens to fit one), and layout read through a different file. **Deferred, with its triggers**
+    /// (the architect's ruling on the review of this batch): having these files *record* their bounds through the parity recorder, so that the parity job
+    /// compares them (a bounds-only row kind in `common/mod.rs`, a third kind in `check-renderer-parity.py`, three rendered files edited). It is a change
+    /// of rendered infrastructure and waits for a trigger: **a layout difference between the renderers found anywhere, or a layout test that needs a
+    /// renderer branch to pass.** The first would be found by this guard's absence of a branch failing, the second is what this test refuses.
+    #[test]
+    fn the_three_bounds_suites_do_not_branch_on_the_renderer() {
+        for file in BOUNDS_SUITES {
+            let source = read(file);
+            assert!(
+                source.lines().count() > 200,
+                "premise: {file} is read ({} lines)",
+                source.lines().count()
+            );
+            let found = renderer_mentions(&source);
+            assert!(
+                found.is_empty(),
+                "{file} names the renderer in code: {found:#?}. The testing guide says these tests measure properties that do not \
+                 depend on the renderer; a branch on it makes that false without a job going red. If layout really differs, that is a \
+                 finding for the architect (the deferral's trigger), not a number to branch on"
+            );
+        }
+        // The reader sees each form of a branch, and skips a comment: the control the guard is read against.
+        for branch in [
+            "    if std::env::var(\"ICED_TEST_BACKEND\").as_deref() == Ok(\"wgpu\") { 41 } else { 40 }",
+            "    let want = if frame.renderer == \"x\" { 1 } else { 2 };",
+            "    let out = std::env::var(\"SNORA_PARITY_OUT\");",
+            "    const X: &str = \"tiny-skia\";",
+            "    use iced_tiny_skia as tiny_skia;",
+            "    let a = 1; let b = \"wgpu\"; // x",
+        ] {
+            assert_eq!(renderer_mentions(branch).len(), 1, "sees `{branch}`");
+        }
+        for comment in [
+            "                // row, and the two renderers snap the underline differently (measured: tiny-skia draws it on",
+            "    /// wgpu on 70..=72 inside the box",
+            "    let a = 1; // wgpu and tiny-skia agree here",
+        ] {
+            assert!(
+                renderer_mentions(comment).is_empty(),
+                "skips the comment `{comment}`"
+            );
+        }
+        // And the one real mention (tab_bar_edges.rs, in a comment) is read as a comment: the raw text names both renderers, the code does not.
+        let tab = read(BOUNDS_SUITES[2]);
+        assert!(
+            tab.contains("tiny-skia draws it on") && tab.contains("wgpu on 70..=72"),
+            "premise: the comment this guard must skip is still there"
+        );
+        assert!(renderer_mentions(&tab).is_empty());
+    }
+
     /// The inline `needs: [a, b]` list of a job, or `None` if it has none in that form.
     fn needs(job_text: &str) -> Option<Vec<String>> {
         let line = code(job_text)
