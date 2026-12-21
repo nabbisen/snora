@@ -2400,6 +2400,261 @@ mod budget_pipeline {
         );
     }
 
+    // ---- C3-P-16, C3-P-26: measure-render-cost.sh's packages are workspace members under a defined profile, and its row is the CSV's columns ----
+
+    const RENDER_CSV: &str = "docs/src/reference/performance-envelope/render-cost.csv";
+
+    /// The packages `measure-render-cost.sh` builds (run against the stub `cargo`), each as (package, profile).
+    fn render_cost_builds(name: &str) -> Vec<(String, String)> {
+        let run = stub_run(name, "measure-render-cost.sh", &["9.9.9"], &[], "1 2");
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        run.measured
+            .iter()
+            .map(|c| {
+                let words: Vec<&str> = c.split_whitespace().collect();
+                let after = |flag: &str| {
+                    words
+                        .iter()
+                        .position(|w| *w == flag)
+                        .and_then(|i| words.get(i + 1))
+                        .unwrap_or_else(|| panic!("`cargo {c}` has no `{flag}`"))
+                        .to_string()
+                };
+                (after("-p"), after("--profile"))
+            })
+            .collect()
+    }
+
+    /// The package name an `examples/*/Cargo.toml` declares, with its directory.
+    fn example_packages() -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for e in std::fs::read_dir(source_scan::root().join("examples"))
+            .expect("examples/")
+            .flatten()
+        {
+            let Ok(text) = std::fs::read_to_string(e.path().join("Cargo.toml")) else {
+                continue;
+            };
+            if let Some(name) = source_scan::entry(&text, "package", "name") {
+                out.push((
+                    name.trim_matches('"').to_owned(),
+                    format!("examples/{}", e.file_name().to_string_lossy()),
+                ));
+            }
+        }
+        out
+    }
+
+    /// Where the packages a script builds, or the profile it builds them under, are not what the workspace defines. `manifest` is the root
+    /// `Cargo.toml`; `built` is (package, profile) per measured command.
+    fn render_build_problems(
+        manifest: &str,
+        built: &[(String, String)],
+        examples: &[(String, String)],
+    ) -> Vec<String> {
+        let mut p = Vec::new();
+        if built.len() != 2 {
+            p.push(format!(
+                "the script builds {} packages; the page says two",
+                built.len()
+            ));
+        }
+        let members = source_scan::entry(manifest, "workspace", "members")
+            .map(|v| source_scan::strings(&v))
+            .unwrap_or_default();
+        let excluded = source_scan::entry(manifest, "workspace", "exclude")
+            .map(|v| source_scan::strings(&v))
+            .unwrap_or_default();
+        for (package, profile) in built {
+            match examples.iter().find(|(n, _)| n == package) {
+                None => p.push(format!(
+                    "`-p {package}` is the name of no package under examples/"
+                )),
+                Some((_, dir)) => {
+                    let glob = format!("{}/*", dir.rsplit_once('/').map_or("", |x| x.0));
+                    if !members.iter().any(|m| m == dir || *m == glob) {
+                        p.push(format!(
+                            "`{package}` ({dir}) is not a workspace member (members: {members:?})"
+                        ));
+                    }
+                    if excluded.iter().any(|m| m == dir) {
+                        p.push(format!(
+                            "`{package}` ({dir}) is excluded from the workspace"
+                        ));
+                    }
+                }
+            }
+            if source_scan::entry(manifest, &format!("profile.{profile}"), "inherits").is_none() {
+                p.push(format!("`--profile {profile}` is not a profile Cargo.toml defines (`[profile.{profile}]` with `inherits`)"));
+            }
+        }
+        p
+    }
+
+    /// **RFC-155 C4, C3-P-16: `measure-render-cost.sh` builds two packages that are workspace members, under a profile the workspace defines.**
+    /// `performance-envelope.md`: "`scripts/measure-render-cost.sh` measures the release-baseline build time of two examples". C2's
+    /// `the_render_cost_script_builds_the_two_examples_the_page_names` holds that it builds two commands of the shape `build --profile
+    /// release-baseline -p <an examples/ package>`, hello then workbench; this holds what that left: **each package the script builds is a
+    /// member of the workspace (`members` lists its directory or its `examples/*`, and `exclude` does not), and the profile it names has a
+    /// `[profile.*]` table with `inherits` in the root `Cargo.toml`.** A package that left the workspace, or a renamed profile, makes cargo
+    /// fail in the script, on a laptop, once. **What it would not catch:** that the profile still means what `binary-size-budget.md` says
+    /// of it (its flags are that page's), and a script that stopped building examples (C2's test).
+    #[test]
+    fn the_render_cost_script_builds_workspace_members_under_a_defined_profile() {
+        let manifest = read("Cargo.toml");
+        let examples = example_packages();
+        assert!(
+            examples.len() >= 10,
+            "premise: the example packages are read ({})",
+            examples.len()
+        );
+        let built = render_cost_builds("render-cost-members");
+        let problems = render_build_problems(&manifest, &built, &examples);
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+        // The reader sees the real thing: the two names, and the profile.
+        assert_eq!(
+            built,
+            [
+                (
+                    "snora-example-hello".to_owned(),
+                    "release-baseline".to_owned()
+                ),
+                (
+                    "snora-example-workbench".to_owned(),
+                    "release-baseline".to_owned()
+                ),
+            ]
+        );
+        // Each rule fails its edit.
+        let fails = |what: &str,
+                     manifest: &str,
+                     built: &[(String, String)],
+                     examples: &[(String, String)],
+                     needle: &str| {
+            let p = render_build_problems(manifest, built, examples);
+            assert!(
+                p.iter().any(|x| x.contains(needle)),
+                "{what}: expected `{needle}` in {p:?}"
+            );
+        };
+        let edit = |old: &str, new: &str| {
+            assert!(
+                manifest.contains(old),
+                "the edit's text is not in Cargo.toml: {old}"
+            );
+            manifest.replacen(old, new, 1)
+        };
+        fails(
+            "examples left the workspace",
+            &edit("    \"examples/*\",\n", ""),
+            &built,
+            &examples,
+            "is not a workspace member",
+        );
+        fails(
+            "one example excluded",
+            &edit("members = [", "exclude = [\"examples/hello\"]\nmembers = ["),
+            &built,
+            &examples,
+            "is excluded from the workspace",
+        );
+        fails(
+            "the profile renamed",
+            &edit("[profile.release-baseline]", "[profile.release-base]"),
+            &built,
+            &examples,
+            "is not a profile Cargo.toml defines",
+        );
+        let mut other = built.clone();
+        other[1].0 = "snora-example-nowhere".to_owned();
+        fails(
+            "a package that is none",
+            &manifest,
+            &other,
+            &examples,
+            "no package under examples/",
+        );
+        fails(
+            "a third package",
+            &manifest,
+            &[built[0].clone(), built[1].clone(), built[1].clone()],
+            &examples,
+            "builds 3 packages",
+        );
+    }
+
+    /// The data rows of a CSV, as fields (the header is the first line).
+    fn csv_lines(path: &str) -> (Vec<String>, Vec<Vec<String>>) {
+        let text = read(path);
+        let mut lines = text.lines().filter(|l| !l.trim().is_empty());
+        let header = lines
+            .next()
+            .expect("a header")
+            .split(',')
+            .map(str::to_owned)
+            .collect();
+        (
+            header,
+            lines
+                .map(|l| l.split(',').map(str::to_owned).collect())
+                .collect(),
+        )
+    }
+
+    /// **RFC-155 C4, C3-P-26: the row `measure-render-cost.sh` prints is the row `render-cost.csv`'s header describes.** `performance-envelope.md`
+    /// says to run the script and append what it prints to `performance-envelope/render-cost.csv`. Held: **the header is exactly `version,
+    /// hello_ms,workbench_ms,rustc,runner_os,date`; the script, run against the stub `cargo` with `RUNNER_OS=ubuntu-latest`, prints a row
+    /// of that many fields whose fields are, by position, the version it was given, the two measured costs in the order the header names
+    /// them, a `rustc_` version, the runner OS, and a UTC timestamp; and every row already in the file has that many fields and an
+    /// `X.Y.Z` version.** "Do not hand-edit" is policy, not held. **What it would not catch:** that the numbers are right (0.17.0's
+    /// `workbench_ms` below its `hello_ms` is the page's own caveat), and a workflow that appends (none runs the script).
+    #[test]
+    fn the_render_cost_row_has_the_columns_of_the_csv_in_order() {
+        let (header, rows) = csv_lines(RENDER_CSV);
+        assert_eq!(
+            header,
+            [
+                "version",
+                "hello_ms",
+                "workbench_ms",
+                "rustc",
+                "runner_os",
+                "date"
+            ],
+            "the header"
+        );
+        assert!(!rows.is_empty(), "premise: the file has a row");
+        for row in &rows {
+            assert_eq!(row.len(), header.len(), "a row of {RENDER_CSV}: {row:?}");
+            assert!(
+                row[0].split('.').count() == 3
+                    && row[0].split('.').all(|n| n.parse::<u32>().is_ok()),
+                "the version is X.Y.Z: {row:?}"
+            );
+        }
+        let run = stub_run(
+            "render-cost-row",
+            "measure-render-cost.sh",
+            &["9.9.9"],
+            &[("RUNNER_OS", "ubuntu-latest")],
+            "111 222",
+        );
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        let f: Vec<&str> = run.stdout.trim_end().split(',').collect();
+        assert_eq!(f.len(), header.len(), "the printed row: {}", run.stdout);
+        let ts = f[5];
+        let shaped = ts.len() == 20
+            && ts.ends_with('Z')
+            && ts.as_bytes()[10] == b'T'
+            && ts.chars().filter(char::is_ascii_digit).count() == 14;
+        assert_eq!(
+            (f[0], f[1], f[2], f[4], f[3].starts_with("rustc_"), shaped),
+            ("9.9.9", "111", "222", "ubuntu-latest", true, true),
+            "the printed row, by the header's positions: {}",
+            run.stdout
+        );
+    }
+
     // ---- C2-B24, C2-C32, C2-I01: the bar is tested on the column the criteria name ---------------------------------------------------
 
     /// The columns `binary-size.yaml` compares with a number: the left side of every `if (( NAME > N ))` in its non-comment text.
