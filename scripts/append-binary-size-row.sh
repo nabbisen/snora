@@ -47,7 +47,7 @@ if [[ "$field_count" -ne 9 ]]; then
     exit 1
 fi
 
-# The rule of binary-size.csv's own test (crates/snora/tests/budget_pipeline.rs, A2-101): engine_bytes is below widgets_bytes, so
+# The rule of binary-size.csv's own test (crates/snora/tests/project_checks.rs (module budget_pipeline), A2-101): engine_bytes is below widgets_bytes, so
 # widgets_diff_bytes (their difference) is above 0.  The same comparison, in the one place a row is made.
 engine=$(awk -F, '{print $2}' <<<"$ROW")
 widgets=$(awk -F, '{print $3}' <<<"$ROW")

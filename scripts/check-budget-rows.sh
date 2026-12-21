@@ -31,7 +31,7 @@
 # A `!` pattern is not understood and fails.
 #
 # What it needs: the full history and the tags (the `docs` job's checkout has both); a shallow clone is refused, because a check that
-# sees few tags passes by seeing nothing. What it is not: a check that the numbers are right (`budget_pipeline.rs` holds the CSVs' own
+# sees few tags passes by seeing nothing. What it is not: a check that the numbers are right (`project_checks.rs` (module `budget_pipeline`) holds the CSVs' own
 # arithmetic) or that the workflow ran for a tag it does not know about.
 #
 # Exit: 0 every row is there; 1 a row is missing, duplicated, malformed or unmatched (or the premise fails); 2 usage.
