@@ -3951,3 +3951,68 @@ mod iced_snippets {
         );
     }
 }
+
+/// `Cargo.lock` holds no AccessKit or AT-SPI crate (D3-07).
+mod no_accessibility_crate {
+    use super::*;
+
+    /// The names of the packages in a `Cargo.lock`.
+    fn packages(lock: &str) -> Vec<String> {
+        lock.lines()
+            .filter_map(|l| l.strip_prefix("name = \""))
+            .filter_map(|l| l.strip_suffix('"'))
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// The packages whose name starts with `accesskit` or `atspi` (a crate family: `accesskit_winit`, `atspi-common`, ...).
+    fn accessibility_crates(lock: &str) -> Vec<String> {
+        packages(lock)
+            .into_iter()
+            .filter(|n| n.starts_with("accesskit") || n.starts_with("atspi"))
+            .collect()
+    }
+
+    /// **RFC-155 C3, D3-07: no AccessKit or AT-SPI crate is in snora's resolved graph.** `consumer-requirements.md`: "iced 0.14 still
+    /// exposes no accessibility tree, and no AccessKit or AT-SPI crate is in snora's resolved graph (`Cargo.lock` has no `accesskit` or
+    /// `atspi` entry ...)"; `design-decisions.md`: "No interim accessibility tree ... checked via `cargo tree -p snora --all-features | grep
+    /// -i accesskit`". It was checked by hand at each cut. Read here from the lockfile (tracked): the day iced, winit or a dependency
+    /// brings one in, this fails, and the message says where the statement lives. **What it would not catch:** the day a *different*
+    /// accessibility crate appears (`accesskit` and `atspi` are the two the book names), and a crate behind a `cfg` the lockfile
+    /// does not distinguish (the lockfile lists every target's packages, so it errs towards failing).
+    #[test]
+    fn the_lockfile_has_no_accesskit_or_atspi_crate() {
+        let lock = read("Cargo.lock");
+        let found = accessibility_crates(&lock);
+        assert!(
+            found.is_empty(),
+            "Cargo.lock now holds {found:?}: iced's accessibility story has changed. Revisit \
+             docs/src/contributing/consumer-requirements.md (\"Status at 0.73.0\", the register entry that asks for a tree) and the row \
+             \"No interim accessibility tree\" of docs/src/contributing/design-decisions.md, then update this test"
+        );
+        // The premise: it read a real lockfile; and it sees the family on a lock that has one.
+        assert!(
+            packages(&lock).len() > 300,
+            "read {} packages",
+            packages(&lock).len()
+        );
+        let with = format!(
+            "{lock}\n[[package]]\nname = \"accesskit_winit\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"atspi-common\"\nversion = \"0.1.0\"\n"
+        );
+        assert_eq!(
+            accessibility_crates(&with),
+            vec!["accesskit_winit".to_owned(), "atspi-common".to_owned()]
+        );
+        assert_eq!(
+            accessibility_crates("[[package]]\nname = \"accesskit\"\n"),
+            vec!["accesskit".to_owned()]
+        );
+        // Not a match: a name that merely contains one, or a dependency line that names one.
+        assert!(
+            accessibility_crates(
+                "name = \"my-atspi-notes\"\n dependencies = [\n \"accesskit\",\n]\n"
+            )
+            .is_empty()
+        );
+    }
+}
