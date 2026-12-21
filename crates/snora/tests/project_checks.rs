@@ -516,7 +516,7 @@ mod budget_pipeline {
     // ---- D2-19, D2-22: a row is appended on a release tag, by the bot, to the CSV the pages read --------------------------------------
 
     /// The steps of a workflow: each `- name:` block, as (name, the block's text).
-    fn steps(workflow: &str) -> Vec<(String, String)> {
+    pub(super) fn steps(workflow: &str) -> Vec<(String, String)> {
         let mut out: Vec<(String, String)> = Vec::new();
         for line in workflow.lines() {
             if let Some(name) = line.trim_start().strip_prefix("- name: ") {
@@ -4662,6 +4662,280 @@ mod release_shape {
         assert!(
             !release_problems(&format!("{release}\n      - run: cargo audit\n"), &reader)
                 .is_empty()
+        );
+    }
+
+    // ---- RFC-155 C4: what the release workflow's wiring says about credentials and about who may start it ------------------------------
+
+    use super::budget_pipeline::steps;
+    use super::engine_only_probe::job;
+
+    /// Every workflow of the repository, as (file name, text).
+    fn workflows() -> Vec<(String, String)> {
+        let dir = source_scan::root().join(".github/workflows");
+        let mut out: Vec<(String, String)> = std::fs::read_dir(&dir)
+            .expect(".github/workflows")
+            .flatten()
+            .filter(|e| {
+                e.path()
+                    .extension()
+                    .is_some_and(|x| x == "yaml" || x == "yml")
+            })
+            .map(|e| {
+                (
+                    e.file_name().to_string_lossy().into_owned(),
+                    std::fs::read_to_string(e.path()).expect("a workflow is readable"),
+                )
+            })
+            .collect();
+        out.sort();
+        out
+    }
+
+    /// The names after `secrets.` in a workflow's non-comment lines, and `*` for a form that names none (`secrets[...]`, `secrets: inherit`).
+    fn secret_names(workflow: &str) -> BTreeSet<String> {
+        let text = code(workflow);
+        let mut out = BTreeSet::new();
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find("secrets.") {
+            let tail = &rest[at + "secrets.".len()..];
+            let end = tail
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(tail.len());
+            out.insert(tail[..end].to_owned());
+            rest = &tail[end..];
+        }
+        if text.contains("secrets[") || text.contains("secrets: inherit") {
+            out.insert("*".to_owned());
+        }
+        out
+    }
+
+    /// The one line the registry token may be given by: crates.io's login step's output.
+    const TOKEN_LINE: &str = "CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}";
+
+    /// Where the workflows hold, or can obtain, a long-lived registry token, or hand `id-token` to more than the publishing job.
+    /// `workflows` is (file name, text); the release workflow is the one named `release.yaml`.
+    fn token_problems(workflows: &[(String, String)]) -> Vec<String> {
+        let mut p = Vec::new();
+        for (file, text) in workflows {
+            for name in secret_names(text) {
+                if name != "GITHUB_TOKEN" {
+                    p.push(format!("{file} reads `secrets.{name}`: the only secret a workflow may read is the run's own GITHUB_TOKEN"));
+                }
+            }
+            if file != "release.yaml" {
+                for needle in ["CARGO_REGISTRY_TOKEN", "cargo login", "cargo publish"] {
+                    if code(text).contains(needle) {
+                        p.push(format!(
+                            "{file} names `{needle}`: only release.yaml publishes"
+                        ));
+                    }
+                }
+            }
+        }
+        let Some((_, release)) = workflows.iter().find(|(f, _)| f == "release.yaml") else {
+            p.push("premise: .github/workflows/release.yaml is not there".to_owned());
+            return p;
+        };
+        let lines: Vec<String> = code(release)
+            .lines()
+            .map(|l| l.trim().to_owned())
+            .filter(|l| l.contains("CARGO_REGISTRY_TOKEN"))
+            .collect();
+        if lines.is_empty() {
+            p.push("release.yaml gives no step CARGO_REGISTRY_TOKEN (premise: the publishing step reads it)".to_owned());
+        }
+        for l in &lines {
+            if l != TOKEN_LINE {
+                p.push(format!(
+                    "release.yaml sets `{l}`: the registry token comes only from `{TOKEN_LINE}`"
+                ));
+            }
+        }
+        if code(release).contains("cargo login") {
+            p.push("release.yaml runs `cargo login`".to_owned());
+        }
+        match job(release, "publish") {
+            None => p.push("release.yaml has no job `publish`".to_owned()),
+            Some(publish) => {
+                let st = steps(&publish);
+                let auth = st.iter().position(|(_, b)| b.contains("id: auth"));
+                let uses = auth.is_some_and(|i| {
+                    st[i].1.lines().any(|l| {
+                        l.trim()
+                            .starts_with("uses: rust-lang/crates-io-auth-action@")
+                    })
+                });
+                if !uses {
+                    p.push("the publish job's step `id: auth` is not `uses: rust-lang/crates-io-auth-action@...`".to_owned());
+                }
+                let token = st
+                    .iter()
+                    .position(|(_, b)| b.contains("CARGO_REGISTRY_TOKEN"));
+                match (auth, token) {
+                    (Some(a), Some(t)) if a < t => {}
+                    _ => p.push("the step that sets CARGO_REGISTRY_TOKEN does not come after the login step".to_owned()),
+                }
+            }
+        }
+        // `id-token` is OIDC's door: written once, on the `publish` job, and nowhere above it or on the other job.
+        let at = code(release);
+        let uses_of_it: Vec<&str> = at.lines().filter(|l| l.contains("id-token")).collect();
+        if uses_of_it.len() != 1
+            || uses_of_it[0].trim().split('#').next().unwrap_or("").trim() != "id-token: write"
+        {
+            p.push(format!("release.yaml mentions `id-token` {} times (once, as `id-token: write` on the publish job, is the rule): {uses_of_it:?}", uses_of_it.len()));
+        }
+        if !job(release, "publish").is_some_and(|j| code(&j).contains("id-token: write")) {
+            p.push("`id-token: write` is not on the `publish` job".to_owned());
+        }
+        if job(release, "github-release").is_none_or(|j| code(&j).contains("id-token")) {
+            p.push("the `github-release` job is missing, or holds `id-token`".to_owned());
+        }
+        p
+    }
+
+    /// **RFC-155 C4, C3-T-24: the release workflow authenticates to crates.io by OIDC, and no workflow holds a long-lived registry token.**
+    /// `threat-model.md` §4: "releases are published by `release.yaml` ... authenticating to crates.io with **Trusted Publishing (OIDC)**.
+    /// There is no long-lived registry token in this repository or in its secrets"; `release-process.md`: "there is no long-lived token
+    /// anywhere in this repository". Read here, from the repository's side: **no workflow reads a secret but the run's own
+    /// `GITHUB_TOKEN`; `CARGO_REGISTRY_TOKEN` is set in `release.yaml` only, and only from `steps.auth.outputs.token`, the output of the
+    /// `rust-lang/crates-io-auth-action` step that comes before it; no other workflow publishes or logs in; and `id-token` is written once, on
+    /// the `publish` job, and not on `github-release`.** **What it would not catch:** the other half of "in its secrets": the repository's
+    /// secret store and crates.io's Trusted Publisher binding are outside the repository, and a token a person adds there and a workflow
+    /// does not read is not seen. `docs.yaml` also writes `id-token` (GitHub Pages' own OIDC), and this reads only the release workflow's.
+    #[test]
+    fn no_workflow_holds_a_registry_token_and_only_the_publish_job_has_the_oidc_door() {
+        let all = workflows();
+        assert!(
+            all.len() >= 8,
+            "premise: the workflows are read ({})",
+            all.len()
+        );
+        let problems = token_problems(&all);
+        assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+    }
+
+    #[test]
+    fn the_registry_token_rules_fail_each_edit() {
+        let real = workflows();
+        let edit = |file: &str, old: &str, new: &str| -> Vec<(String, String)> {
+            let mut w = real.clone();
+            let (_, text) = w.iter_mut().find(|(f, _)| f == file).expect("the file");
+            assert!(
+                text.contains(old),
+                "the edit's text is not in {file}: {old}"
+            );
+            *text = text.replacen(old, new, 1);
+            w
+        };
+        let fails = |what: &str, w: Vec<(String, String)>, needle: &str| {
+            let p = token_problems(&w);
+            assert!(
+                p.iter().any(|x| x.contains(needle)),
+                "{what}: expected `{needle}` in {p:?}"
+            );
+        };
+        assert!(token_problems(&real).is_empty(), "the real files pass");
+        // The reader sees a secret, in each form.
+        assert_eq!(
+            secret_names(
+                "env:\n  A: ${{ secrets.CRATES_TOKEN }}\n  B: ${{ secrets.GITHUB_TOKEN }}\n  # ${{ secrets.COMMENTED }}\n"
+            ),
+            BTreeSet::from(["CRATES_TOKEN".to_owned(), "GITHUB_TOKEN".to_owned()])
+        );
+        assert!(secret_names("secrets: inherit\n").contains("*"));
+        fails(
+            "a registry secret in the release workflow",
+            edit(
+                "release.yaml",
+                "${{ steps.auth.outputs.token }}",
+                "${{ secrets.CRATES_IO_TOKEN }}",
+            ),
+            "reads `secrets.CRATES_IO_TOKEN`",
+        );
+        fails(
+            "the token from somewhere else, not a secret",
+            edit(
+                "release.yaml",
+                "${{ steps.auth.outputs.token }}",
+                "${{ vars.TOKEN }}",
+            ),
+            "the registry token comes only from",
+        );
+        fails(
+            "a secret in another workflow",
+            edit(
+                "supply-chain.yaml",
+                "contents: read",
+                "contents: read\n  # x\nenv:\n  T: ${{ secrets.OTHER }}",
+            ),
+            "supply-chain.yaml reads `secrets.OTHER`",
+        );
+        fails(
+            "another workflow publishes",
+            edit(
+                "supply-chain.yaml",
+                "run: scripts/check-advisories.sh",
+                "run: cargo publish",
+            ),
+            "supply-chain.yaml names `cargo publish`",
+        );
+        fails(
+            "a login step",
+            edit(
+                "release.yaml",
+                "run: scripts/install-rust-toolchain.sh stable",
+                "run: cargo login \"$X\"",
+            ),
+            "runs `cargo login`",
+        );
+        fails(
+            "the login step is another action",
+            edit(
+                "release.yaml",
+                "uses: rust-lang/crates-io-auth-action@",
+                "uses: someone/else@",
+            ),
+            "is not `uses: rust-lang/crates-io-auth-action@",
+        );
+        fails(
+            "the token is set before the login step",
+            edit("release.yaml", "id: auth", "id: other"),
+            "does not come after the login step",
+        );
+        fails(
+            "the OIDC door on the GitHub Release job",
+            edit(
+                "release.yaml",
+                "      contents: write\n",
+                "      contents: write\n      id-token: write\n",
+            ),
+            "mentions `id-token` 2 times",
+        );
+        fails(
+            "the OIDC door at the top",
+            edit(
+                "release.yaml",
+                "permissions:\n  contents: read\n",
+                "permissions:\n  contents: read\n  id-token: write\n",
+            ),
+            "mentions `id-token` 2 times",
+        );
+        fails(
+            "the OIDC door dropped",
+            edit(
+                "release.yaml",
+                "      id-token: write  # required for crates.io Trusted Publishing (OIDC)\n",
+                "",
+            ),
+            "mentions `id-token` 0 times",
+        );
+        fails(
+            "the OIDC door read-only",
+            edit("release.yaml", "id-token: write  #", "id-token: read  #"),
+            "once, as `id-token: write`",
         );
     }
 }
