@@ -1993,3 +1993,93 @@ fn the_compile_time_script_writes_one_row_in_the_headers_shape() {
         "and the workflow appends to the same path"
     );
 }
+
+/// The verbatim expansion the page quotes, from its RFC-044 note.
+fn page_runner_expansion() -> String {
+    let page = read("docs/src/reference/build-cost-budget.md");
+    page.split('`')
+        .skip(1)
+        .step_by(2)
+        .find(|s| s.starts_with("${SNORA_RUNNER_OS:-"))
+        .expect("the page quotes the expansion in a code span")
+        .to_owned()
+}
+
+/// **RFC-155 C2, C2-C10: `runner_os` comes from `SNORA_RUNNER_OS`, as the page says and the workflow supplies.** `build-cost-budget.md`,
+/// RFC-044's note: GitHub reserves `RUNNER_*`, so the value is routed "through `SNORA_RUNNER_OS`, a name GitHub does not reserve,
+/// consumed by `measure-compile-time.sh` as `${SNORA_RUNNER_OS:-${RUNNER_OS:-unknown}}`". Held: the span the page quotes is a line of the
+/// script (and of `measure-binary-size.sh`), as written; **run with the stub, `SNORA_RUNNER_OS` wins over `RUNNER_OS`, `RUNNER_OS` is the
+/// fallback and `unknown` the last resort**; and in each of the two workflows the step that runs the measuring script sets
+/// `SNORA_RUNNER_OS: ubuntu-latest` and nothing sets `RUNNER_OS` (RFC-043's attempt, which GitHub ignores). **What it would not
+/// catch:** GitHub ceasing to reserve the name, and the 0.25.3/0.26.0 `Linux` rows (history; A2-064's neighbour `the_size_csv_has_the_columns...`
+/// names them).
+#[test]
+fn the_runner_os_comes_from_snora_runner_os_in_the_script_and_the_workflows() {
+    let expansion = page_runner_expansion();
+    assert_eq!(
+        expansion, "${SNORA_RUNNER_OS:-${RUNNER_OS:-unknown}}",
+        "premise: the quoted expansion is read"
+    );
+    for script in [
+        "scripts/measure-compile-time.sh",
+        "scripts/measure-binary-size.sh",
+    ] {
+        let text = without_comments(&read(script));
+        assert!(
+            text.lines()
+                .any(|l| l.trim() == format!("RUNNER_OS=\"{expansion}\"")),
+            "{script} sets RUNNER_OS from the expansion the page quotes"
+        );
+    }
+    let row = |env: &[(&str, &str)]| {
+        let run = stub_run(
+            "runner-os",
+            "measure-compile-time.sh",
+            &["9.9.9"],
+            env,
+            DEFAULT_COSTS,
+        );
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        run.stdout.trim_end().split(',').nth(8).unwrap().to_owned()
+    };
+    assert_eq!(
+        row(&[("SNORA_RUNNER_OS", "ubuntu-latest"), ("RUNNER_OS", "Linux")]),
+        "ubuntu-latest",
+        "SNORA_RUNNER_OS wins"
+    );
+    assert_eq!(
+        row(&[("RUNNER_OS", "Linux")]),
+        "Linux",
+        "RUNNER_OS is the fallback"
+    );
+    assert_eq!(row(&[]), "unknown", "and `unknown` the last resort");
+    for (wf, script) in [
+        ("build-cost.yaml", "measure-compile-time.sh"),
+        ("binary-size.yaml", "measure-binary-size.sh"),
+    ] {
+        let text = read(&format!(".github/workflows/{wf}"));
+        let code = without_comments(&text);
+        let measuring: Vec<(String, String)> = steps(&code)
+            .into_iter()
+            .filter(|(_, body)| body.contains(&format!("scripts/{script}")))
+            .collect();
+        assert_eq!(
+            measuring.len(),
+            1,
+            "{wf}: one step runs {script}: {measuring:?}"
+        );
+        assert!(
+            measuring[0]
+                .1
+                .lines()
+                .any(|l| l.trim() == "SNORA_RUNNER_OS: ubuntu-latest"),
+            "{wf}: the step that runs {script} sets SNORA_RUNNER_OS: ubuntu-latest"
+        );
+        assert!(
+            !code
+                .lines()
+                .any(|l| l.trim_start().starts_with("RUNNER_OS:")),
+            "{wf}: nothing sets RUNNER_OS (GitHub reserves the name and ignores it)"
+        );
+    }
+}
