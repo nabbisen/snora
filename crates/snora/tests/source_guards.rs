@@ -1,4 +1,4 @@
-//! **Source guards: sixteen rules about how the workspace's own tests and sources are written, read from the source text**
+//! **Source guards: seventeen rules about how the workspace's own tests and sources are written, read from the source text**
 //! (the 0.63 audit's A3-043, W2-S17, W2-S18, W2-S19, D1-066, D1-071 and B1-047; 0.68 tranche 1, commit D).
 //!
 //! Each guard exists because a defect class was closed once by a test and nothing stopped it coming back by the next edit:
@@ -21,6 +21,7 @@
 //! | D14 | nothing the caller passes is evaluated, expanded or deserialised (RFC-155 S2, C3-T-11) | a `serde` in a manifest or a `.parse` in a widget changes what an application's string can do, and no rendered frame shows it |
 //! | D15 | snora's own code reaches no network, file, process, environment or IPC (RFC-155 S2, C3-T-01) | a `std::fs::write` in a widget compiles, passes every drawn test, and persists something |
 //! | D16 | snora injects nothing at the OS level (RFC-155 S2, C3-I-20; "installs no input path" is the clippy-claims step) | an injector is one call and no frame shows it |
+//! | D17 | no snora style sets a shadow for anything a user must see (RFC-155 S2, A3-033) | tiny-skia fills a shape where wgpu draws a shadow only outside it, so one frame can look right on the renderer the author used |
 //!
 //! # What these guards read, and what they cannot see
 //!
@@ -3118,4 +3119,273 @@ fn the_io_and_injection_rules_fail_each_edit_they_name() {
         );
     }
     assert!(injection_problems(&with("// SendInput\nfn f() {}"), &manifests).is_empty());
+}
+
+// ---- D17 (A3-033): no snora style draws a shadow for anything a user must see ------------------------------------------------------
+
+/// The shadows production code sets, each with why it is not a shadow a reader must see (whitespace removed; each is the start of
+/// what is found): the card's decorative drop shadow, in the place that builds it. (The two style-channel registers copy a style's
+/// shadow with its color replaced; they are `#[cfg(test)]` modules, so they are not read.)
+const SHADOW_USES: &[(&str, &str, &str)] = &[
+    (
+        "crates/snora-style/src/container.rs",
+        "shadow:raised_shadow(tokens)",
+        "the raised card's decorative drop shadow (none at all in the high-contrast presets); what a reader must see of the card is its \
+         border, which `card_raised` holds at 3:1 under the shadow",
+    ),
+    (
+        "crates/snora-style/src/container.rs",
+        "Shadow{",
+        "the body of `raised_shadow`, which the line above lists: black at the token's alpha, 2 px down, 8 px of blur",
+    ),
+];
+
+/// The shadows no style needs a reason for: none, and one copied from another style (`style.shadow`, `rest.shadow`), whose own
+/// source is read here too.
+fn plain_shadow(found: &str) -> bool {
+    let is_default = |s: &str| {
+        matches!(
+            s,
+            "shadow:Shadow::default()" | "shadow:iced::Shadow::default()"
+        )
+    };
+    let is_default_assignment = matches!(
+        found,
+        ".shadow=iced::Shadow::default()" | ".shadow=Shadow::default()"
+    );
+    let copied = found.strip_prefix("shadow:").is_some_and(|rest| {
+        rest.strip_suffix(".shadow").is_some_and(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+        })
+    });
+    is_default(found) || is_default_assignment || copied
+}
+
+/// Where a shadow is set in `squashed` (a file's code, whitespace removed, strings blanked): each `shadow:` initializer with its
+/// expression, each `.shadow =` assignment, each `Shadow {` construction that is not part of an initializer or a return type, and
+/// each `.with_shadow(`.
+fn shadows_set(squashed: &str) -> Vec<String> {
+    let expression_after = |from: usize, end_at_semicolon: bool| -> String {
+        let (mut depth, mut out) = (0i32, String::new());
+        for c in squashed[from..].chars() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => {
+                    if depth == 0 {
+                        break;
+                    }
+                    depth -= 1;
+                }
+                ',' if depth == 0 && !end_at_semicolon => break,
+                ';' if depth == 0 => break,
+                _ => {}
+            }
+            out.push(c);
+        }
+        out
+    };
+    let mut out = Vec::new();
+    for (at, _) in squashed.match_indices("shadow:") {
+        if !squashed[..at].chars().next_back().is_some_and(is_ident) {
+            out.push(format!(
+                "shadow:{}",
+                expression_after(at + "shadow:".len(), false)
+            ));
+        }
+    }
+    for (at, _) in squashed.match_indices(".shadow=") {
+        if !squashed[at + ".shadow=".len()..].starts_with('=') {
+            out.push(format!(
+                ".shadow={}",
+                expression_after(at + ".shadow=".len(), true)
+            ));
+        }
+    }
+    for (at, _) in squashed.match_indices("Shadow{") {
+        let before = squashed[..at].trim_end_matches("iced::");
+        let before = before.trim_end_matches("iced_core::");
+        if before.ends_with("shadow:")
+            || before.ends_with("->")
+            || before.chars().next_back().is_some_and(is_ident)
+        {
+            continue;
+        }
+        out.push(squashed[at..].chars().take(40).collect());
+    }
+    for (at, _) in squashed.match_indices(".with_shadow(") {
+        out.push(squashed[at..].chars().take(40).collect());
+    }
+    out
+}
+
+/// The problems with where the production code of `prod` sets a shadow.
+fn shadow_problems(prod: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut live: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut sites = 0;
+    for (file, code) in prod {
+        let squashed: String = blank_literals(code).split_whitespace().collect();
+        for found in shadows_set(&squashed) {
+            sites += 1;
+            if plain_shadow(&found) {
+                continue;
+            }
+            match SHADOW_USES.iter().find(|(f, n, _)| f == file && found.starts_with(n)) {
+                Some((f, n, _)) => {
+                    live.insert(((*f).to_owned(), (*n).to_owned()));
+                }
+                None => problems.push(format!(
+                    "{file}: `{found}`: a shadow that `SHADOW_USES` does not list with its reason (snora uses none for anything a user must see)"
+                )),
+            }
+        }
+    }
+    if sites < 20 {
+        problems.push(format!(
+            "premise: only {sites} shadow sites were read (20 or more expected)"
+        ));
+    }
+    for (file, needle, reason) in SHADOW_USES {
+        if reason.trim().len() < 12 {
+            problems.push(format!(
+                "{file} `{needle}`: an allowlist entry with no reason written"
+            ));
+        }
+        if !live.contains(&((*file).to_owned(), (*needle).to_owned())) {
+            problems.push(format!(
+                "{file} `{needle}`: the allowlist entry matches nothing: delete it"
+            ));
+        }
+    }
+    problems
+}
+
+/// **RFC-155 S2 (A3-033): snora no longer uses a shadow for anything a user must see.** The book (`guides/testing.md`, "The safer
+/// fix is to stop depending on a primitive the renderers disagree on ... snora no longer uses a shadow for anything a user must
+/// see"; `migration-0.50-to-0.51.md`: "snora no longer uses a shadow for this, and a test keeps it that way"). The reason is that
+/// wgpu draws a shadow only outside a shape and tiny-skia fills the whole shape. Held here, **at every place the production code of
+/// the six crates sets a shadow**: a `shadow:` initializer, a `.shadow =` assignment, a `Shadow {` construction and a
+/// `.with_shadow(` is `Shadow::default()`, or a shadow copied from another style (`style.shadow`), or one of the two in
+/// `SHADOW_USES` with its reason: **the raised card's decorative drop shadow** and the function that builds it (its edge is the
+/// border, held at 3:1 under it).
+///
+/// **What it would not catch:** a shadow built where no listed spelling is used (a helper that returns one, assigned by a name this
+/// does not read as a shadow); that a style whose shadow is copied (`rest.shadow`) copies a default one: the style it copies from is
+/// read here too, but a style from outside the six crates is not.
+#[test]
+fn no_snora_style_sets_a_shadow_a_user_must_see() {
+    let prod = production_code(&crate_sources());
+    assert_production_code_was_read(&prod);
+    let problems = shadow_problems(&prod);
+    assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
+}
+
+/// D17 shown to see what it is for: a shadow set by an initializer, an assignment, a construction, a copy from a call or
+/// `.with_shadow(`, anywhere but the listed places, is a finding; the default, a copy of a style's shadow, a return type, a comment
+/// and a test module are not; the card's shadow moved to another file and a stale entry each fail.
+#[test]
+fn the_shadow_rule_fails_each_edit_it_names() {
+    let real = production_code(&crate_sources());
+    assert!(
+        shadow_problems(&real).is_empty(),
+        "premise: the real code passes"
+    );
+    let with = |text: &str| {
+        let mut v = real.clone();
+        v.extend(production_code(&[(
+            "crates/snora-widgets/src/x.rs".to_owned(),
+            text.to_owned(),
+        )]));
+        v
+    };
+    for (what, text) in [
+        (
+            "an initializer",
+            "fn f() -> S { S { shadow: Shadow { color: c, offset: v, blur_radius: 2.0 }, ..d } }",
+        ),
+        (
+            "a spaced initializer",
+            "fn f() -> S { S {\n    shadow : fake_underline(t),\n } }",
+        ),
+        (
+            "a card's shadow elsewhere",
+            "fn f(t: &Tokens) -> S { S { shadow: raised_shadow(t) } }",
+        ),
+        (
+            "an assignment",
+            "fn f(s: &mut S) { s.shadow = Shadow { blur_radius: 1.0, ..Shadow::default() }; }",
+        ),
+        (
+            "a construction",
+            "fn f() { let s = iced::Shadow { blur_radius: 1.0, ..Default::default() }; }",
+        ),
+        ("a builder", "fn f(b: B) { let _ = b.with_shadow(s); }"),
+        (
+            "a copy from a call",
+            "fn f() -> S { S { shadow: other().shadow } }",
+        ),
+    ] {
+        let p = shadow_problems(&with(text));
+        assert!(
+            p.iter()
+                .any(|m| m.contains("crates/snora-widgets/src/x.rs")),
+            "{what} was not found: {p:?}"
+        );
+    }
+    for (what, text) in [
+        (
+            "the default",
+            "fn f() -> S { S { shadow: Shadow::default(), ..d } }",
+        ),
+        (
+            "a spelled default",
+            "fn f() -> S { S { shadow: iced::Shadow::default() } }",
+        ),
+        (
+            "a default assignment",
+            "fn f(s: &mut S) { s.shadow = iced::Shadow::default(); }",
+        ),
+        ("a copy", "fn f(rest: S) -> S { S { shadow: rest.shadow } }"),
+        ("a return type", "fn f() -> Shadow { Shadow::default() }"),
+        (
+            "a comparison",
+            "fn f(s: S) -> bool { s.shadow == Shadow::default() }",
+        ),
+        (
+            "a comment",
+            "// shadow: Shadow { blur_radius: 2.0 }\nfn f() {}",
+        ),
+        ("a string", "fn f() { let _ = \"shadow: x(\"; }"),
+        (
+            "a test module",
+            "#[cfg(test)]\nmod t { fn f() -> S { S { shadow: Shadow { blur_radius: 2.0 } } } }\n",
+        ),
+    ] {
+        let p = shadow_problems(&with(text));
+        assert!(p.is_empty(), "{what} was read as a shadow: {p:?}");
+    }
+    let p = shadow_problems(&with(
+        "#[cfg(test)]\nmod t { }\nfn g() -> S { S { shadow: dim() } }",
+    ));
+    assert!(!p.is_empty(), "a shadow after a test module was not found");
+    // The card's file with its shadow taken out: the two entries that listed it match nothing.
+    let stale: Vec<(String, String)> = real
+        .iter()
+        .map(|(f, c)| {
+            (
+                f.clone(),
+                if f == "crates/snora-style/src/container.rs" {
+                    c.replace("shadow: raised_shadow(tokens)", "shadow: Shadow::default()")
+                        .replace("Shadow {", "Shadow2 {")
+                } else {
+                    c.clone()
+                },
+            )
+        })
+        .collect();
+    let p = shadow_problems(&stale);
+    assert!(
+        p.iter().any(|m| m.contains("matches nothing")),
+        "a stale entry was not found: {p:?}"
+    );
 }
