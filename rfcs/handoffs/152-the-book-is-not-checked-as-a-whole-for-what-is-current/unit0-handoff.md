@@ -1,6 +1,6 @@
 # Developer handoff — RFC-152 Unit 0: an inventory of every page of the book
 
-**Governing RFC.** [RFC-152](../../accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md), its
+**Governing RFC.** [RFC-152](../../done/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md), its
 "Proposal" and Q-1 to Q-3.
 **Status.** Inherited from RFC-152.
 **Scheduled.** 0.74 (the owner, 2026-12-16, H-2). It runs beside RFC-151 Unit 1a. **The 0.74 cut waits for the

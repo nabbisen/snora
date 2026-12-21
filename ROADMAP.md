@@ -30,69 +30,29 @@ These constrain what *can* be on the roadmap:
   engine renders it; a missing close sink only suppresses the
   click-outside backdrop, never the content.
 
-## Now: 0.74, a control's state can be read
+## Now: 0.75, focus and the press
 
-Scoped by the owner on 2026-12-16, each part verified against the owner's philosophy.
-
-**[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md)** (accepted 2026-12-15; the
-route ruled 2026-12-15 and the look 2026-12-16): a button, chip or text input shows its state.
-- **Unit 1a, buttons and chips** (the look's L-1, L-2 and L-5): **landed 2026-12-17.** A disabled button or chip is drawn
-  by one rule: no fill, a muted label, and the slash beside its words. It keeps the boundary it had (a ghost has
-  none), and a selected chip keeps a muted fill.
-- **Unit 1b, snora's own text input:** it carries a 3:1 edge, an italic hint and a legible disabled value.
-  - **Landed 2026-12-17.** It keeps the slash's room at its start, beside the words, as a button does (ruled 2026-12-16).
-  - It moves the examples and book snippets that use iced's `text_input` to snora's, and the book recommends snora's
-    alone. iced's own inputs stay iced's, named in the book.
-  - Measured: the hint in an empty iced `text_input` reads 1.00 to 1.10:1 on every preset.
-- **The press** (an inner ring, L-3) ships at the first cut after it is ready, and never holds 0.74.
-- `Control::on_key` is removed, as announced (done).
-
-**[RFC-152](rfcs/accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md)** (accepted 2026-12-16): the
-whole book audited for what is current.
-- Unit 0, an inventory of every page, read front to back: **done.** Its corrections and the structure the owner ruled on
-  2026-12-16 (B-1 to B-8, R-1 to R-6) **landed 2026-12-16 and 2026-12-17.** What is left is at the cut: the sentences
-  that become false then, and D-7's scope review.
-
-**Four RFCs written during 0.74, in this order; none gates 0.74; built from 0.75:**
-1. **The token groups** (carried from 0.73): **[RFC-153](rfcs/accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md),
-   accepted 2026-12-18.** One field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new`
-   deprecated in 0.75 and removed in 0.78; D-3 and D-4 reopen at 0.75 (re-earned at 0.80 at the earliest). Its unit
-   can be built now and lands after the 0.74 tag.
-   `Palette::check` measures `palette.focus`, but the ring is drawn from `focus.ring_color`, and kept only at 4.5:1, so
-   a focus color an application sets can be approved and not drawn. No preset is affected (measured). `FocusTokens::new`
-   goes with `ring_color`; `TargetTokens::new` and `Elevation::new` (the two `#[non_exhaustive]` groups) keep their
-   recorded trigger, the first field added to either.
-2. **iced's `tokio` feature: decided ([RFC-154](rfcs/accepted/154-snora-chooses-every-applications-executor.md),
-   owner, 2026-12-19).** snora keeps `tokio` on purpose, and the install page and `Cargo.toml` say why. On iced's
-   `thread-pool`, each panicking task kills a worker for good (measured in Unit 0), and `tokio` costs one crate and
-   1.7 %. The quick start no longer names it. Choosing another executor is deferred, below. Nothing is announced.
-3. **What the release relies on is tested** ([RFC-155](rfcs/accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md),
-   accepted 2026-12-19): coverage tranche 5 (188 rows, carried from 0.73) with the workbench's 18
-   checklist items. Unit 0 maps each to a test that would fail. The builds close the gaps, including **a headless
-   end-to-end flow of the workbench** that runs on every commit, which replaces the release checklist's hand check
-   (the owner, 2026-12-16: nobody does a hand pass). The rows in RFC-151's and RFC-153's areas stay held until
-   those are built.
-4. **The first frame following the system** ([RFC-156](rfcs/accepted/156-an-applications-first-frame-may-not-follow-the-system.md),
-   accepted 2026-12-19; stikk's letter, owner D-2). Our runs timed when a small application learns the system's
-   answer: 0.5 to 0.8 s after every start on macOS. Which appearance its first frame shows was not measured, so Unit 0
-   measures it on the runners before any shape is chosen. It must need no extra call, and never make an application
-   slow to start where the system has no answer.
-
-**The cut waits for:** Unit 1a, Unit 1b, and RFC-152's corrections. The book and the CHANGELOG print that disabled
-buttons, chips and text inputs change in 0.74, so 0.74 is not cut without them, and no partial cut is made without
-the owner's word.
-
-**The 0.74 letter** tells every team about snora's text input (ruled 2026-12-15), and about `tokio` if it is ruled by
-the cut. Otherwise, letters go out only by the correspondence bar (the last to every team were at 0.69 and 0.72).
+- **[RFC-153](rfcs/accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md)** (accepted 2026-12-18):
+  one field for the focus color (`palette.focus`) and one floor (4.5:1). `ring_color` and `FocusTokens::new` are
+  deprecated in 0.75 and removed in 0.78, and D-3 and D-4 reopen. Its unit is built.
+- **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), the press** (an inner ring, L-3): a
+  pressed control shows it on every preset. It ships at the first cut after it is ready.
+- **Two faults in how a control keeps its focus, to be written as an RFC:**
+  - since 0.69 the side bar and the tab bar take time that grows with the square of their item count (RFC-155);
+  - a control that is disabled while focused, and enabled again before any event, shows its focus beside the new one (arama,
+    2026-12-19; reproduced).
+- **[RFC-155](rfcs/accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md):** its checks landed during 0.74. One row is
+  left, and it is held until the press is built.
 
 ## Next
 
-- **0.75:** the builds of the four RFCs above, as each is accepted, and the press if it missed 0.74.
 - **0.76:** `snora-interaction`'s `ToastReport`, `ToastStack::report` and `Control::on_focus_change` are removed
   (deprecated in 0.73; only the relay used them).
-- **0.77:** iced's `tokio` feature is removed, if 0.74 announces it.
+- **0.78:** `ring_color` and `FocusTokens::new` are removed, if 0.75 deprecates them.
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
+
+**Letters go out by the correspondence bar only.** The last to every team are at 0.69, 0.72 and 0.74.
 
 ## Wanted, not scheduled
 
@@ -172,6 +132,9 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
+- **0.74** (2026-12-22) — a disabled button, chip or control can be read, and a text input of snora's own (RFC-151). One
+  compile change: the direction, a required last argument. The whole book read against the source (RFC-152); what a
+  release relies on held by tests (RFC-155).
 - **0.73** (2026-12-16) — a disabled checkbox, toggle, radio group, select or slider can be read, with a slash instead
   of a fade (RFC-150); the toast relay removed (RFC-148); a software-only build supported.
 - **0.72** (2026-12-14) — following the system's color scheme and contrast, opt-in (RFC-144 step 3); `snora::list`,

@@ -1,6 +1,6 @@
 # RFC-154 — snora chooses every application's executor
 
-**Status.** **Decided after Unit 0 (owner, 2026-12-19): "Yes." to Q-K1 to Q-K3: snora keeps `tokio`, on purpose, and says
+**Status.** Done — shipped v0.74.0. **Decided after Unit 0 (owner, 2026-12-19): "Yes." to Q-K1 to Q-K3: snora keeps `tokio`, on purpose, and says
 so.** P-1 and P-2 are withdrawn; Q-1', Q-2 and Q-3 fall with them. K-1 and K-2 are made in the book, the README and
 `Cargo.toml`'s comment, and K-3 on the ROADMAP, in one architect commit. No crate's code or features change, there is
 no notice, and the RFC moves to `done/` at the 0.74 cut.

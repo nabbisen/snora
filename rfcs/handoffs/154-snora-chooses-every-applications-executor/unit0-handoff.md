@@ -1,6 +1,6 @@
 # Developer handoff: RFC-154 Unit 0, the executor measurement
 
-**Governing RFC.** [RFC-154](../../accepted/154-snora-chooses-every-applications-executor.md): "The findings", "Unit 0"
+**Governing RFC.** [RFC-154](../../done/154-snora-chooses-every-applications-executor.md): "The findings", "Unit 0"
 (M-1 to M-6), and "Found after acceptance" (Q-1').
 
 **Status.** Inherited from RFC-154 (accepted 2026-12-19, as amended).

@@ -316,7 +316,7 @@ its own style function reads, and `theme()` cannot change which tier that is. Th
 
     Hover and focus already draw the edge stronger (`background.base.text`, `primary.strong`), and are left as they are.
   - **A disabled input's value: 1.02 to 1.35:1.** It is exempt from contrast (WCAG 1.4.3 exempts inactive components) and
-    is not measured, until 0.74 (RFC-150 Q-3), and **iced's `text_input` used directly stays so after 0.74.**
+    is not measured (RFC-150 Q-3); snora's own text input is not exempt (0.74).
   - **iced's other inputs fall short in the same ways:** a `combo_box` holds an iced `text_input` (the hint, the edge and
     the disabled value, as above), a `text_editor` draws its hint and edge the same way, and **iced 0.14.2 never draws a
     `text_editor` as disabled** (it looks the same whether it can be edited or not). A `pick_list`'s hint reads 1.02 to

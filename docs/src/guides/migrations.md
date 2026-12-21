@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.73, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.74, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -31,6 +31,7 @@ order, but expect code changes only here:
 | [0.70](migration-0.69-to-0.70.md) | `design::button`'s variants and `chip::filter`, `chip::removable` return `Button`, `Chip`, `Removable`, not an `Element`: add `.into()` where you returned, stored or collected one |
 | [0.72](migration-0.71-to-0.72.md) | `snora_interaction::Keyed` removed (if you depend on `snora-interaction` directly) |
 | [0.73](migration-0.72-to-0.73.md) | `on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `Holds`, `Toast::with_created_at`, `Toast::is_expired` removed |
+| [0.74](migration-0.73-to-0.74.md) | `design::button`'s four `_maybe` variants, `design::chip::filter`, `snora::control` and `snora::design::control` take a required last `direction` |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -44,7 +45,8 @@ Lucide font, an SVG icon's colors), **0.67** (the third audit of the book, with 
 **0.68** (the coverage work, whose tests corrected the book: a *"Re-check if you acted on…"* table),
 **0.69** (the examples and the book's recipes used a button no key could press, and three examples held no toast),
 **0.71** (the rustdoc audit: `header_menu`'s page told you to set it while no menu is open, which covers the page),
-and **0.73** (what 0.74 changes for text inputs: snora's own, not iced's used directly).
+**0.73** (what 0.74 changes for text inputs: snora's own, not iced's used directly),
+and **0.74** (where a long word is cut, and the threat model's "no IPC").
 
 *(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
 missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
@@ -54,6 +56,10 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 Each guide below is a record of its own release: it says what was true then, and is not rewritten to match later releases. A correction to a guide is a note beneath its sentence.
 
+- [0.73 → 0.74](migration-0.73-to-0.74.md) — **a required last `direction` argument** on the seven functions that can make
+  a disabled button, filter chip or control. Disabled ones are drawn legibly with a slash, and every one with words is
+  wider, enabled too: screenshots and tight layouts change. New: a text input of snora's own. Two corrections: where
+  a long word is cut, and the threat model's "no IPC".
 - [0.72 → 0.73](migration-0.72-to-0.73.md) — **a break only for code that still names the toast relay**, deprecated
   in 0.70 and removed. A disabled checkbox, toggle, radio group, select or slider is drawn legibly with a slash, not
   faded: screenshots change. A build that draws in software only is supported. A correction: iced's own text inputs

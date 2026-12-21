@@ -1,6 +1,6 @@
 # RFC-152 — The book is not checked as a whole for what is current
 
-**Status.** **Accepted 2026-12-16 (owner): "Yes. Accepted."** Every question as suggested (Q-1 to Q-3). Unit 0:
+**Status.** Done — shipped v0.74.0. **Accepted 2026-12-16 (owner): "Yes. Accepted."** Every question as suggested (Q-1 to Q-3). Unit 0:
 `rfcs/handoffs/152-the-book-is-not-checked-as-a-whole-for-what-is-current/unit0-handoff.md`.
 Proposed 2026-12-16 (architect).
 

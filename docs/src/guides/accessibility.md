@@ -320,7 +320,7 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
   are drawn legibly too (0.73, RFC-150; the radio group since 0.71, RFC-146):** a disabled checkbox,
   toggle, radio group, select and slider, and an option listed in `disabled_options`, are drawn legibly: no accent, a label of
   at least 4.5:1, marks of at least 3:1, and a slash that says "unavailable" by shape, so color is not the only cue (WCAG
-  1.4.1). *Filled means on, empty means off, the slash means unavailable.* **Buttons and chips follow in 0.74;** **text inputs: from 0.74,
+  1.4.1). *Filled means on, empty means off, the slash means unavailable.* **Buttons and chips are the same from 0.74;** **text inputs: from 0.74,
   snora's own text input** (`snora::text_input`, new then, RFC-151) is drawn this way too, with the slash in its room; iced's
   `text_input`, used directly, is not changed. See [The text input](keyboard.md#the-text-input-from-074).
 - **Keyboard (WCAG 2.1.1): met by snora's own controls from 0.55, once

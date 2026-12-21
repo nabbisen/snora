@@ -1,6 +1,6 @@
 # RFC-156 — An application's first frame may not follow the system
 
-**Status.** **Accepted 2026-12-19 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested, verified against the principles
+**Status.** Done — shipped v0.74.0. **Accepted 2026-12-19 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested, verified against the principles
 with four amendments (A-1 to A-4), and **F-1 corrected after acceptance: it was wrong** (see "The owner's ruling").
 Handoff: `rfcs/handoffs/156-an-applications-first-frame-may-not-follow-the-system/unit0-handoff.md`. Proposed
 2026-12-19 (architect).

@@ -1,6 +1,6 @@
 # Developer handoff: RFC-156 Unit 0, what an application's first frame shows
 
-**Governing RFC.** [RFC-156](../../accepted/156-an-applications-first-frame-may-not-follow-the-system.md): "The
+**Governing RFC.** [RFC-156](../../done/156-an-applications-first-frame-may-not-follow-the-system.md): "The
 findings" (F-1 as corrected after acceptance), P-1, and "The owner's ruling" (A-1 to A-4). Where they differ, the
 amendments win.
 

@@ -9,7 +9,7 @@ use snora::system::{self, SystemAppearance};
 
 // ANCHOR: system_appearance_toml
 // [dependencies]
-// snora = { version = "0.73", features = ["system-appearance"] }
+// snora = { version = "0.74", features = ["system-appearance"] }
 // ANCHOR_END: system_appearance_toml
 
 // ANCHOR: system_appearance_app

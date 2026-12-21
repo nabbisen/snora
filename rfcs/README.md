@@ -198,6 +198,9 @@ Numbers remain stable forever and are never reused.
 | 148 | [A toast is held only if the application remembers to wire it](./done/148-a-toast-holds-only-if-the-application-remembers-to-wire-it.md) | **v0.70.0** — the stack keeps each countdown itself and publishes `on_dismiss`; `Holds::sweep` and `Holds::attend` do nothing from 0.70; the relay removed in v0.73.0 — **accepted 2026-12-04** |
 | 149 | [Rows that arrive leave focus on another control](./done/149-rows-that-arrive-leave-focus-on-another-control.md) | **v0.70.0 / v0.72.0** — part 1: focus follows an id the application keeps, with a debug warning where snora cannot tell; part 2 (v0.72.0): `snora::list`, rows keyed by the application, whose state follows the key — **accepted 2026-12-05** |
 | 150 | [A disabled control cannot be read](./done/150-a-disabled-control-cannot-be-read.md) | **v0.73.0** — the checkbox, toggle, radio group, select and slider drawn legibly with a slash instead of a fade, and the `NotAllowed` pointer; disabled buttons, chips and text inputs by RFC-151 — **accepted 2026-12-13** |
+| 152 | [The book is not checked as a whole for what is current](./done/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md) | **v0.74.0** — the whole book read against the source: every wrong, stale or old sentence corrected, the pages moved or removed as ruled, and D-7's scope review — **accepted 2026-12-16** |
+| 154 | [snora chooses every application's executor](./done/154-snora-chooses-every-applications-executor.md) | **v0.74.0** — `tokio` kept on purpose, after measuring that a panicking task kills a worker for good on iced's `thread-pool`; the install page says so; no code or feature changes — **accepted 2026-12-19** |
+| 156 | [An application's first frame may not follow the system](./done/156-an-applications-first-frame-may-not-follow-the-system.md) | **v0.74.0** — measured on three platforms: a system that answers at once is already shown in the first frame, and nothing waits for a slow one; the guide and `snora::system` say so; no code changes — **accepted 2026-12-19** |
 
 ## Accepted
 
@@ -207,12 +210,9 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **0.74** (the disabled part); the press, the keyboard press, the hint and the edge at the first cut after each is ready |
-| 152 | [The book is not checked as a whole for what is current](./accepted/152-the-book-is-not-checked-as-a-whole-for-what-is-current.md) | **0.74**: Unit 0 (an inventory of every page) during 0.74, corrections before the cut; a reorganization when ruled |
+| 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **v0.74.0** shipped the disabled look, the text input, its hint and its edge; the press and the keyboard press at the first cut after each is ready |
 | 153 | [The focus color is checked in one field and drawn from another](./accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md) | **0.75**: one field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new` deprecated in 0.75, removed in 0.78; D-3 and D-4 reopen |
-| 154 | [snora chooses every application's executor](./accepted/154-snora-chooses-every-applications-executor.md) | Unit 0 during 0.74; **decided after Unit 0 (2026-12-19): `tokio` kept on purpose, and said so;** the book and README change lands in 0.74; nothing is announced |
 | 155 | [What a release relies on is not all held by a test](./accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md) | **Accepted 2026-12-19 (owner), with A-1 to A-5.** Unit 0 during 0.74 (188 tranche-5 rows re-triaged, the workbench's 18 items mapped, four test defects measured); builds alongside 0.75 and after, gating no release |
-| 156 | [An application's first frame may not follow the system](./accepted/156-an-applications-first-frame-may-not-follow-the-system.md) | **Accepted 2026-12-19 (owner), with A-1 to A-4.** Unit 0 (what an application's first frame shows, on three platforms) during 0.74 and 0.75; the shape chosen after it, by criteria ruled first; gates no release |
 
 ## Proposed
 

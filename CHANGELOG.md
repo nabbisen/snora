@@ -27,6 +27,25 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.74.0] — 2026-12-22
+
+**Upgrading from 0.73:** read the [0.73 → 0.74 migration guide](docs/src/guides/migration-0.73-to-0.74.md).
+
+> **In short:** **a disabled button, chip or control can be read** (RFC-151): no longer faded, with a slash beside its
+> words. **snora has a text input of its own,** whose edge, hint and disabled value are legible with no styling.
+>
+> **Code:** a break if you call `design::button`'s `_maybe` variants, `design::chip::filter`, `snora::control` or
+> `snora::design::control`: add the direction as the last argument. For a direct user of `snora-interaction`:
+> `Control::on_key`, deprecated in 0.71, is removed.
+>
+> **Appearance:** buttons, chips and controls with words are wider in every state, by 44 px at 100 % text, and disabled
+> ones look different; so do screenshots of them.
+>
+> **Security:** no change to the code's boundary, and no advisory is new; the same seven are accepted. The threat model's
+> "no IPC" is corrected (Fixed): it holds for snora's own code, not for iced's D-Bus read of the color scheme on Linux.
+
 ### Added
 
 - **`snora::Control::mark_alone()`** says a control's content is a mark alone (an icon, a ×), not words (RFC-151). A disabled control
@@ -94,7 +113,6 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   and links to it. The "v0.21 Primitives" page is gone: what only it said (no role is exposed for a notice or a chip; the
   focus ring is at least 3:1; the progress bar's visual-fit checklist) is on the Notices, Chips and Progress pages. Both
   old addresses redirect.
-
 - **snora keeps iced's `tokio` executor, on purpose, and the install page now says why** (RFC-154). Under `tokio` a task
   that panics does not stop an application's other tasks and subscriptions; on iced's `thread-pool` each panicking task
   kills a worker thread for good, until the application stops updating with no message (measured). Nothing changes for
@@ -102,6 +120,16 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **Two claims of the book were wider than the truth; the migration guide says what to re-check:**
+  - "caller text wraps and is never clipped": one word wider than its room is cut on seven controls (RFC-155);
+  - the threat model's "no IPC": iced's `linux-theme-detection`, on in snora's default build, and the opt-in
+    `system-appearance` read the desktop's color scheme over D-Bus on Linux.
+- **The performance page names a fault it did not:** since 0.69 the side bar and the tab bar take time that grows with the square
+  of their item count, about 10 ms at 1,000 items and 0.55 s at 10,000. **The fault itself is not fixed in this release**
+  (RFC-155).
+- **What a window's first frame shows is measured, and the accessibility guide and `snora::system`'s documentation say it**
+  (RFC-156): when the system answers at once, that frame already shows its answer; when it does not, your default stands and
+  nothing waits. No code changed.
 - **Three sentences of the book were false** (found by RFC-152's inventory of every page; no team was told them):
   - the README, which is every crate's crates.io page, said Snora Design has four built-in presets: it has eight;
   - the accessibility checklist said the pointer-target test covers "all four presets": it covers all eight;
@@ -450,7 +478,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.73.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.74.0...HEAD
+[0.74.0]: https://github.com/nabbisen/snora/compare/0.73.0...0.74.0
 [0.73.0]: https://github.com/nabbisen/snora/compare/0.72.0...0.73.0
 [0.72.0]: https://github.com/nabbisen/snora/compare/0.71.0...0.72.0
 [0.71.0]: https://github.com/nabbisen/snora/compare/0.70.0...0.71.0
