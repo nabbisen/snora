@@ -6566,7 +6566,7 @@ mod advisory_gate {
     /// operating system with no entry, are refused too; and, as the positive control, an archive whose checksum is the pinned one (the
     /// script's own copy, with its Linux entry replaced by the crafted archive's) is extracted and its binary is the one that runs.** **What it
     /// would not catch:** that the pinned sums are the release's (they come from GitHub, which a test here does not reach), and that a
-    /// `cargo-deny` already on `PATH` is the pinned one: it is not checked, and the script says so (see the next test).
+    /// `cargo-deny` already on `PATH` that reports the pinned version is the release: the script says it was not verified (see the next test).
     #[test]
     fn the_scanner_the_gate_downloads_is_the_pinned_one_and_is_verified_first() {
         let script = read(SCRIPT);
@@ -6673,33 +6673,175 @@ mod advisory_gate {
         );
     }
 
-    /// **RFC-155 C4, C3-T-31 (the other half): a `cargo-deny` already on `PATH` is used as it is, whatever its version; and the workflow that runs
-    /// the gate installs none.** The script's own header: "`cargo-deny` already on PATH -- used as-is, whatever version, and the version
-    /// actually used is printed", so "pinned to an exact version" is true of what the script *downloads*, and of a job where nothing else
-    /// puts one on `PATH`. Held: **a stub `cargo-deny` of another version on `PATH` runs, and its version is printed; and
-    /// `supply-chain.yaml`'s steps are checkout, the toolchain script and the gate, with nothing in the workflow or in the toolchain script
-    /// that installs `cargo-deny` (`cargo install`, a setup action).** **What it would not catch:** a `cargo-deny` that the runner image
-    /// ships (outside the repository; the job's first log line, "Using cargo-deny: ..." or "no cargo-deny on PATH; downloading", says which).
+    /// The pinned version, as the script states it.
+    fn pinned_version(script: &str) -> String {
+        script
+            .lines()
+            .find_map(|l| {
+                l.strip_prefix("CARGO_DENY_VERSION=\"")
+                    .and_then(|r| r.strip_suffix('"'))
+            })
+            .expect("the script pins a version")
+            .to_owned()
+    }
+
+    /// **RFC-155 C4, C3-T-31 (the other half; L-2 of C4's review): a `cargo-deny` already on `PATH` is used only when it is the pinned version, and the
+    /// script then says it was not downloaded or checksum-verified; any other version is passed over, in one line naming both versions, and the
+    /// pinned download is used.** `threat-model.md` §4 says the scanner "is pinned to an exact version and checksum-verified before it runs"; the
+    /// script used to take any `PATH` scanner "as-is, whatever version", so on the owner's machine (a `~/.cargo/bin/cargo-deny` of whatever version
+    /// `cargo install` last put there) the release audit ran a scanner the sentence was not about. Held, with a stub on `PATH` and a crafted archive
+    /// whose checksum is pinned in a copy of the script: **the pinned version on `PATH` is used, nothing is downloaded, and the line says "NOT
+    /// downloaded or checksum-verified"; another version is passed over with one line naming the version found and the pinned one, one download is
+    /// made, and the binary that runs is the downloaded one, not the stub on `PATH`; output that is not a version is passed over too (the line then
+    /// names what was read).** **What it
+    /// would not catch:** a `PATH` scanner that reports the pinned version and is not the release (the line says so; nothing here can tell).
     #[test]
-    fn a_scanner_on_the_path_is_used_as_it_is_and_the_workflow_installs_none() {
+    fn a_scanner_on_the_path_is_used_only_at_the_pinned_version() {
+        let script = read(SCRIPT);
         let real = read("deny.toml");
-        let other = run_gate(
-            "path-other-version",
+        let version = pinned_version(&script);
+        let other = if version == "0.99.0" {
+            "0.98.0"
+        } else {
+            "0.99.0"
+        };
+        let same = run_gate(
+            "path-same-version",
             Setup {
-                env: &[("STUB_DENY_VERSION", "0.99.0")],
+                env: &[("STUB_DENY_VERSION", &version)],
                 ..with_stub(&real)
             },
         );
-        assert_eq!(other.code, 0, "{}{}", other.stdout, other.stderr);
+        assert_eq!(same.code, 0, "{}{}", same.stdout, same.stderr);
         assert!(
-            other.stdout.contains("(cargo-deny 0.99.0)"),
-            "the version actually used is printed: {}",
-            other.stdout
+            same.curl_log.is_empty(),
+            "nothing is downloaded: {:?}",
+            same.curl_log
         );
         assert!(
-            other.curl_log.is_empty(),
-            "nothing is downloaded when one is on PATH"
+            same.stderr.contains("NOT downloaded or checksum-verified")
+                && same
+                    .stderr
+                    .contains(&format!("equals the pinned {version}")),
+            "the script says what it did not do: {}",
+            same.stderr
         );
+        assert!(
+            same.stdout.contains(&format!("(cargo-deny {version})"))
+                && same
+                    .stdout
+                    .contains(&same.dir.join("bin/cargo-deny").display().to_string()),
+            "the PATH binary ran: {}",
+            same.stdout
+        );
+        // Another version: passed over; the pinned download is what runs.
+        let stem = format!("cargo-deny-{version}-x86_64-unknown-linux-musl");
+        let (archive, sha) = crafted_archive("path-other", &stem);
+        let linux_sha = table(&script, "CHECKSUMS")
+            .into_iter()
+            .find(|(p, _)| p == "linux_amd64")
+            .unwrap()
+            .1;
+        let patched = script.replacen(&linux_sha, &sha, 1);
+        assert_ne!(patched, script, "the control's edit is in the script");
+        for (name, shown) in [
+            ("path-other-version", other),
+            ("path-not-a-version", "garbage"),
+        ] {
+            let g = run_gate(
+                name,
+                Setup {
+                    script: Some(&patched),
+                    served: Some(&archive),
+                    env: &[("STUB_DENY_VERSION", shown)],
+                    ..with_stub(&real)
+                },
+            );
+            assert_eq!(g.code, 0, "{name}: {}{}", g.stdout, g.stderr);
+            let passed: Vec<&str> = g
+                .stderr
+                .lines()
+                .filter(|l| l.contains("passing over the cargo-deny on PATH"))
+                .collect();
+            let named = shown;
+            assert!(
+                passed.len() == 1
+                    && passed[0].contains(&format!("its version is '{named}'"))
+                    && passed[0].contains(&format!("the pinned version is {version}")),
+                "{name}: one line, naming both versions: {:?}",
+                g.stderr
+            );
+            assert_eq!(
+                g.curl_log.len(),
+                1,
+                "{name}: one download: {:?}",
+                g.curl_log
+            );
+            assert!(
+                g.stdout.contains(&format!(
+                    "Using cargo-deny: {}",
+                    g.dir
+                        .join(format!("target/cargo-deny-cache/{version}/cargo-deny"))
+                        .display()
+                )),
+                "{name}: the downloaded binary is the one that ran, not the one on PATH: {}",
+                g.stdout
+            );
+            assert!(
+                !g.stderr.contains("NOT downloaded or checksum-verified"),
+                "{name}: it does not claim the PATH binary was used"
+            );
+        }
+    }
+
+    /// **RFC-155 C4, L-2 of C4's review: an archive that was verified and then fails to extract is refused with its own message.** The extraction
+    /// runs inside a function that is the left side of `X=$(f) || {...}`, where `set -e` is off, so a failed `tar` used to surface only as "No such
+    /// file or directory" at the first use of a binary that was never made. Held, with an archive whose checksum is pinned in a copy of the script
+    /// and which holds no `cargo-deny` member: **exit 1, no scan run, no binary kept, and the message says the extraction failed and names the
+    /// archive.** **What it would not catch:** a `tar` that extracts a wrong file of the right name.
+    #[test]
+    fn a_verified_archive_that_does_not_extract_is_refused_by_name() {
+        let script = read(SCRIPT);
+        let real = read("deny.toml");
+        let version = pinned_version(&script);
+        let (archive, sha) = crafted_archive("no-member", "some-other-directory");
+        let linux_sha = table(&script, "CHECKSUMS")
+            .into_iter()
+            .find(|(p, _)| p == "linux_amd64")
+            .unwrap()
+            .1;
+        let patched = script.replacen(&linux_sha, &sha, 1);
+        assert_ne!(patched, script, "the control's edit is in the script");
+        let g = run_gate(
+            "no-member",
+            Setup {
+                script: Some(&patched),
+                ..no_scanner(&real, Some(&archive))
+            },
+        );
+        assert_eq!(g.code, 1, "{}{}", g.stdout, g.stderr);
+        assert!(
+            g.stderr.contains("did not yield")
+                && g.stderr.contains("(extraction failed)")
+                && g.stderr.contains(&format!("cargo-deny-{version}-")),
+            "its own message, naming the archive: {}",
+            g.stderr
+        );
+        assert!(
+            g.deny_log.is_empty() && !g.stdout.contains("== advisories"),
+            "no scan ran: {:?}",
+            g.deny_log
+        );
+        let cache = g.dir.join(format!("target/cargo-deny-cache/{version}"));
+        assert!(!cache.join("cargo-deny").exists(), "no binary was kept");
+    }
+
+    /// **RFC-155 C4, C3-T-31 (the third half): the workflow that runs the gate installs no scanner.** `supply-chain.yaml`'s steps are checkout, the
+    /// toolchain script and the gate, with nothing in the workflow or in the toolchain script that installs `cargo-deny` (`cargo install`, a setup
+    /// action). **What it would not catch:** a `cargo-deny` that the runner image ships (outside the repository; the job's first log line,
+    /// "Using cargo-deny: ..." or "no cargo-deny on PATH; downloading", says which).
+    #[test]
+    fn the_workflow_installs_no_scanner() {
         // The workflow.
         let supply = read(SUPPLY);
         let toolchain = read("scripts/install-rust-toolchain.sh");

@@ -30,11 +30,19 @@ set -euo pipefail
 #
 # Usage: scripts/check-advisories.sh
 #
-# Resolution order, matching scripts/check-workflows.sh exactly:
-#   1. `cargo-deny` already on PATH -- used as-is, whatever version, and
-#      the version actually used is printed so a transcript is honest
-#      about what ran.
-#   2. Otherwise the pinned version's release binary for this machine's
+# Resolution order. It differs from scripts/check-workflows.sh on purpose:
+# that script uses an actionlint or shellcheck already on PATH whatever its
+# version, because the lint tools gate no security claim. This script's
+# scanner does: the threat model says it "is pinned to an exact version and
+# checksum-verified before it runs" (RFC-155 C4, review L-2). So:
+#   1. `cargo-deny` already on PATH, **only when its version is exactly
+#      CARGO_DENY_VERSION** -- used, and this script says that it was NOT
+#      downloaded or checksum-verified by it.
+#   2. A `cargo-deny` on PATH of any other version (or one whose version
+#      cannot be read) is passed over, with one line naming both versions.
+#      That is not a refusal: a stray tool should not stop a gate that can
+#      get the right one.
+#   3. Otherwise the pinned version's release binary for this machine's
 #      OS/arch, verified against a pinned SHA-256 before it is executed,
 #      cached under target/cargo-deny-cache/.
 #
@@ -81,8 +89,15 @@ cd "$(git rev-parse --show-toplevel)"
 
 resolve_cargo_deny() {
   if command -v cargo-deny >/dev/null 2>&1; then
-    command -v cargo-deny
-    return 0
+    local on_path path_version
+    on_path=$(command -v cargo-deny)
+    path_version=$("$on_path" --version 2>&1 | head -1 | awk '{ print $2 }' || true)
+    if [[ "$path_version" == "$CARGO_DENY_VERSION" ]]; then
+      echo "using the cargo-deny on PATH, $on_path: its version equals the pinned ${CARGO_DENY_VERSION}, but it was NOT downloaded or checksum-verified by this script" >&2
+      echo "$on_path"
+      return 0
+    fi
+    echo "passing over the cargo-deny on PATH, $on_path: its version is '${path_version:-unreadable}', the pinned version is ${CARGO_DENY_VERSION}; using the pinned download" >&2
   fi
 
   local os arch platform
@@ -141,7 +156,15 @@ resolve_cargo_deny() {
   fi
 
   # The archive contains <stem>/cargo-deny alongside its licence files.
-  tar -xzf "$archive" -C "$cache_dir" --strip-components=1 "${stem}/cargo-deny"
+  # Tested, not left to `set -e`: this function runs as the left side of
+  # `CARGO_DENY_BIN=$(resolve_cargo_deny) || { ... }`, where errexit is off, so
+  # a failed extraction used to surface only as "No such file or directory"
+  # at the first call of a binary that was never made.
+  if ! tar -xzf "$archive" -C "$cache_dir" --strip-components=1 "${stem}/cargo-deny" || [[ ! -f "$bin_path" ]]; then
+    echo "error: the checksum-verified archive $archive did not yield ${stem}/cargo-deny (extraction failed)" >&2
+    rm -f "$archive" "$bin_path"
+    return 1
+  fi
   rm -f "$archive"
   chmod +x "$bin_path"
   bin_path="$(cd "$(dirname "$bin_path")" && pwd)/$(basename "$bin_path")"
