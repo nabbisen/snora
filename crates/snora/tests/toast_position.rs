@@ -5,7 +5,7 @@
 //! stack test, the mirror tests); none re-renders **one scene** at another position, which is the sentence: a `view` that, after an
 //! `update`, returns the same toasts with a different `toast_position`, over the interface the runtime kept.
 //!
-//! The read: three toasts (ids 1, 2, 3; a second variant with a 300-character middle message, so the cards are not equal) are laid out
+//! The read: three toasts (ids 1, 2, 3; a second variant with a 300-character middle message and a third with a 300-character first message, so the cards are not equal and the tall one is in both orders' places) are laid out
 //! at one position, the view is rebuilt **keeping the interface's state** (`Rig::rebuilt`: what the runtime does after `update`, and then
 //! the redraw before the next draw) at the next position, and every card (`snora-toast-<id>`) is where a *fresh* scene at that position
 //! puts it, to the logical pixel. The walk visits all six positions and comes back to the first, in both directions, so every ordered
@@ -14,6 +14,9 @@
 //!
 //! **What it would not catch:** "on the next frame" as a time (iced's redraw; the rig sends the redraw the runtime sends and reads the
 //! frame after it); that a stack kept its toasts' own state (focus, a hover) across the change, which the sentence does not say.
+//! A stack that keeps the first layout's `shown` (which toasts it chose to show) is **not** caught while every toast fits the window, and in
+//! every scene here all three do; a stack that keeps the first layout's card offsets **is** caught, and only because the tall message is
+//! once the first toast and once the middle one (L-1 of B4's review: with the middle one alone it passed that plant).
 #![cfg(feature = "widgets")]
 mod common;
 
@@ -37,15 +40,19 @@ enum Path {
     Design,
 }
 
+/// Which toast carries the 300-character message, if any: `None`, the middle one (2) or the first (1). **Both orders**: with the tall one in
+/// the middle, reversing the order of three toasts gives the same offsets, so a stack that kept its first layout's offsets would pass.
+type Tall = Option<u64>;
+
 fn stack(
     position: ToastPosition,
     dir: LayoutDirection,
-    tall: bool,
+    tall: Tall,
     path: Path,
 ) -> Element<'static, Msg> {
     let toasts = (1..=3u64)
         .map(|id| {
-            let message = if tall && id == 2 {
+            let message = if tall == Some(id) {
                 "x".repeat(300)
             } else {
                 "message".to_owned()
@@ -96,12 +103,12 @@ fn walk(path: Path) {
     ];
     let mut changes = 0;
     for dir in [Ltr, Rtl] {
-        for tall in [false, true] {
+        for tall in [None, Some(2), Some(1)] {
             let mut rig = Rig::new(stack(walk[0], dir, tall, path));
             let mut before = cards(&mut rig, &format!("{path:?} {dir:?} start"));
             for pair in walk.windows(2) {
                 let (from, to) = (pair[0], pair[1]);
-                let what = format!("{path:?} {dir:?} tall={tall}: {from:?} -> {to:?}");
+                let what = format!("{path:?} {dir:?} tall={tall:?}: {from:?} -> {to:?}");
                 rig = rig.rebuilt(stack(to, dir, tall, path));
                 let after = cards(&mut rig, &what);
                 let fresh = cards(&mut Rig::new(stack(to, dir, tall, path)), &what);
@@ -128,8 +135,8 @@ fn walk(path: Path) {
     }
     assert_eq!(
         changes,
-        6 * 2 * 2,
-        "six changes, two directions, two toast sets"
+        6 * 2 * 3,
+        "six changes, two directions, three toast sets"
     );
 }
 
