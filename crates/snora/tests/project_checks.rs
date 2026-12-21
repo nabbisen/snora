@@ -979,6 +979,26 @@ mod budget_pipeline {
         assert!(bad.is_empty(), "\n  {}\n", bad.join("\n  "));
     }
 
+    /// **RFC-155 C3: the words the workflow uses for the bar say KiB, as the pages do.** The workflow's summary line and its two warnings said
+    /// "150 KB" for 153,600 B, which is 150 KiB (150 x 1024): the pages, the CSV's own columns and `check-budget-prose.py` say KiB, and
+    /// `the_150_kib_bar_is_one_number` reads the number and not the words. Held here: outside comments, `binary-size.yaml` says "150 KiB"
+    /// at least three times (the threshold line and the two warnings) and "150 KB" never. **What it would not catch:** a bar written in
+    /// other words ("153.6 kB"), and the same words in another file (`release-process.md` says "150 KB" of the bar and is not read here).
+    #[test]
+    fn the_workflow_names_the_bar_in_kib() {
+        let wf = without_comments(&read(".github/workflows/binary-size.yaml"));
+        assert_eq!(
+            wf.matches("150 KB").count(),
+            0,
+            "binary-size.yaml says 150 KB for a bar of 150 x 1024 bytes: it is 150 KiB"
+        );
+        assert!(
+            wf.matches("150 KiB").count() >= 3,
+            "premise: binary-size.yaml names the bar three times (the threshold line, two warnings): {}",
+            wf.matches("150 KiB").count()
+        );
+    }
+
     // ---- C2-B15: the CSVs' commits are the bot's -------------------------------------------------------------------------------------
 
     /// A repo with both CSVs and the exemption file (as `exempt`), and a way to commit a CSV change as a named committer. Returns the dir.

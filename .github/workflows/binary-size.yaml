@@ -104,14 +104,14 @@ jobs:
             echo
             echo "Rustc: \`$rustc\` · OS: $os · Date: $date."
             echo
-            echo "150 KB threshold per feature-gating-criteria.md indicator 2."
+            echo "150 KiB threshold per feature-gating-criteria.md indicator 2."
             if (( widgets_diff > 153600 )); then
               echo
-              echo ":warning: **widgets_diff exceeds the 150 KB threshold.** Investigate before publishing."
+              echo ":warning: **widgets_diff exceeds the 150 KiB threshold.** Investigate before publishing."
             fi
             if (( design_diff > 153600 )); then
               echo
-              echo ":warning: **design_diff exceeds the 150 KB threshold.** Investigate before publishing."
+              echo ":warning: **design_diff exceeds the 150 KiB threshold.** Investigate before publishing."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
