@@ -531,3 +531,331 @@ fn the_style_rule_passes_a_good_set_and_fails_each_edit() {
         Some(1)
     );
 }
+
+// ---- RFC-155 C1 (B2-042): the three usage paths of `design/overview.md` resolve the way the page labels them -------------------
+
+/// One `snora = { .. }` line of a usage-path block: whether snora's own default features are on, and the features it names.
+#[derive(Debug, PartialEq)]
+struct Usage {
+    label: String,
+    default_features: bool,
+    features: Vec<String>,
+}
+
+/// The usage paths under `## Three usage paths`: for each bold label (`**Minimal**`, ...), the `snora = { .. }` line of the `toml`
+/// block that follows it.
+fn usage_paths(page: &str) -> Vec<Usage> {
+    let section = page.split("## Three usage paths").nth(1).unwrap_or("");
+    let section = section.split("\n## ").next().unwrap_or("");
+    let mut out = Vec::new();
+    let mut label = None;
+    let mut in_block = false;
+    for line in section.lines() {
+        if let Some(rest) = line.strip_prefix("**")
+            && let Some(end) = rest.find("**")
+        {
+            label = Some(rest[..end].to_owned());
+        } else if line.starts_with("```toml") {
+            in_block = true;
+        } else if line.starts_with("```") {
+            in_block = false;
+        } else if in_block && line.trim_start().starts_with("snora = ") {
+            let line = source_scan::strip_comment(line);
+            let compact = source_scan::compact(line);
+            let features = compact
+                .split("features=[")
+                .nth(1)
+                .and_then(|rest| rest.split(']').next())
+                .map(source_scan::strings)
+                .unwrap_or_default();
+            out.push(Usage {
+                label: label.take().unwrap_or_default(),
+                default_features: !compact.contains("default-features=false"),
+                features,
+            });
+        }
+    }
+    out
+}
+
+/// What cargo resolves for `snora` with `usage`'s features: the workspace crates it turns on, and the features of `iced` it asks
+/// for, read from the manifests by following each feature's list (`dep:x` switches a dependency on, `x/f` switches it on and asks
+/// for `f` in it, `x?/f` asks for `f` only if `x` is already on, a bare name is another feature of the same crate). Only the
+/// workspace crates' own manifests are followed; a dependency's default features are not (the workspace root names none of them).
+#[derive(Debug, Default, PartialEq)]
+struct Resolved {
+    crates: std::collections::BTreeSet<String>,
+    iced: std::collections::BTreeSet<String>,
+}
+
+fn resolve(manifests: &[(String, String)], usage: &Usage) -> Resolved {
+    use std::collections::{BTreeMap, BTreeSet};
+    let manifest = |name: &str| {
+        manifests
+            .iter()
+            .find(|(d, _)| d == name)
+            .map(|(_, t)| t.as_str())
+    };
+    let mut on: BTreeMap<String, BTreeSet<String>> = BTreeMap::new(); // crate -> its features asked for
+    on.entry("snora".into()).or_default();
+    let ask = |on: &mut BTreeMap<String, BTreeSet<String>>, krate: &str, f: &str| -> bool {
+        on.entry(krate.to_owned()).or_default().insert(f.to_owned())
+    };
+    if usage.default_features {
+        ask(&mut on, "snora", "default");
+    }
+    for f in &usage.features {
+        ask(&mut on, "snora", f);
+    }
+    let mut out = Resolved::default();
+    // Dependencies that are not optional are on whenever their crate is.
+    loop {
+        let mut changed = false;
+        let crates: Vec<String> = on.keys().cloned().collect();
+        for krate in crates {
+            let Some(text) = manifest(&krate) else {
+                continue;
+            };
+            for (dep, value) in entries(text, "dependencies") {
+                if dep.starts_with("snora")
+                    && !value.contains("optional=true")
+                    && !on.contains_key(&dep)
+                {
+                    on.entry(dep).or_default();
+                    changed = true;
+                }
+            }
+            let asked: Vec<String> = on[&krate].iter().cloned().collect();
+            for f in asked {
+                for item in feature(text, &f).unwrap_or_default() {
+                    if let Some(dep) = item.strip_prefix("dep:") {
+                        if dep.starts_with("snora") && !on.contains_key(dep) {
+                            on.entry(dep.to_owned()).or_default();
+                            changed = true;
+                        }
+                    } else if let Some((dep, sub)) = item.split_once('/') {
+                        let (dep, weak) = dep.strip_suffix('?').map_or((dep, false), |d| (d, true));
+                        if dep == "iced" {
+                            out.iced.insert(sub.to_owned());
+                        } else if dep.starts_with("snora") && (!weak || on.contains_key(dep)) {
+                            changed |= ask(&mut on, dep, sub);
+                        }
+                    } else {
+                        changed |= ask(&mut on, &krate, &item);
+                    }
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    out.crates = on.into_keys().collect();
+    out
+}
+
+/// The rule: each path resolves the crates its label promises. `Minimal` (no design feature; iced's default theme only) turns on
+/// neither `snora-widgets`, `snora-style` nor `snora-design`, and asks nothing of iced; `Default` turns on `snora-widgets` and iced's
+/// defaults, and not `snora-design`; `Design` turns on all three.
+fn usage_path_problems(page: &str, manifests: &[(String, String)]) -> Vec<String> {
+    let mut p = Vec::new();
+    let paths = usage_paths(page);
+    let labels: Vec<&str> = paths.iter().map(|u| u.label.as_str()).collect();
+    if labels != ["Minimal", "Default", "Design"] {
+        p.push(format!(
+            "the page's usage paths are {labels:?}, expected Minimal, Default, Design in that order"
+        ));
+    }
+    for u in &paths {
+        let r = resolve(manifests, u);
+        let has = |c: &str| r.crates.contains(c);
+        let mut want = |ok: bool, what: &str| {
+            if !ok {
+                p.push(format!(
+                    "{}: {what} (resolved crates {:?}, iced features {:?})",
+                    u.label, r.crates, r.iced
+                ));
+            }
+        };
+        match u.label.as_str() {
+            "Minimal" => {
+                want(
+                    !has("snora-widgets") && !has("snora-style") && !has("snora-design"),
+                    "turns on a widget, style or design crate",
+                );
+                want(
+                    r.iced.is_empty(),
+                    "asks iced for features (the label says iced's own default theme only, by an application that names its own)",
+                );
+            }
+            "Default" => {
+                want(has("snora-widgets"), "does not turn on snora-widgets");
+                want(
+                    r.iced.contains("default"),
+                    "does not ask for iced's default features",
+                );
+                want(!has("snora-design"), "turns on snora-design");
+            }
+            "Design" => {
+                want(
+                    has("snora-widgets") && has("snora-style") && has("snora-design"),
+                    "does not turn on all of snora-widgets, snora-style and snora-design",
+                );
+            }
+            _ => {}
+        }
+    }
+    p
+}
+
+/// **RFC-155 C1, B2-042: the three TOML blocks of `design/overview.md`, "Three usage paths", resolve the way their labels say.**
+/// "**Minimal** — no design feature; iced's default theme only" is `default-features = false`; **Default** is snora's existing layout
+/// and prefab widgets; **Design** adds the tokens. Held here: **read the page's three `snora = { .. }` lines and follow the
+/// features through `crates/snora/Cargo.toml` and the crates it names**; Minimal turns on none of `snora-widgets`, `snora-style`,
+/// `snora-design` and asks iced for nothing, Default turns on `snora-widgets` and iced's `default` and not `snora-design`, Design
+/// turns on all three. The version is held by `scripts/check-version-snippets.sh`. **What it would not catch:** what a crate
+/// *builds* with its features on (the matrix and `check-dependency-edges.sh` hold that); a dependency's own default features (the
+/// workspace root names none of them); that "iced's default theme" is what a build without the design feature draws.
+#[test]
+fn the_three_usage_paths_resolve_the_way_the_page_labels_them() {
+    let page = read("docs/src/design/overview.md");
+    let paths = usage_paths(&page);
+    assert_eq!(
+        paths.len(),
+        3,
+        "premise: the page has three usage paths, read: {paths:?}"
+    );
+    assert!(
+        paths[1].default_features
+            && paths[1].features.is_empty()
+            && !paths[0].default_features
+            && paths[2].features == ["widgets", "design"],
+        "premise: the blocks are read as written: {paths:?}"
+    );
+    let manifests = source_scan::crate_manifests();
+    assert_none(usage_path_problems(&page, &manifests));
+}
+
+#[test]
+fn the_usage_path_rule_sees_each_edit_it_names() {
+    let manifests = source_scan::crate_manifests();
+    let page = read("docs/src/design/overview.md");
+    let good = usage_path_problems(&page, &manifests);
+    assert!(
+        good.is_empty(),
+        "premise: the real page and manifests pass: {good:?}"
+    );
+    let edit_page = |from: &str, to: &str| {
+        assert_eq!(
+            page.matches(from).count(),
+            1,
+            "premise: `{from}` occurs once on the page"
+        );
+        page.replace(from, to)
+    };
+    let edit_manifest = |krate: &str, from: &str, to: &str| -> Vec<(String, String)> {
+        manifests
+            .iter()
+            .map(|(d, t)| {
+                if d == krate {
+                    assert_eq!(
+                        t.matches(from).count(),
+                        1,
+                        "premise: `{from}` occurs once in {krate}'s manifest"
+                    );
+                    (d.clone(), t.replace(from, to))
+                } else {
+                    (d.clone(), t.clone())
+                }
+            })
+            .collect()
+    };
+    let sees = |problems: Vec<String>, needle: &str| {
+        assert!(
+            problems.iter().any(|p| p.contains(needle)),
+            "expected a problem naming `{needle}`, got {problems:?}"
+        )
+    };
+    // The page: Minimal loses `default-features = false` (it then turns on widgets and iced's defaults); Default gains it.
+    sees(
+        usage_path_problems(
+            &edit_page(
+                "snora = { version = \"0.73\", default-features = false }",
+                "snora = { version = \"0.73\" }",
+            ),
+            &manifests,
+        ),
+        "Minimal: turns on a widget",
+    );
+    sees(
+        usage_path_problems(
+            &edit_page(
+                "snora = { version = \"0.73\" }   #",
+                "snora = { version = \"0.73\", default-features = false }   #",
+            ),
+            &manifests,
+        ),
+        "Default: does not turn on snora-widgets",
+    );
+    // Design loses `design`.
+    sees(
+        usage_path_problems(
+            &edit_page(
+                "features = [\"widgets\", \"design\"]",
+                "features = [\"widgets\"]",
+            ),
+            &manifests,
+        ),
+        "Design: does not turn on all",
+    );
+    // The manifests: `default` gains `design` (Default then turns snora-design on); `widgets` stops pulling the crate.
+    sees(
+        usage_path_problems(
+            &page,
+            &edit_manifest(
+                "snora",
+                "default = [\"widgets\", \"iced-default\"]",
+                "default = [\"widgets\", \"design\", \"iced-default\"]",
+            ),
+        ),
+        "Default: turns on snora-design",
+    );
+    sees(
+        usage_path_problems(
+            &page,
+            &edit_manifest("snora", "widgets = [\"dep:snora-widgets\"]", "widgets = []"),
+        ),
+        "Default: does not turn on snora-widgets",
+    );
+    // `design` turns nothing on: Design no longer turns on all three. (Dropping only `dep:snora-design` or only `dep:snora-style`
+    // is not an edit this sees, and rightly: with `widgets` on, `snora-widgets?/design` reaches both through `snora-widgets`' own
+    // `design`, which names them.)
+    sees(
+        usage_path_problems(
+            &page,
+            &edit_manifest(
+                "snora",
+                "design = [\"dep:snora-design\", \"dep:snora-style\", \"snora-widgets?/design\"]",
+                "design = []",
+            ),
+        ),
+        "Design: does not turn on all",
+    );
+    // A non-optional `snora-design` dependency: Minimal turns it on.
+    sees(
+        usage_path_problems(
+            &page,
+            &edit_manifest(
+                "snora",
+                "snora-design = { workspace = true, optional = true }",
+                "snora-design = { workspace = true }",
+            ),
+        ),
+        "Minimal: turns on a widget, style or design crate",
+    );
+    // The page loses a path.
+    sees(
+        usage_path_problems(&page.replace("**Design** —", "**Designs** —"), &manifests),
+        "usage paths are",
+    );
+}
