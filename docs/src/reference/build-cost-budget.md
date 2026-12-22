@@ -376,7 +376,7 @@ builds each, interleaved, each in a fresh target directory.
   claimed as the cause, only that a controlled build does not show it.
 - **No action.**
 
-**The next row, 0.64.0: 0.050729, −9.1%,** inside the threshold, with the same compiler. **0.65.0: 0.051448, +1.4%.** **0.66.0: 0.049272, −4.2%.** **0.67.0: 0.049422, +0.3%.** **0.68.0: 0.04917, −0.5%.** **0.69.0: 0.060444, +22.9%,** over the ~10% threshold: `example_workbench_ms` rose 18.4% (6,902 → 8,175) while `example_hello_ms` fell 3.6%, with the same compiler. **Reproduced locally and attributed** (below). **0.70.0: 0.057719, −4.5%.** **0.71.0: 0.058309, +1.0%.** **0.72.0: 0.057823, −0.8%.** **0.73.0: 0.055205, −4.5%.** **0.74.0: 0.060945, +10.4%,** just over the ~10% threshold, with the same compiler: `example_workbench_ms` rose 3.6% (8,065 → 8,358) while `example_hello_ms` fell 6.1%. Against 0.69.0's 0.060444 it is +0.8%. To be re-measured locally, as the watch points below require, before it is read as a regression.
+**The next row, 0.64.0: 0.050729, −9.1%,** inside the threshold, with the same compiler. **0.65.0: 0.051448, +1.4%.** **0.66.0: 0.049272, −4.2%.** **0.67.0: 0.049422, +0.3%.** **0.68.0: 0.04917, −0.5%.** **0.69.0: 0.060444, +22.9%,** over the ~10% threshold: `example_workbench_ms` rose 18.4% (6,902 → 8,175) while `example_hello_ms` fell 3.6%, with the same compiler. **Reproduced locally and attributed** (below). **0.70.0: 0.057719, −4.5%.** **0.71.0: 0.058309, +1.0%.** **0.72.0: 0.057823, −0.8%.** **0.73.0: 0.055205, −4.5%.** **0.74.0: 0.060945, +10.4%,** just over the ~10% threshold, with the same compiler: `example_workbench_ms` rose 3.6% (8,065 → 8,358) while `example_hello_ms` fell 6.1%. Against 0.69.0's 0.060444 it is +0.8%. **Re-measured, and not reproduced** (below).
 
 ### The 0.69.0 move (+22.9%), reproduced and attributed
 
@@ -393,6 +393,16 @@ interleaved, each in a fresh target directory.
   **+130 ms** (1,260 → 1,390). The other snora crates moved by 10 ms or less.
 - **No action.** The cost is what 0.69 added, about a quarter of a second on this machine, and nothing outside snora
   moved. The next rows are read against 0.060444.
+
+### The 0.74.0 move (+10.4%), not reproduced
+
+Re-measured on 2026-12-22 on worktrees of 0.73.0 and 0.74.0: five cold builds each, interleaved, each in a fresh target
+directory, six jobs, no run paused. Only the hello and workbench steps of `measure-compile-time.sh` were run.
+- **The ratio's median rose 2.8%** (0.0775 → 0.0797): the workbench step's rose 2.4% (2,555 → 2,616 ms), and the cold
+  hello build's fell 0.2% (32,898 → 32,828 ms).
+- **The rise is small, and probably real:** the five ratios of the two tags do not overlap (0.0773 to 0.0778, and 0.0780 to
+  0.0807). It is about 60 ms, and well inside the threshold, so it is not attributed.
+- **No action.** The rest of the runner's 10.4% is the runner's own variance.
 
 ### Watch points
 
