@@ -37,6 +37,7 @@ These constrain what *can* be on the roadmap:
   deprecated in 0.75 and removed in 0.78, and D-3 and D-4 reopen. Its unit is built.
 - **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), the press** (an inner ring, L-3): a
   pressed control shows it on every preset. It ships at the first cut after it is ready.
+  Its [handoff](rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit2-handoff.md) is written.
 - **Two faults in how a control keeps its focus, to be written as an RFC:**
   - since 0.69 the side bar and the tab bar take time that grows with the square of their item count (RFC-155);
   - a control that is disabled while focused, and enabled again before any event, shows its focus beside the new one (arama,
