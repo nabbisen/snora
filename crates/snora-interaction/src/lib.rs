@@ -16,7 +16,7 @@
 //! `snora` and `snora-widgets` cannot be, without it; it is **versioned in
 //! lockstep with them**, and its public items are there for those two crates.
 //! (`contrast`'s `AA_TEXT` and `relative_luminance` are used by neither; nor is `ToastReport`, deprecated in 0.73.0 and
-//! removed in 0.76.0.)
+//! removed in 0.76.0; nor is `keeps_place`, deprecated in 0.75.0 and removed in 0.78.0.)
 //!
 //! **Not for applications: every public item says so on its own page,** in a line that
 //! names who uses it, so that a reader who arrives at `Control` from a search, and never

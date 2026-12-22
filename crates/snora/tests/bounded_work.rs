@@ -39,9 +39,10 @@
 //! `LogicalRow` of N children, a layout with every surface populated plus N toasts, and an open menu of N items (the last four measured
 //! 11 to 12x in RFC-155 Unit 0, request C). **The tests take turns** (`alone`): run on every core at once, the 1,000-toast time of a
 //! case read 9.6 to 62 ms against 7 ms alone, and the menu's ratio went from 10 to 24 and back, with no change in the code; taking
-//! turns, thirty ratios in six runs were 9.4 to 13.2. **The side bar and the tab bar are not
-//! here**: 10x their items takes 57 to 64x the time today (RFC-155 request C, D-5), so a bound for them would fail; it joins this
-//! file with the fix. The header's menu titles have not been timed yet.
+//! turns, thirty ratios in six runs were 9.4 to 13.2. **The side bar, the tab bar and the header's
+//! menu titles are here too** (RFC-157 Unit 2, R-4): they were not, because 10x their items took 68x, 76x and 75x the time (each item
+//! named every other item of its bar, 0.69 to 0.74; RFC-155 request C, D-5; RFC-157 F-2); a bar now names its items once, and 10x the
+//! items takes about 11x. Each is timed at 1,000 and 10,000 items, building and laying out the bar.
 //!
 //! **One test here is not a timing**: `prefabs_draw_every_item_they_are_given` counts what is drawn (the performance page's "prefabs
 //! render every item"), and runs in every build; the others are `#[ignore]`d timings and run in release.

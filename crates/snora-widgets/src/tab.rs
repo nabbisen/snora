@@ -27,7 +27,6 @@ use iced::{
 };
 
 use snora_core::{LayoutDirection, TabAction, TabBar};
-use snora_interaction::keeps_place;
 
 use crate::direction::{LogicalRow, row_dir};
 use crate::icon::icon_beside_label;
@@ -148,15 +147,21 @@ where
         .wrapping(geometry.bar_gap)
         .align_y(Center);
 
-    // What the bar's tabs are called, which is how a pressed one is told apart after a rebuild.
+    // What the bar's tabs are called, named once, which is how a pressed one is told apart after a rebuild: each tab takes the next
+    // place (RFC-157 R-3).
     let names: Vec<String> = bar.tabs.iter().map(|tab| tab.label.clone()).collect();
     // Each tab carries its place in the bar **as declared**, so a shortcut to
     // "tab 3" finds it whichever way the row is mirrored (RFC-116 R-2).
-    for (index, tab) in bar.tabs.into_iter().enumerate() {
+    for (index, (tab, place)) in bar
+        .tabs
+        .into_iter()
+        .zip(snora_interaction::Places::new(&names))
+        .enumerate()
+    {
         let is_active = tab.id == active;
         tab_row = tab_row.push(render_tab(
             tab,
-            (&names, index),
+            (place, index),
             is_active,
             on_action,
             &geometry,
@@ -191,8 +196,8 @@ where
 /// its bottom edge; inactive tabs look like flat text buttons.
 fn render_tab<'a, Message, TabId, F>(
     tab: snora_core::Tab<TabId>,
-    // What the bar's tabs are called, and which of them this one is.
-    (names, index): (&[String], usize),
+    // Which place this tab has among the bar's, and where it is as declared.
+    (place, index): (snora_interaction::ItemPlace, usize),
     is_active: bool,
     on_action: &'a F,
     geometry: &TabGeometry,
@@ -223,7 +228,7 @@ where
     // RFC-116: `control` in place of `button`, so a tab is a focus target
     // and Enter and Space press it. It keeps its place, so it keeps focus
     // after it switches the view, whatever the new view holds (RFC-120).
-    let pressable = keeps_place(
+    let pressable = place.keep(
         control(
             content,
             {
@@ -237,8 +242,6 @@ where
         .on_press_with(move || on_action(TabAction::Pressed(id_for_msg.clone())))
         .tag(snora_interaction::Role::Tab, index)
         .padding(Padding::from([geometry.tab_pad_y, geometry.tab_pad_x])),
-        names,
-        index,
     );
 
     // The underline is its own element (RFC-102 R-1), laid over the

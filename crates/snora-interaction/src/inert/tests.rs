@@ -844,15 +844,15 @@ fn an_id_that_stays_the_same_is_not_warned_about() {
 
 #[test]
 fn snoras_own_chrome_is_never_warned_about() {
-    use crate::keeps_place;
+    use crate::Places;
     let bar = ["a", "b", "c"];
     let chrome = |extra: bool| -> Element<'static, Msg> {
         let mut rows: Vec<Element<'static, Msg>> = Vec::new();
         if extra {
             rows.push(saying(9, "before").into());
         }
-        for (i, name) in bar.iter().enumerate() {
-            rows.push(keeps_place(saying(i as u8, name), &bar, i).into());
+        for (i, (name, place)) in bar.iter().zip(Places::new(&bar)).enumerate() {
+            rows.push(place.keep(saying(i as u8, name)).into());
         }
         column_of(rows)
     };

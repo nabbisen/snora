@@ -15,7 +15,7 @@ use iced::{
 
 use snora_core::{LayoutDirection, Menu, MenuAction};
 pub(crate) use snora_interaction::scrollbar_style;
-use snora_interaction::{MenuAnchor, MenuPart, keeps_place};
+use snora_interaction::{ItemPlace, MenuAnchor, MenuPart};
 
 use crate::direction::LogicalRow;
 use crate::icon::icon_beside_label;
@@ -107,8 +107,8 @@ pub(crate) fn build_menu<'a, Message, MenuId, MenuItemId, F>(
     on_action: &'a F,
     is_active: bool,
     geometry: MenuGeometry,
-    // For a header menu: what the header's titles are called, and which one this is.
-    title_of: Option<(&[String], usize)>,
+    // For a header menu: its title's place among the header's titles.
+    title_place: Option<ItemPlace>,
 ) -> Element<'a, Message>
 where
     Message: Clone + 'a,
@@ -148,8 +148,8 @@ where
     .on_press(trigger_msg);
     // A header menu's title does not move when the page changes, so it gets focus back when its
     // menu closes, whatever the page gained or lost (RFC-119).
-    let trigger = match title_of {
-        Some((titles, index)) => keeps_place(trigger, titles, index),
+    let trigger = match title_place {
+        Some(place) => place.keep(trigger),
         // A menu on its own (`render_menu`) has no title list to be found by, and no id an application can
         // give: the debug warning never asks for one (RFC-149).
         None => snora_interaction::unwarned(trigger),

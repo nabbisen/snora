@@ -398,9 +398,15 @@ where
 
     let mut col = column![].spacing(geometry.gap).align_x(Alignment::Center);
 
-    // What the rail's items are called, which is how a pressed one is told apart after a rebuild.
+    // What the rail's items are called, named once, which is how a pressed one is told apart after a rebuild: each item takes the
+    // next place (RFC-157 R-3).
     let names: Vec<String> = side_bar.items.iter().map(|i| i.tooltip.clone()).collect();
-    for (index, item) in side_bar.items.into_iter().enumerate() {
+    for (index, (item, place)) in side_bar
+        .items
+        .into_iter()
+        .zip(snora_interaction::Places::new(&names))
+        .enumerate()
+    {
         let is_active = item.view_id == side_bar.active;
         // 1 em of the label size its name would have (RFC-115's
         // amendment): the Tooltip form shows no name on the rail, but the
@@ -433,8 +439,7 @@ where
             button_radius,
             geometry.control,
             tooltip_body.text_size,
-            &names,
-            index,
+            place,
         )
         .on_press(item.on_press.clone())
         // A shortcut to this item finds it by this (RFC-116 R-2).
@@ -504,23 +509,16 @@ fn rail_item<'a, Message>(
     button_radius: f32,
     geometry: ControlGeometry,
     label_size: Option<f32>,
-    names: &[String],
-    index: usize,
+    place: snora_interaction::ItemPlace,
 ) -> snora_interaction::Control<'a, Message> {
     // It keeps its place, so it keeps focus after it switches the view (RFC-120).
-    snora_interaction::keeps_place(
-        crate::style::control(
-            content,
-            move |theme: &Theme, status| {
-                sidebar_button_style(theme, status, is_active, button_radius)
-            },
-            geometry,
-            label_size,
-            crate::style::page_background,
-        ),
-        names,
-        index,
-    )
+    place.keep(crate::style::control(
+        content,
+        move |theme: &Theme, status| sidebar_button_style(theme, status, is_active, button_radius),
+        geometry,
+        label_size,
+        crate::style::page_background,
+    ))
 }
 
 /// A rail that names its items on the rail itself (RFC-114).
@@ -572,9 +570,15 @@ where
 
     let mut col = column![].spacing(geometry.gap).align_x(align);
 
-    // What the rail's items are called, which is how a pressed one is told apart after a rebuild.
+    // What the rail's items are called, named once, which is how a pressed one is told apart after a rebuild: each item takes the
+    // next place (RFC-157 R-3).
     let names: Vec<String> = side_bar.items.iter().map(|i| i.tooltip.clone()).collect();
-    for (index, item) in side_bar.items.into_iter().enumerate() {
+    for (index, (item, place)) in side_bar
+        .items
+        .into_iter()
+        .zip(snora_interaction::Places::new(&names))
+        .enumerate()
+    {
         let is_active = item.view_id == side_bar.active;
         let button_radius = geometry.button_radius;
 
@@ -636,8 +640,7 @@ where
             button_radius,
             geometry.control,
             geometry.label_size,
-            &names,
-            index,
+            place,
         )
         .on_press(item.on_press.clone())
         .tag(snora_interaction::Role::SideBarItem, index)

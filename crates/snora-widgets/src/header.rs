@@ -145,9 +145,13 @@ where
         .align_y(Center)
         .spacing(geometry.gap);
 
-    // What the header's titles are called, which is how one is told apart after a rebuild.
+    // What the header's titles are called, named once, which is how one is told apart after a rebuild: each menu takes the next place
+    // (RFC-157 R-3).
     let titles: Vec<String> = menus.iter().map(|menu| menu.label.clone()).collect();
-    for (index, menu) in menus.into_iter().enumerate() {
+    for (menu, place) in menus
+        .into_iter()
+        .zip(snora_interaction::Places::new(&titles))
+    {
         let is_active = active_menu_id == Some(&menu.id);
         start_group = start_group.push(build_menu(
             menu,
@@ -160,7 +164,7 @@ where
                 anchored: Some(direction == LayoutDirection::Rtl),
                 direction,
             },
-            Some((&titles, index)),
+            Some(place),
         ));
     }
 
