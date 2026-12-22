@@ -199,6 +199,8 @@ restate the guide's content.
     # At the 0.74 cut three self-tests had 0.73 written in them. Two were
     # found before the push; the third turned the release commit red, because
     # only four of these files had been run after the bump.
+    # A fourth reads the budget CSVs' last row, so only the bots' rows broke
+    # it: run project_checks again in the budget commit after the tag.
 [ ] Before committing the release, confirm the INDEX holds the release:
     `git diff --cached --stat` must show Cargo.toml's version bump and
     the CHANGELOG roll. Chain the staging and the commit so a failed

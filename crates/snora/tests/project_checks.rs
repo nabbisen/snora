@@ -3612,7 +3612,10 @@ mod budget_verdicts {
         fails(
             "verdicts-over-the-bar",
             &[(SIZE_CSV, &last, &over)],
-            "indicator 2's Met? cell is **No**; the last row (0.73.0) has widgets_diff_bytes 200000, over the bar",
+            &format!(
+                "indicator 2's Met? cell is **No**; the last row ({}) has widgets_diff_bytes 200000, over the bar",
+                fields[0]
+            ),
         );
         // The cell says met while the size is under the bar.
         fails(

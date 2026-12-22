@@ -376,7 +376,7 @@ builds each, interleaved, each in a fresh target directory.
   claimed as the cause, only that a controlled build does not show it.
 - **No action.**
 
-**The next row, 0.64.0: 0.050729, −9.1%,** inside the threshold, with the same compiler. **0.65.0: 0.051448, +1.4%.** **0.66.0: 0.049272, −4.2%.** **0.67.0: 0.049422, +0.3%.** **0.68.0: 0.04917, −0.5%.** **0.69.0: 0.060444, +22.9%,** over the ~10% threshold: `example_workbench_ms` rose 18.4% (6,902 → 8,175) while `example_hello_ms` fell 3.6%, with the same compiler. **Reproduced locally and attributed** (below). **0.70.0: 0.057719, −4.5%.** **0.71.0: 0.058309, +1.0%.** **0.72.0: 0.057823, −0.8%.** **0.73.0: 0.055205, −4.5%.**
+**The next row, 0.64.0: 0.050729, −9.1%,** inside the threshold, with the same compiler. **0.65.0: 0.051448, +1.4%.** **0.66.0: 0.049272, −4.2%.** **0.67.0: 0.049422, +0.3%.** **0.68.0: 0.04917, −0.5%.** **0.69.0: 0.060444, +22.9%,** over the ~10% threshold: `example_workbench_ms` rose 18.4% (6,902 → 8,175) while `example_hello_ms` fell 3.6%, with the same compiler. **Reproduced locally and attributed** (below). **0.70.0: 0.057719, −4.5%.** **0.71.0: 0.058309, +1.0%.** **0.72.0: 0.057823, −0.8%.** **0.73.0: 0.055205, −4.5%.** **0.74.0: 0.060945, +10.4%,** just over the ~10% threshold, with the same compiler: `example_workbench_ms` rose 3.6% (8,065 → 8,358) while `example_hello_ms` fell 6.1%. Against 0.69.0's 0.060444 it is +0.8%. To be re-measured locally, as the watch points below require, before it is read as a regression.
 
 ### The 0.69.0 move (+22.9%), reproduced and attributed
 
@@ -420,7 +420,7 @@ a step-change in the ratio without a corresponding, explicable change to
 `example_workbench_ms`'s or `example_hello_ms`'s own dependency graph.
 
 **No absolute ceiling on `build_widgets_ms`.** A 30 000 ms ceiling stood here,
-mapped to indicator 1. A cold build exceeds it on 62 of the 63 rows (0.73.0), so it
+mapped to indicator 1. A cold build exceeds it on 64 of the 65 rows (0.74.0), so it
 warned on every release and told nobody anything, and RFC-062 had already
 moved indicator 1 to its own measurement. It is retired here, and the warning
 in `build-cost.yaml` goes with it in 0.67.

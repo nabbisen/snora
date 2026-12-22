@@ -14,7 +14,8 @@ pages is a CSV number: the pages are full of thresholds, dates, run counts and h
        - "moved +1,280 B from 0.65.0's 106,112": the earlier release is the **previous row's**, 106,112 is its
          `widgets_diff_bytes`, and the move is the difference;
        - "`engine_bytes` rose 384 and `widgets_bytes` 1,664", "`design_bytes` fell 39,680", "`design_diff_bytes` is −31,616":
-         each against the two rows (direction word included);
+         each against the two rows (direction word included; `widgets_bytes` takes `engine_bytes`'s word unless it has its
+         own, as in "`engine_bytes` fell 1,408 and `widgets_bytes` rose 7,424");
        - "(rustc 1.100.0, `ubuntu-latest` in both rows)": both rows carry that compiler and runner; or, when the
          compiler changed between the rows, "not a clean comparison (rustc A → B, `ubuntu-latest` in both rows)", with A
          the previous row's compiler and B the last row's.
@@ -116,9 +117,10 @@ def check_a():
         (ok if v0 == prev["version"] else bad)(f"A: the earlier release is {v0} in the cell, {prev['version']} (the previous row) in the CSV")
         (ok if pv == int(prev["widgets_diff_bytes"]) else bad)(f"A: {v0}'s widgets_diff_bytes is {pv} in the cell, {prev['widgets_diff_bytes']} in the CSV")
         (ok if d == last_v - int(prev["widgets_diff_bytes"]) else bad)(f"A: the move is {d:+d} in the cell, {last_v - int(prev['widgets_diff_bytes']):+d} by the CSV")
-    m = find(r"`engine_bytes` (rose|fell) ([\d,]+) and `widgets_bytes` ([\d,]+)", "'engine_bytes rose N and widgets_bytes M'")
+    m = find(r"`engine_bytes` (rose|fell) ([\d,]+) and `widgets_bytes` (?:(rose|fell) )?([\d,]+)",
+             "'engine_bytes rose N and widgets_bytes [rose|fell] M'")
     if m:
-        for col, word, amount in (("engine_bytes", m.group(1), num(m.group(2))), ("widgets_bytes", m.group(1), num(m.group(3)))):
+        for col, word, amount in (("engine_bytes", m.group(1), num(m.group(2))), ("widgets_bytes", m.group(3) or m.group(1), num(m.group(4)))):
             diff = int(last[col]) - int(prev[col])
             want = amount if word == "rose" else -amount
             (ok if diff == want else bad)(f"A: {col} {word} {amount} in the cell; the CSV's change is {diff:+d}")

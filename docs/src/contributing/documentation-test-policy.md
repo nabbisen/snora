@@ -124,9 +124,10 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.73.0**, read from CI's Rust quality gate on the release commit (`b031914`): the sum of each crate's doc-test
-summary lines. Against 0.72.0: `snora-core` −2, the two examples on the toast relay's items removed with them
-(RFC-148). Nothing else moved.
+As of **0.74.0** (`f99434e`), from `cargo test -p <crate> --doc` run once for each crate, with `--all-features` for all but
+`snora-core` and `snora-design`: the sum of the crate's doc-test summary lines. Against 0.73.0: `snora-widgets` +1 and
+`snora` +1. Nothing else moved. Do not read the counts off CI's log by position: its `Doc-tests` headers and its result
+lines are two streams, and a header there can stand above another target's result.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
@@ -134,9 +135,9 @@ summary lines. Against 0.72.0: `snora-core` −2, the two examples on the toast 
 | `snora-design` | 16 | 0 |
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 0 | 0 |
-| `snora-widgets` | 14 | 0 |
-| `snora` | 19 | 2 |
-| **Total** | **82** | **3** |
+| `snora-widgets` | 15 | 0 |
+| `snora` | 20 | 2 |
+| **Total** | **84** | **3** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the
