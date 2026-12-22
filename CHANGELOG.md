@@ -46,6 +46,20 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   `palette.focus` until it is removed, so a read of it on a preset returns the color drawn; setting it changes nothing. Build your own
   by copying a preset's `focus` and setting its fields (`let mut focus = Tokens::light().focus;`), and put the color in `palette.focus`.
   A struct literal of `FocusTokens` still has to name `ring_color` until 0.78, and the compiler warns at it.
+- **`snora_interaction::keeps_place` is deprecated since 0.75 and removed in 0.78 (RFC-157).** It is for snora's own bars, not for
+  applications. It names every other item of the bar for each control it is given, so a bar of n items costs n times n; it keeps its
+  signature and its result until it is removed. Use `Places::new(&names)` once per bar and `ItemPlace::keep(control)` for each item
+  (below, under Fixed).
+
+### Fixed
+
+- **The side bar, the tab bar and the header's menu titles no longer take time that grows with the square of their items (RFC-157).**
+  Since 0.69 each item named every other item of its bar, so 10 times the items took 68 to 76 times as long (about 10 ms to build 1,000
+  items, 0.55 to 0.75 s for 10,000); a bar now names its items once, and 10 times the items takes about 10 times as long. Nothing
+  changes in what is drawn or in where focus goes after a press. For a direct user of `snora-interaction` (it is for snora's own
+  crates): `Places::new(&names)` makes the places of a bar's items in one pass, and each item takes the next place and keeps its
+  control with `ItemPlace::keep(control)`; there is no bar and no index to give. The three bars join `bounded_work.rs` under its bound
+  of 20 times.
 
 ## [0.74.0] — 2026-12-22
 

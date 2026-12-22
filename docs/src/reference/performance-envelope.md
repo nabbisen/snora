@@ -18,13 +18,13 @@ None of these should ever grow superlinearly. If a regression appears
 (e.g. a toast loop that clones the queue O(n) times per render), it is a
 bug, not a trade-off.
 
-**One is open (found 2026-12-19, RFC-155):** since 0.69, the side bar, the
-tab bar and the header's menu titles take time that grows with the square
+**One was open, and is fixed from 0.75 (found 2026-12-19, RFC-155; RFC-157):** from 0.69 to 0.74, the side bar, the
+tab bar and the header's menu titles took time that grew with the square
 of their item count: about 10 ms to build 1,000 items, and 0.55 to 0.75 s
-for 10,000. Each item takes note of every other item's name, which keeps
-focus on an item that its own press renamed. By the rule above it is a
-bug. It is fixed in its own change, and the three join `bounded_work.rs`
-with the fix. *(Corrected 2026-12-22: the header was not named here; it had
+for 10,000 (10 times the items took 68 to 76 times as long). Each item took note of every other item's name, which keeps
+focus on an item that its own press renamed. By the rule above it was a
+bug. **From 0.75 a bar names its items once:** 10 times the items takes about 10 times as long, and the three bars are held by
+`bounded_work.rs` with the rest. *(Corrected 2026-12-22: the header was not named here; it had
 not been timed.)*
 
 ## Measured at scale, and asserted (RFC-105)
@@ -32,8 +32,8 @@ not been timed.)*
 The commitments above are asserted, not only stated. `crates/snora/tests/bounded_work.rs`
 lays out **N = 1,000** and **10 × N** toasts and asserts that the larger run
 costs **under 20×** the smaller: linear is about 10×, `n^1.3` is 20×, and quadratic
-about 100×. A list's diff, a `LogicalRow`, a layout with every surface populated and an
-open menu are held to the same 20×. The timing tests are `#[ignore]`d and run in release as their own CI step. A ratio,
+about 100×. A list's diff, a `LogicalRow`, a layout with every surface populated, an
+open menu, and (from 0.75) the side bar, the tab bar and the header's menu titles are held to the same 20×. The timing tests are `#[ignore]`d and run in release as their own CI step. A ratio,
 rather than a time limit, keeps them independent of the machine.
 
 Recorded measurement, not a threshold (release build, tiny-skia, Ryzen 9 9950X,
