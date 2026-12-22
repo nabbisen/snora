@@ -607,8 +607,10 @@ jobs:
     # sweeps on wgpu" runs the three sweeps, which took about 580 of this job's
     # 1,674 s when they were part of it.
     # `scripts/rendered-targets.sh check` holds that each target runs in exactly
-    # one of the two. **If either passes 25 minutes on CI, tell the architect**
-    # (the ruling that split them).
+    # one of the two. **If either passes 25 minutes on CI, tell the architect.**
+    # **A job is split when two of the last ten runs on `main` pass it** (owner,
+    # 2026-12-22): one slow run is a slow runner. The first was 25:37, on
+    # 73aced6; the four runs before it took 15:40 to 19:44.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the font set's extra face (RFC-155 A-3)
@@ -806,7 +808,7 @@ jobs:
     # The three sweeps on wgpu (0.71): the same targets as the tiny-skia job above, on the renderer applications get, where
     # what is drawn (and so a contrast read from it) can differ. They were part of "Rendered tests on wgpu"; a job of their
     # own keeps that one short. They record no parity rows, so `renderer-parity` does not wait for this job.
-    # **If either wgpu job passes 25 minutes on CI, tell the architect.**
+    # **If either wgpu job passes 25 minutes on CI, tell the architect** (when it is split: "Rendered tests on wgpu", above).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the font set's extra face (RFC-155 A-3)
