@@ -166,6 +166,12 @@ pub(crate) struct PressMark {
     pub(crate) went_disabled: bool,
 }
 
+/// A control **let go of focus by itself** (it was disabled while it had it), and has not had focus since (RFC-157 A-5). Reported to an
+/// operation with the control's id, so that [`crate::follow`] does not take the id's choice back to it when it is enabled again: the id
+/// was chosen while the control was focused, and the reader's place has moved on (Tab carries on from it, and focus is not given back).
+#[derive(Debug)]
+pub(crate) struct LetGo;
+
 /// What a control declares about its own press, for the tracker (RFC-120, RFC-137).
 ///
 /// **One or the other, never both:** a control that goes away cannot also keep focus, and a
@@ -340,6 +346,8 @@ pub(crate) struct State {
     /// Set when the control publishes its message; read and cleared by
     /// [`crate::Inert`]'s tracker through `operation.custom` (RFC-120).
     mark: PressMark,
+    /// The control let go of focus by itself, and has not had it since (RFC-157 A-5): see [`LetGo`].
+    let_go: bool,
     /// Tab's starting point (RFC-121 R-2): set by a click on this control,
     /// cleared by a press anywhere else. It is not focus, and draws nothing.
     start: crate::sequence::Start,
@@ -354,6 +362,7 @@ impl Focusable for State {
 
     fn focus(&mut self) {
         self.is_focused = true;
+        self.let_go = false;
     }
 
     fn unfocus(&mut self) {
@@ -763,6 +772,7 @@ where
             let state = tree.state.downcast_mut::<State>();
             if state.is_focused {
                 state.start.set();
+                state.let_go = true;
             }
             state.is_focused = false;
             state.is_pressed = false;
@@ -867,6 +877,10 @@ where
         }
         if self.on_press.is_some() {
             operation.focusable(Some(&self.id), bounds, state);
+            // Right after its focus target, so the one who is counting ids can take it back (RFC-157 A-5).
+            if state.let_go {
+                operation.custom(Some(&self.id), bounds, &mut LetGo);
+            }
             // Which state this is, and how far past the bounds a scroll into view has to reach
             // (RFC-147).
             let mut report = crate::into_view::FocusReport {

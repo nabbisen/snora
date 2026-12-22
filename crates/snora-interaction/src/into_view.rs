@@ -214,6 +214,18 @@ struct Search<'a> {
     id: &'a Id,
     seen: usize,
     matches: Matches,
+    /// The last target that carries the id, counted when the next one comes or the walk ends: a control that **let go of focus by
+    /// itself** is then not a match (RFC-157 A-5).
+    held: Option<usize>,
+}
+
+impl Search<'_> {
+    fn commit(&mut self) {
+        if let Some(at) = self.held.take() {
+            self.matches.count += 1;
+            self.matches.first.get_or_insert(at);
+        }
+    }
 }
 
 impl Operation for Search<'_> {
@@ -222,11 +234,18 @@ impl Operation for Search<'_> {
     }
 
     fn focusable(&mut self, id: Option<&Id>, _bounds: Rectangle, _state: &mut dyn Focusable) {
+        self.commit();
         if id == Some(self.id) {
-            self.matches.count += 1;
-            self.matches.first.get_or_insert(self.seen);
+            self.held = Some(self.seen);
         }
         self.seen += 1;
+    }
+
+    fn custom(&mut self, id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+        // A control reports it right after its focus target.
+        if id == Some(self.id) && state.is::<crate::control::LetGo>() {
+            self.held = None;
+        }
     }
 }
 
@@ -243,10 +262,12 @@ pub(crate) fn search<Message>(
         id,
         seen: 0,
         matches: Matches::default(),
+        held: None,
     };
     content
         .as_widget_mut()
         .operate(tree, layout, renderer, &mut walk);
+    walk.commit();
     walk.matches
 }
 

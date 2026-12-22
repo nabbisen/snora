@@ -826,3 +826,139 @@ fn f6_counts_from_the_latest_starting_point() {
         "F6 from B's zone, the body, goes to the footer"
     );
 }
+
+// ---- A control with an application id (RFC-157 A-5) ----------------------------------------------------------------------------
+
+/// How B is built: with an id the application chose (`id`), or one that also declares it keeps focus (`keeps_focus`).
+#[derive(Clone, Copy, Debug)]
+enum Named {
+    Id,
+    KeepsFocus,
+}
+fn b_named(kind: Named, on: bool) -> Element<'static, Msg> {
+    let b = snora::control(text("B"), Ltr);
+    let b = match kind {
+        Named::Id => b.id("let-go-b"),
+        Named::KeepsFocus => b.keeps_focus("let-go-b"),
+    };
+    if on {
+        b.on_press(Msg::Go('B')).into()
+    } else {
+        b.into()
+    }
+}
+fn page_named(l: Layout, kind: Named, b_on: bool) -> Element<'static, Msg> {
+    let body: Element<'static, Msg> = match l {
+        Layout::Column => column![
+            ctl('A', true),
+            b_named(kind, b_on),
+            ctl('C', true),
+            ctl('D', true)
+        ]
+        .into(),
+        Layout::NestedRow => column![
+            ctl('A', true),
+            row![b_named(kind, b_on), ctl('C', true)],
+            ctl('D', true)
+        ]
+        .into(),
+        Layout::List => snora::list(
+            ['A', 'B', 'C', 'D'],
+            |c| *c,
+            move |c| {
+                if c == 'B' {
+                    column![b_named(kind, b_on)].into()
+                } else {
+                    column![ctl(c, true)].into()
+                }
+            },
+        )
+        .into(),
+    };
+    snora::render(AppLayout::new(body))
+}
+
+/// **A control with an application's `id` does not get focus back when it is enabled again** (RFC-157 A-5, Q-3: "enabling it again
+/// does not give focus back", with no exception for an id). RFC-149 follows the id the application chose, and it chose B's while B had
+/// focus: with no redraw between the disabling and the enabling it gave B focus back. B is disabled by the application or by its own
+/// Enter, with and without a redraw before it is enabled again, in three layouts and for both ways of having an id. And **a
+/// redraw while it is disabled** drops the choice, as it did before.
+#[test]
+fn enabling_a_control_with_an_id_does_not_give_focus_back() {
+    let mut failures = Vec::new();
+    for l in LAYOUTS {
+        for kind in [Named::Id, Named::KeepsFocus] {
+            for cause in ["the application", "Enter"] {
+                for redraw in [false, true] {
+                    let start = || {
+                        let mut r = Rig::new(page_named(l, kind, true));
+                        r.focus_at(1);
+                        r.redraw();
+                        if cause == "Enter" {
+                            r.enter();
+                            assert!(
+                                r.messages.contains(&Msg::Go('B')),
+                                "premise: Enter pressed B"
+                            );
+                        }
+                        let mut r = r.rebuilt_quiet(page_named(l, kind, false));
+                        if redraw {
+                            r.redraw();
+                        }
+                        r
+                    };
+                    let again = || {
+                        let mut r = start().rebuilt_quiet(page_named(l, kind, true));
+                        r.redraw();
+                        r
+                    };
+                    let at = format!("{l:?}, {kind:?}, {cause}, event={redraw}");
+                    let mut r = again();
+                    let focus = who(&mut r, [true; 4]);
+                    let ring = ring_drawn_named(&mut r, l, kind);
+                    let mut r = again();
+                    r.tab(false);
+                    let tab = who(&mut r, [true; 4]);
+                    if (focus.as_str(), ring, tab.as_str()) != ("-", false, "C") {
+                        failures.push(format!("{at}: enabled again: focus={focus}, ring drawn={ring}, Tab->{tab} (wanted -, false, C)"));
+                    }
+                    // While it is disabled: nothing focused, Tab to C.
+                    let mut r = start();
+                    r.tab(false);
+                    let tab = who(&mut r, OFF);
+                    if tab != "C" {
+                        failures.push(format!("{at}: disabled: Tab->{tab} (wanted C)"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn ring_drawn_named(r: &mut Rig<Msg>, l: Layout, kind: Named) -> bool {
+    let mut clean = Rig::new(page_named(l, kind, true));
+    clean.redraw();
+    r.redraw();
+    ring_on(r, &mut clean).is_some()
+}
+
+/// **RFC-149's following by id still works** for what it is for: the application focuses B by its id, the page is rebuilt with B
+/// elsewhere, and focus is where B is. (A control that is still enabled is not let go: `let_go` is for one that was disabled.)
+#[test]
+fn the_ids_choice_is_still_followed_for_a_control_that_stayed_enabled() {
+    for l in LAYOUTS {
+        for kind in [Named::Id, Named::KeepsFocus] {
+            let mut r = Rig::new(page_named(l, kind, true));
+            r.focus_at(1);
+            r.redraw();
+            let mut r = r.rebuilt_quiet(page_named(l, kind, true));
+            r.redraw();
+            assert_eq!(
+                who(&mut r, [true; 4]),
+                "B",
+                "{l:?}, {kind:?}: B is still focused after an ordinary rebuild"
+            );
+        }
+    }
+}
