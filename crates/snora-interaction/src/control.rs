@@ -335,9 +335,44 @@ pub fn unwarned<'a, Message>(mut control: Control<'a, Message>) -> Control<'a, M
     control
 }
 
+/// The key that set a held key press (RFC-151 Unit 2), and how its release is told from another key's.
+///
+/// **The release is the key's own, not "a key's".** A press by Space is ended by Space's release; Enter's release, a
+/// Shift's, or a Tab's, leaves it. The physical key identifies it when both events carry a code, because the logical
+/// `key` can change between down and up (a layout group or a modifier changing what the key reads as); when either has
+/// no code (`Physical::Unidentified`), the logical key does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct HeldKey {
+    physical: keyboard::key::Physical,
+    key: keyboard::Key,
+}
+
+impl HeldKey {
+    fn of(key: &keyboard::Key, physical: &keyboard::key::Physical) -> Self {
+        Self {
+            physical: *physical,
+            key: key.clone(),
+        }
+    }
+
+    /// Whether a release of `key` (at `physical`) is this key's.
+    fn is_released_by(&self, key: &keyboard::Key, physical: &keyboard::key::Physical) -> bool {
+        match (&self.physical, physical) {
+            (keyboard::key::Physical::Code(a), keyboard::key::Physical::Code(b)) => a == b,
+            _ => &self.key == key,
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct State {
     is_pressed: bool,
+    /// **The key press that is held** (RFC-151 Unit 2): set by the key-down that publishes (Enter or Space, no
+    /// Ctrl, Alt or logo key, not a repeat, focused, enabled), and **cleared**, never only hidden, by the release of
+    /// that key, by the control losing focus (an operation too), by the window's `Unfocused`, by the control being
+    /// disabled at the rebuild, by a pointer press elsewhere, and by a layer covering the control. While it is set the
+    /// status is `Pressed`, wherever the cursor is.
+    held: Option<HeldKey>,
     is_focused: bool,
     /// The focus the control last **told the application about**
     /// ([`Control::on_focus_change`]): focus changes by an operation, which no
@@ -474,6 +509,12 @@ impl<Message> Control<'_, Message> {
     ) -> button::Status {
         if self.on_press.is_none() {
             button::Status::Disabled
+        } else if state.held.is_some() && state.is_focused {
+            // A held key press shows as a pointer's does, wherever the cursor is (RFC-151 Unit 2).
+            // **`is_focused` here is one of a pair** (K, with O: the `!state.is_focused` clause in `update`). Each is redundant
+            // alone, because `operate` also clears the hold on a control that has lost focus; together they are all that stops a
+            // control clicked away from, with no tracker around it, from drawing pressed in the frame after the click. Keep both.
+            button::Status::Pressed
         } else if cursor.is_over(bounds) {
             if state.is_pressed {
                 button::Status::Pressed
@@ -1010,6 +1051,21 @@ where
             if is_press && !cursor.is_over(bounds) {
                 state.start.clear();
             }
+
+            // **The held key press ends with its key's release** (RFC-151 Unit 2), and another key's release
+            // leaves it. Before the captured-event return below, on purpose: another widget may have captured
+            // the release, and the press would stick.
+            if let Event::Keyboard(keyboard::Event::KeyReleased {
+                key, physical_key, ..
+            }) = event
+                && state
+                    .held
+                    .as_ref()
+                    .is_some_and(|held| held.is_released_by(key, physical_key))
+            {
+                state.held = None;
+                shell.request_redraw();
+            }
         }
 
         if shell.is_event_captured() {
@@ -1062,6 +1118,7 @@ where
             // handle one and not the other, and nothing would say so.
             Event::Keyboard(keyboard::Event::KeyPressed {
                 key,
+                physical_key,
                 repeat,
                 modifiers,
                 ..
@@ -1083,6 +1140,12 @@ where
                     if !repeat && let Some(message) = on_press.get() {
                         shell.publish(message);
                         state.mark.acted = true;
+                        // **The press is held until its key is let go** (RFC-151 Unit 2). The first key keeps
+                        // it: a second key pressed while one is held publishes, as it always did, and does not
+                        // take the hold over, so the first key's release is what ends it.
+                        if state.held.is_none() {
+                            state.held = Some(HeldKey::of(key, physical_key));
+                        }
                     }
                     shell.capture_event();
                 } else if enabled
@@ -1267,6 +1330,8 @@ where
 
 #[cfg(test)]
 mod behaviour_tests;
+#[cfg(test)]
+mod key_press_tests;
 #[cfg(test)]
 mod place_tests;
 #[cfg(test)]
