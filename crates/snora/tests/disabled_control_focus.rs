@@ -1151,3 +1151,190 @@ fn a_focus_task_by_the_fields_id_reaches_it_and_not_a_disabled_one() {
         assert_eq!(who(&mut r, OFF), "-", "{l:?}: and not a disabled one");
     }
 }
+
+// ---- A cover closing over a disabled control (RFC-157 A-6) --------------------------------------------------------------------
+
+/// The page of `page_of`, and a dialog (`X`, `Y`) over it when `dialog` is set.
+fn page_cover(l: Layout, on: [bool; 4], dialog: bool) -> Element<'static, Msg> {
+    let body: Element<'static, Msg> = match l {
+        Layout::Column => column![
+            ctl('A', on[0]),
+            ctl('B', on[1]),
+            ctl('C', on[2]),
+            ctl('D', on[3])
+        ]
+        .into(),
+        Layout::NestedRow => column![
+            ctl('A', on[0]),
+            row![ctl('B', on[1]), ctl('C', on[2])],
+            ctl('D', on[3])
+        ]
+        .into(),
+        Layout::List => snora::list(
+            ['A', 'B', 'C', 'D'],
+            |c| *c,
+            move |c| {
+                let at = "ABCD".find(c).unwrap_or(0);
+                column![ctl(c, on[at])].into()
+            },
+        )
+        .into(),
+    };
+    let mut layout = AppLayout::new(body);
+    if dialog {
+        layout = layout
+            .dialog(snora::Dialog::new(
+                column![ctl('X', true), ctl('Y', true)].into(),
+            ))
+            .on_close_modals(Msg::Go('!'));
+    }
+    snora::render(layout)
+}
+
+/// **When a dialog closes over a disabled control that would have had its focus back, Tab carries on from it** (RFC-157 A-6):
+/// *Save* is focused, opens a confirmation, the reader confirms, and *Save* is disabled while it saves. Nothing is focused; Tab goes
+/// to the next control, Shift+Tab to the one before. In three layouts, whether the control is disabled **as the dialog closes** (one
+/// rebuild) or **while it is open** (two). Before, Tab went to the top of the page (the count had changed, so nothing was restored,
+/// and nothing was remembered).
+#[test]
+fn a_dialog_closing_over_a_disabled_control_leaves_tab_carrying_on_from_it() {
+    let mut failures = Vec::new();
+    for l in LAYOUTS {
+        for (how, steps) in [
+            (
+                "disabled as the dialog closes",
+                vec![(true, true), (false, false)],
+            ),
+            (
+                "disabled under the dialog, then it closes",
+                vec![(true, true), (false, true), (false, false)],
+            ),
+        ] {
+            for shift in [false, true] {
+                let go = || {
+                    let mut r = Rig::new(page_cover(l, [true; 4], false));
+                    r.focus_at(1);
+                    r.redraw();
+                    assert_eq!(who(&mut r, [true; 4]), "B", "premise: B has focus ({l:?})");
+                    for (b_on, dialog) in steps.clone() {
+                        r = r.rebuilt(page_cover(l, [true, b_on, true, true], dialog));
+                    }
+                    r
+                };
+                let mut r = go();
+                let focus = who(&mut r, OFF);
+                r.tab(shift);
+                let moved = who(&mut r, OFF);
+                let wanted = if shift { "A" } else { "C" };
+                if (focus.as_str(), moved.as_str()) != ("-", wanted) {
+                    failures.push(format!("{l:?}, {how}, shift={shift}: focus={focus}, Tab->{moved} (wanted -, {wanted})"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// **Under the cover it still gives none** (RFC-119), **the application's own choice wins**, and **enabling it again under the cover
+/// gives focus back as before** (that is the dialog giving focus back, not the enabling).
+#[test]
+fn under_the_cover_the_disabled_control_gives_none_and_the_applications_choice_and_the_dialogs_return_still_win()
+ {
+    for l in LAYOUTS {
+        let focused_b = || {
+            let mut r = Rig::new(page_cover(l, [true; 4], false));
+            r.focus_at(1);
+            r.redraw();
+            r
+        };
+        // The dialog opens over B (B keeps its focus parked), then B is disabled under it.
+        let covered = || {
+            focused_b()
+                .rebuilt(page_cover(l, [true; 4], true))
+                .rebuilt(page_cover(l, OFF, true))
+        };
+        // Under the cover: Tab goes into the dialog, from the top of it (X), Shift+Tab from the end (Y): B's place is nobody's while
+        // its layer is covered.
+        let mut r = covered();
+        r.tab(false);
+        assert_eq!(
+            r.focused(),
+            vec![0],
+            "{l:?}: under the dialog Tab goes to its first control, X"
+        );
+        let mut r = covered();
+        r.tab(true);
+        assert_eq!(
+            r.focused(),
+            vec![1],
+            "{l:?}: under the dialog Shift+Tab goes to its last control, Y"
+        );
+        // Disabled and enabled again under the cover, then it closes: B gets focus back (the dialog gives it back).
+        let r = covered().rebuilt(page_cover(l, [true; 4], true));
+        let mut r = r.rebuilt(page_cover(l, [true; 4], false));
+        assert_eq!(
+            who(&mut r, [true; 4]),
+            "B",
+            "{l:?}: disabled and enabled again under the cover: focus returns"
+        );
+        // Enabled again under the cover, but the page has one control fewer when it closes (D is disabled), so focus is not given back
+        // (RFC-119's count rule): and no starting point was left behind by the disabling. Tab goes to the top, as it did.
+        let mut r = covered();
+        // Something asks the page for its targets while B is disabled under the cover (a Tab, a screen reader): the disabled control is
+        // read then, and must not leave a place behind when it is enabled again.
+        let _ = r.targets();
+        let r = r.rebuilt(page_cover(l, [true; 4], true));
+        let mut r = r.rebuilt(page_cover(l, [true, true, true, false], false));
+        if matches!(l, Layout::List) {
+            // A list keeps focus by the row's key, not by the count: B is found again, as it was before this change.
+            assert_eq!(
+                who(&mut r, [true, true, true, false]),
+                "B",
+                "{l:?}: a keyed row is found again"
+            );
+        } else {
+            assert_eq!(
+                who(&mut r, [true, true, true, false]),
+                "-",
+                "{l:?}: nothing is given back when the count changed"
+            );
+            r.tab(false);
+            assert_eq!(
+                who(&mut r, [true, true, true, false]),
+                "A",
+                "{l:?}: and Tab goes to the top: no place was made by a disabling that was undone"
+            );
+        }
+        // The application's own choice wins: it focuses D, the control after C, as the dialog closes.
+        let mut r = covered().rebuilt_quiet(page_cover(l, OFF, false));
+        r.focus_at(2);
+        r.redraw();
+        assert_eq!(
+            who(&mut r, OFF),
+            "D",
+            "{l:?}: focus the application sets itself wins over the starting point"
+        );
+    }
+}
+
+/// **The stale case at the cover**: B is disabled as the dialog closes, so it is the starting point; the reader then clicks `D`, which is a
+/// later starting point and wins (Tab carries on from D, so Shift+Tab goes to C).
+#[test]
+fn a_click_after_the_cover_is_later_than_the_starting_point_it_made() {
+    for l in LAYOUTS {
+        let mut r = Rig::new(page_cover(l, [true; 4], false));
+        r.focus_at(1);
+        r.redraw();
+        let r = r.rebuilt(page_cover(l, [true; 4], true));
+        let mut r = r.rebuilt(page_cover(l, OFF, false));
+        let d = r.targets()[2].bounds;
+        r.click_at(d.center());
+        r.point_at(None);
+        r.tab(true);
+        assert_eq!(
+            who(&mut r, OFF),
+            "C",
+            "{l:?}: Shift+Tab from the control last clicked, D"
+        );
+    }
+}

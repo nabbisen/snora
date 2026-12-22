@@ -154,8 +154,8 @@ pub(crate) struct PressMark {
     /// state, so it goes **wherever iced carries that state**: a target that has focus **and** this
     /// flag holds the focus the pressed control had, whatever the targets before it did meanwhile.
     pub(crate) pending: bool,
-    /// The control had focus when its layer was covered, and keeps its place ([`ItemPlace::keep`](crate::ItemPlace::keep)):
-    /// set by [`crate::Inert`] on the way in, read and cleared by it on the way out. In the
+    /// The control had focus when its layer was covered: set by [`crate::Inert`] on the way in, read and cleared by it on the
+    /// way out. **For any control** (RFC-157 A-6); before, only for one that keeps its place ([`ItemPlace::keep`](crate::ItemPlace::keep)) was flagged. In the
     /// control's own state for the reason `pending` is.
     pub(crate) parked: bool,
     /// The control is **disabled** now, as of the last pass over it (RFC-157): a disabled control reports this mark, with no focus
@@ -348,6 +348,9 @@ pub(crate) struct State {
     mark: PressMark,
     /// The control let go of focus by itself, and has not had it since (RFC-157 A-5): see [`LetGo`].
     let_go: bool,
+    /// Its starting point was made because it was disabled **while its layer was covered** with its focus parked (RFC-157 A-6), and it
+    /// is still disabled: enabling it again takes the starting point back, since then the cover gives focus back instead.
+    cover_start: bool,
     /// Tab's starting point (RFC-121 R-2): set by a click on this control,
     /// cleared by a press anywhere else. It is not focus, and draws nothing.
     start: crate::sequence::Start,
@@ -868,6 +871,21 @@ where
         let state = tree.state.downcast_mut::<State>();
         // A disabled control is no focus target and no Tab stop, but it can be Tab's starting point: it then says so, as a place
         // between the targets (RFC-157 Q-3).
+        // **A control that had focus when a dialog covered the page, and is disabled while it is covered or as the cover goes, is where
+        // Tab carries on from when the cover is gone** (RFC-157 A-6: *Save*, confirmed in a dialog, disabled while it saves). Under
+        // the cover it gives none (`Inert` hides it); enabled again under the cover, focus is given back as before, and this is undone.
+        match (state.mark.parked, self.on_press.is_none()) {
+            (true, true) if !state.cover_start => {
+                state.start.set();
+                state.cover_start = true;
+            }
+            (true, false) if state.cover_start => {
+                state.start.clear();
+                state.cover_start = false;
+            }
+            (false, _) => state.cover_start = false,
+            _ => {}
+        }
         state.start.gap = self.on_press.is_none();
         state.mark.disabled = self.on_press.is_none();
         if self.on_press.is_none() {

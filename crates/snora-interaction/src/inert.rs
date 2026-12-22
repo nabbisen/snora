@@ -541,17 +541,24 @@ impl Operation for Survey {
         ) else {
             return;
         };
-        // A disabled control's mark is no target's: it is not the previous one's.
+        // A disabled control's mark is no target's: it is not the previous one's. On the way out its flag is read by the control (it is
+        // where Tab carries on from, RFC-157 A-6), and cleared here.
         if mark.disabled {
+            if !self.parking {
+                mark.parked = false;
+            }
             return;
         }
         let flagged = std::mem::take(&mut mark.parked);
+        // **Whichever control has focus is flagged** on the way in (RFC-157 A-6): a control that is disabled while it is covered says so.
+        if self.parking && self.focused == Some(at) {
+            mark.parked = true;
+        }
         let PressEffect::KeepsPlace(item) = mark.effect else {
             return;
         };
         if self.parking {
             if self.focused == Some(at) {
-                mark.parked = true;
                 self.place = Some((at, item));
             }
         } else if flagged {
