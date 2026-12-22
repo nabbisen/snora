@@ -213,12 +213,14 @@ state.
 | 151 | [A button, chip or text input does not show its state](./accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md) | **v0.74.0** shipped the disabled look, the text input, its hint and its edge; the press and the keyboard press at the first cut after each is ready |
 | 153 | [The focus color is checked in one field and drawn from another](./accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md) | **0.75**: one field (`palette.focus`) and one floor (4.5:1); `ring_color` and `FocusTokens::new` deprecated in 0.75, removed in 0.78; D-3 and D-4 reopen |
 | 155 | [What a release relies on is not all held by a test](./accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md) | **Accepted 2026-12-19 (owner), with A-1 to A-5.** Unit 0 during 0.74 (188 tranche-5 rows re-triaged, the workbench's 18 items mapped, four test defects measured); builds alongside 0.75 and after, gating no release |
+| 157 | [Two faults in how a control keeps its focus](./accepted/157-two-faults-in-how-a-control-keeps-its-focus.md) | 0.75 — a disabled control lets go of focus at once, whatever the timing (arama, 2026-12-19; Unit 1 waits for Q-3); the side bar, the tab bar and the header's titles take linear time (Unit 2) — **accepted 2026-12-22** |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 157 | [Two faults in how a control keeps its focus](./proposed/157-two-faults-in-how-a-control-keeps-its-focus.md) | 0.75 — a disabled control lets go of focus at once, whatever the timing (arama, 2026-12-19); the side bar, the tab bar and the header's titles take linear time |
+
+_(none)_
 
 ## Archive
 

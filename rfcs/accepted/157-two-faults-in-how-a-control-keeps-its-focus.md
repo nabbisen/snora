@@ -1,6 +1,9 @@
 # RFC-157 — Two faults in how a control keeps its focus
 
-**Status.** Proposed 2026-12-22 (architect). Implementation has not started.
+**Status.** **Accepted 2026-12-22 (owner): "Yes to both. Verify carefully each of them matches my fundamental philosophy."** Q-1
+and Q-2 as suggested, verified, with amendments A-1 to A-3 ([below](#the-owners-ruling-verified)). **The check found one more
+question, Q-3, which is open: Unit 1 waits for it.** Unit 2's handoff: `rfcs/handoffs/157-two-faults-in-how-a-control-keeps-its-focus/unit2-handoff.md`. Proposed 2026-12-22
+(architect).
 
 **Raised.**
 - **F-1** by arama's letter of 2026-12-19: a control that is disabled while focused shows its focus again when it is
@@ -79,6 +82,54 @@ enabled and says what is missing is usually better, and it also keeps the reader
 
 **R-4. The three bars join `bounded_work.rs`,** under its one bound of 20×.
 
+## The owner's ruling, verified
+
+**Q-1, yes: a disabled control has no focus, and enabling it does not give it back.** It holds: one sentence, and the one the
+keyboard guide already prints for the text input ("made usable again it is not focused").
+
+**Q-2, yes: `keeps_place` is deprecated in 0.75 and removed in 0.78.** It holds: two ways exist only for the policy's window, in a
+crate whose docs say it is not for applications.
+
+**Three amendments from the check:**
+- **A-1. R-1 is not enough by itself, and this RFC said it was.** Its principles table claims that "the outcome no longer depends on
+  an event's timing". With `diff` alone that is false **after a press:** the page has A, B, C and D, the reader presses B with
+  Enter, and that press disables B:
+
+  | | while B is disabled | B enabled again |
+  |---|---|---|
+  | an event came between | C has focus | C has focus |
+  | no event came | not seen by anyone | **B has focus** |
+
+  The same with R-1's change and without it. The cause is not in `Control`: after a press, the tracker (RFC-120) counts one
+  control fewer and takes B for removed.
+- **A-2. A bar's item is given its place, not the bar and an index** (R-3). The prototype took an index, and a wrong one would
+  panic. One place per item, handed out in order, leaves no index to get wrong.
+- **A-3. The deprecated `keeps_place` keeps its signature and its result,** and its note says it is still slow, what replaces it,
+  and "removed in 0.78.0".
+
+### Q-3 (open). Where is a keyboard user after the focused control is disabled?
+
+Measured on `main`, 2026-12-22, on the same page, with one event after the change:
+
+| B is focused, and then | focus is on | Tab goes to | Enter presses |
+|---|---|---|---|
+| the application disables B | nothing | **A, the top of the page** | nothing |
+| the reader's own Enter on B disables it | **C** | D | **C, which nobody chose** |
+
+- **The first row loses the reader's place.** On a long form that is every control above, again.
+- **The second row is a hazard.** Press *Save*, it disables itself while saving, and focus is on the *Cancel* or *Delete* beside
+  it. One more Enter presses that. The accessibility guide gives the reason against it: "Leaving nothing focused is the safe
+  answer: an inherited focus is what would let one more Enter press a control nobody chose."
+- **No RFC ruled the second row.** RFC-120 ruled where focus goes when a control **goes away**. A disabled control is still there.
+
+**Suggested: one rule for both.** *A control that is disabled lets go of focus. Nothing is focused, and the next Tab carries on
+from that control:* to C, or with Shift to A. *It is the same whether the application or the reader's own press disabled it.*
+- Tab already carries on this way from a clicked control (RFC-121). It is what browsers do too.
+- The timing in A-1 goes as well, because the press is no longer read as a removal.
+- **What changes:** after a press that disables its own control, focus no longer moves to the next one.
+- **Not prototyped.** It needs a disabled control to say where it is without being a Tab stop. Unit 1's Step 0 shows that first.
+- **Otherwise,** R-1 ships alone: the second ring goes, the two rows above stay as they are, and the book names both.
+
 ## Alternatives
 
 - **F-1, letting go in `operate`** (arama's suggestion, and my own triage's). It removes the second ring. **It leaves the table's
@@ -106,7 +157,7 @@ applies to it, as it did to `Control::on_key`.
 - **Unit 1, F-1:** R-1 and R-2.
 - **Unit 2, F-2:** R-3 and R-4, and the book's two "open fault" notes closed.
 
-They do not depend on each other. Each test is shown failing first:
+**Unit 1 waits for Q-3. Unit 2 can start.** They do not depend on each other. Each test is shown failing first:
 - **Unit 1:** the table above, all eight cells, through the rig's `rebuilt_quiet`. The control with an event must pass before
   and after, so the test is known to tell the two apart.
 - **Unit 2:** the three timings, which fail today at 68× to 76×; and the new places against the old rule **over every pair of
@@ -127,7 +178,7 @@ They do not depend on each other. Each test is shown failing first:
 | **Keyboard** (owner, 2026-11-04) | One place for Enter and Space at all times |
 | **Nobody can misunderstand; predictable** | One sentence covers every case, and it is the one the text input already follows |
 | **Clean: no two ways, less is more** | One rule in one place (R-1); one way to name a bar (R-3), the old one removed by the policy |
-| **Robust** | The outcome no longer depends on an event's timing; the time is held by a test |
+| **Robust** | The outcome no longer depends on an event's timing (after a press, only with Q-3's rule: A-1); the time is held by a test |
 | **Correspondence cost** | No letter to every team. One reply, to arama, already ruled |
 | **Not by initial cost** | The `operate` fix is as small, and is refused because it leaves half of the fault |
 | **Earlier rulings** | RFC-120's and 0.69's rules for finding a control again are unchanged |

@@ -30,7 +30,7 @@ pointer, touch and key. Everything else a press draws today stays.
   - the release of **the key that set it** (another key's release leaves it);
   - losing focus, by an operation too (an operation raises no event);
   - the window's `Unfocused`;
-  - being disabled;
+  - being disabled, **at the rebuild that disables it** (`Control::diff`; RFC-157 R-1, accepted 2026-12-22), not at the next event;
   - a pointer press elsewhere;
   - a layer covering the control.
 - **Publishing does not change:** once, on key-down. A key-up is not captured.
