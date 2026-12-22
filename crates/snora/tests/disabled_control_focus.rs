@@ -148,9 +148,28 @@ fn disabled_after_a_click(l: Layout, redraw: bool) -> Rig<Msg> {
     r
 }
 
+/// The same, but B is pressed by Enter (the reader's own press disables it): the press publishes `Go('B')`, and the application's
+/// rebuild disables B.
+fn disabled_by_its_own_press(l: Layout, redraw: bool) -> Rig<Msg> {
+    let mut r = Rig::new(page(l, true));
+    r.focus_at(1);
+    r.redraw();
+    assert_eq!(who(&mut r, [true; 4]), "B", "premise: B has focus");
+    r.enter();
+    assert!(
+        r.messages.contains(&Msg::Go('B')),
+        "premise: Enter pressed B"
+    );
+    let mut r = r.rebuilt_quiet(page(l, false));
+    if redraw {
+        r.redraw();
+    }
+    r
+}
+
 const OFF: [bool; 4] = [true, false, true, true];
 
-/// **Q-3's table, B disabled by the application and B clicked then disabled** (the Enter row is in the tracker's test, below).
+/// **Q-3's table, B disabled by the application, by the reader's own Enter on it, and B clicked then disabled.**
 /// Nothing is focused and no ring is drawn; Tab goes to C and Shift+Tab to A; and enabling B again gives nothing back, and Tab
 /// still goes to C. Before RFC-157 the same eighteen cases gave five different answers (the top of the page, C focused, B focused
 /// again).
@@ -158,10 +177,11 @@ const OFF: [bool; 4] = [true, false, true, true];
 fn nothing_is_focused_and_tab_carries_on_from_the_disabled_control() {
     let mut failures = Vec::new();
     for l in LAYOUTS {
-        for cause in ["the application", "a click"] {
+        for cause in ["the application", "Enter", "a click"] {
             for redraw in [false, true] {
                 let start = |cause: &str| match cause {
                     "a click" => disabled_after_a_click(l, redraw),
+                    "Enter" => disabled_by_its_own_press(l, redraw),
                     _ => disabled_after_the_application_focused_it(l, redraw),
                 };
                 let at = format!("{l:?}, {cause}, event={redraw}");
@@ -444,4 +464,261 @@ fn page_of_without_d(l: Layout, b_on: bool) -> Element<'static, Msg> {
         .into(),
     };
     snora::render(AppLayout::new(body))
+}
+
+/// **The hazard, as itself** (RFC-157 Q-3, A-1): after a press that disables its own control, one more Enter publishes nothing. Before,
+/// focus went to the next control, and with an event between the rebuild and the Enter, it pressed `C`, which nobody chose.
+#[test]
+fn one_more_enter_after_a_press_that_disables_its_control_publishes_nothing() {
+    for l in LAYOUTS {
+        for redraw in [false, true] {
+            let mut r = disabled_by_its_own_press(l, redraw);
+            r.messages.clear();
+            r.enter();
+            assert!(
+                r.messages.is_empty(),
+                "{l:?}, event={redraw}: one more Enter published {:?}",
+                r.messages
+            );
+        }
+    }
+}
+
+/// **A form that is saving** (the case the rule is for): *Save* is pressed by Enter and disables itself, and the application disables
+/// other controls with it. Nothing is focused, whatever else changed, and Tab and Shift+Tab carry on from *Save*'s place. The three
+/// forms: Save alone is disabled; Save, Cancel and the name field are; only Cancel and the name field are (and *Save*, which was
+/// pressed, stays enabled: the recorded limit of RFC-120's count rule, which `keeps_focus` answers, below).
+#[test]
+fn a_press_that_disables_its_own_control_and_others() {
+    // Name field, Save, Cancel: Save is focused and pressed.
+    let form = |save: bool, cancel: bool, name: bool| -> Element<'static, Msg> {
+        let n = snora::text_input("", Ltr);
+        let n: Element<'static, Msg> = if name {
+            n.on_input(Msg::Type).into()
+        } else {
+            n.into()
+        };
+        snora::render(AppLayout::new(
+            column![ctl('A', true), n, ctl('S', save), ctl('C', cancel)].into(),
+        ))
+    };
+    // (label, (save, cancel, name) after, the Tab order after, Tab, Shift+Tab)
+    let cases = [
+        ("Save only", (false, true, true), "ANC", "C", "N"),
+        (
+            "Save, Cancel and the name",
+            (false, false, false),
+            "A",
+            "-",
+            "A",
+        ),
+    ];
+    for (label, (save, cancel, name), order, tab, back) in cases {
+        for redraw in [false, true] {
+            let go = || {
+                let mut r = Rig::new(form(true, true, true));
+                r.focus_at(2);
+                r.redraw();
+                r.enter();
+                assert!(
+                    r.messages.contains(&Msg::Go('S')),
+                    "premise: Enter pressed Save"
+                );
+                let mut r = r.rebuilt_quiet(form(save, cancel, name));
+                if redraw {
+                    r.redraw();
+                }
+                r
+            };
+            let read = |r: &mut Rig<Msg>| {
+                let f = r.focused();
+                if f.is_empty() {
+                    "-".to_string()
+                } else {
+                    f.iter()
+                        .map(|i| order.chars().nth(*i).unwrap_or('?'))
+                        .collect()
+                }
+            };
+            let mut r = go();
+            assert_eq!(
+                read(&mut r),
+                "-",
+                "{label}, event={redraw}: nothing is focused"
+            );
+            let mut r = go();
+            r.tab(false);
+            assert_eq!(read(&mut r), tab, "{label}, event={redraw}: Tab");
+            let mut r = go();
+            r.tab(true);
+            assert_eq!(read(&mut r), back, "{label}, event={redraw}: Shift+Tab");
+            let mut r = go();
+            r.messages.clear();
+            r.enter();
+            assert!(
+                r.messages.is_empty(),
+                "{label}, event={redraw}: one more Enter published {:?}",
+                r.messages
+            );
+        }
+    }
+}
+
+/// **A press that disables only others and stays enabled itself loses focus** (a recorded limit, RFC-157 Q-2): RFC-120's count rule
+/// reads two controls fewer as controls that went away. **`keeps_focus` is the application's remedy, and it holds**: this is what the
+/// book promises where it explains `keeps_focus`.
+#[test]
+fn keeps_focus_holds_focus_when_a_press_disables_only_others() {
+    let form = |others: bool, keeps: bool| -> Element<'static, Msg> {
+        let save = snora::control(text("Save"), Ltr).on_press(Msg::Go('S'));
+        let save: Element<'static, Msg> = if keeps {
+            save.keeps_focus("save").into()
+        } else {
+            save.into()
+        };
+        snora::render(AppLayout::new(
+            column![ctl('A', true), ctl('N', others), save, ctl('C', others)].into(),
+        ))
+    };
+    for redraw in [false, true] {
+        // Without the declaration: nothing is focused (the limit).
+        let mut r = Rig::new(form(true, false));
+        r.focus_at(2);
+        r.redraw();
+        r.enter();
+        let mut r = r.rebuilt_quiet(form(false, false));
+        r.redraw();
+        assert!(
+            r.focused().is_empty(),
+            "event={redraw}: without `keeps_focus` nothing is focused: {:?}",
+            r.focused()
+        );
+        // With it: Save keeps focus (it is now the second target: A, Save).
+        let mut r = Rig::new(form(true, true));
+        r.focus_at(2);
+        r.redraw();
+        r.enter();
+        let mut r = r.rebuilt_quiet(form(false, true));
+        r.redraw();
+        assert_eq!(
+            r.focused(),
+            vec![1],
+            "event={redraw}: with `keeps_focus` Save keeps focus"
+        );
+    }
+}
+
+/// **A press that declares what it does** (`removes(0, 0)`: "I go, and nothing else with me", on a raw `Control`) and whose control is
+/// **disabled instead of removed**: the control is still there, so the declaration does not apply: nothing is focused, and Tab carries on
+/// from it. (`removes(1, 0)`, which the probe used, passes without the change: its count does not add up, so nothing was focused anyway.)
+#[test]
+fn a_declared_removal_does_not_apply_to_a_control_that_is_still_there() {
+    use snora_interaction::{Control, Ring};
+    let ctl = |n: char, on: bool, removes: bool| -> Element<'static, Msg> {
+        let b = Control::new(
+            text(n.to_string()),
+            Box::new(|_, _| iced::widget::button::Style::default()),
+            Ring {
+                color: Box::new(|_| iced::Color::BLACK),
+                width: 2.0,
+                offset: 2.0,
+            },
+        );
+        let b = if on { b.on_press(Msg::Go(n)) } else { b };
+        if removes {
+            b.removes(0, 0).into()
+        } else {
+            b.into()
+        }
+    };
+    let page = |b_on: bool| -> Element<'static, Msg> {
+        let body = column![
+            ctl('A', true, false),
+            ctl('B', b_on, true),
+            ctl('C', true, false),
+            ctl('D', true, false)
+        ];
+        snora::render(AppLayout::new(body.into()))
+    };
+    for redraw in [false, true] {
+        let go = || {
+            let mut r = Rig::new(page(true));
+            r.focus_at(1);
+            r.redraw();
+            r.enter();
+            assert!(
+                r.messages.contains(&Msg::Go('B')),
+                "premise: Enter pressed B"
+            );
+            let mut r = r.rebuilt_quiet(page(false));
+            if redraw {
+                r.redraw();
+            }
+            r
+        };
+        let mut r = go();
+        assert!(
+            r.focused().is_empty(),
+            "event={redraw}: nothing is focused: {:?}",
+            r.focused()
+        );
+        let mut r = go();
+        r.tab(false);
+        assert_eq!(who(&mut r, OFF), "C", "event={redraw}: Tab");
+    }
+}
+
+/// **A disabled control takes a removed one's slot** (a recorded limit, RFC-157 Q-2): B is pressed and goes, and the control that
+/// takes its place in the tree is disabled. A column keeps state by position, so it reads the disabled control as the pressed one; a
+/// `snora::list` keeps it by key, so it reads B as removed, and RFC-120 gives focus to the next control that can have it, `D`. **Both
+/// answers are safe, and this holds exactly them: a column and a nested row focus nothing, a list focuses `D`.** Before, a column
+/// focused `D` as well.
+#[test]
+fn a_disabled_control_in_a_removed_ones_slot_is_never_focused() {
+    for l in LAYOUTS {
+        for redraw in [false, true] {
+            // A B C D with C disabled; B is pressed and goes.
+            let before = |l: Layout| page_of(l, [true, true, false, true]);
+            let after = |l: Layout| -> Element<'static, Msg> {
+                let body: Element<'static, Msg> = match l {
+                    Layout::Column => {
+                        column![ctl('A', true), ctl('C', false), ctl('D', true)].into()
+                    }
+                    Layout::NestedRow => {
+                        column![ctl('A', true), row![ctl('C', false)], ctl('D', true)].into()
+                    }
+                    Layout::List => snora::list(
+                        ['A', 'C', 'D'],
+                        |c| *c,
+                        |c| column![ctl(c, c != 'C')].into(),
+                    )
+                    .into(),
+                };
+                snora::render(AppLayout::new(body))
+            };
+            let mut r = Rig::new(before(l));
+            r.focus_at(1);
+            r.redraw();
+            r.enter();
+            assert!(
+                r.messages.contains(&Msg::Go('B')),
+                "premise: Enter pressed B"
+            );
+            let mut r = r.rebuilt_quiet(after(l));
+            if redraw {
+                r.redraw();
+            }
+            // The targets now: A, D.
+            let wanted: Vec<usize> = if matches!(l, Layout::List) {
+                vec![1]
+            } else {
+                vec![]
+            };
+            assert_eq!(
+                r.focused(),
+                wanted,
+                "{l:?}, event={redraw}: nothing, or D in a list (the targets are A, D)"
+            );
+        }
+    }
 }

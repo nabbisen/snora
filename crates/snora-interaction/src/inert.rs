@@ -305,6 +305,9 @@ struct Track {
     /// `true` at the press (`observe`): mark the pressed control's state, and clear the mark on every
     /// other. `false` at the rebuild (`resolve`): read the mark, and clear it.
     marking: bool,
+    /// At the rebuild: the pressed control is **still there, disabled** (RFC-157 A-1). It did not go away, so RFC-120's removal
+    /// rule does not apply to it.
+    pressed_disabled: bool,
 }
 
 impl Operation for Track {
@@ -334,11 +337,28 @@ impl Operation for Track {
             self.group_next = true;
             return;
         }
+        // A disabled control reports its mark with no focus target before it: it belongs to no target, and tells only that a press of
+        // it was waiting (RFC-157 A-1).
+        if let Some(mark) = state.downcast_mut::<crate::control::PressMark>()
+            && mark.disabled
+        {
+            if !self.marking && (mark.pending || mark.went_disabled) {
+                self.pressed_disabled = true;
+            }
+            mark.pending = false;
+            mark.went_disabled = false;
+            mark.acted = false;
+            return;
+        }
         // A control reports its mark right after its focus target.
         if let (Some(mark), Some(last)) = (
             state.downcast_mut::<crate::control::PressMark>(),
             self.seen.last_mut(),
         ) {
+            // Disabled and enabled again before the tracker looked: the press was waiting, and the control did not go away.
+            if !self.marking && std::mem::take(&mut mark.went_disabled) {
+                self.pressed_disabled = true;
+            }
             last.acted = mark.acted;
             last.effect = mark.effect;
             if self.marking {
@@ -521,6 +541,10 @@ impl Operation for Survey {
         ) else {
             return;
         };
+        // A disabled control's mark is no target's: it is not the previous one's.
+        if mark.disabled {
+            return;
+        }
         let flagged = std::mem::take(&mut mark.parked);
         let PressEffect::KeepsPlace(item) = mark.effect else {
             return;
@@ -1086,6 +1110,7 @@ impl<Message: Clone> Inert<'_, Message> {
         self.content
             .as_widget_mut()
             .operate(&mut tree.children[0], layout, renderer, &mut track);
+        let pressed_disabled = track.pressed_disabled;
         let after = track.seen;
 
         // Focus is either what the pressed control's **state** carried over the rebuild (iced keeps
@@ -1097,6 +1122,10 @@ impl<Message: Clone> Inert<'_, Message> {
             return;
         }
         let to = match pending.effect {
+            // **The pressed control is still there, disabled** (RFC-157 A-1, Q-3): it did not go away, so nothing is focused, and Tab
+            // carries on from it (it became Tab's starting point when it was rebuilt). A declared removal or a declared stay does not
+            // matter: the control is the same one.
+            _ if pressed_disabled => None,
             // The control declared that it stays (RFC-137): it is found by its id, wherever it
             // now is, and the count is not read. Exactly one target with the id, or nothing: a
             // missing id (the control went after all) or a doubled one is a misuse snora cannot

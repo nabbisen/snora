@@ -158,6 +158,12 @@ pub(crate) struct PressMark {
     /// set by [`crate::Inert`] on the way in, read and cleared by it on the way out. In the
     /// control's own state for the reason `pending` is.
     pub(crate) parked: bool,
+    /// The control is **disabled** now, as of the last pass over it (RFC-157): a disabled control reports this mark, with no focus
+    /// target before it, so that the tracker can tell a pressed control that is still there, disabled, from one that went away.
+    pub(crate) disabled: bool,
+    /// The control was **disabled while a press of it was waiting for the rebuild** (RFC-157 A-1). Set by `diff`, read and cleared by
+    /// the tracker: it stays set if the control is enabled again before the tracker looks.
+    pub(crate) went_disabled: bool,
 }
 
 /// What a control declares about its own press, for the tracker (RFC-120, RFC-137).
@@ -760,6 +766,10 @@ where
             }
             state.is_focused = false;
             state.is_pressed = false;
+            // A press of it is waiting for the application's rebuild: it is this control that was pressed, and it is still here.
+            if state.mark.pending {
+                state.mark.went_disabled = true;
+            }
         }
     }
 
@@ -849,8 +859,11 @@ where
         // A disabled control is no focus target and no Tab stop, but it can be Tab's starting point: it then says so, as a place
         // between the targets (RFC-157 Q-3).
         state.start.gap = self.on_press.is_none();
+        state.mark.disabled = self.on_press.is_none();
         if self.on_press.is_none() {
             operation.custom(Some(&self.id), bounds, &mut state.start);
+            // And, to the tracker, what a press of it left (RFC-157 A-1): with no focus target before it.
+            operation.custom(Some(&self.id), bounds, &mut state.mark);
         }
         if self.on_press.is_some() {
             operation.focusable(Some(&self.id), bounds, state);
