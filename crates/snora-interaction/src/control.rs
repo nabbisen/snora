@@ -154,7 +154,7 @@ pub(crate) struct PressMark {
     /// state, so it goes **wherever iced carries that state**: a target that has focus **and** this
     /// flag holds the focus the pressed control had, whatever the targets before it did meanwhile.
     pub(crate) pending: bool,
-    /// The control had focus when its layer was covered, and keeps its place ([`keeps_place`]):
+    /// The control had focus when its layer was covered, and keeps its place ([`ItemPlace::keep`](crate::ItemPlace::keep)):
     /// set by [`crate::Inert`] on the way in, read and cleared by it on the way out. In the
     /// control's own state for the reason `pending` is.
     pub(crate) parked: bool,
@@ -172,7 +172,7 @@ pub(crate) enum PressEffect {
     /// The control stays, and focus stays on it whatever else the press adds or removes
     /// ([`Control::keeps_focus`]); it is found again by its `Id`.
     KeepsFocus,
-    /// The control stays **where it is in the widget tree**, and focus stays on it ([`keeps_place`]);
+    /// The control stays **where it is in the widget tree**, and focus stays on it ([`ItemPlace::keep`](crate::ItemPlace::keep));
     /// it is found again by its own state and what its bar's items are called, not by an `Id` or a
     /// count.
     KeepsPlace(Place),
@@ -265,6 +265,16 @@ impl Place {
 ///
 /// A function and not a method, and in no re-export of `snora`: an item that moves, which an
 /// application's own control may, would lose its focus whenever it did.
+///
+/// **Deprecated since 0.75.0, and still slow:** it names every other item of `bar` for each control it is given, so a bar of n
+/// items names its items n times n (10x the items took 68x the time, RFC-157 F-2). It gives **the same place** as the new way, and
+/// its signature and result do not change until it is removed in 0.78.0. Use [`Places`](crate::Places): `Places::new(&names)` names
+/// the bar's items once, and each item takes its own place from it with [`ItemPlace::keep`](crate::ItemPlace::keep). Nothing in
+/// snora calls this function.
+#[deprecated(
+    since = "0.75.0",
+    note = "names every other item of the bar for each control, so n items cost n times n; use `Places::new(&names)` once per bar and `ItemPlace::keep(control)` for each item. Removed in 0.78.0."
+)]
 pub fn keeps_place<'a, Message>(
     mut control: Control<'a, Message>,
     bar: &[impl AsRef<str>],
@@ -292,7 +302,7 @@ impl<Message> Control<'_, Message> {
 /// that an application cannot give an id (RFC-149): the warning asks for an id, and a control with no
 /// way to take one makes the ask impossible. **It changes nothing else:** the control is followed,
 /// and focus after it is pressed goes, exactly as before. For an item that also keeps its place, use
-/// [`keeps_place`], which implies this.
+/// [`ItemPlace::keep`](crate::ItemPlace::keep), which implies this.
 ///
 /// **Not for applications**, and in no re-export of `snora`: an application's control takes
 /// [`Control::id`], which is the fix the warning names.
@@ -301,7 +311,7 @@ impl<Message> Control<'_, Message> {
 /// closed: the control is not followed by an id, so rows arriving above it can leave focus on another one. Today:
 ///
 /// - **a breadcrumb's crumbs:** a press removes the crumbs after it, and a control that goes away cannot also keep its
-///   place ([`keeps_place`]); crumbs change on a press, not under the reader;
+///   place ([`ItemPlace::keep`](crate::ItemPlace::keep)); crumbs change on a press, not under the reader;
 /// - **a notice's action and dismiss:** snora holds no identity for a notice to derive one from;
 /// - **a menu's items** (they live in an overlay the follow does not reach) **and a `render_menu` trigger** with no title
 ///   list to be found by.

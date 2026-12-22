@@ -1,4 +1,4 @@
-//! The rule a pressed bar item or menu title is found again by (`keeps_place`).
+//! The rule a pressed bar item or menu title is found again by (`ItemPlace::keep`, and the deprecated `keeps_place`).
 
 use super::Place;
 

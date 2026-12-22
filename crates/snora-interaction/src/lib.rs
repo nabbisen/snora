@@ -5,7 +5,7 @@
 //! **Renamed from `snora-control` in 0.57.0.** Beside `snora-widgets`, "control"
 //! read as another word for widget, and the crate holds far more than the
 //! control now (`Inert`, `OnEscape`, `ToastStack`, `Group`, `sequential_focus`, `Glyph`,
-//! `EmBox`, `Underlined`, `StatusMark`, `MinTarget`, `keeps_place`). The widgets are what is drawn; this crate is how it is
+//! `EmBox`, `Underlined`, `StatusMark`, `MinTarget`, `Places`). The widgets are what is drawn; this crate is how it is
 //! operated. The type [`Control`] keeps its name: it is a control. Every item moved
 //! unchanged.
 //!
@@ -106,7 +106,10 @@ mod yielding_row;
 mod zones;
 
 pub use chord_text::ChordText;
-pub use control::{Control, KeyAnswer, Ring, StyleFn, keeps_place, target_floor, unwarned};
+pub use control::{Control, KeyAnswer, Ring, StyleFn, target_floor, unwarned};
+// Re-exported until it is removed in 0.78.0 (RFC-157 A-3): the deprecation is on the function, and a `use` of it is not a call.
+#[allow(deprecated)]
+pub use control::keeps_place;
 pub use em::{EmBox, Glyph, MarkGlyph, SLASH_ADVANCE_EM, marks_font};
 pub use engine_unavailable::{
     engine_behind, engine_outline, engine_unavailable_label, held_against,

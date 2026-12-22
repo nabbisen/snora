@@ -67,7 +67,7 @@
 //! > focused something itself. Then focus is wherever the application put it,
 //! > or nowhere.**
 //!
-//! **snora's own bar items and header menu titles** ([`keeps_place`](crate::keeps_place)) do not
+//! **snora's own bar items and header menu titles** ([`ItemPlace::keep`](crate::ItemPlace::keep)) do not
 //! move when the page changes, so for them the count is not read: the cover flags the control's own
 //! state on the way in, and on the way out focus goes to the control that holds the flag, if it is
 //! still that item: the same name, or the same place with every other item of the bar named as
@@ -111,7 +111,7 @@
 //!     position; if not, the targets that went are the span the control declared
 //!     ([`Control::removes`]), and focus goes to the next target in the same group, or the previous.
 //!   - **An item of snora's tab bar or side bar, or a header menu's title**
-//!     ([`keeps_place`](crate::keeps_place)): focus goes to the target that holds the pressed one's
+//!     ([`ItemPlace::keep`](crate::ItemPlace::keep)): focus goes to the target that holds the pressed one's
 //!     **state**, if it is still that item: the same name, or the same place with every other item
 //!     of the bar named as before. A bar's items do not move when the page under them changes, so
 //!     the count is not read, and there is no id to double. A state slot is a position, so without
@@ -252,7 +252,7 @@ struct Parked {
     /// Its position among the layer's focus targets, and their count.
     at: usize,
     count: usize,
-    /// Of an item that keeps its place ([`crate::keeps_place`]): it is found by its flagged state
+    /// Of an item that keeps its place ([`crate::ItemPlace::keep`]): it is found by its flagged state
     /// and this, and neither the position nor the count is read.
     place: Option<Place>,
 }
@@ -1104,7 +1104,7 @@ impl<Message: Clone> Inert<'_, Message> {
                     _ => None,
                 }
             }
-            // snora's own bar items and menu titles ([`crate::keeps_place`]): the target that
+            // snora's own bar items and menu titles ([`crate::ItemPlace::keep`]): the target that
             // holds the pressed control's state, **if it is still that item**. Neither the count
             // nor an id is read. The names keep focus off whatever took the state over when the
             // bar was reshaped or went.
