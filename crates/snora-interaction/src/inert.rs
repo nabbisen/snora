@@ -439,6 +439,14 @@ impl Operation for Hide<'_> {
         if !self.1 && state.is::<crate::menu_keys::Reach>() {
             return;
         }
+        // A covered control gives no starting point (RFC-119). One that is clicked has a focus target to hide it by; **a disabled
+        // one has none, so it is hidden here.**
+        if state
+            .downcast_ref::<crate::sequence::Start>()
+            .is_some_and(|start| start.gap)
+        {
+            return;
+        }
         self.0.custom(id, bounds, state);
     }
 }

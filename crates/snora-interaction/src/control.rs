@@ -750,6 +750,17 @@ where
 
     fn diff(&self, tree: &mut Tree) {
         tree.diff_children(std::slice::from_ref(&self.content));
+        // **A control that is disabled lets go of focus, and is no longer held down, at the rebuild that disables it** (RFC-157 R-1).
+        // iced calls this at every rebuild, so the outcome does not wait for an event or for an operation to come. **Having had
+        // focus, it is where Tab carries on from** (Q-3), as a clicked control is.
+        if self.on_press.is_none() {
+            let state = tree.state.downcast_mut::<State>();
+            if state.is_focused {
+                state.start.set();
+            }
+            state.is_focused = false;
+            state.is_pressed = false;
+        }
     }
 
     fn size(&self) -> Size<Length> {
@@ -835,6 +846,12 @@ where
         // region has is whatever its content happens to be.
         operation.container(None, bounds);
         let state = tree.state.downcast_mut::<State>();
+        // A disabled control is no focus target and no Tab stop, but it can be Tab's starting point: it then says so, as a place
+        // between the targets (RFC-157 Q-3).
+        state.start.gap = self.on_press.is_none();
+        if self.on_press.is_none() {
+            operation.custom(Some(&self.id), bounds, &mut state.start);
+        }
         if self.on_press.is_some() {
             operation.focusable(Some(&self.id), bounds, state);
             // Which state this is, and how far past the bounds a scroll into view has to reach
@@ -927,16 +944,6 @@ where
 
         {
             let state = tree.state.downcast_mut::<State>();
-
-            // A control that cannot be pressed cannot be held down or
-            // focused. This is where a control that was focused and was
-            // then rebuilt with no handler lets go: its state survives
-            // the rebuild in the tree, and nothing else would clear it.
-            if !enabled && (state.is_focused || state.is_pressed) {
-                state.is_focused = false;
-                state.is_pressed = false;
-                shell.request_redraw();
-            }
 
             // **A press anywhere else takes focus away from this
             // control.** Unit 0 lacked this: a press focused the control
