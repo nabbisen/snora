@@ -603,14 +603,16 @@ jobs:
     # at 194-293s on wgpu against tiny-skia's 23-35s.
     #
     # **Two wgpu jobs** (0.71): this one runs the library's unit tests, every
-    # integration-test target that is not a sweep, and the size sweep; "Rendered
-    # sweeps on wgpu" runs the three sweeps, which took about 580 of this job's
-    # 1,674 s when they were part of it.
+    # integration-test target that `scripts/rendered-targets.sh` does not name,
+    # and the size sweep; "Rendered sweeps on wgpu" runs the three sweeps
+    # (about 580 of this job's 1,674 s when they were part of it) and, since
+    # 0.75, the slow target `every_control` (311 s of 1,501).
     # `scripts/rendered-targets.sh check` holds that each target runs in exactly
     # one of the two. **If either passes 25 minutes on CI, tell the architect.**
     # **A job is split when two of the last ten runs on `main` pass it** (owner,
-    # 2026-12-22): one slow run is a slow runner. The first was 25:37, on
-    # 73aced6; the four runs before it took 15:40 to 19:44.
+    # 2026-12-22): one slow run is a slow runner. It happened that day, at 25:37
+    # (73aced6) and 25:01 (b4b5fc2), and `every_control` moved to the sweeps'
+    # job, which had the room. The count starts again from there.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the font set's extra face (RFC-155 A-3)
@@ -722,7 +724,7 @@ jobs:
     # engine's tests run on tiny-skia with every feature** (0.64 Part C): "Test engine,
     # all features" in the quality gate runs only the doc-tests and compiles the rest.
     #
-    # **Every test target but the three sweeps** (0.65, RFC-134 Unit 1 review): the library's unit tests and each
+    # **Every test target but the three sweeps, the size sweep and the slow target** (0.65, RFC-134 Unit 1 review): the library's unit tests and each
     # integration-test target that the targets script does not name a sweep. The sweeps are the next job. Each target
     # runs in exactly one of the two; the script is the one place the sweeps are named, and the quality gate's
     # "Rendered targets" step checks that the two lists partition `crates/snora/tests/`. The two wgpu jobs run the same
@@ -778,7 +780,7 @@ jobs:
     # surface, in every state), which were part of the job above and about seven minutes of it. A job of its own, beside
     # the others, as the no-lucide combination is (0.64 Part C): the combination (tiny-skia, all features) is still run once
     # per target, split between the two jobs by the targets script. They record no parity rows, so `renderer-parity`
-    # reads nothing from here.
+    # reads nothing from here. **The slow target, `every_control`, runs here too** (0.75), as on wgpu.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the font set's extra face (RFC-155 A-3)
@@ -800,7 +802,8 @@ jobs:
           ICED_TEST_BACKEND: tiny-skia
         run: |
           read -r -a targets <<< "$(scripts/rendered-targets.sh sweeps all-features)"
-          cargo test -p snora --all-features "${targets[@]}" -- --test-threads=1 --nocapture
+          read -r -a slow <<< "$(scripts/rendered-targets.sh slow all-features)"
+          cargo test -p snora --all-features "${targets[@]}" "${slow[@]}" -- --test-threads=1 --nocapture
 
   rendered-sweeps-wgpu:
     name: Rendered sweeps on wgpu
@@ -808,6 +811,7 @@ jobs:
     # The three sweeps on wgpu (0.71): the same targets as the tiny-skia job above, on the renderer applications get, where
     # what is drawn (and so a contrast read from it) can differ. They were part of "Rendered tests on wgpu"; a job of their
     # own keeps that one short. They record no parity rows, so `renderer-parity` does not wait for this job.
+    # **The slow target, `every_control`, runs here too** (0.75), and it records no parity rows either.
     # **If either wgpu job passes 25 minutes on CI, tell the architect** (when it is split: "Rendered tests on wgpu", above).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -840,7 +844,8 @@ jobs:
           ICED_TEST_BACKEND: wgpu
         run: |
           read -r -a targets <<< "$(scripts/rendered-targets.sh sweeps all-features)"
-          cargo test -p snora --all-features "${targets[@]}" -- --test-threads=1 --nocapture
+          read -r -a slow <<< "$(scripts/rendered-targets.sh slow all-features)"
+          cargo test -p snora --all-features "${targets[@]}" "${slow[@]}" -- --test-threads=1 --nocapture
 
   rendered-size-sweep-tiny-skia:
     name: Size sweep on tiny-skia
