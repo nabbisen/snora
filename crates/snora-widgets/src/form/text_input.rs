@@ -42,7 +42,9 @@ use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, renderer};
 use snora_core::LayoutDirection;
 use snora_interaction::contrast::readable_text;
-use snora_interaction::{MarkGlyph, SLASH_ADVANCE_EM, SlashRoom, marks_font, slash_room};
+use snora_interaction::{
+    MarkGlyph, SLASH_ADVANCE_EM, SlashRoom, StartMark, marks_font, slash_room,
+};
 
 use super::{Colors, Look, Skin};
 
@@ -181,6 +183,7 @@ impl<'a, Message: Clone + 'a> From<TextInput<'a, Message>> for Element<'a, Messa
             announced,
             width: t.width,
             enabled: t.on_input.is_some(),
+            id: t.id.clone().unwrap_or_else(Id::unique),
             seed: Some(t),
             inner: None,
         })
@@ -359,11 +362,25 @@ struct Field<'a, Message> {
     inner: Option<Input<'a, Message>>,
     width: Length,
     enabled: bool,
+    /// The id iced's input registers: the one the application gave, or one of the field's own (RFC-157 A-4, A-5). A starting point is
+    /// found among the focus targets by it, and a field with none could not say where it is.
+    id: Id,
+}
+
+/// What the field keeps in its own state (RFC-157 A-4): **where Tab carries on from when the field is disabled.** iced's input state,
+/// which holds the value's cursor and its focus, is the field's one child, so that nothing of iced's is changed and a mark has a place.
+#[derive(Debug, Default)]
+struct FieldState {
+    start: StartMark,
 }
 
 impl<'a, Message: Clone + 'a> Field<'a, Message> {
     /// iced's input, in the one shape every state has.
-    fn build(seed: TextInput<'a, Message>, renderer: &iced::Renderer) -> Input<'a, Message> {
+    fn build(
+        seed: TextInput<'a, Message>,
+        id: Id,
+        renderer: &iced::Renderer,
+    ) -> Input<'a, Message> {
         let TextInput {
             skin,
             value,
@@ -371,9 +388,9 @@ impl<'a, Message: Clone + 'a> Field<'a, Message> {
             on_input,
             on_submit,
             direction,
-            id,
             width,
             secure,
+            ..
         } = seed;
         let enabled = on_input.is_some();
         let size = skin
@@ -427,9 +444,7 @@ impl<'a, Message: Clone + 'a> Field<'a, Message> {
         if rtl {
             input = input.align_x(Alignment::End);
         }
-        if let Some(id) = id {
-            input = input.id(id);
-        }
+        input = input.id(id);
         if let Some(on_input) = on_input {
             input = input.on_input(on_input);
         }
@@ -438,24 +453,36 @@ impl<'a, Message: Clone + 'a> Field<'a, Message> {
 }
 
 impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'a, Message> {
-    // The tree is iced's own input's: the same tag and the same state, so `Inert`, the router and `focus(id)` see a
-    // `text_input` where there is one.
+    // The field's own state is where Tab carries on from (RFC-157 A-4); **iced's input state is its one child**, with iced's own tag,
+    // so what `Inert`, the router and `focus(id)` reach (they reach the operations iced's input answers, not the tree) is unchanged.
     fn tag(&self) -> tree::Tag {
-        tree::Tag::of::<InputState>()
+        tree::Tag::of::<FieldState>()
     }
 
     fn state(&self) -> tree::State {
-        tree::State::new(InputState::new())
+        tree::State::new(FieldState::default())
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree {
+            tag: tree::Tag::of::<InputState>(),
+            state: tree::State::new(InputState::new()),
+            children: Vec::new(),
+        }]
     }
 
     fn diff(&self, tree: &mut Tree) {
         if let Some(inner) = &self.inner {
-            Widget::diff(inner, tree);
+            Widget::diff(inner, &mut tree.children[0]);
         }
         // **A field that cannot be used has no focus.** It was focused while it could be, and now is not usable: its caret
-        // would be drawn nowhere and a key would be taken by a field nobody can type in.
+        // would be drawn nowhere and a key would be taken by a field nobody can type in. **Having had focus, it is where Tab carries
+        // on from** (RFC-157 A-4), as a disabled control is.
         if !self.enabled {
-            tree.state.downcast_mut::<InputState>().unfocus();
+            let input = tree.children[0].state.downcast_mut::<InputState>();
+            let had = input.is_focused();
+            input.unfocus();
+            tree.state.downcast_mut::<FieldState>().start.disabled(had);
         }
     }
 
@@ -472,10 +499,10 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
         if self.inner.is_none()
             && let Some(seed) = self.seed.take()
         {
-            self.inner = Some(Self::build(seed, renderer));
+            self.inner = Some(Self::build(seed, self.id.clone(), renderer));
         }
         match &mut self.inner {
-            Some(inner) => Widget::layout(inner, tree, renderer, limits),
+            Some(inner) => Widget::layout(inner, &mut tree.children[0], renderer, limits),
             None => layout::Node::new(Size::ZERO),
         }
     }
@@ -498,11 +525,24 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
         {
             operation.text(None, icon.bounds(), "/");
         }
-        // A field that cannot be used reports no focus target: it is no Tab stop.
-        if self.enabled
-            && let Some(inner) = &mut self.inner
-        {
-            Widget::operate(inner, tree, layout, renderer, operation);
+        // A field that cannot be used reports no focus target: it is no Tab stop. It says where it is, if it is where Tab carries on from.
+        if self.enabled {
+            if let Some(inner) = &mut self.inner {
+                Widget::operate(inner, &mut tree.children[0], layout, renderer, operation);
+            }
+            let focused = tree.children[0]
+                .state
+                .downcast_ref::<InputState>()
+                .is_focused();
+            tree.state
+                .downcast_mut::<FieldState>()
+                .start
+                .report_enabled(operation, &self.id, layout.bounds(), focused);
+        } else {
+            tree.state
+                .downcast_mut::<FieldState>()
+                .start
+                .report_disabled(operation, layout.bounds());
         }
     }
 
@@ -522,7 +562,15 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
             && let Some(inner) = &mut self.inner
         {
             Widget::update(
-                inner, tree, event, layout, cursor, renderer, clipboard, shell, viewport,
+                inner,
+                &mut tree.children[0],
+                event,
+                layout,
+                cursor,
+                renderer,
+                clipboard,
+                shell,
+                viewport,
             );
         }
     }
@@ -539,7 +587,14 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
     ) {
         if let Some(inner) = &self.inner {
             Widget::draw(
-                inner, tree, renderer, theme, style, layout, cursor, viewport,
+                inner,
+                &tree.children[0],
+                renderer,
+                theme,
+                style,
+                layout,
+                cursor,
+                viewport,
             );
         }
     }
@@ -554,9 +609,14 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
     ) -> mouse::Interaction {
         if self.enabled {
             match &self.inner {
-                Some(inner) => {
-                    Widget::mouse_interaction(inner, tree, layout, cursor, viewport, renderer)
-                }
+                Some(inner) => Widget::mouse_interaction(
+                    inner,
+                    &tree.children[0],
+                    layout,
+                    cursor,
+                    viewport,
+                    renderer,
+                ),
                 None => mouse::Interaction::default(),
             }
         } else if cursor.is_over(layout.bounds()) {

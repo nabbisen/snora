@@ -962,3 +962,192 @@ fn the_ids_choice_is_still_followed_for_a_control_that_stayed_enabled() {
         }
     }
 }
+
+// ---- The text input (RFC-157 A-4) ----------------------------------------------------------------------------------------------
+
+/// B is a `snora::text_input` (it has an id of its own, `name`), the other three are controls. `on`: whether B can be typed in.
+fn page_input(l: Layout, on: bool) -> Element<'static, Msg> {
+    let field = || -> Element<'static, Msg> {
+        let i = snora::text_input("abc", Ltr).id(iced::widget::Id::new("name"));
+        if on {
+            i.on_input(Msg::Type).into()
+        } else {
+            i.into()
+        }
+    };
+    let body: Element<'static, Msg> = match l {
+        Layout::Column => column![ctl('A', true), field(), ctl('C', true), ctl('D', true)].into(),
+        Layout::NestedRow => column![
+            ctl('A', true),
+            row![field(), ctl('C', true)],
+            ctl('D', true)
+        ]
+        .into(),
+        Layout::List => snora::list(
+            ['A', 'B', 'C', 'D'],
+            |c| *c,
+            move |c| {
+                if c == 'B' {
+                    column![field()].into()
+                } else {
+                    column![ctl(c, true)].into()
+                }
+            },
+        )
+        .into(),
+    };
+    snora::render(AppLayout::new(body))
+}
+
+/// **A disabled text input obeys the same rule** (RFC-157 A-4): focused by the application, or by a click into it, and then
+/// disabled, nothing is focused and Tab carries on from it: C; Shift+Tab goes to A; enabling it again gives nothing back, though it
+/// has an id. **A disabled field is still no Tab stop** (the targets are A, C, D). Before, Tab went to the top.
+#[test]
+fn a_disabled_text_input_is_where_tab_carries_on_from() {
+    let mut failures = Vec::new();
+    for l in LAYOUTS {
+        for cause in ["the application", "a click"] {
+            for redraw in [false, true] {
+                let start = || {
+                    let mut r = Rig::new(page_input(l, true));
+                    if cause == "a click" {
+                        let b = r.targets()[1].bounds;
+                        r.click_at(b.center());
+                        r.point_at(None);
+                    } else {
+                        r.focus_at(1);
+                    }
+                    r.redraw();
+                    assert_eq!(
+                        who(&mut r, [true; 4]),
+                        "B",
+                        "premise: the field has focus ({l:?}, {cause})"
+                    );
+                    let mut r = r.rebuilt_quiet(page_input(l, false));
+                    if redraw {
+                        r.redraw();
+                    }
+                    r
+                };
+                let at = format!("{l:?}, {cause}, event={redraw}");
+                let mut r = start();
+                let (focus, targets) = (who(&mut r, OFF), r.targets().len());
+                let mut r = start();
+                r.tab(false);
+                let tab = who(&mut r, OFF);
+                let mut r = start();
+                r.tab(true);
+                let back = who(&mut r, OFF);
+                let mut r = start().rebuilt_quiet(page_input(l, true));
+                r.redraw();
+                let again = who(&mut r, [true; 4]);
+                let mut r = start().rebuilt_quiet(page_input(l, true));
+                r.redraw();
+                r.tab(false);
+                let again_tab = who(&mut r, [true; 4]);
+                if (
+                    focus.as_str(),
+                    targets,
+                    tab.as_str(),
+                    back.as_str(),
+                    again.as_str(),
+                    again_tab.as_str(),
+                ) != ("-", 3, "C", "A", "-", "C")
+                {
+                    failures.push(format!("{at}: focus={focus}, {targets} targets, Tab->{tab}, Shift+Tab->{back}; enabled again: focus={again}, Tab->{again_tab}"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// **The field's own tree is iced's input's child, and nothing of iced's input is lost by it** (the cost of RFC-157 A-4's choice):
+/// the caret and the selection survive a rebuild (a rebuild that echoes the typed value, as an application does), typing goes where
+/// the caret is, and a rebuild that did not keep the state would not be focused at all.
+#[test]
+fn the_typed_value_the_caret_and_the_selection_survive_a_rebuild() {
+    use iced::keyboard::{Key, Modifiers, key::Named};
+    let view = |value: &str| -> Element<'static, Msg> {
+        snora::render(AppLayout::new(
+            column![
+                snora::text_input(value, Ltr)
+                    .id(iced::widget::Id::new("name"))
+                    .on_input(Msg::Type),
+                ctl('C', true)
+            ]
+            .into(),
+        ))
+    };
+    // The caret: Home, rebuild, type X: it goes in front.
+    let mut r = Rig::new(view("abc"));
+    r.focus_at(0);
+    r.redraw();
+    r.press(Key::Named(Named::Home), Modifiers::empty());
+    let mut r = r.rebuilt(view("abc"));
+    r.messages.clear();
+    r.press(Key::Character("X".into()), Modifiers::empty());
+    assert_eq!(
+        r.messages,
+        vec![Msg::Type("Xabc".into())],
+        "the caret is where it was, after a rebuild"
+    );
+    // The selection: Home, Shift+End, rebuild, type X: it replaces all of it.
+    let mut r = Rig::new(view("abc"));
+    r.focus_at(0);
+    r.redraw();
+    r.press(Key::Named(Named::Home), Modifiers::empty());
+    // Shift is announced first, as a window does: iced's field reads it from there.
+    let end = Key::Named(Named::End);
+    let physical =
+        iced::keyboard::key::Physical::Unidentified(iced::keyboard::key::NativeCode::Unidentified);
+    r.press_typing(
+        end,
+        physical,
+        Modifiers::SHIFT,
+        None,
+        &mut iced_runtime::core::clipboard::Null,
+    );
+    let mut r = r.rebuilt(view("abc"));
+    r.messages.clear();
+    r.press(Key::Character("X".into()), Modifiers::empty());
+    assert_eq!(
+        r.messages,
+        vec![Msg::Type("X".into())],
+        "the selection is what it was, after a rebuild"
+    );
+    // A value the application changed meanwhile: the caret stays where it was.
+    let mut r = Rig::new(view("abc"));
+    r.focus_at(0);
+    r.redraw();
+    r.press(Key::Named(Named::End), Modifiers::empty());
+    let mut r = r.rebuilt(view("abcd"));
+    r.messages.clear();
+    r.press(Key::Character("X".into()), Modifiers::empty());
+    assert_eq!(
+        r.messages,
+        vec![Msg::Type("abcXd".into())],
+        "a longer value: the caret stays where it was (after `abc`)"
+    );
+}
+
+/// **A focus task by the field's id still reaches it** (iced's `focus(id)` goes through the operation the inner input answers, which the
+/// child tree does not change), and a disabled field is not reached by it.
+#[test]
+fn a_focus_task_by_the_fields_id_reaches_it_and_not_a_disabled_one() {
+    let focus = || iced::widget::operation::focus::<Msg>(iced::widget::Id::new("name"));
+    for l in LAYOUTS {
+        let mut r = Rig::new(page_input(l, true));
+        r.redraw();
+        let _ = r.task(focus());
+        assert_eq!(
+            who(&mut r, [true; 4]),
+            "B",
+            "{l:?}: the task focused the field"
+        );
+        let mut r = Rig::new(page_input(l, false));
+        r.redraw();
+        let _ = r.task(focus());
+        assert_eq!(who(&mut r, OFF), "-", "{l:?}: and not a disabled one");
+    }
+}

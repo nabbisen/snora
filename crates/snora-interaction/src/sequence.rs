@@ -63,6 +63,62 @@ impl Start {
     }
 }
 
+/// A control that is **not** a [`Control`](crate::Control) says where Tab carries on from when it is disabled (RFC-157 A-4): the one
+/// thing `snora::text_input`, which is iced's input in a wrapper, needs to say it.
+///
+/// It is the same starting point a disabled `Control` reports, with the same rules: the latest wins, a covered one gives none, a Tab
+/// or a click elsewhere ends it, and it is no focus target.
+///
+/// **Not for applications:** public because `snora-widgets`' text input keeps one in its state.
+#[derive(Debug, Default)]
+pub struct StartMark {
+    start: Start,
+    /// It let go of focus by itself and has not had it since ([`crate::control`]'s `LetGo`, RFC-157 A-5).
+    let_go: bool,
+}
+
+impl StartMark {
+    /// A mark that is not set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// At a rebuild that disables the control: if it `had_focus`, it lets go of it by itself, and is where Tab carries on from.
+    pub fn disabled(&mut self, had_focus: bool) {
+        if had_focus {
+            self.start.set();
+            self.let_go = true;
+        }
+    }
+
+    /// From `operate` of a control that is disabled: says where it is, between the focus targets, with no focus target of its own.
+    pub fn report_disabled(&mut self, operation: &mut dyn Operation, bounds: Rectangle) {
+        self.start.gap = true;
+        operation.custom(None, bounds, &mut self.start);
+    }
+
+    /// From `operate` of a control that is enabled, **right after its focus target** (`id` is the one it registers; `focused` whether
+    /// it has focus now): it is still where Tab carries on from, until a Tab or a click elsewhere ends that, and a control that let go
+    /// of focus by itself is not given the id's choice back.
+    pub fn report_enabled(
+        &mut self,
+        operation: &mut dyn Operation,
+        id: &Id,
+        bounds: Rectangle,
+        focused: bool,
+    ) {
+        if focused {
+            self.let_go = false;
+        }
+        self.start.gap = false;
+        operation.custom(Some(id), bounds, &mut self.start);
+        if self.let_go {
+            operation.custom(Some(id), bounds, &mut crate::control::LetGo);
+        }
+    }
+}
+
 /// Where a starting point is: on a focus target, or in the gap before target `n` (where a disabled control is).
 #[derive(Clone, Copy)]
 enum At {
