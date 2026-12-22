@@ -824,6 +824,10 @@ where
             }
             state.is_focused = false;
             state.is_pressed = false;
+            // **And no key is held on it** (RFC-151 Unit 2): the held key press is let go in this one block, with the focus and
+            // the pointer's press. Its state survives the rebuild, and `update` would see it only at the next event, after a
+            // frame had drawn it pressed; this is the one place that sees every build.
+            state.held = None;
             // A press of it is waiting for the application's rebuild: it is this control that was pressed, and it is still here.
             if state.mark.pending {
                 state.mark.went_disabled = true;

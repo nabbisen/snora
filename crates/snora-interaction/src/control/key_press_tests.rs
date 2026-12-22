@@ -827,6 +827,29 @@ fn a_cover_clears_the_hold_it_does_not_hide_it() {
     }
 }
 
+/// **Being disabled clears it at the rebuild that disables it, not at the next event.** The control is rebuilt with no handler
+/// and then rebuilt with one again, **with no event between** (an application that disables for a frame): the only place
+/// that can see the disabled build is `Control::diff`. At rest after.
+#[test]
+fn being_disabled_at_a_rebuild_clears_the_hold_before_any_event_sees_it() {
+    for layout in LAYOUTS {
+        let (rig, log) = focused_rig(layout);
+        let mut rig = rig;
+        let _ = rig.deliver(&[space_down()]);
+        rig.held(0, &format!("{layout:?}: premise: held"));
+        let disabled_first = [Kind::Disabled, Kind::Plain, Kind::Plain];
+        let rig = rig.rebuilt(three(layout, disabled_first, &log));
+        let mut rig = rig.rebuilt(three(layout, PLAIN, &log));
+        // The control kept its focus (that is not this unit's: the hold is what is read).
+        let looks = rig.seen(0);
+        assert_ne!(
+            looks.0,
+            button::Status::Pressed,
+            "{layout:?}: the hold survived a rebuild that disabled the control"
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The held key is the control's, not the place's
 // ---------------------------------------------------------------------------------------------------------------------
