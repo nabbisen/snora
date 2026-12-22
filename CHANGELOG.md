@@ -27,8 +27,23 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Added
+
+- **`snora_interaction::StartMark` (RFC-157).** It is for snora's own crates, not for applications: the state `snora::text_input` keeps so
+  that Tab carries on from it when it is disabled. Nothing for an application to do.
+
 ### Changed
 
+- **After a press that disables its own control, focus is nowhere and Tab carries on from it, and one more Enter presses nothing
+  (RFC-157).** *Save* that disables itself while it saves used to leave focus on the control after it, *Cancel* or *Delete*, and one
+  more Enter pressed that. A control that is disabled now lets go of focus, whoever disabled it: nothing is focused, the next Tab
+  goes to the control after it, Shift+Tab to the one before, and F6 counts from its zone, as after a click on it. Enabling it again
+  gives focus back to nobody. The same holds for `snora::text_input`, for a control with an `id` or `keeps_focus`, and for a control
+  that had focus when a dialog opened and is disabled while the dialog is open or as it closes (under the dialog it still gives
+  none). There is one Tab starting point at a time, **the latest** (before, the first marked control in the page won). **If you
+  relied on focus moving to the next control after a press that disables its own,** focus it yourself in `update`. A press that
+  disables only *other* controls and leaves the pressed one enabled still leaves nothing focused (RFC-120's count of controls):
+  declare `keeps_focus(id)` on the pressed control.
 - **The focus ring's color is `palette.focus`, and `Palette::check` holds it at 4.5:1 (RFC-153).** One color was held in two fields and
   judged by two floors: the ring (every snora control's, and the text input's focused edge) was drawn from `FocusTokens::ring_color`,
   which `check` never measured, while `palette.focus`, which `check` measured at 3:1, was read only by the presets to fill it. So a focus
@@ -53,6 +68,10 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A disabled control could show focus, and two controls could show it at once (RFC-157).** A control rebuilt with no handler let go
+  of focus only when an event or an operation next reached it, so for as long as none came the old ring was drawn on a control
+  nobody can use, and after the application focused another control meanwhile, two rings. Enabling it again could give the focus
+  back. The control now lets go at the rebuild, so none of this depends on an event's timing.
 - **The side bar, the tab bar and the header's menu titles no longer take time that grows with the square of their items (RFC-157).**
   Since 0.69 each item named every other item of its bar, so 10 times the items took 68 to 76 times as long (about 10 ms to build 1,000
   items, 0.55 to 0.75 s for 10,000); a bar now names its items once, and 10 times the items takes about 10 times as long. Nothing

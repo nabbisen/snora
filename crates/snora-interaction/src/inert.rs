@@ -67,6 +67,11 @@
 //! > focused something itself. Then focus is wherever the application put it,
 //! > or nowhere.**
 //!
+//! **A control that had focus and is disabled while the page is covered, or as the cover goes** (RFC-157 A-6: *Save*, confirmed in a
+//! dialog, disabled while it saves) **is Tab's starting point when the cover is gone.** The park flags whichever control has focus;
+//! a flagged control that is disabled makes itself the starting point (in its own state, so nothing here reads it), and enabled again
+//! under the cover it takes that back, since then the cover gives focus back as above. Under the cover it gives none.
+//!
 //! **snora's own bar items and header menu titles** ([`ItemPlace::keep`](crate::ItemPlace::keep)) do not
 //! move when the page changes, so for them the count is not read: the cover flags the control's own
 //! state on the way in, and on the way out focus goes to the control that holds the flag, if it is
@@ -110,6 +115,10 @@
 //!   - **Otherwise** (RFC-120): if the count is unchanged, nothing went and focus returns to the same
 //!     position; if not, the targets that went are the span the control declared
 //!     ([`Control::removes`]), and focus goes to the next target in the same group, or the previous.
+//!   - **The pressed control is still there, disabled** (RFC-157 A-1): it did not go away, so this rule does not apply, whatever it
+//!     declared. Nothing is focused, and Tab carries on from it (it became Tab's starting point when it was rebuilt, in `Control::diff`,
+//!     which is where a control that is disabled lets go of focus: at the rebuild, not at an event). A disabled control reports its
+//!     mark with no focus target before it, which is how the tracker reads it.
 //!   - **An item of snora's tab bar or side bar, or a header menu's title**
 //!     ([`ItemPlace::keep`](crate::ItemPlace::keep)): focus goes to the target that holds the pressed one's
 //!     **state**, if it is still that item: the same name, or the same place with every other item

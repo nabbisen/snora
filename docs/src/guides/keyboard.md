@@ -96,7 +96,9 @@ plan, L-8).
    outside-click backdrop open, Tab, Enter and every shortcut reach only the overlay and
    the toasts. Nothing beneath is reachable, as a click cannot reach it either.
 5. **A click presses a control, and does not focus it.** The next Tab carries on from the
-   control you clicked.
+   control you clicked. **So it does from a control that was disabled while it had focus** (0.75): focus
+   is let go, nothing is focused, Tab goes to the control after it and Shift+Tab to the one before.
+   There is one starting point at a time, the latest.
 
 ## Escape
 
@@ -131,6 +133,7 @@ yourself:
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
+| the focused control is disabled (by you, or by its own press) | **nothing is focused**; Tab carries on from it, Shift+Tab goes back from it, F6 counts from its zone; enabling it again gives nothing back (0.75, RFC-157) |
 
 **A pressed tab, side bar item or menu title keeps focus, even when its own label changes. If the press
 changes the bar itself, focus stays on the item with the same name, or nowhere.** snora knows them by
@@ -301,7 +304,10 @@ from the keyboard, focus stays on it:
   so controls added or removed before it do not matter. A row number would name a different node
   once a folder above it opens.
 - **Without it, nothing is focused** after a press that changes how many controls follow. snora
-  cannot tell a disclosure, which stays, from a control that went. (snora's own tab bar and side
+  cannot tell a disclosure, which stays, from a control that went. **That includes a press that
+  disables only *other* controls and leaves the pressed one enabled** (a form that disables its
+  fields while it saves, and not its Save button): snora counts the controls that can take focus,
+  and fewer reads as gone. Declare `keeps_focus(id)` on that button and it keeps focus. (snora's own tab bar and side
   bar need no declaration: see [Where focus goes](#where-focus-goes). Navigation you build from
   `snora::control` does.)
 - **If the declaration is wrong** (the control did go away), or two controls have the id,

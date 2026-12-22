@@ -6,6 +6,11 @@
 //! > Shift+Tab to the one before it. After a press anywhere else, Tab starts
 //! > from the top.
 //!
+//! **A control that is disabled while it has focus is a starting point too** (RFC-157 Q-3): focus is let go, nothing is focused,
+//! and Tab carries on from the control, to the one after it, Shift+Tab to the one before. It is the same starting point, and
+//! **there is one at a time: the latest made wins** (a click, or a control letting go). At the ends there is nothing to go to, as
+//! after a click on the first or the last control. Enabling the control again gives focus back to nobody.
+//!
 //! A click does not focus a control (RFC-121 R-1), but the pointer user who
 //! then reaches for the keyboard should not start again from the top. Browsers
 //! meet this without focusing: a click sets a **starting point for Tab**, and
@@ -24,7 +29,10 @@
 //!
 //! The mark is reported to an operation as a [`custom`] value keyed by the
 //! control's `Id`, so a control whose focus target is hidden (a covered layer,
-//! RFC-119) does not take part: its mark names no target.
+//! RFC-119) does not take part: its mark names no target. **A disabled
+//! control has no focus target to be found by**: it reports its mark as a **place between the focus targets** (how many
+//! it has seen so far), and `Inert` hides that report from a covered layer, so a covered control gives none. The marks carry
+//! when they were made, which is what "the latest wins" reads.
 //!
 //! [`custom`]: iced_core::widget::Operation::custom
 

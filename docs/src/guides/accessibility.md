@@ -376,6 +376,13 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
     control nobody chose.
   - **Your own focus wins.** If your `update` moves focus itself, snora
     leaves it there.
+  - **A press that disables only other controls, and leaves the pressed one
+    enabled, loses focus too (a known limit).** snora counts the controls
+    that can take focus, and two fewer reads as two that went away. Declare
+    `keeps_focus(id)` on the pressed control and it keeps focus, found by its
+    id; without it, nothing is focused, which is the safe answer.
+  - **A control that is disabled is not "gone" (0.75, RFC-157).** See *When
+    the focused control is disabled*, below.
   - **A control that stays keeps focus (0.66, RFC-137).** A disclosure, a tree
     node or a "show details" row shows or hides controls after it and does
     not go away. Declare it with `keeps_focus(id)`, and after a press from the
@@ -399,6 +406,37 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
     iced 0.14 keeps widget state by position, and snora has no identity for
     your widgets. snora's toasts are followed by id and are not affected. In a
     list that changes under the reader, set focus yourself.
+- **When the focused control is disabled (0.75, RFC-157):**
+
+  > **A control that is disabled lets go of focus. Nothing is focused, and the
+  > next Tab carries on from that control. Enabling it again does not give
+  > focus back.**
+
+  It is the same whether your `update` disabled it or the reader's own press
+  did (*Save* that disables itself while it saves), whether or not an event
+  came between two rebuilds, and for a `snora::text_input` as for a control.
+  Tab goes to the control after it, Shift+Tab to the one before; at either
+  end of the page there is nothing to go to, as after a click on the first or
+  the last control. **One control has focus at a time.** F6 counts from the
+  disabled control's zone, as it does after a click. **There is one starting
+  point at a time: the latest** (a click on another control, or another
+  control being disabled, takes it).
+  - **After a press that disables its own control, one more Enter presses
+    nothing.** Before 0.75 focus went to the next control, and one more Enter
+    pressed that.
+  - **A dialog that closes over it:** if the control had focus when the dialog
+    opened and is disabled while it is open or as it closes, Tab carries on
+    from it when the dialog is gone. Under the dialog it gives none. If it is
+    enabled again under the dialog, the dialog gives focus back as before.
+  - **A control with an `id` does not get focus back either**, and nor does
+    one that you focus by a task and then disable and enable again.
+  - **A button that stays enabled and says what is missing is usually
+    better** than one that is disabled: a reader who cannot see why a button
+    does nothing has nowhere to look.
+  - A disabled control that takes the place of one a press removed is read
+    differently by a column and by `snora::list` (nothing is focused, or the
+    next control): both are safe, and neither gives focus to a control nobody
+    chose.
 - **No accessibility tree, no AccessKit integration.** iced 0.14 does
   not expose one, and a layout framework cannot supply this on its own.
   snora's stated position — and why it will not build an interim
