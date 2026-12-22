@@ -192,6 +192,13 @@ restate the guide's content.
     (this has already happened once, on the 0.26.0 bump). Grep for the
     old minor across all `Cargo.toml` files before assuming the
     workspace table alone is sufficient.
+[ ] After the version bump and before the push, run every test that reads a
+    page, a manifest or a script, without stopping at a failure:
+    cargo test -p snora --all-features --no-fail-fast --test <each file under
+    crates/snora/tests that has read_to_string, include_str or read_dir>
+    # At the 0.74 cut three self-tests had 0.73 written in them. Two were
+    # found before the push; the third turned the release commit red, because
+    # only four of these files had been run after the bump.
 [ ] Before committing the release, confirm the INDEX holds the release:
     `git diff --cached --stat` must show Cargo.toml's version bump and
     the CHANGELOG roll. Chain the staging and the commit so a failed

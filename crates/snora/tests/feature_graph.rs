@@ -745,7 +745,10 @@ fn the_usage_path_rule_sees_each_edit_it_names() {
         good.is_empty(),
         "premise: the real page and manifests pass: {good:?}"
     );
+    // `MINOR` in an edit is the version the page gives now, so a minor bump breaks no edit (found at the 0.74 cut).
+    let minor = env!("CARGO_PKG_VERSION").rsplit_once('.').expect("X.Y.Z").0;
     let edit_page = |from: &str, to: &str| {
+        let (from, to) = (&from.replace("MINOR", minor), &to.replace("MINOR", minor));
         assert_eq!(
             page.matches(from).count(),
             1,
@@ -780,8 +783,8 @@ fn the_usage_path_rule_sees_each_edit_it_names() {
     sees(
         usage_path_problems(
             &edit_page(
-                "snora = { version = \"0.73\", default-features = false }",
-                "snora = { version = \"0.73\" }",
+                "snora = { version = \"MINOR\", default-features = false }",
+                "snora = { version = \"MINOR\" }",
             ),
             &manifests,
         ),
@@ -790,8 +793,8 @@ fn the_usage_path_rule_sees_each_edit_it_names() {
     sees(
         usage_path_problems(
             &edit_page(
-                "snora = { version = \"0.73\" }   #",
-                "snora = { version = \"0.73\", default-features = false }   #",
+                "snora = { version = \"MINOR\" }   #",
+                "snora = { version = \"MINOR\", default-features = false }   #",
             ),
             &manifests,
         ),
