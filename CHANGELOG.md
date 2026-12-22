@@ -27,7 +27,25 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **The focus ring's color is `palette.focus`, and `Palette::check` holds it at 4.5:1 (RFC-153).** One color was held in two fields and
+  judged by two floors: the ring (every snora control's, and the text input's focused edge) was drawn from `FocusTokens::ring_color`,
+  which `check` never measured, while `palette.focus`, which `check` measured at 3:1, was read only by the presets to fill it. So a focus
+  color set in the palette was approved and not drawn, one set in `ring_color` was drawn and not checked, and one between 3:1 and 4.5:1
+  was approved and replaced by black or white when drawn. **From 0.75 the ring is `palette.focus`, and `check` reports a focus color
+  under 4.5:1** (`ThresholdClass::Focus`, the floor the ring has always been drawn to). **No preset and no stock theme changes a
+  pixel** (every preset holds 5.33:1 or more on its three surfaces). **If you set `focus.ring_color`, set `palette.focus` instead and run
+  `check`:** your `ring_color` is no longer drawn. If `check` now reports `focus` on your palette, that color was never drawn: snora
+  drew black or white in its place; choose 4.5:1 or more.
+
+### Deprecated
+
+- **`FocusTokens::ring_color` and `FocusTokens::new` are deprecated since 0.75 and removed in 0.78 (RFC-153).** The ring's color is
+  `palette.focus`; `FocusTokens` keeps the ring's `ring_width` and `ring_offset`. The presets keep filling `ring_color` with
+  `palette.focus` until it is removed, so a read of it on a preset returns the color drawn; setting it changes nothing. Build your own
+  by copying a preset's `focus` and setting its fields (`let mut focus = Tokens::light().focus;`), and put the color in `palette.focus`.
+  A struct literal of `FocusTokens` still has to name `ring_color` until 0.78, and the compiler warns at it.
 
 ## [0.74.0] — 2026-12-22
 
@@ -117,23 +135,6 @@ Nothing yet.
   that panics does not stop an application's other tasks and subscriptions; on iced's `thread-pool` each panicking task
   kills a worker thread for good, until the application stops updating with no message (measured). Nothing changes for
   an application. The quick start no longer names `tokio` on its `iced` line, because snora supplies it.
-- **The focus ring's color is `palette.focus`, and `Palette::check` holds it at 4.5:1 (RFC-153).** One color was held in two fields and
-  judged by two floors: the ring (every snora control's, and the text input's focused edge) was drawn from `FocusTokens::ring_color`,
-  which `check` never measured, while `palette.focus`, which `check` measured at 3:1, was read only by the presets to fill it. So a focus
-  color set in the palette was approved and not drawn, one set in `ring_color` was drawn and not checked, and one between 3:1 and 4.5:1
-  was approved and replaced by black or white when drawn. **From 0.75 the ring is `palette.focus`, and `check` reports a focus color
-  under 4.5:1** (`ThresholdClass::Focus`, the floor the ring has always been drawn to). **No preset and no stock theme changes a
-  pixel** (every preset holds 5.33:1 or more on its three surfaces). **If you set `focus.ring_color`, set `palette.focus` instead and run
-  `check`:** your `ring_color` is no longer drawn. If `check` now reports `focus` on your palette, that color was never drawn: snora
-  drew black or white in its place; choose 4.5:1 or more.
-
-### Deprecated
-
-- **`FocusTokens::ring_color` and `FocusTokens::new` are deprecated since 0.75 and removed in 0.78 (RFC-153).** The ring's color is
-  `palette.focus`; `FocusTokens` keeps the ring's `ring_width` and `ring_offset`. The presets keep filling `ring_color` with
-  `palette.focus` until it is removed, so a read of it on a preset returns the color drawn; setting it changes nothing. Build your own
-  by copying a preset's `focus` and setting its fields (`let mut focus = Tokens::light().focus;`), and put the color in `palette.focus`.
-  A struct literal of `FocusTokens` still has to name `ring_color` until 0.78, and the compiler warns at it.
 
 ### Fixed
 
