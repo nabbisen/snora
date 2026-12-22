@@ -131,6 +131,20 @@ from that control:* to C, or with Shift to A. *It is the same whether the applic
 - **If Step 0 shows it cannot be built soundly,** it comes back to the owner. R-1 would then ship alone, and the book would name both
   rows.
 
+### Amended after Unit 1's Step 0 (architect, 2026-12-22)
+
+Step 0 showed that Q-3's rule can be built: 18 cases (three layouts; the application, Enter and a click; with an event and without) that gave
+five answers give one. Each of these holds the ruled sentence where a measurement found it did not reach:
+- **A-4. The text input obeys it too:** Tab carries on from a disabled field.
+- **A-5. A control with an application's `id` does not get focus back** when it is enabled again with no redraw between (RFC-149's following by id
+  gave it back).
+- **A-6. "Carries on" is the same as after a click,** so F6 also starts from the disabled control's zone. And when a dialog closes over
+  a control that would have had its focus back and is now disabled, Tab carries on from there: *Save*, confirmed in a dialog, disabled while it
+  saves.
+
+**Recorded as limits:** a press that disables only **other** controls leaves nothing focused, unless the pressed control declares `keeps_focus` (RFC-120's
+count rule, unchanged); and a disabled control that takes a removed one's slot reads differently in a column and in `snora::list`, safely in both.
+
 ## Alternatives
 
 - **F-1, letting go in `operate`** (arama's suggestion, and my own triage's). It removes the second ring. **It leaves the table's
