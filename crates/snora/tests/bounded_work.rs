@@ -412,6 +412,108 @@ fn an_open_menu_is_linear_in_its_items() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
+// RFC-157 Unit 2 (F-2, R-3, R-4): the three bars name their items once
+// ---------------------------------------------------------------------------------------------------------------------------
+
+static ON_TAB_32: fn(snora::TabAction<u32>) -> Msg = |_| Msg::Go;
+static ON_MENU_32: fn(snora::MenuAction<u32, u8>) -> Msg = |_| Msg::Go;
+
+/// The side bar of `count` items, built for the clock (the bar's own build and layout are what is timed).
+fn side_bar_prep() -> Box<Prep> {
+    Box::new(|count| {
+        let bar = snora::SideBar {
+            items: (0..count)
+                .map(|i| snora::SideBarItem {
+                    view_id: i as u32,
+                    icon: snora::Icon::Text("S".into()),
+                    tooltip: format!("Item {i}"),
+                    on_press: Msg::Go,
+                })
+                .collect(),
+            active: 0u32,
+        };
+        Box::new(move || snora::widget::app_side_bar(bar, snora::LayoutDirection::Ltr))
+    })
+}
+
+/// The tab bar of `count` tabs.
+fn tab_bar_prep() -> Box<Prep> {
+    Box::new(|count| {
+        let bar = snora::TabBar {
+            tabs: (0..count)
+                .map(|i| snora::Tab {
+                    id: i as u32,
+                    label: format!("Tab {i}"),
+                    icon: None,
+                })
+                .collect(),
+            active: 0u32,
+        };
+        Box::new(move || snora::widget::app_tab_bar(bar, &ON_TAB_32, snora::LayoutDirection::Ltr))
+    })
+}
+
+/// The header with `count` menus (no items in them: it is the titles that are timed).
+fn header_prep() -> Box<Prep> {
+    Box::new(|count| {
+        let menus: Vec<snora::Menu<u32, u8>> = (0..count)
+            .map(|i| snora::Menu {
+                id: i as u32,
+                label: format!("Menu {i}"),
+                icon: None,
+                items: vec![],
+            })
+            .collect();
+        Box::new(move || {
+            snora::widget::app_header(
+                "App",
+                menus,
+                &ON_MENU_32,
+                None,
+                None,
+                snora::LayoutDirection::Ltr,
+            )
+        })
+    })
+}
+
+/// **RFC-157 R-4, "a bar names its items once": the side bar is linear in its items.** 1,000 to 10,000 items take under 20x as long.
+/// Before RFC-157 each item named every other item of its bar (0.69, `keeps_place`), so n items said n names, n times: 68x (F-2; 0.041 ms
+/// at 10 items, 11 ms at 1,000, 755 ms at 10,000). **Would not catch** an `n log n`, a cost that only grows past 10,000 items, or a
+/// cost in the first press after the build (the build and the layout are timed, not an event). The tab bar and the header's titles
+/// are the next two tests, each its own so that a failure says which bar.
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn a_side_bar_is_linear_in_its_items() {
+    let _alone = alone();
+    let prep = side_bar_prep();
+    assert_near_linear("a side bar", decade("a side bar", &*prep, N), N);
+}
+
+/// **RFC-157 R-4, the tab bar** (76x before RFC-157): as the side bar's test above, with 1,000 to 10,000 tabs.
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn a_tab_bar_is_linear_in_its_tabs() {
+    let _alone = alone();
+    let prep = tab_bar_prep();
+    assert_near_linear("a tab bar", decade("a tab bar", &*prep, N), N);
+}
+
+/// **RFC-157 R-4, the header's menu titles** (75x before RFC-157; the book named two bars and the header was not timed until RFC-157):
+/// as the side bar's test above, with 1,000 to 10,000 menus.
+#[test]
+#[ignore = "timing ratio: run in release, on its own — see the module documentation"]
+fn the_headers_menu_titles_are_linear_in_their_number() {
+    let _alone = alone();
+    let prep = header_prep();
+    assert_near_linear(
+        "a header's menu titles",
+        decade("a header's menu titles", &*prep, N),
+        N,
+    );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
 // D3-58: a prefab draws every item the caller passes
 // ---------------------------------------------------------------------------------------------------------------------------
 
