@@ -4,9 +4,10 @@
 //!
 //! 1. **F6 and Shift+F6 move focus to the first control of the next and the previous zone**, counted
 //!    from the zone that holds focus **when the key is pressed**, or, when nothing holds focus, from
-//!    the zone of **Tab's starting point**: the control last clicked (RFC-121 R-2, the mark
-//!    `sequential_focus` reads). The order is Header, SideBar, Body, Footer, wrapping. It is logical,
-//!    and does not mirror under RTL.
+//!    the zone of **Tab's starting point**: the control last clicked (RFC-121 R-2), or the control that
+//!    was **disabled while it had focus** (RFC-157 A-6): the one mark `sequential_focus` reads, the
+//!    latest. The order is Header, SideBar, Body, Footer, wrapping. It is logical, and does not mirror
+//!    under RTL.
 //! 2. **A zone with no control that can take focus is skipped**, whether it is absent or holds none.
 //! 3. **With focus in no zone and no starting point in one** (nothing focused and no click since, a
 //!    toast, an inline context menu): F6 goes to the first zone that has a control, and Shift+F6 to
@@ -24,7 +25,9 @@
 //! 1. **Look.** Walk everything an operation reaches (the tree, then any overlay) and note, for each
 //!    focus target, **which zone it is in** (the innermost of the four region containers it sits in),
 //!    whether it holds focus, and whether it is Tab's starting point (a click's mark, which is keyed
-//!    by the control's id so that a covered control, whose focus target is hidden, takes no part). An open menu's dropdown is an overlay, outside the header's
+//!    by the control's id so that a covered control, whose focus target is hidden, takes no part; or
+//!    a disabled control's, which has no focus target and says **its own zone**, and which `Inert`
+//!    hides when it is covered). An open menu's dropdown is an overlay, outside the header's
 //!    container, so the anchor marks it ([`DropdownMark`]) and it is counted in **its trigger's
 //!    zone** (the zone the anchor's [`OpenMenu`] mark was seen in), but only for finding where focus
 //!    is, never as somewhere to land.
@@ -74,8 +77,14 @@ struct Look {
     /// The zone an open menu's trigger is in.
     menu_zone: Option<usize>,
     in_dropdown: usize,
-    /// The controls that are Tab's starting point (a click's mark).
-    marked_ids: Vec<Id>,
+    /// Every starting point reported, with when it was made: a control by its id (its zone is where its focus target was seen), or,
+    /// for a disabled control, the zone it is in.
+    marks: Vec<(u64, Mark)>,
+}
+
+enum Mark {
+    Control(Id),
+    Zone(Option<usize>),
 }
 
 impl Look {
@@ -110,10 +119,18 @@ impl Operation<Plan> for Look {
     }
 
     fn custom(&mut self, id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Any) {
-        if let (Some(id), Some(start)) = (id, state.downcast_ref::<crate::sequence::Start>()) {
+        if let Some(start) = state.downcast_ref::<crate::sequence::Start>() {
             // Tab's starting point, as `sequential_focus` reads it.
-            if start.is_set() {
-                self.marked_ids.push(id.clone());
+            if start.is_set() && start.gap {
+                // A disabled control has no focus target to find a zone by: it is in the zone it is reported in.
+                let zone = if self.in_dropdown > 0 {
+                    self.menu_zone
+                } else {
+                    self.zone_now()
+                };
+                self.marks.push((start.tick, Mark::Zone(zone)));
+            } else if let (true, Some(id)) = (start.is_set(), id) {
+                self.marks.push((start.tick, Mark::Control(id.clone())));
             }
         } else if state.is::<OpenMenu>() {
             self.menu_zone = self.zone_now();
@@ -134,15 +151,23 @@ impl Operation<Plan> for Look {
                 first[z].get_or_insert(i);
             }
         }
-        // Focus wins; with none held, the control last clicked is where Tab carries on from, so it
-        // is where F6 counts from. A marked control whose focus target is hidden is not seen at all.
+        // Focus wins; with none held, Tab's starting point (the latest one) is where Tab carries on from, so it is where F6
+        // counts from. A marked control whose focus target is hidden is not seen at all, and takes no part.
         let held = match self.seen.iter().find(|s| s.focused) {
             Some(focused) => focused.zone,
             None => self
-                .seen
+                .marks
                 .iter()
-                .find(|s| s.id.as_ref().is_some_and(|id| self.marked_ids.contains(id)))
-                .and_then(|s| s.zone),
+                .filter_map(|(tick, mark)| match mark {
+                    Mark::Zone(zone) => Some((*tick, *zone)),
+                    Mark::Control(id) => self
+                        .seen
+                        .iter()
+                        .find(|s| s.id.as_ref() == Some(id))
+                        .map(|s| (*tick, s.zone)),
+                })
+                .max_by_key(|(tick, _)| *tick)
+                .and_then(|(_, zone)| zone),
         };
         let target = match held {
             // From the zone that holds focus: the next one with a control, never this one.
@@ -214,7 +239,7 @@ where
             seen: Vec::new(),
             menu_zone: None,
             in_dropdown: 0,
-            marked_ids: Vec::new(),
+            marks: Vec::new(),
         },
         |plan: Plan| Act {
             target: plan.target,

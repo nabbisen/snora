@@ -722,3 +722,107 @@ fn a_disabled_control_in_a_removed_ones_slot_is_never_focused() {
         }
     }
 }
+
+// ---- F6 -----------------------------------------------------------------------------------------------------------------------
+
+/// A header (`H`, `I`), a body (`1`, `B`, `3`) and a footer (`F`). B is the one disabled, and it is in the body.
+fn zones(b_on: bool) -> Element<'static, Msg> {
+    let l = AppLayout::new(column![ctl('1', true), ctl('B', b_on), ctl('3', true)].into())
+        .header(row![ctl('H', true), ctl('I', true)].into())
+        .footer(ctl('F', true));
+    snora::render(l)
+}
+fn zone_names(b_on: bool) -> &'static str {
+    if b_on { "HI1B3F" } else { "HI13F" }
+}
+fn f6(r: &mut Rig<Msg>, shift: bool) {
+    use iced::keyboard::{Key, Modifiers, key::Named::F6};
+    let mods = if shift {
+        Modifiers::SHIFT
+    } else {
+        Modifiers::empty()
+    };
+    let cycle = snora::keyboard::cycle_zones(Key::Named(F6), mods).expect("F6 is the zone key");
+    let _ = r.task::<Msg>(snora::keyboard::focus_zone(cycle));
+}
+fn focus_name(r: &mut Rig<Msg>, b_on: bool) -> String {
+    let n = zone_names(b_on);
+    let f = r.focused();
+    if f.is_empty() {
+        "-".into()
+    } else {
+        f.iter().map(|i| n.chars().nth(*i).unwrap_or('?')).collect()
+    }
+}
+
+/// **F6 carries on from the disabled control's zone, as it does after a click** (RFC-157 A-6). B is in the body. F6 goes to the next
+/// zone, the footer (`F`); Shift+F6 to the one before, the header (`H`; there is no side bar). Disabled by the application, by the
+/// reader's own Enter, and (for what "as after a click" means) B clicked and left enabled. Before, F6 after the application's disabling
+/// went back to the first zone, and after Enter it went on from `3`, the control that had been given focus.
+#[test]
+fn f6_carries_on_from_the_disabled_controls_zone_as_after_a_click() {
+    for shift in [false, true] {
+        let wanted = if shift { "H" } else { "F" };
+        for cause in ["the application", "Enter", "a click"] {
+            for redraw in [false, true] {
+                let b_on_after = cause == "a click";
+                let mut r = Rig::new(zones(true));
+                match cause {
+                    "a click" => {
+                        let b = r.targets()[3].bounds;
+                        r.click_at(b.center());
+                        r.point_at(None);
+                    }
+                    _ => {
+                        r.focus_at(3);
+                        r.redraw();
+                        assert_eq!(focus_name(&mut r, true), "B", "premise");
+                        if cause == "Enter" {
+                            r.enter();
+                            assert!(
+                                r.messages.contains(&Msg::Go('B')),
+                                "premise: Enter pressed B"
+                            );
+                        }
+                    }
+                }
+                let mut r = r.rebuilt_quiet(zones(b_on_after));
+                if redraw {
+                    r.redraw();
+                }
+                assert_eq!(
+                    focus_name(&mut r, b_on_after),
+                    "-",
+                    "{cause}, event={redraw}: nothing is focused"
+                );
+                f6(&mut r, shift);
+                assert_eq!(
+                    focus_name(&mut r, b_on_after),
+                    wanted,
+                    "{cause}, event={redraw}, shift={shift}: F6 goes to the zone {} the body",
+                    if shift { "before" } else { "after" }
+                );
+            }
+        }
+    }
+}
+
+/// **The latest starting point counts for F6 too**: a click on `H` (header) and then B, in the body, is disabled while focused. B is the
+/// latest, so F6 goes on from the body, to the footer (before, the first mark in the tree, `H`, won, and F6 went to the body).
+#[test]
+fn f6_counts_from_the_latest_starting_point() {
+    let mut r = Rig::new(zones(true));
+    let h = r.targets()[0].bounds;
+    r.click_at(h.center());
+    r.point_at(None);
+    r.focus_at(3);
+    r.redraw();
+    assert_eq!(focus_name(&mut r, true), "B", "premise");
+    let mut r = r.rebuilt(zones(false));
+    f6(&mut r, false);
+    assert_eq!(
+        focus_name(&mut r, false),
+        "F",
+        "F6 from B's zone, the body, goes to the footer"
+    );
+}
