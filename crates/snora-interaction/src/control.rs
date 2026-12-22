@@ -164,6 +164,10 @@ pub(crate) struct PressMark {
     /// The control was **disabled while a press of it was waiting for the rebuild** (RFC-157 A-1). Set by `diff`, read and cleared by
     /// the tracker: it stays set if the control is enabled again before the tracker looks.
     pub(crate) went_disabled: bool,
+    /// The focus this control loses in the operation that is running is on its way back (set by the tracker's
+    /// [`crate::inert::Unfocus`] as it reports, read and cleared by the control in the same operation): the held key
+    /// press (RFC-151 Unit 2) stays. Every other operation leaves it `false`, and focus lost is the press ended.
+    pub(crate) keeps_hold: bool,
 }
 
 /// A control **let go of focus by itself** (it was disabled while it had it), and has not had focus since (RFC-157 A-5). Reported to an
@@ -933,6 +937,9 @@ where
             operation.custom(Some(&self.id), bounds, &mut state.start);
             // And, to the tracker, what a press of it left (RFC-157 A-1): with no focus target before it.
             operation.custom(Some(&self.id), bounds, &mut state.mark);
+            // The tracker's `Unfocus` writes `keeps_hold` into every mark it is shown, and a disabled control has no focus to
+            // lose and no key held (RFC-151 Unit 2): nothing is left waiting for a later operation to read it.
+            state.mark.keeps_hold = false;
         }
         if self.on_press.is_some() {
             operation.focusable(Some(&self.id), bounds, state);
@@ -940,6 +947,8 @@ where
             if state.let_go {
                 operation.custom(Some(&self.id), bounds, &mut LetGo);
             }
+            // Whether the operation left this control without focus: read now, the operation is what decided.
+            let lost_focus = !state.is_focused;
             // Which state this is, and how far past the bounds a scroll into view has to reach
             // (RFC-147).
             let mut report = crate::into_view::FocusReport {
@@ -960,6 +969,15 @@ where
             // this control was just pressed, and how many targets go with it.
             state.mark.effect = self.effect;
             operation.custom(Some(&self.id), bounds, &mut state.mark);
+            // **Focus taken away by an operation ends the held key press** (RFC-151 Unit 2): Tab, a focus task, the
+            // cover's park and the tracker's `Unfocus` all come through here, and none of them raises an event for
+            // `update` to see. It is cleared, not hidden: a control focused again later is not still pressed. The
+            // one exception is the tracker taking focus off a control to give it straight back (`keeps_hold`); a
+            // control left holding it that does not get focus back is cleared by the next operation over it.
+            let keeps_hold = std::mem::take(&mut state.mark.keeps_hold);
+            if lost_focus && !keeps_hold {
+                state.held = None;
+            }
             // Who this is, and (if a shortcut asks) make it Tab's starting point.
             if let Some(tag) = self.tag {
                 let mut report = TagReport {
@@ -1062,6 +1080,19 @@ where
                     .held
                     .as_ref()
                     .is_some_and(|held| held.is_released_by(key, physical_key))
+            {
+                state.held = None;
+                shell.request_redraw();
+            }
+
+            // **The other ways it ends** (RFC-151 Unit 2), all read before the captured-event return: the control
+            // is not focused any more, which is also how **a pointer press elsewhere** and **being disabled** end it,
+            // each let go of focus just above; or the window lost focus, and a key released while it was not ours
+            // never arrives. (An operation that took focus away ends it in `operate`, where it is seen.)
+            // **`!state.is_focused` is one of a pair** (O, with K: the `is_focused` in `status_now`). Each is redundant alone
+            // (`operate` clears too); together they stop a bare control that was clicked away from from drawing pressed.
+            if state.held.is_some()
+                && (!state.is_focused || matches!(event, Event::Window(window::Event::Unfocused)))
             {
                 state.held = None;
                 shell.request_redraw();

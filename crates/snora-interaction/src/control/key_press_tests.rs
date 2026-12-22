@@ -66,6 +66,10 @@ enum Kind {
     Disabled,
     /// A focus stop that publishes nothing (a radio group, a slider).
     FocusOnly,
+    /// Its press leaves focus on it, found again by its id (`keeps_focus`: a toggle, a disclosure).
+    Keeps,
+    /// Its press leaves focus on it, found again by its place in a bar (`ItemPlace::keep`: a menu title).
+    Place,
 }
 
 fn ctl(n: u8, kind: Kind, log: &Log) -> Control<'static, Msg> {
@@ -99,6 +103,13 @@ fn ctl(n: u8, kind: Kind, log: &Log) -> Control<'static, Msg> {
         Kind::Plain => control.on_press(Msg::Press(n)),
         Kind::Disabled => control.on_press_maybe(None),
         Kind::FocusOnly => control.focus_only(),
+        Kind::Keeps => control
+            .on_press(Msg::Press(n))
+            .keeps_focus(Id::new(["keeps-0", "keeps-1", "keeps-2"][usize::from(n)])),
+        Kind::Place => crate::Places::new(&["a", "b", "c"])
+            .nth(usize::from(n))
+            .expect("three items")
+            .keep(control.on_press(Msg::Press(n))),
     }
 }
 
@@ -153,6 +164,18 @@ struct Rig {
     ids: Vec<u8>,
 }
 
+impl Kind {
+    fn name(self) -> &'static str {
+        match self {
+            Kind::Plain => "plain",
+            Kind::Disabled => "disabled",
+            Kind::FocusOnly => "focus_only",
+            Kind::Keeps => "keeps_focus",
+            Kind::Place => "keeps_place",
+        }
+    }
+}
+
 impl Rig {
     fn new(root: Element<'static, Msg>, log: &Log) -> Self {
         let mut renderer = iced::futures::executor::block_on(<iced::Renderer as Headless>::new(
@@ -174,6 +197,20 @@ impl Rig {
             cursor: mouse::Cursor::Unavailable,
             log: log.clone(),
             ids: vec![0, 1, 2],
+        }
+    }
+
+    /// What an application's `view` does after `update`: a new tree around the **same widget state**.
+    fn rebuilt(self, root: Element<'static, Msg>) -> Self {
+        let mut renderer = self.renderer;
+        let ui = UserInterface::build(root, WINDOW, self.ui.into_cache(), &mut renderer);
+        Self {
+            ui,
+            renderer,
+            messages: self.messages,
+            cursor: self.cursor,
+            log: self.log,
+            ids: self.ids,
         }
     }
 
@@ -210,6 +247,10 @@ impl Rig {
 
     fn tab(&mut self) {
         let _ = self.run(focusable::focus_next::<()>());
+    }
+
+    fn shift_tab(&mut self) {
+        let _ = self.run(focusable::focus_previous::<()>());
     }
 
     /// Every focus target: its bounds, and whether it has focus.
@@ -536,6 +577,329 @@ fn a_disabled_control_and_a_focus_only_control_show_no_key_press() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Cleared: losing focus, Unfocused, a pointer press elsewhere, a cover, being disabled
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// **Losing focus clears it, by an operation too, and it does not come back with focus.** Space is held on control 0; focus
+/// moves to control 1 with no event between (a focus task, or a Tab whose key event came earlier); and then back. Control 0 is
+/// at rest in the middle and after it has focus again. **Also with a Tab key event between**, and with the repeat of the held
+/// key arriving at the control focus moved to (it publishes nothing, and control 1 is not shown pressed).
+#[test]
+fn tab_away_and_back_while_a_key_is_held_leaves_the_control_at_rest() {
+    for layout in LAYOUTS {
+        // Operations only: nothing raises an event.
+        let (mut rig, _log) = focused_rig(layout);
+        let _ = rig.deliver(&[space_down()]);
+        rig.tab();
+        rig.shift_tab();
+        assert_eq!(
+            rig.focused(),
+            [true, false, false],
+            "{layout:?}: premise: focus is back on control 0"
+        );
+        rig.at_rest(
+            0,
+            &format!("{layout:?}: Tab and back by operations, the key never released"),
+        );
+
+        // The Tab key event between, and then the held key's repeat at the control focus moved to.
+        let (mut rig, _log) = focused_rig(layout);
+        let _ = rig.deliver(&[space_down()]);
+        let _ = rig.deliver(&[down(Named::Tab, Modifiers::empty(), false)]);
+        rig.tab();
+        rig.at_rest(0, &format!("{layout:?}: focus is on control 1"));
+        let _ = rig.deliver(&[down(Named::Space, Modifiers::empty(), true)]);
+        assert_eq!(
+            rig.messages,
+            [Msg::Press(0)],
+            "{layout:?}: the repeat publishes nothing, at control 1"
+        );
+        rig.at_rest(
+            1,
+            &format!("{layout:?}: a repeat never sets the look on the control focus moved to"),
+        );
+        let _ = rig.deliver(&[up(Named::Tab)]);
+        rig.shift_tab();
+        let _ = rig.deliver(&[up(Named::Space)]);
+        rig.at_rest(0, &format!("{layout:?}: back, the held key released"));
+        rig.at_rest(1, &format!("{layout:?}: control 1 never was pressed"));
+    }
+}
+
+/// **The window losing focus clears it, with the release never arriving** (alt-tab): `Unfocused` is the whole signal. At rest
+/// afterwards, also when the window is focused again.
+#[test]
+fn the_window_losing_focus_clears_a_held_key_whose_release_never_arrives() {
+    for layout in LAYOUTS {
+        let (mut rig, _log) = focused_rig(layout);
+        let _ = rig.deliver(&[space_down()]);
+        rig.held(0, &format!("{layout:?}: premise: held"));
+        let _ = rig.deliver(&[Event::Window(window::Event::Unfocused)]);
+        rig.at_rest(0, &format!("{layout:?}: the window lost focus"));
+        let _ = rig.deliver(&[Event::Window(window::Event::Focused)]);
+        rig.at_rest(
+            0,
+            &format!("{layout:?}: the window has focus again, the key's release never came"),
+        );
+        assert_eq!(
+            rig.focused(),
+            [true, false, false],
+            "{layout:?}: the control itself keeps its focus (only the hold ended)"
+        );
+    }
+}
+
+/// **A pointer press elsewhere clears it.** (The control also lets go of focus there, as it always did.)
+#[test]
+fn a_pointer_press_elsewhere_clears_the_hold() {
+    // Bare as well as inside the page: the page's tracker runs an operation at a press, and an operation ends the hold on
+    // its own, which would hide whether the press itself does.
+    for (layout, wrapped) in LAYOUTS
+        .into_iter()
+        .flat_map(|layout| [(layout, true), (layout, false)])
+    {
+        let log: Log = Rc::default();
+        let root = if wrapped {
+            three(layout, PLAIN, &log)
+        } else {
+            bare(layout, PLAIN, &log)
+        };
+        let mut rig = Rig::new(root, &log);
+        rig.tab();
+        let _ = rig.deliver(&[space_down()]);
+        let over = rig.targets()[2].0;
+        let own = rig.targets()[0].0;
+        let centre = Point::new(own.x + own.width / 2.0, own.y + own.height / 2.0);
+        let position = Point::new(over.x + 5.0, over.y + 5.0);
+        rig.cursor = mouse::Cursor::Available(position);
+        let _ = rig.deliver(&[Event::Mouse(mouse::Event::ButtonPressed(
+            mouse::Button::Left,
+        ))]);
+        // The window's frame event and then its draw, with no operation between (`seen` runs one): only what the press
+        // itself did to the control has had a say.
+        rig.frame();
+        assert_eq!(
+            rig.drawn(0, centre),
+            (button::Status::Active, ACTIVE),
+            "{layout:?} wrapped {wrapped}: drawn after a press on control 2"
+        );
+        rig.at_rest(0, &format!("{layout:?}: a press on control 2"));
+        let _ = rig.deliver(&[Event::Mouse(mouse::Event::ButtonReleased(
+            mouse::Button::Left,
+        ))]);
+        let _ = rig.deliver(&[up(Named::Space)]);
+        rig.at_rest(
+            0,
+            &format!("{layout:?}: and the release of the key after it"),
+        );
+    }
+}
+
+/// A sibling that captures what it is shown: the key release, and the window's `Unfocused`. It sits **before** the control in
+/// the row, so it sees each event first, and the control is told the event is already captured.
+struct Captures;
+
+impl Widget<Msg, Theme, iced::Renderer> for Captures {
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fixed(10.0), Length::Fixed(10.0))
+    }
+    fn layout(
+        &mut self,
+        _tree: &mut Tree,
+        _renderer: &iced::Renderer,
+        _limits: &layout::Limits,
+    ) -> layout::Node {
+        layout::Node::new(Size::new(10.0, 10.0))
+    }
+    fn draw(
+        &self,
+        _tree: &Tree,
+        _renderer: &mut iced::Renderer,
+        _theme: &Theme,
+        _style: &renderer::Style,
+        _layout: Layout<'_>,
+        _cursor: mouse::Cursor,
+        _viewport: &Rectangle,
+    ) {
+    }
+    fn update(
+        &mut self,
+        _tree: &mut Tree,
+        event: &Event,
+        _layout: Layout<'_>,
+        _cursor: mouse::Cursor,
+        _renderer: &iced::Renderer,
+        _clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Msg>,
+        _viewport: &Rectangle,
+    ) {
+        if matches!(
+            event,
+            Event::Keyboard(keyboard::Event::KeyReleased { .. })
+                | Event::Window(window::Event::Unfocused)
+        ) {
+            shell.capture_event();
+        }
+    }
+}
+
+/// **The clearing is read before the captured-event return:** another widget captured the release, and the `Unfocused`, and
+/// the hold ended all the same. **What it would not catch:** a widget that captures the *key-down*; the control is not
+/// shown that either and the press never starts.
+#[test]
+fn a_release_or_unfocused_another_widget_captured_still_clears_the_hold() {
+    for event in [up(Named::Space), Event::Window(window::Event::Unfocused)] {
+        let log: Log = Rc::default();
+        let capturing = |log: &Log| -> Element<'static, Msg> {
+            row![Element::new(Captures), ctl(0, Kind::Plain, log)].into()
+        };
+        let mut rig = Rig::new(capturing(&log), &log);
+        rig.tab();
+        let _ = rig.deliver(&[space_down()]);
+        rig.held(0, "premise: held");
+        let statuses = rig.deliver(std::slice::from_ref(&event));
+        assert_eq!(
+            statuses,
+            [iced_core::event::Status::Captured],
+            "premise: the sibling captured {event:?}"
+        );
+        rig.at_rest(0, &format!("{event:?} reached the control as captured"));
+    }
+}
+
+/// **A layer covering the control clears it, and it is not there when the dialog closes.** Space opens a dialog (the
+/// application covers the layer): the layer parks focus and the keyboard no longer reaches it, so **the release never
+/// arrives**. When the dialog closes, focus comes back to the control, and it is **at rest**.
+#[test]
+fn a_dialog_opened_by_the_press_and_then_closed_leaves_the_control_at_rest() {
+    for layout in LAYOUTS {
+        let log: Log = Rc::default();
+        let view = |covered: bool, log: &Log| -> Element<'static, Msg> {
+            Inert::new(bare(layout, PLAIN, log), covered).into()
+        };
+        let mut rig = Rig::new(view(false, &log), &log);
+        rig.tab();
+        rig.frame();
+        let _ = rig.deliver(&[space_down()]);
+        rig.held(0, &format!("{layout:?}: premise: held"));
+        // The press opened a dialog: the layer is covered, and the release goes to the dialog.
+        let mut rig = rig.rebuilt(view(true, &log));
+        rig.frame();
+        let _ = rig.deliver(&[up(Named::Space)]);
+        // The dialog closes: focus comes back.
+        let mut rig = rig.rebuilt(view(false, &log));
+        rig.frame();
+        assert_eq!(
+            rig.focused(),
+            [true, false, false],
+            "{layout:?}: premise: the layer gave focus back to control 0"
+        );
+        rig.at_rest(0, &format!("{layout:?}: the dialog closed"));
+    }
+}
+
+/// The same, with **the release arriving nowhere at all** and focus returning without any event between (nothing
+/// but the rebuilds and frames): a hold that was only hidden while covered would be back.
+#[test]
+fn a_cover_clears_the_hold_it_does_not_hide_it() {
+    for layout in LAYOUTS {
+        let log: Log = Rc::default();
+        let view = |covered: bool, log: &Log| -> Element<'static, Msg> {
+            Inert::new(bare(layout, PLAIN, log), covered).into()
+        };
+        let mut rig = Rig::new(view(false, &log), &log);
+        rig.tab();
+        rig.frame();
+        let _ = rig.deliver(&[space_down()]);
+        let mut rig = rig.rebuilt(view(true, &log));
+        rig.frame();
+        let mut rig = rig.rebuilt(view(false, &log));
+        rig.frame();
+        assert_eq!(
+            rig.focused(),
+            [true, false, false],
+            "{layout:?}: premise: focus is back"
+        );
+        rig.at_rest(
+            0,
+            &format!("{layout:?}: covered and uncovered, no key event at all"),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The held key is the control's, not the place's
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// **A press that removes its own row does not leave its look on the control that takes the place.** iced keeps a control's
+/// state by its place, so the neighbour that slides into the removed control's place inherits its focus **and its hold**;
+/// the tracker takes the inherited focus off and gives the neighbour the focus deliberately. The neighbour is at rest and
+/// stays so through the held key's repeats and its release.
+#[test]
+fn the_control_that_takes_a_removed_controls_place_does_not_show_the_press() {
+    for layout in LAYOUTS {
+        let log: Log = Rc::default();
+        let view = |removed: bool, log: &Log| -> Element<'static, Msg> {
+            let kinds = PLAIN;
+            let two = || -> Element<'static, Msg> {
+                // The same two controls, now in the places 0 and 1.
+                let c = |i: u8| -> Element<'static, Msg> { ctl(i, kinds[i as usize], log).into() };
+                match layout {
+                    Arrange::Row => row![c(1), c(2)].into(),
+                    Arrange::Nested => row![
+                        space().width(Length::Fixed(10.0)),
+                        container(row![c(1), row![c(2)]]).padding(5)
+                    ]
+                    .into(),
+                    Arrange::Column => column![c(1), c(2)].into(),
+                    Arrange::Keyed => {
+                        iced::widget::keyed::Column::with_children(vec![(1u8, c(1)), (2u8, c(2))])
+                            .into()
+                    }
+                }
+            };
+            Inert::new(
+                if removed {
+                    two()
+                } else {
+                    bare(layout, kinds, log)
+                },
+                false,
+            )
+            .into()
+        };
+        let mut rig = Rig::new(view(false, &log), &log);
+        rig.tab();
+        rig.frame();
+        let _ = rig.deliver(&[space_down()]);
+        assert_eq!(
+            rig.messages,
+            [Msg::Press(0)],
+            "{layout:?}: premise: the press published"
+        );
+        // The application removed row 0 in response; the key is still down.
+        let mut rig = rig.rebuilt(view(true, &log));
+        rig.frame();
+        // In Tab order the controls are now 1 and 2, at places 0 and 1.
+        rig.ids = vec![1, 2];
+        rig.at_rest(
+            0,
+            &format!("{layout:?}: the control in the removed one's place (control 1)"),
+        );
+        let _ = rig.deliver(&[down(Named::Space, Modifiers::empty(), true)]);
+        assert_eq!(
+            rig.messages,
+            [Msg::Press(0)],
+            "{layout:?}: a repeat publishes nothing"
+        );
+        rig.at_rest(0, &format!("{layout:?}: after a repeat of the held key"));
+        let _ = rig.deliver(&[up(Named::Space)]);
+        rig.at_rest(0, &format!("{layout:?}: after the release"));
+        rig.at_rest(1, &format!("{layout:?}: the other control"));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Which release is the key's own
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -616,3 +980,72 @@ fn the_release_is_told_by_the_physical_key_when_both_have_one_and_by_the_key_oth
 // ---------------------------------------------------------------------------------------------------------------------
 // A press that keeps focus keeps its look while its key is down
 // ---------------------------------------------------------------------------------------------------------------------
+
+/// **The tracker takes focus off the pressed control at the redraw after the rebuild, and gives it straight back, and the
+/// key is still down.** A control that declares it keeps focus (`keeps_focus`, `keeps_place`: a toggle, a disclosure, a menu
+/// title) must still look pressed through that, and end with its key. (Without the exception in `Unfocus`, every hold on
+/// a control inside `snora::render` ended at its first frame, and nothing showed.)
+#[test]
+fn a_control_that_keeps_focus_keeps_its_look_through_the_trackers_refocus() {
+    for layout in LAYOUTS {
+        for kind in [Kind::Keeps, Kind::Place, Kind::Plain] {
+            let log: Log = Rc::default();
+            let kinds = [kind, Kind::Plain, Kind::Plain];
+            let mut rig = Rig::new(three(layout, kinds, &log), &log);
+            rig.tab();
+            rig.frame();
+            let _ = rig.deliver(&[space_down()]);
+            // The application rebuilds the same page; the redraw after it is where the tracker acts.
+            let mut rig = rig.rebuilt(three(layout, kinds, &log));
+            rig.frame();
+            rig.held(
+                0,
+                &format!(
+                    "{layout:?} {}: the tracker gave focus back, the key is down",
+                    kind.name()
+                ),
+            );
+            let _ = rig.deliver(&[up(Named::Space)]);
+            rig.at_rest(0, &format!("{layout:?} {}: released", kind.name()));
+        }
+    }
+}
+
+/// **Rows arriving before a control that keeps focus: the control that now holds its old state shows nothing.** The pressed
+/// control's state, with its key, goes to the new first row (iced keeps state by place); the tracker finds the pressed
+/// control again by its id and focuses it, and the stranger's hold goes with the focus it lost. (The pressed control itself
+/// has another state and is at rest: its look ends early; it never shows a press it did not have. A *keyed* list keeps the
+/// state with the row, so there the control keeps its look: not asserted either way.)
+#[test]
+fn rows_arriving_before_a_control_that_keeps_focus_show_no_press_on_the_stranger() {
+    let log: Log = Rc::default();
+    let page = |arrived: bool, log: &Log| -> Element<'static, Msg> {
+        let first: Element<'static, Msg> = ctl(0, Kind::Keeps, log).into();
+        let rest = [ctl(1, Kind::Plain, log), ctl(2, Kind::Plain, log)];
+        let [one, two] = rest;
+        if arrived {
+            Inert::new(row![ctl(9, Kind::Plain, log), first, one, two], false).into()
+        } else {
+            Inert::new(row![first, one, two], false).into()
+        }
+    };
+    let mut rig = Rig::new(page(false, &log), &log);
+    rig.tab();
+    rig.frame();
+    let _ = rig.deliver(&[space_down()]);
+    let mut rig = rig.rebuilt(page(true, &log));
+    rig.ids = vec![9, 0, 1, 2];
+    rig.frame();
+    assert_eq!(
+        rig.focused(),
+        [false, true, false, false],
+        "premise: the tracker focused the pressed control by its id, at its new place"
+    );
+    rig.at_rest(
+        0,
+        "the new first row, which holds the pressed control's old state",
+    );
+    let _ = rig.deliver(&[up(Named::Space)]);
+    rig.at_rest(0, "the new first row, after the release");
+    rig.at_rest(1, "the pressed control: its state is another's, so no hold");
+}

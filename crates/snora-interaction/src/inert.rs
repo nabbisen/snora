@@ -577,7 +577,22 @@ impl Operation for Survey {
 }
 
 /// Takes focus from every target (so none is left focused under the dim).
-pub(crate) struct Unfocus;
+///
+/// **A held key press ends with the focus it was held on** (RFC-151 Unit 2), so this clears it, **except** where the
+/// tracker takes focus off only to give it straight back to the control the press was made on: `keep_hold`, which
+/// the tracker sets only when the state is the pressed control's own (the effect keeps it, or the count is unchanged).
+/// What this leaves held on a control that does not get focus back is cleared by the very next operation over it:
+/// the [`Refocus`] that follows, as any other.
+pub(crate) struct Unfocus {
+    pub(crate) keep_hold: bool,
+}
+
+impl Unfocus {
+    /// Focus goes, and so does the hold.
+    pub(crate) fn ending() -> Self {
+        Self { keep_hold: false }
+    }
+}
 
 impl Operation for Unfocus {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
@@ -586,6 +601,14 @@ impl Operation for Unfocus {
 
     fn focusable(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Focusable) {
         state.unfocus();
+    }
+
+    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+        // A control reports its mark right after its focus target: this is how it is told that
+        // the focus it just lost is on its way back.
+        if let Some(mark) = state.downcast_mut::<crate::control::PressMark>() {
+            mark.keeps_hold = self.keep_hold;
+        }
     }
 }
 
@@ -1023,7 +1046,7 @@ impl<Message: Clone> Inert<'_, Message> {
                     &mut tree.children[0],
                     layout,
                     renderer,
-                    &mut Unfocus,
+                    &mut Unfocus::ending(),
                 );
                 if let follow::Verdict::Move(at) = verdict {
                     self.content.as_widget_mut().operate(
@@ -1192,9 +1215,19 @@ impl<Message: Clone> Inert<'_, Message> {
                 PressEffect::KeepsPlace(_) => false,
             };
         // Whatever focus the position inherited goes, then the neighbour gets it.
-        self.content
-            .as_widget_mut()
-            .operate(&mut tree.children[0], layout, renderer, &mut Unfocus);
+        self.content.as_widget_mut().operate(
+            &mut tree.children[0],
+            layout,
+            renderer,
+            &mut Unfocus {
+                // The pressed control's own state stays where it is, so its key is still down on it; a
+                // neighbour that took over a removed row's state (the count changed) must show nothing.
+                keep_hold: match pending.effect {
+                    PressEffect::KeepsFocus | PressEffect::KeepsPlace(_) => true,
+                    PressEffect::Removes(..) => after.len() == pending.before.len(),
+                },
+            },
+        );
         if let Some(at) = to {
             self.content.as_widget_mut().operate(
                 &mut tree.children[0],
@@ -1234,7 +1267,7 @@ impl<Message: Clone> Inert<'_, Message> {
                 &mut tree.children[0],
                 layout,
                 renderer,
-                &mut Unfocus,
+                &mut Unfocus::ending(),
             );
             let state = tree.state.downcast_mut::<State>();
             state.parked = survey.focused.map(|at| Parked {
