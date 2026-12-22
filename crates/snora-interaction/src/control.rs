@@ -185,34 +185,60 @@ impl Default for PressEffect {
 }
 
 /// Which item of its bar a control is, by what the items are called (hashed).
+///
+/// **What the item is called, where it is, and what comes before it and what comes after it** (each in order): which says the same
+/// as "what all the other items are called, in order", and can be made for every item of a bar in one pass ([`Places`](crate::Places),
+/// RFC-157 R-3). The one way to make a `Place` for one item, [`Place::of`], is the same computation, so the two cannot differ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Place {
     /// What the item is called.
-    name: u64,
+    pub(crate) name: u64,
     /// Where it is among the bar's items.
-    index: usize,
-    /// What all the **other** items are called, in order.
-    others: u64,
+    pub(crate) index: usize,
+    /// What the items **before** it are called, in order.
+    pub(crate) before: u64,
+    /// What the items **after** it are called, in order (read from the end).
+    pub(crate) after: u64,
+}
+
+/// One step of the chain a run of names is hashed in: the hash of the run so far, then one more name. The hash of a string ends
+/// itself, so a run that is longer or shorter cannot read the same. `DefaultHasher::new()` is not randomly keyed.
+pub(crate) fn chain(so_far: u64, name: &str) -> u64 {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    so_far.hash(&mut hasher);
+    name.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// What an item is called, as its own hash. `None` is no item (a `bar` too short for its `index`): it has a name of its own.
+pub(crate) fn name_hash(name: Option<&str>) -> u64 {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    name.hash(&mut hasher);
+    hasher.finish()
 }
 
 impl Place {
-    /// The item at `index` of a bar whose items are called `bar`.
-    fn of(bar: &[impl AsRef<str>], index: usize) -> Self {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-        let mut name = DefaultHasher::new();
-        bar.get(index).map(AsRef::as_ref).hash(&mut name);
-        // A string's hash ends itself, so a longer or shorter list cannot read the same.
-        let mut others = DefaultHasher::new();
-        for (i, item) in bar.iter().enumerate() {
-            if i != index {
-                item.as_ref().hash(&mut others);
-            }
-        }
+    /// The item at `index` of a bar whose items are called `bar`. **Linear in the bar, so linear per item and quadratic per bar:**
+    /// [`Places`](crate::Places) makes every item's place in one pass, and is what snora's own bars use.
+    pub(crate) fn of(bar: &[impl AsRef<str>], index: usize) -> Self {
+        let before = bar
+            .iter()
+            .take(index)
+            .fold(0, |so_far, item| chain(so_far, item.as_ref()));
+        let after = bar
+            .iter()
+            .skip(index + 1)
+            .rev()
+            .fold(0, |so_far, item| chain(so_far, item.as_ref()));
         Self {
-            name: name.finish(),
+            name: name_hash(bar.get(index).map(AsRef::as_ref)),
             index,
-            others: others.finish(),
+            before,
+            after,
         }
     }
 
@@ -220,7 +246,8 @@ impl Place {
     /// has the same name, or if it is at the same place and every other item is named as before: the
     /// item alone was renamed. Otherwise the bar was reshaped and it cannot be told.
     pub(crate) fn is_still(self, now: Self) -> bool {
-        now.name == self.name || (now.index == self.index && now.others == self.others)
+        now.name == self.name
+            || (now.index == self.index && now.before == self.before && now.after == self.after)
     }
 }
 
@@ -245,6 +272,20 @@ pub fn keeps_place<'a, Message>(
 ) -> Control<'a, Message> {
     control.effect = PressEffect::KeepsPlace(Place::of(bar, index));
     control
+}
+
+impl<Message> Control<'_, Message> {
+    /// The control keeps its place, and is found again by `place` ([`crate::ItemPlace::keep`]).
+    pub(crate) fn keeping_place(mut self, place: Place) -> Self {
+        self.effect = PressEffect::KeepsPlace(place);
+        self
+    }
+
+    /// What the control says its press does to the focus targets around it (for tests).
+    #[cfg(test)]
+    pub(crate) fn press_effect(&self) -> PressEffect {
+        self.effect
+    }
 }
 
 /// Declares that **the debug warning about a missing id never names `control`**, for one of snora's own
