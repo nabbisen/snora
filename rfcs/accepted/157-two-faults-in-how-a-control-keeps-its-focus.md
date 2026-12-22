@@ -2,7 +2,7 @@
 
 **Status.** **Accepted 2026-12-22 (owner): "Yes to both. Verify carefully each of them matches my fundamental philosophy."** Q-1
 and Q-2 as suggested, verified, with amendments A-1 to A-3 ([below](#the-owners-ruling-verified)). **The check found one more
-question, Q-3, which is open: Unit 1 waits for it.** Unit 2's handoff: `rfcs/handoffs/157-two-faults-in-how-a-control-keeps-its-focus/unit2-handoff.md`. Proposed 2026-12-22
+question, Q-3: accepted the same day, as suggested ("Yes. Accepted.").** Handoffs: `rfcs/handoffs/157-two-faults-in-how-a-control-keeps-its-focus/`, one per unit. Proposed 2026-12-22
 (architect).
 
 **Raised.**
@@ -107,7 +107,7 @@ crate whose docs say it is not for applications.
 - **A-3. The deprecated `keeps_place` keeps its signature and its result,** and its note says it is still slow, what replaces it,
   and "removed in 0.78.0".
 
-### Q-3 (open). Where is a keyboard user after the focused control is disabled?
+### Q-3 (accepted 2026-12-22). Where is a keyboard user after the focused control is disabled?
 
 Measured on `main`, 2026-12-22, on the same page, with one event after the change:
 
@@ -122,13 +122,14 @@ Measured on `main`, 2026-12-22, on the same page, with one event after the chang
   answer: an inherited focus is what would let one more Enter press a control nobody chose."
 - **No RFC ruled the second row.** RFC-120 ruled where focus goes when a control **goes away**. A disabled control is still there.
 
-**Suggested: one rule for both.** *A control that is disabled lets go of focus. Nothing is focused, and the next Tab carries on
+**Ruled: one rule for both.** *A control that is disabled lets go of focus. Nothing is focused, and the next Tab carries on
 from that control:* to C, or with Shift to A. *It is the same whether the application or the reader's own press disabled it.*
 - Tab already carries on this way from a clicked control (RFC-121). It is what browsers do too.
 - The timing in A-1 goes as well, because the press is no longer read as a removal.
 - **What changes:** after a press that disables its own control, focus no longer moves to the next one.
 - **Not prototyped.** It needs a disabled control to say where it is without being a Tab stop. Unit 1's Step 0 shows that first.
-- **Otherwise,** R-1 ships alone: the second ring goes, the two rows above stay as they are, and the book names both.
+- **If Step 0 shows it cannot be built soundly,** it comes back to the owner. R-1 would then ship alone, and the book would name both
+  rows.
 
 ## Alternatives
 
@@ -157,7 +158,7 @@ applies to it, as it did to `Control::on_key`.
 - **Unit 1, F-1:** R-1 and R-2.
 - **Unit 2, F-2:** R-3 and R-4, and the book's two "open fault" notes closed.
 
-**Unit 1 waits for Q-3. Unit 2 can start.** They do not depend on each other. Each test is shown failing first:
+They do not depend on each other. Each test is shown failing first:
 - **Unit 1:** the table above, all eight cells, through the rig's `rebuilt_quiet`. The control with an event must pass before
   and after, so the test is known to tell the two apart.
 - **Unit 2:** the three timings, which fail today at 68× to 76×; and the new places against the old rule **over every pair of

@@ -5,7 +5,7 @@
 **Scheduled.** 0.75 (ROADMAP, "Now").
 **You can start now,** after RFC-153 Unit 1 has landed. It touches `control.rs` near RFC-151 Unit 2 (the press), so do not build the
 two in parallel. The order between them is yours.
-**Unit 1 is not handed off.** It waits for the owner's Q-3.
+**Unit 1 has its own handoff** (`unit1-handoff.md`). It changes `control.rs` too: one at a time.
 
 ## What to build
 
