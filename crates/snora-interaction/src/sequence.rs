@@ -32,13 +32,50 @@ use iced_core::Rectangle;
 use iced_core::widget::Id;
 use iced_core::widget::operation::{self, Focusable, Operation, Outcome};
 use std::any::Any;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// The order starting points are made in: **the latest wins** (RFC-157 Q-3). Process-wide, because two controls that never met
+/// (one clicked, one that let go of focus) still have an order; it is only ever compared, never shown.
+static TICKS: AtomicU64 = AtomicU64::new(1);
+
+/// Tab's starting point **in a control's own state** (RFC-121 R-2, RFC-157 Q-3), reported to an operation as one `custom` value.
+///
+/// `tick` is when it was made (0: it is not). `gap` is that the control is **disabled**: it says where it is **between** the
+/// focus targets without being one, so a disabled control is a starting point and never a Tab stop.
+#[derive(Debug, Default, Clone, Copy)]
+pub(crate) struct Start {
+    pub(crate) tick: u64,
+    pub(crate) gap: bool,
+}
+
+impl Start {
+    /// Makes this the starting point, later than every one made before.
+    pub(crate) fn set(&mut self) {
+        self.tick = TICKS.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.tick = 0;
+    }
+
+    pub(crate) fn is_set(&self) -> bool {
+        self.tick != 0
+    }
+}
+
+/// Where a starting point is: on a focus target, or in the gap before target `n` (where a disabled control is).
+#[derive(Clone, Copy)]
+enum At {
+    On(usize),
+    Gap(usize),
+}
 
 /// What the first pass learned.
 struct Survey {
     forward: bool,
     total: usize,
     focused: Option<usize>,
-    marked: Option<usize>,
+    marked: Option<At>,
 }
 
 /// First pass: count the focus targets, and find the focused one and the
@@ -47,7 +84,8 @@ struct Look {
     forward: bool,
     ids: Vec<Option<Id>>,
     focused: Option<usize>,
-    marked_ids: Vec<Id>,
+    /// Every starting point reported, with when it was made: on the control with this id, or in the gap before this target.
+    marks: Vec<(u64, Result<Id, usize>)>,
 }
 
 impl Operation<Survey> for Look {
@@ -63,16 +101,30 @@ impl Operation<Survey> for Look {
     }
 
     fn custom(&mut self, id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Any) {
-        if let (Some(id), Some(true)) = (id, state.downcast_ref::<bool>().copied()) {
-            self.marked_ids.push(id.clone());
+        if let Some(start) = state.downcast_ref::<Start>().filter(|s| s.is_set()) {
+            if start.gap {
+                self.marks.push((start.tick, Err(self.ids.len())));
+            } else if let Some(id) = id {
+                self.marks.push((start.tick, Ok(id.clone())));
+            }
         }
     }
 
     fn finish(&self) -> Outcome<Survey> {
+        // A mark on a control whose focus target was hidden names no target, and takes no part. Of the rest, the latest wins.
         let marked = self
-            .ids
+            .marks
             .iter()
-            .position(|id| id.as_ref().is_some_and(|id| self.marked_ids.contains(id)));
+            .filter_map(|(tick, at)| match at {
+                Err(gap) => Some((*tick, At::Gap(*gap))),
+                Ok(id) => self
+                    .ids
+                    .iter()
+                    .position(|i| i.as_ref() == Some(id))
+                    .map(|n| (*tick, At::On(n))),
+            })
+            .max_by_key(|(tick, _)| *tick)
+            .map(|(_, at)| at);
         Outcome::Some(Survey {
             forward: self.forward,
             total: self.ids.len(),
@@ -106,8 +158,8 @@ impl<T> Operation<T> for Act {
     }
 
     fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Any) {
-        if let Some(mark) = state.downcast_mut::<bool>() {
-            *mark = false;
+        if let Some(mark) = state.downcast_mut::<Start>() {
+            mark.clear();
         }
     }
 }
@@ -124,9 +176,13 @@ fn target(survey: &Survey) -> Option<usize> {
         focused,
         marked,
     } = *survey;
-    match (focused.or(marked), forward) {
-        (Some(from), true) => (from + 1 < total).then_some(from + 1),
-        (Some(from), false) => from.checked_sub(1),
+    // A starting point on a target is that target. One in a gap is between two: forward is the target after the gap, back the one
+    // before it. Either way the ends do what a clicked first or last control does: nothing.
+    match (focused.map(At::On).or(marked), forward) {
+        (Some(At::On(from)), true) => (from + 1 < total).then_some(from + 1),
+        (Some(At::Gap(gap)), true) => (gap < total).then_some(gap),
+        (Some(At::On(from)), false) => from.checked_sub(1),
+        (Some(At::Gap(gap)), false) => gap.checked_sub(1),
         (None, true) => (total > 0).then_some(0),
         (None, false) => total.checked_sub(1),
     }
@@ -146,7 +202,7 @@ where
             forward,
             ids: Vec::new(),
             focused: None,
-            marked_ids: Vec::new(),
+            marks: Vec::new(),
         },
         |survey| Act {
             focused: survey.focused,

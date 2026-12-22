@@ -110,9 +110,11 @@ impl Operation<Plan> for Look {
     }
 
     fn custom(&mut self, id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Any) {
-        if let (Some(id), Some(true)) = (id, state.downcast_ref::<bool>().copied()) {
+        if let (Some(id), Some(start)) = (id, state.downcast_ref::<crate::sequence::Start>()) {
             // Tab's starting point, as `sequential_focus` reads it.
-            self.marked_ids.push(id.clone());
+            if start.is_set() {
+                self.marked_ids.push(id.clone());
+            }
         } else if state.is::<OpenMenu>() {
             self.menu_zone = self.zone_now();
         } else if let Some(mark) = state.downcast_ref::<DropdownMark>() {
@@ -187,9 +189,9 @@ impl<T> Operation<T> for Act {
         // Focus moved, so the keyboard has taken over (as in `sequential_focus`): a stale starting
         // point must not come back if focus is lost later.
         if self.target.is_some()
-            && let Some(mark) = state.downcast_mut::<bool>()
+            && let Some(mark) = state.downcast_mut::<crate::sequence::Start>()
         {
-            *mark = false;
+            mark.clear();
         }
     }
 }

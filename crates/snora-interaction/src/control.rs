@@ -336,7 +336,7 @@ pub(crate) struct State {
     mark: PressMark,
     /// Tab's starting point (RFC-121 R-2): set by a click on this control,
     /// cleared by a press anywhere else. It is not focus, and draws nothing.
-    start_here: bool,
+    start: crate::sequence::Start,
     /// Tells this state from one that had its address before it (RFC-147).
     serial: crate::into_view::Serial,
 }
@@ -852,7 +852,7 @@ where
             operation.custom(Some(&self.id), bounds, &mut report);
             // Tab's starting point, for `sequential_focus`, keyed by the
             // same id so a hidden focus target takes no part.
-            operation.custom(Some(&self.id), bounds, &mut state.start_here);
+            operation.custom(Some(&self.id), bounds, &mut state.start);
             // What the tracker needs to act after a press (RFC-120): whether
             // this control was just pressed, and how many targets go with it.
             state.mark.effect = self.effect;
@@ -865,7 +865,7 @@ where
                 };
                 operation.custom(Some(&self.id), bounds, &mut report);
                 if report.start_here {
-                    state.start_here = true;
+                    state.start.set();
                 }
             }
         }
@@ -956,7 +956,7 @@ where
             // A press anywhere else clears Tab's starting point too: Tab
             // then starts from the top (or from the control that was hit).
             if is_press && !cursor.is_over(bounds) {
-                state.start_here = false;
+                state.start.clear();
             }
         }
 
@@ -973,7 +973,7 @@ where
                     state.is_pressed = true;
                     // Tab, if the user reaches for it next, carries on from
                     // here (RFC-121 R-2): a starting point, not focus.
-                    state.start_here = true;
+                    state.start.set();
                     // **A click presses and does not focus** (RFC-121).
                     // 0.55.0 focused here, "so that a pointer user who
                     // then reaches for the keyboard carries on from where
