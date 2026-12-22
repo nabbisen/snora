@@ -81,8 +81,9 @@ See [The text input](keyboard.md#the-text-input-from-074).
 | Caller text wraps and is never clipped (the accessibility guide) | Words wrap everywhere. **One word wider than its room** (a long path or address) is cut on `design::button`'s primary and ghost buttons, `chip::filter`, a tab label, a breadcrumb, a menu item, `snora::control` and the header's title | A conformance record that quotes the sentence, and labels made from paths, addresses or identifiers |
 | snora has "no IPC" (the threat model's opening) | snora's **own code** has none. On Linux, iced's `linux-theme-detection`, which snora's default features turn on, reads the desktop's color scheme over D-Bus at start; the opt-in `system-appearance` reads the scheme and the contrast setting while your application runs | A security review that quotes "no IPC" |
 
-**A known fault, not yet fixed:** since 0.69 the side bar and the tab bar take time that grows with the square of their
-item count: about 10 ms to build 1,000 items, and 0.55 s for 10,000. At the sizes either is meant for, it is not seen.
+**A known fault, not yet fixed:** since 0.69 the side bar, the tab bar and the header's menu titles take time that grows with
+the square of their item count: about 10 ms to build 1,000 items, and 0.55 to 0.75 s for 10,000. At the sizes they are meant
+for, it is not seen.
 See the [performance envelope](../reference/performance-envelope.md).
 
 ## 5. If you depend on `snora-interaction`

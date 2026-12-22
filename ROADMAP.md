@@ -38,8 +38,9 @@ These constrain what *can* be on the roadmap:
 - **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), the press** (an inner ring, L-3): a
   pressed control shows it on every preset. It ships at the first cut after it is ready.
   Its [handoff](rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit2-handoff.md) is written.
-- **Two faults in how a control keeps its focus, to be written as an RFC:**
-  - since 0.69 the side bar and the tab bar take time that grows with the square of their item count (RFC-155);
+- **[RFC-157](rfcs/proposed/157-two-faults-in-how-a-control-keeps-its-focus.md)** (proposed 2026-12-22), two faults in how a control
+  keeps its focus:
+  - since 0.69 the side bar, the tab bar and the header's menu titles take time that grows with the square of their item count;
   - a control that is disabled while focused, and enabled again before any event, shows its focus beside the new one (arama,
     2026-12-19; reproduced).
 - **[RFC-155](rfcs/accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md):** its checks landed during 0.74. One row is

@@ -218,8 +218,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 157 | [Two faults in how a control keeps its focus](./proposed/157-two-faults-in-how-a-control-keeps-its-focus.md) | 0.75 — a disabled control lets go of focus at once, whatever the timing (arama, 2026-12-19); the side bar, the tab bar and the header's titles take linear time |
 
 ## Archive
 
