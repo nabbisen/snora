@@ -311,12 +311,14 @@ of others. The owner accepted two places:
   200 % text. They differ where snora makes a small control larger to reach the least target size and centers its content: the distance to the
   content then changes with the label, and an application's own control could move its ring when its words wrap. Its padding does not change.
 - **3 px:** buttons, `control`, tabs, the header's titles and menu items, a notice's buttons. **1 px:** chips, checkbox and toggler, crumbs,
-  `link`, `select` and its items, side bar items, a toast's ×.
+  `link`, `select` and its items, side bar items, a toast's ×. (On the engine path a `select`'s items have a menu item's padding, and 3 px.)
+- **A corner of 1 px or less is drawn square or 1 px, whichever is nearer.** `iced_tiny_skia` draws a border with a smaller corner several times too
+  thick (measured in the build).
 - **Weighed and not taken:** *at the edge everywhere* (on a filled button the ring has the page's color against the page, 1.00 to 1.05:1);
   *1 px everywhere* (one number, but a filled control keeps only a hairline of its color outside the ring, and buttons would lose the clear ring
   L-3 was ruled on); *as much as the words allow* (the ring would move with the word: "Filter" has room, "Tag" does not).
 - **What it costs, and the book says so:** on an outlined chip, `select` or checkbox the ring and the border read as one thick edge. While pressed, the
-  ring lies on a link's underline and on the `select`'s inner border, and, in a side bar with names beneath at 100 % text, over the foot of a letter
+  ring lies on a link's underline, and, in a side bar with names beneath at 100 % text, over the foot of a letter
   like "g". The word stays readable, and moving it would change every adopter's bar. **Triggers to look again:** a report that the name cannot be
   read while pressed, or a change to that bar's layout for another reason.
 - **A `focus_only` control** (radio group, slider) and a text input draw no ring: a press on them publishes nothing.

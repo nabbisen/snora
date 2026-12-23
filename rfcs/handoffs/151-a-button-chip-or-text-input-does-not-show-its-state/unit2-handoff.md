@@ -68,8 +68,8 @@ Show each failing before the change, or with the behavior broken on purpose (nam
 - **The ring is read from the drawn pixels:** 2 px, at its inset (3 or 1 px), and 3:1 or more against the fill it is drawn on, at 100 %
   and 200 % text. The levels come from the palette under test, not from the token the drawing reads.
 - **Pointer, touch and key draw the same inner ring.** A key press also has the focus ring; a pointer press has none.
-- **Nothing moves,** and the ring never overlaps the label's pixels, except the three meetings
-  RFC-151 names ("The ring's place"), listed by name so that a fourth fails.
+- **Nothing moves,** and the ring never overlaps the label's pixels, except the two meetings
+  RFC-151 names ("The ring's place"), listed by name so that a third fails.
 - **The key press, one test per way it is cleared,** each ending with the control seen at rest **after focus returns**, so a
   flag that was only hidden is caught. Include:
   - a dialog opened by the press and then closed;
