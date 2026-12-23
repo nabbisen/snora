@@ -1,6 +1,6 @@
 # Developer handoff — RFC-151 Unit 2: a press shows, by pointer, touch and key
 
-**Governing RFC.** [RFC-151](../../accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md): R-3, R-4 and
+**Governing RFC.** [RFC-151](../../done/151-a-button-chip-or-text-input-does-not-show-its-state.md): R-3, R-4 and
 "The look (owner, 2026-12-16)", L-3.
 **Status.** Inherited from RFC-151.
 **Scheduled.** 0.75 (ROADMAP, "Now"). It ships at the first cut after it is ready and holds no release.

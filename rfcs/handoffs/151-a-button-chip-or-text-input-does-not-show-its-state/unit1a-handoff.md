@@ -1,6 +1,6 @@
 # Developer handoff — RFC-151 Unit 1a: disabled buttons and chips can be read
 
-**Governing RFC.** [RFC-151](../../accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), its sections
+**Governing RFC.** [RFC-151](../../done/151-a-button-chip-or-text-input-does-not-show-its-state.md), its sections
 "The look (owner, 2026-12-16)" and "Proposal" (R-1, R-2, R-4, R-9, R-10).
 **Status.** Inherited from RFC-151.
 **Scheduled.** 0.74, by the owner's scope of 2026-12-16 (Q-2, A-2): Unit 1a starts now; Unit 1b (snora's text input)

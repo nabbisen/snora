@@ -1,6 +1,6 @@
 # Developer handoff: RFC-155 Unit 1, the four test defects
 
-**Governing RFC.** [RFC-155](../../accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md), amendments A-2 to A-4.
+**Governing RFC.** [RFC-155](../../done/155-what-a-release-relies-on-is-not-all-held-by-a-test.md), amendments A-2 to A-4.
 **Unit 0's request A and its review** (`.git-exclude/review-request/rfc155-unit0-a/` and `.git-exclude/reviewed/rfc155-unit0-a/review-result.md`)
 are the measurement this builds on. Where this handoff and the review differ, this handoff wins.
 

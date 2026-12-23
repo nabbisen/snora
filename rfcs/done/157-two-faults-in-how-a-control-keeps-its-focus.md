@@ -1,6 +1,6 @@
 # RFC-157 — Two faults in how a control keeps its focus
 
-**Status.** **Accepted 2026-12-22 (owner): "Yes to both. Verify carefully each of them matches my fundamental philosophy."** Q-1
+**Status.** Done — shipped v0.75.0. **Accepted 2026-12-22 (owner): "Yes to both. Verify carefully each of them matches my fundamental philosophy."** Q-1
 and Q-2 as suggested, verified, with amendments A-1 to A-3 ([below](#the-owners-ruling-verified)). **The check found one more
 question, Q-3: accepted the same day, as suggested ("Yes. Accepted.").** Handoffs: `rfcs/handoffs/157-two-faults-in-how-a-control-keeps-its-focus/`, one per unit. Proposed 2026-12-22
 (architect).

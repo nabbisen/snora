@@ -30,27 +30,15 @@ These constrain what *can* be on the roadmap:
   engine renders it; a missing close sink only suppresses the
   click-outside backdrop, never the content.
 
-## Now: 0.75, focus and the press
+## Now: 0.76
 
-- **[RFC-153](rfcs/accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md)** (accepted 2026-12-18):
-  one field for the focus color (`palette.focus`) and one floor (4.5:1). `ring_color` and `FocusTokens::new` are
-  deprecated in 0.75 and removed in 0.78, and D-3 and D-4 reopen. Its unit is built.
-- **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), the press** (an inner ring, L-3;
-  its place where 3 px does not fit, owner 2026-12-23): a pressed control shows it on every preset. It ships at the first cut after it is ready.
-  Its [handoff](rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit2-handoff.md) is written.
-- **[RFC-157](rfcs/accepted/157-two-faults-in-how-a-control-keeps-its-focus.md)** (accepted 2026-12-22), two faults in how a control
-  keeps its focus:
-  - since 0.69 the side bar, the tab bar and the header's menu titles take time that grows with the square of their item count;
-  - a control that is disabled while focused, and enabled again before any event, shows its focus beside the new one (arama,
-    2026-12-19; reproduced).
-- **[RFC-155](rfcs/accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md):** its checks landed during 0.74. One row is
-  left, and it is held until the press is built.
+**Nothing is scoped for 0.76 yet, beyond one announced removal:** `snora-interaction`'s `ToastReport`, `ToastStack::report` and
+`Control::on_focus_change` (deprecated in 0.73; only the relay used them). No accepted RFC is waiting to be built. The scope is the
+owner's to rule, and each item is written here before it is built.
 
 ## Next
 
-- **0.76:** `snora-interaction`'s `ToastReport`, `ToastStack::report` and `Control::on_focus_change` are removed
-  (deprecated in 0.73; only the relay used them).
-- **0.78:** `ring_color` and `FocusTokens::new` are removed, if 0.75 deprecates them.
+- **0.78:** `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` are removed (deprecated in 0.75).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
 
@@ -134,6 +122,9 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
+- **0.75** (2026-12-23) — a press shows on every control, by pointer, touch or key (RFC-151); a disabled control lets go of
+  focus, and Tab carries on from it; long bars take linear time (RFC-157). One field for the focus color (RFC-153). The last
+  of coverage tranche 5 (RFC-155).
 - **0.74** (2026-12-22) — a disabled button, chip or control can be read, and a text input of snora's own (RFC-151). One
   compile change: the direction, a required last argument. The whole book read against the source (RFC-152); what a
   release relies on held by tests (RFC-155).

@@ -25,6 +25,7 @@
 - [Testing UI logic](guides/testing.md)
 - [Troubleshooting](guides/troubleshooting.md)
 - [Migrating between versions](guides/migrations.md)
+  - [0.74 → 0.75](guides/migration-0.74-to-0.75.md)
   - [0.73 → 0.74](guides/migration-0.73-to-0.74.md)
   - [0.72 → 0.73](guides/migration-0.72-to-0.73.md)
   - [0.71 → 0.72](guides/migration-0.71-to-0.72.md)

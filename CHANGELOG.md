@@ -27,6 +27,22 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.75.0] — 2026-12-23
+
+**Upgrading from 0.74:** read the [0.74 → 0.75 migration guide](docs/src/guides/migration-0.74-to-0.75.md).
+
+> **In short:** **a press shows on every control** (RFC-151), by pointer, finger or key, as a ring inside its edge. **A control that is
+> disabled lets go of focus** (RFC-157), so one more Enter after a *Save* that disables itself presses nothing.
+>
+> **Code:** nothing breaks. `FocusTokens::ring_color` and `FocusTokens::new` are deprecated, and the ring is drawn from
+> `palette.focus`. For a direct user of `snora-interaction`: `keeps_place` is deprecated.
+>
+> **Appearance:** a pressed control has a ring; nothing changes at rest, unless you set a focus color of your own.
+>
+> **Security:** unchanged. No new dependency, and no advisory is new; the same seven are accepted.
+
 ### Added
 
 - **`snora_interaction::StartMark` (RFC-157).** It is for snora's own crates, not for applications: the state `snora::text_input` keeps so
@@ -539,7 +555,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.74.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.75.0...HEAD
+[0.75.0]: https://github.com/nabbisen/snora/compare/0.74.0...0.75.0
 [0.74.0]: https://github.com/nabbisen/snora/compare/0.73.0...0.74.0
 [0.73.0]: https://github.com/nabbisen/snora/compare/0.72.0...0.73.0
 [0.72.0]: https://github.com/nabbisen/snora/compare/0.71.0...0.72.0

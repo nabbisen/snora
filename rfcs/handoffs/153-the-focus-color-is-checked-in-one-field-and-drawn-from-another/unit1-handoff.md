@@ -1,6 +1,6 @@
 # Developer handoff: RFC-153 Unit 1, one focus color
 
-**Governing RFC.** [RFC-153](../../accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md):
+**Governing RFC.** [RFC-153](../../done/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md):
 "Proposal" (P-1 to P-3), "The 1.0 register", "Tests", "For the 0.75 migration guide", and the owner's ruling with its
 verification (V-1 to V-4).
 

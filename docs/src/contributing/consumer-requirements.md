@@ -16,7 +16,7 @@ the 0.73 book review.)*
 first**, labelled with the release it describes ("Status at 0.73.0"); then what would
 satisfy the requirement. The earlier statuses, **newest to oldest** and each with the release it
 described, are in the [Record](#record) at the end of the page. Work on `main` for the next
-release is marked "on main, for 0.74".
+release is marked "on main, for 0.NN".
 
 *Status terms:* each status is one of these five, and may be followed by its limit
 in the same sentence: **met** (true, and asserted by a test) · **met by inspection**

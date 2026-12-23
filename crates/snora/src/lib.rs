@@ -122,7 +122,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! snora = { version = "0.74", default-features = false }
+//! snora = { version = "0.75", default-features = false }
 //! ```
 //!
 //! In this configuration `snora-widgets` is not pulled in and the

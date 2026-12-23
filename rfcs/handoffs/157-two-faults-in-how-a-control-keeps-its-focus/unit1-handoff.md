@@ -1,6 +1,6 @@
 # Developer handoff — RFC-157 Unit 1: a disabled control lets go of focus, and keeps the reader's place
 
-**Governing RFC.** [RFC-157](../../accepted/157-two-faults-in-how-a-control-keeps-its-focus.md): F-1, R-1, R-2, amendment A-1 and Q-3 (owner, 2026-12-22).
+**Governing RFC.** [RFC-157](../../done/157-two-faults-in-how-a-control-keeps-its-focus.md): F-1, R-1, R-2, amendment A-1 and Q-3 (owner, 2026-12-22).
 **Status.** Inherited from RFC-157.
 **Scheduled.** 0.75 (ROADMAP, "Now").
 **You can start Step 0 now.** The build changes `control.rs`, as RFC-151 Unit 2 and this RFC's Unit 2 do: one at a time, in the

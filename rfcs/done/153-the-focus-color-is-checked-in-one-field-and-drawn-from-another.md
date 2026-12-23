@@ -1,6 +1,6 @@
 # RFC-153 — The focus color is checked in one field and drawn from another
 
-**Status.** **Accepted 2026-12-18 (owner): "Yes to Q-1 to Q-3. Q-4 is accepted."** Every question as suggested.
+**Status.** Done — shipped v0.75.0. **Accepted 2026-12-18 (owner): "Yes to Q-1 to Q-3. Q-4 is accepted."** Every question as suggested.
 Handoff: `rfcs/handoffs/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another/unit1-handoff.md`. Proposed 2026-12-18 (architect).
 
 **Raised.** By coverage tranche 4's measurement of bad numbers in `Tokens` (0.71), and carried from 0.73 (the 0.73

@@ -1,6 +1,6 @@
 # Developer handoff: RFC-155 Unit 0, the measurement
 
-**Governing RFC.** [RFC-155](../../accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md): "The findings",
+**Governing RFC.** [RFC-155](../../done/155-what-a-release-relies-on-is-not-all-held-by-a-test.md): "The findings",
 P-1 to P-5, and "The owner's ruling" (V-1 to V-5, amendments A-1 to A-5). Where they differ, the amendments win.
 
 **Status.** Inherited from RFC-155 (accepted 2026-12-19).

@@ -1,6 +1,6 @@
 # RFC-151, Unit 0: how a button, chip or text input should show its state (a measurement)
 
-**The RFC:** `rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md`, accepted by the owner on
+**The RFC:** `rfcs/done/151-a-button-chip-or-text-input-does-not-show-its-state.md`, accepted by the owner on
 2026-12-15. Read its findings (F-1 to F-8) and rules (R-1 to R-10) first.
 
 **The release:**

@@ -1,6 +1,6 @@
 # RFC-151 — A button, chip or text input does not show its state
 
-**Status.** **Accepted 2026-12-15 (owner): "Yes. Accepted."** Every question as suggested. Unit 0:
+**Status.** Done — shipped v0.74.0 (the disabled look, the text input) and v0.75.0 (the press). **Accepted 2026-12-15 (owner): "Yes. Accepted."** Every question as suggested. Unit 0:
 `rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit0-handoff.md`.
 **Amended 2026-12-15 (owner), after Unit 0:** route (i) is withdrawn, and snora's own text input is the route; it is
 built in 0.74 with R-5, R-6 and R-7. See [Amended after Unit 0](#amended-after-unit-0).

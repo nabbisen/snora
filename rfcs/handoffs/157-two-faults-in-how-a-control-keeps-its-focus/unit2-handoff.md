@@ -1,6 +1,6 @@
 # Developer handoff — RFC-157 Unit 2: a bar names its items once
 
-**Governing RFC.** [RFC-157](../../accepted/157-two-faults-in-how-a-control-keeps-its-focus.md): F-2, R-3, R-4, and amendments A-2 and A-3.
+**Governing RFC.** [RFC-157](../../done/157-two-faults-in-how-a-control-keeps-its-focus.md): F-2, R-3, R-4, and amendments A-2 and A-3.
 **Status.** Inherited from RFC-157.
 **Scheduled.** 0.75 (ROADMAP, "Now").
 **You can start now,** after RFC-153 Unit 1 has landed. It touches `control.rs` near RFC-151 Unit 2 (the press), so do not build the

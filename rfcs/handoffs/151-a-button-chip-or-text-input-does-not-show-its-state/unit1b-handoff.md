@@ -1,6 +1,6 @@
 # Developer handoff: RFC-151 Unit 1b, snora's own text input
 
-**Governing RFC.** [RFC-151](../../accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md):
+**Governing RFC.** [RFC-151](../../done/151-a-button-chip-or-text-input-does-not-show-its-state.md):
 - "Amended after Unit 0" (Q-R1 to Q-R3');
 - "The look" (L-2 with the start, L-4, L-5);
 - "Proposal" (R-1, R-4 to R-7, R-10).

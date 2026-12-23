@@ -133,7 +133,7 @@ themes. Enabled, hovered and pressed are iced's `button::primary`. A `.style(..)
 - **The pressed ring (from 0.75, RFC-151).** A control that is pressed, by the pointer, a finger or a key, draws a ring inside its
   edge: **2 px wide, in the label's color, 3 px inside the control's bounds, or 1 px inside where its padding is under 4.5 px on any
   side** (the smallest of the four decides). The buttons, tabs, menu titles and items, and the notice's buttons have the room for 3 px; chips, the
-  checkbox and the toggle, breadcrumb ancestors, `link`, the select and the side bar's items and the toast's × have 1 px (on both paths).
+  checkbox and the toggle, breadcrumb ancestors, `link`, the select, the side bar's items and the toast's × have 1 px (on both paths).
   **The select's items hold words, as a menu item does, and have 3 px on the engine path.**
   The place follows from the control's padding and never from its words: "Save" and "Ågjy" have the same. A press now shows on every
   control, whatever its fill does (a pressed toast ×, a select, a side bar item and a chip showed little or nothing before, and on
@@ -153,7 +153,7 @@ themes. Enabled, hovered and pressed are iced's `button::primary`. A `.style(..)
     100 % text, the foot of the name in a side bar with names beneath (a "g" or a "y"; the word stays readable). The active tab's underline lies against the ring's outer edge. After the heaviest blur a 2 px ring is
     weak, and **lost on the side bar and the inactive tab**: on those two the press is the least visible of the kinds. **Recorded, with a trigger:** a report that the name in a
     side bar with names beneath cannot be read while pressed, or a change to that bar's layout for another reason, and the place of its name is looked at again.
-- **Focus ring.** It is drawn from `Tokens::focus` (width, offset, color), and
+- **Focus ring.** It is drawn from `Tokens::focus` (width, offset) and `palette.focus` (color), and
   clears 3:1 against what it sits on in every preset. **The offset is to the ring's
   outer edge, and the stroke is drawn inward from there.** Every preset's offset is
   its width plus 2 (4 out for a 2 px ring, 5 out for the high-contrast presets' 3 px

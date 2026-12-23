@@ -1,6 +1,6 @@
 # RFC-155 — What a release relies on is not all held by a test
 
-**Status.** **Accepted 2026-12-19 (owner): "Yes. Accepted."** Q-1 to Q-5 as suggested, each verified against the
+**Status.** Done — its checks landed in v0.74.0, and the last one in v0.75.0. **Accepted 2026-12-19 (owner): "Yes. Accepted."** Q-1 to Q-5 as suggested, each verified against the
 principles with five amendments that tighten them (A-1 to A-5, in "The owner's ruling" below).
 Handoff: `rfcs/handoffs/155-what-a-release-relies-on-is-not-all-held-by-a-test/unit0-handoff.md`. Proposed 2026-12-19
 (architect).

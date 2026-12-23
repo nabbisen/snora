@@ -1,6 +1,6 @@
 # Developer handoff: RFC-155 Unit 2, the workbench held end to end
 
-**Governing RFC.** [RFC-155](../../accepted/155-what-a-release-relies-on-is-not-all-held-by-a-test.md): P-5 and amendment A-5.
+**Governing RFC.** [RFC-155](../../done/155-what-a-release-relies-on-is-not-all-held-by-a-test.md): P-5 and amendment A-5.
 **Unit 0's request B and its review** (`.git-exclude/review-request/rfc155-unit0-b/` and
 `.git-exclude/reviewed/rfc155-unit0-b/review-result.md`) are the measurement and the ruling. Where they differ, this handoff wins.
 
