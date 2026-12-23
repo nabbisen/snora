@@ -1,13 +1,14 @@
 # RFC-158 — A long name is cut, and hides what comes after it
 
-**Status.** **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested. Unit 0:
-`rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit0-handoff.md`. Amended the same day (A-1, below). Proposed 2026-12-23 (architect).
+**Status.** **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested. **The look accepted on
+Unit 0's pictures 2026-12-24 (owner): "Accepted as recommended."** Unit 1:
+`rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit1-handoff.md`. Amended (A-1 to A-3, below). Proposed 2026-12-23 (architect).
 
 **Raised.**
 - **F-1** by RFC-155's Unit 0 (A-048, 2026-12-19), and scoped by the owner for 0.76 (2026-12-23).
 - **F-2** while that scope was verified against the owner's principles, the same day. It is the larger of the two.
 
-**Release target.** 0.76 if it is ruled and built by then. It never holds the cut.
+**Release target.** 0.76, which waits for Unit 1 (owner, 2026-12-24; A-3). Until then it was not to hold the cut.
 
 ---
 
@@ -118,3 +119,17 @@ Found while checking that 0.76's scope was complete. **A notice's action button 
 - The owner sees it with the other pictures of Unit 0.
 
 What is lost for want of **height** (a dialog, a side bar) is [RFC-159](159-what-does-not-fit-is-gone-and-can-still-be-pressed.md).
+
+## Amendments after Unit 0 (architect, 2026-12-24)
+
+Unit 0 measured 1740 cells: a name is cut in 654, and what stands beside one is out of the window in 482. With the prototype both are 0. The owner accepted the look, and that 0.76 waits.
+Verifying both against the owner's principles found two things.
+
+**A-2. A notice's buttons go below the message when a word would otherwise be broken, or when the notice is then shorter.** The prototype had only the first condition. At 200 % text a message of 82
+characters was then 125 px tall in a 560 px window and 499 px tall in a 640 px one, a column of single words.
+- **A wider window never makes a notice taller.** That is what a reader expects, and it is asserted.
+- It has no number to choose. The pictures that the owner accepted are to come out the same, and Unit 1 stops if one does not.
+
+**A-3. RFC-159's R-3 lands after all of Unit 1, and not only after the header and the breadcrumb.** R-3 takes the Tab stop from a control with no visible size. The notice's dismiss button is one too (a long action
+label leaves it 0 px), so a reader could no longer dismiss the notice from the keyboard.
+- The owner's ruling (0.76 waits) was asked for the header and the breadcrumb. The notice is the same case, and Unit 1 is one piece of work, so 0.76 waits for the unit.

@@ -41,8 +41,8 @@ Scoped by the owner on 2026-12-23.
   side bar that does not fit loses its last controls, and the keyboard can still press them. **0.76 waits for it**
   ([handoff](rfcs/handoffs/159-what-does-not-fit-is-gone-and-can-still-be-pressed/units1-3-handoff.md)). The teams are told with the release.
 - **[RFC-158](rfcs/accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md)** (accepted 2026-12-23): a long word is cut on most
-  of snora's labels, and a long name hides what comes after it. Measured first, and the look ruled on its pictures
-  ([handoff](rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit0-handoff.md)). It never holds the cut.
+  of snora's labels, and a long name hides what comes after it. The look is accepted, and **0.76 waits for it** (owner, 2026-12-24), because RFC-159's last part
+  needs it ([handoff](rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit1-handoff.md)).
 
 ## Next
 

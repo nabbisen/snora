@@ -104,7 +104,8 @@ Unit 0 measured 1560 crowded cells, and in 664 of them Tab stops on a control th
 accepted rule where the measurement found that the text did not reach:
 - **A-1. A menu drawn inline scrolls too** (`render_menu` outside the header, as a context menu is): of 40 items, 28 to 35 were 0 px tall.
 - **A-2. A side bar shows its active item** when it first appears and when the active item changes. A bar that the reader scrolled is otherwise left alone.
-- **A-3. R-3 lands after RFC-158's wrapping header and breadcrumb.** Until those wrap, a menu title that has no room is reached only by the Tab stop that R-3 takes away.
+- **A-3. R-3 lands after RFC-158's Unit 1,** and 0.76 waits for that unit too (owner, 2026-12-24). Until the header, the breadcrumb and the notice wrap, a menu title or a dismiss button that has
+  no room is reached only by the Tab stop that R-3 takes away.
 - **A-4. A dialog that scrolls may be as tall as the window.** A sheet leaves a strip of dim because it covers the window from side to side; a dialog keeps its sides.
 
 **Recorded as a limit:** the scrollbar is on the right under right-to-left too, as the sheet's is.

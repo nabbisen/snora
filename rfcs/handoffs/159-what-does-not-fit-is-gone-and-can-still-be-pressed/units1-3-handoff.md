@@ -2,7 +2,7 @@
 
 **Governing RFC.** [RFC-159](../../accepted/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md), with "Amended after Unit 0".
 **Scheduled.** 0.76, which is not cut without these units (ROADMAP, "Now").
-**You can start now.** Send each unit when it is ready; do not wait for the next one. Unit 3 is built and reviewed, and **lands only after RFC-158's wrapping header and breadcrumb**.
+**You can start now.** Send each unit when it is ready; do not wait for the next one. Unit 3 is built and reviewed, and **lands only after RFC-158's Unit 1**.
 **Start from** Unit 0's prototype (`ee6191d`), and read its review result first: `.git-exclude/reviewed/rfc159-unit0/review-result.md`.
 
 ## Unit 1: the dialog
@@ -26,6 +26,8 @@
 - R-3 as prototyped, with the bound at 1 px. Focus is let go as for a disabled control, **including `let_go`**, so that focus does not come back by id.
 - **Not only `Control`:** name every snora widget that takes focus and is not one (the text input is one), and give each the same rule, or say why it cannot happen there.
 - **A debug build says it once per control,** naming it by its id or its text. Show that a trial layout, in which a control is briefly 0 px, does not set it off.
+- **The examples keep every Tab stop** (added 2026-12-24). In Unit 0, R-3 took 1 to 5 stops from the workbench, sheet and toast examples in a narrow window or with large text. People copy the examples, so
+  their own rows wrap (`Row::wrap`), and a test draws each at 480 × 640 and 200 % with no control of no size. At 100 % in their own windows they do not change.
 - R-4: the size sweep draws Unit 0's crowded scenes. Shown failing on today's code first.
 - A trap for these tests: iced's `column!` and `row!` **drop** a child whose fixed size is exactly 0. Squeeze with a small size, or with a parent that has no room.
 
