@@ -27,7 +27,12 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Removed
+
+- **In `snora-interaction`, for its direct users only:** `Control::on_focus_change`, `ToastStack::report` and `ToastReport`, deprecated in 0.73.0
+  and announced for this release. Nothing in `snora` or `snora-widgets` has used them since 0.73, when the toast relay they served was removed.
+  A toast is still held while the pointer or the keyboard is on it: the stack does that itself, without telling the application. **There is nothing
+  to do for an application.** A direct user of `snora-interaction` who needs a control's focus messages is asked to tell us.
 
 ## [0.75.0] — 2026-12-23
 
