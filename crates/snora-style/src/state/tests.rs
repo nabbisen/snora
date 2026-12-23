@@ -610,3 +610,127 @@ fn a_hovered_primary_on_light_aaa_darkens_and_holds_7_to_1() {
         "a hovered primary on light_aaa is {ratio:.2}:1, under 7:1"
     );
 }
+
+// ---------------------------------------------------------------------
+// V2-115 (RFC-155 H1): "every variant's state moves one color, its knob"
+// ---------------------------------------------------------------------
+
+/// **The filled variants move their fill and keep their label** (the sentence in this module's header, "the fill of `primary`,
+/// `danger` and the chips"; the register's V2-115, the last open check of RFC-155): `primary`, `danger` and both chips, hovered and
+/// pressed, on every preset, draw **the label the palette names for them, exactly as at rest** (`accent_text`, `danger_text`,
+/// `accent_text`, `text_secondary`: written here from the palette roles, not read from the style's helpers), and **the fill
+/// moves** (it is not the rest fill). The knob is the fill: it is the only one of the two colors that changes.
+///
+/// **What it would not catch:** which way the fill moves, or how far (`a_hovered_or_pressed_button_differs_from_rest_by_a_visible_step`
+/// holds that it is a visible step); a second color of the same variant moving is held the other way (the border is equal to rest's in each state); and a variant that is not in `BUTTONS`.
+///
+/// With the pressed ring (RFC-151 Unit 2) a press also draws a ring **in the label's color** (`Control::draw`), so this is the test that says which color that
+/// is for a filled variant: the one it has at rest.
+#[test]
+fn a_filled_variants_hovered_and_pressed_states_move_the_fill_and_keep_the_label() {
+    type Roles = fn(&Tokens) -> (DC, DC);
+    let filled: [(&str, StyleFn, Roles); 4] = [
+        ("primary", crate::button::primary, |t| {
+            (t.palette.accent_text, t.palette.accent)
+        }),
+        ("danger", crate::button::danger, |t| {
+            (t.palette.danger_text, t.palette.danger)
+        }),
+        ("chip selected", crate::chip::selected, |t| {
+            (t.palette.accent_text, t.palette.accent)
+        }),
+        ("chip unselected", crate::chip::unselected, |t| {
+            (t.palette.text_secondary, t.palette.surface)
+        }),
+    ];
+    let fill_of = |what: &str, s: &button::Style| match s.background {
+        Some(iced::Background::Color(c)) => c,
+        other => panic!("{what}: the background is {other:?}, not a color"),
+    };
+    let presets = Tokens::presets();
+    let mut checked = 0;
+    for (preset, t) in &presets {
+        for (name, style, roles) in filled {
+            let (label, rest_fill) = roles(t);
+            let rest = style(t, Status::Active);
+            assert_eq!(
+                (rest.text_color, fill_of("rest", &rest)),
+                (ic(label), ic(rest_fill)),
+                "{preset} {name}: the premise, the rest look is the palette's roles"
+            );
+            for status in [Status::Hovered, Status::Pressed] {
+                let state = style(t, status);
+                assert_eq!(
+                    state.text_color,
+                    ic(label),
+                    "{preset} {name} {status:?}: the label is not the palette's, as at rest"
+                );
+                assert_eq!(
+                    state.border, rest.border,
+                    "{preset} {name} {status:?}: the border moved: a second color moved"
+                );
+                assert_ne!(
+                    fill_of("state", &state),
+                    ic(rest_fill),
+                    "{preset} {name} {status:?}: the fill did not move: nothing moved"
+                );
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(
+        checked,
+        presets.len() * 4 * 2,
+        "every preset, variant and state was read"
+    );
+}
+
+/// **The tinted variants' fill is the tint, and the label is their knob** (the same sentence: "the label, and the border drawn in
+/// it, of `secondary` and `ghost`"): hovered and pressed, on every preset, `secondary` and `ghost` draw **`accent` at alpha 0.08
+/// and 0.14** behind the label (the alpha is written here: "a subtle tint", `button.rs`'s documentation), **whatever the label
+/// does**; `secondary`'s **border is drawn in the label's color** in each state, and `ghost` has no border.
+///
+/// **What it would not catch:** how far the label moves (it may keep its rest color where that holds the rule: a hovered `ghost`
+/// does), which `the_label_knob_is_held_on_the_worst_of_the_three_surfaces` and the level tests hold.
+///
+/// With the pressed ring (RFC-151 Unit 2) a press draws a ring in the label's color: for a tinted variant that is the label **as the knob left it**, which is
+/// the color this test ties the border to.
+#[test]
+fn a_tinted_variants_hovered_and_pressed_states_draw_the_tint_and_the_label_is_the_knob() {
+    let presets = Tokens::presets();
+    let mut checked = 0;
+    for (preset, t) in &presets {
+        let accent = ic(t.palette.accent);
+        for (name, style) in [
+            ("secondary", crate::button::secondary as StyleFn),
+            ("ghost", crate::button::ghost),
+        ] {
+            for (status, alpha) in [(Status::Hovered, 0.08_f32), (Status::Pressed, 0.14_f32)] {
+                let state = style(t, status);
+                assert_eq!(
+                    state.background,
+                    Some(iced::Background::Color(Color { a: alpha, ..accent })),
+                    "{preset} {name} {status:?}: the fill is not accent at {alpha}"
+                );
+                if name == "secondary" {
+                    assert_eq!(
+                        (state.border.color, state.border.width),
+                        (state.text_color, 1.0),
+                        "{preset} {name} {status:?}: the border is not drawn in the label's color"
+                    );
+                } else {
+                    assert_eq!(
+                        state.border.width, 0.0,
+                        "{preset} {name} {status:?}: a ghost has no border"
+                    );
+                }
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(
+        checked,
+        presets.len() * 2 * 2,
+        "every preset, variant and state was read"
+    );
+}
