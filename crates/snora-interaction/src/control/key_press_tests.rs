@@ -1072,3 +1072,231 @@ fn rows_arriving_before_a_control_that_keeps_focus_show_no_press_on_the_stranger
     rig.at_rest(0, "the new first row, after the release");
     rig.at_rest(1, "the pressed control: its state is another's, so no hold");
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Both units on one tree: RFC-151's held key and RFC-157's disabled control
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// *Save* disables itself while its key is still down, and is enabled again before the release: **no pressed look, and nothing
+/// focused.** (The key is the control's, and the control went; the focus went with it, and is not given back to a control that
+/// was disabled for a frame.) Read after the release too.
+///
+/// **Run twice: with the focus read straight after the rebuild, and without.** Reading focus is an operation, and an operation over a
+/// control that is not focused clears a hold it still carried, so the first run cannot see a hold the rebuild left behind; the second
+/// runs `Tab` first (focus gained by an operation does not clear it) and sees it as a pressed Save.
+#[test]
+fn save_disabled_while_its_key_is_down_and_enabled_again_shows_nothing_and_is_not_focused() {
+    for layout in LAYOUTS {
+        for read_focus_first in [true, false] {
+            let log: Log = Rc::default();
+            let view = |save_on: bool| {
+                let first = if save_on { Kind::Plain } else { Kind::Disabled };
+                three(layout, [first, Kind::Plain, Kind::Plain], &log)
+            };
+            let how = format!("{layout:?}, focus read first: {read_focus_first}");
+            let mut rig = Rig::new(view(true), &log);
+            rig.tab();
+            rig.frame();
+            let own = rig.targets()[0].0;
+            let centre = Point::new(own.x + own.width / 2.0, own.y + own.height / 2.0);
+            let _ = rig.deliver(&[space_down()]);
+            assert_eq!(
+                rig.messages,
+                [Msg::Press(0)],
+                "{how}: premise: Save was pressed"
+            );
+            rig.held(0, &format!("{how}: premise: held"));
+
+            // The application disables Save in response, and enables it again before the key is let go.
+            let mut rig = rig.rebuilt(view(false));
+            rig.frame();
+            assert_eq!(
+                rig.seen_at(0, centre).0,
+                button::Status::Disabled,
+                "{how}: premise: Save is drawn disabled"
+            );
+            let mut rig = rig.rebuilt(view(true));
+            rig.frame();
+            if read_focus_first {
+                assert_eq!(
+                    rig.focused(),
+                    [false, false, false],
+                    "{how}: nothing is focused"
+                );
+            }
+            assert_eq!(
+                rig.seen_at(0, centre),
+                (button::Status::Active, ACTIVE),
+                "{how}: Save, enabled again with the key still down, shows no press"
+            );
+            // **Tab while the old key is still down**: Save takes focus, and the key that is down was pressed on a control that
+            // went (the rebuild that disabled it let go of its hold), so Save is not pressed.
+            rig.tab();
+            assert_eq!(
+                rig.focused(),
+                [true, false, false],
+                "{how}: premise: Tab focused Save"
+            );
+            rig.at_rest(
+                0,
+                &format!("{how}: Save focused with the old key still down"),
+            );
+            let _ = rig.deliver(&[down(Named::Space, Modifiers::empty(), true)]);
+            assert_eq!(
+                rig.messages,
+                [Msg::Press(0)],
+                "{how}: a repeat publishes nothing"
+            );
+            rig.at_rest(0, &format!("{how}: after a repeat"));
+            let _ = rig.deliver(&[up(Named::Space)]);
+            rig.at_rest(0, &format!("{how}: after the release"));
+        }
+    }
+}
+
+/// The same with **a dialog opened by the press and closed over Save, now disabled**: the cover parks Save's focus and the key's
+/// release goes to the dialog; Save is disabled under the cover and stays so as the dialog closes; it is enabled again. No
+/// pressed look, nothing focused. (Run twice as the test above is, and for the same reason.)
+#[test]
+fn a_dialog_closing_over_a_save_that_disabled_itself_leaves_nothing_pressed_or_focused() {
+    for layout in LAYOUTS {
+        for read_focus_first in [true, false] {
+            let log: Log = Rc::default();
+            let view = |covered: bool, save_on: bool| {
+                let first = if save_on { Kind::Plain } else { Kind::Disabled };
+                Inert::new(
+                    bare(layout, [first, Kind::Plain, Kind::Plain], &log),
+                    covered,
+                )
+                .into()
+            };
+            let how = format!("{layout:?}, focus read first: {read_focus_first}");
+            let mut rig = Rig::new(view(false, true), &log);
+            rig.tab();
+            rig.frame();
+            let own = rig.targets()[0].0;
+            let centre = Point::new(own.x + own.width / 2.0, own.y + own.height / 2.0);
+            let _ = rig.deliver(&[space_down()]);
+            rig.held(0, &format!("{how}: premise: held"));
+            // The press opens a dialog; under it Save disables itself; the key is let go (the dialog has the keyboard).
+            let mut rig = rig.rebuilt(view(true, true));
+            rig.frame();
+            let mut rig = rig.rebuilt(view(true, false));
+            rig.frame();
+            let _ = rig.deliver(&[up(Named::Space)]);
+            // The dialog closes over Save, still disabled; then Save is enabled again.
+            let mut rig = rig.rebuilt(view(false, false));
+            rig.frame();
+            assert_eq!(
+                rig.seen_at(0, centre).0,
+                button::Status::Disabled,
+                "{how}: premise: Save is disabled as the dialog closes"
+            );
+            let mut rig = rig.rebuilt(view(false, true));
+            rig.frame();
+            if read_focus_first {
+                assert_eq!(
+                    rig.focused(),
+                    [false, false, false],
+                    "{how}: nothing is focused"
+                );
+            }
+            assert_eq!(
+                rig.seen_at(0, centre),
+                (button::Status::Active, ACTIVE),
+                "{how}: Save is at rest"
+            );
+            rig.tab();
+            assert_eq!(
+                rig.focused(),
+                [true, false, false],
+                "{how}: premise: Tab focused Save"
+            );
+            rig.at_rest(0, &format!("{how}: Save focused again, at rest"));
+        }
+    }
+}
+
+/// **No flag waits on a disabled control for a later operation** (the reviewer's item). The tracker's `Unfocus { keep_hold }` is shown to
+/// every control, a disabled one included (it reports a mark with no focus target), and writes `keeps_hold` into the mark it is
+/// shown. A disabled control resets it in the same pass, so it is not there to be read later.
+///
+/// **Read from the control's state**, not from behaviour: the flag is always taken by the first operation over the control once it
+/// is enabled, and that operation is the one that gives it focus, so no frame could show a stale flag (this is why the reset is
+/// not seen from outside: the plant that removes it changes no drawn frame). Premise: the operation does write the flag into a mark
+/// it is shown.
+#[test]
+fn a_disabled_control_keeps_no_flag_for_a_later_operation() {
+    let mut mark = PressMark::default();
+    crate::inert::Unfocus { keep_hold: true }.custom(None, Rectangle::default(), &mut mark);
+    assert!(
+        mark.keeps_hold,
+        "premise: the tracker's operation writes the flag into a mark it is shown"
+    );
+
+    let log: Log = Rc::default();
+    let mut renderer = iced::futures::executor::block_on(<iced::Renderer as Headless>::new(
+        Font::DEFAULT,
+        Pixels(16.0),
+        Some("tiny-skia"),
+    ))
+    .expect("a tiny-skia renderer needs no GPU");
+    let mut element: Element<'static, Msg> = ctl(0, Kind::Disabled, &log).into();
+    let mut tree = Tree::new(&element);
+    let size = Size::new(40.0, 30.0);
+    let node = layout::Node::with_children(size, vec![layout::Node::new(size)]);
+    element.as_widget_mut().operate(
+        &mut tree,
+        Layout::new(&node),
+        &renderer,
+        &mut crate::inert::Unfocus { keep_hold: true },
+    );
+    let state = tree.state.downcast_ref::<State>();
+    assert!(
+        state.mark.disabled,
+        "premise: the operation reached the disabled control's mark"
+    );
+    assert!(
+        !state.mark.keeps_hold,
+        "a disabled control holds the tracker's flag until a later operation reads it"
+    );
+    let _ = &mut renderer;
+}
+
+/// **A control rebuilt with no handler lets go of its hold at the rebuild, in the one block that lets go of its focus and its
+/// pointer press** (the reviewer's item: one block, not a second `if`). Read from the control's state: the hold is also cleared by
+/// the next event (`update`), by the next operation (`operate`) and never drawn (`status_now`), so no drawn frame, and no
+/// sequence of events and operations built from outside, tells the rebuild's clearing from theirs. Premise: the enabled control
+/// is focused and holds the key before the rebuild.
+#[test]
+fn a_control_rebuilt_with_no_handler_lets_go_of_its_hold_at_the_rebuild() {
+    let log: Log = Rc::default();
+    let enabled: Element<'static, Msg> = ctl(0, Kind::Plain, &log).into();
+    let mut tree = Tree::new(&enabled);
+    {
+        let state = tree.state.downcast_mut::<State>();
+        state.is_focused = true;
+        state.held = Some(HeldKey::of(
+            &keyboard::Key::Named(Named::Space),
+            &Physical::Code(Code::Space),
+        ));
+    }
+    let same: Element<'static, Msg> = ctl(0, Kind::Plain, &log).into();
+    tree.diff(same.as_widget());
+    let state = tree.state.downcast_ref::<State>();
+    assert!(
+        state.is_focused && state.held.is_some(),
+        "premise: a rebuild with a handler keeps the focus and the hold"
+    );
+    let disabled: Element<'static, Msg> = ctl(0, Kind::Disabled, &log).into();
+    tree.diff(disabled.as_widget());
+    let state = tree.state.downcast_ref::<State>();
+    assert!(
+        !state.is_focused,
+        "the rebuild without a handler lets go of focus"
+    );
+    assert!(
+        state.held.is_none(),
+        "the rebuild without a handler lets go of the held key"
+    );
+}
