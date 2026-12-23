@@ -34,6 +34,16 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ### Changed
 
+- **A pressed control draws a ring inside its edge, and a key press shows as pressed until its key is let go (RFC-151).** A press by the
+  pointer, a finger or Enter and Space was invisible on many controls (a toast's ×, the select, a side bar item, a chip) and on
+  `light_aaa` and `dark_aaa` a pressed `primary` or `danger` was the color of a hovered one; a key press showed no pressed look at all. **From 0.75** the pressed control draws a
+  ring 2 px wide, in the label's color, 3 px inside its edge (1 px inside where its padding is under 4.5 px on any side), after its
+  content and in a layer of its own, and a key press shows it from the key's down to its up. Nothing moves, and the ring takes no room.
+  A text input, a radio group and a slider draw none. **Your own `Control` follows the same rule**, by its `padding`. **There is nothing to do, but a screenshot test of a pressed control will
+  differ: regenerate it.** Two limits: a device that
+  sends a key's down and up at once may show nothing; on a control whose edge is in the label's color the pressed ring and the focus
+  ring are the same color and told apart by place alone.
+
 - **After a press that disables its own control, focus is nowhere and Tab carries on from it, and one more Enter presses nothing
   (RFC-157).** *Save* that disables itself while it saves used to leave focus on the control after it, *Cancel* or *Delete*, and one
   more Enter pressed that. A control that is disabled now lets go of focus, whoever disabled it: nothing is focused, the next Tab

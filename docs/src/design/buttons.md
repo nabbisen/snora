@@ -130,6 +130,29 @@ themes. Enabled, hovered and pressed are iced's `button::primary`. A `.style(..)
   keeps the shift it has always made where that holds, and takes another where it
   does not. `secondary`'s border is drawn in its label's color, so it moves with
   it. Measured on the drawn pixels, for every variant, chip and preset.
+- **The pressed ring (from 0.75, RFC-151).** A control that is pressed, by the pointer, a finger or a key, draws a ring inside its
+  edge: **2 px wide, in the label's color, 3 px inside the control's bounds, or 1 px inside where its padding is under 4.5 px on any
+  side** (the smallest of the four decides). The buttons, tabs, menu titles and items, and the notice's buttons have the room for 3 px; chips, the
+  checkbox and the toggle, breadcrumb ancestors, `link`, the select and the side bar's items and the toast's × have 1 px (on both paths).
+  **The select's items hold words, as a menu item does, and have 3 px on the engine path.**
+  The place follows from the control's padding and never from its words: "Save" and "Ågjy" have the same. A press now shows on every
+  control, whatever its fill does (a pressed toast ×, a select, a side bar item and a chip showed little or nothing before, and on
+  `light_aaa` and `dark_aaa` a pressed `primary` or `danger` was the color of a hovered one). It is drawn after the content, in a layer of its own as the focus ring
+  is, so a neighbour cannot paint over it, and it takes no room: nothing moves. The corner is the style's own radius less the inset (a corner of 1 px or less is drawn square or 1 px, whichever is nearer). **A
+  control you build from `Control` follows the same rule**: it reads the control's `padding`
+  (see `Control::padding`).
+  - **A text input, a radio group and a slider draw no pressed ring (from 0.75).** A click on a field puts the caret in it and presses
+    nothing, and its focus edge shows where the keyboard is. A radio group's options choose on a click and the group itself presses
+    nothing; the option's own mark shows the choice. A slider is a focus stop that publishes nothing when its bar is pressed; its handle shows
+    the drag. All three still show the focus ring.
+  - **Two limits (from 0.75).** A key press shows as long as the key is down: **a device that sends a key's down and up at once may show
+    nothing.** And **on a control whose edge is a line in the label's color** (an outlined chip, the select, the checkbox), **the inner
+    ring and the focus ring are the same color** and are told apart by place alone: the focus ring is outside the control, the pressed ring inside.
+  - **What it costs (from 0.75).** On an outlined chip, select or checkbox the pressed ring sits against the control's own border and
+    **reads as one thick edge.** While the press lasts the ring meets two things: a `link`'s underline and, at
+    100 % text, the foot of the name in a side bar with names beneath (a "g" or a "y"; the word stays readable). The active tab's underline lies against the ring's outer edge. After the heaviest blur a 2 px ring is
+    weak, and **lost on the side bar and the inactive tab**: on those two the press is the least visible of the kinds. **Recorded, with a trigger:** a report that the name in a
+    side bar with names beneath cannot be read while pressed, or a change to that bar's layout for another reason, and the place of its name is looked at again.
 - **Focus ring.** It is drawn from `Tokens::focus` (width, offset, color), and
   clears 3:1 against what it sits on in every preset. **The offset is to the ring's
   outer edge, and the stroke is drawn inward from there.** Every preset's offset is

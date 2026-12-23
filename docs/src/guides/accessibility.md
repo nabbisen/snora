@@ -80,7 +80,7 @@ contributor-facing documents linked below, not duplicated here.
   a control and does not focus it** (0.56, RFC-121): no ring appears from a
   click, and no key answers for a control the reader only clicked. The next
   Tab carries on from the clicked control, as in a browser. **A held key
-  presses once.** Before 0.55,
+  presses once.** **From 0.75 the control shows the press while the key is down, as a click shows it:** the pressed look and a ring inside the control's edge ([Buttons: the pressed ring](../design/buttons.md)), wherever the pointer is, until the key is let go; a repeat of the key publishes nothing and shows nothing more. Before 0.55,
   snora's controls were iced `button`s, which take no keyboard input at all.
   *(Corrected 2026-11-07: this once said "keyboard reachability inherited
   from iced", which iced 0.14 does not provide.)*
@@ -406,6 +406,7 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
     iced 0.14 keeps widget state by position, and snora has no identity for
     your widgets. snora's toasts are followed by id and are not affected. In a
     list that changes under the reader, set focus yourself.
+    **A removal that arrives after a frame was drawn passes the pressed look along with the focus, until the key is let go (from 0.75, RFC-151):** the control that takes the place of a removed one shows the press the removed one was given, so declare `removes` or `keeps_focus`, or use a keyed list, as above.
 - **When the focused control is disabled (0.75, RFC-157):**
 
   > **A control that is disabled lets go of focus. Nothing is focused, and the
