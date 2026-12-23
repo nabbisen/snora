@@ -32,9 +32,14 @@ These constrain what *can* be on the roadmap:
 
 ## Now: 0.76
 
-**Nothing is scoped for 0.76 yet, beyond one announced removal:** `snora-interaction`'s `ToastReport`, `ToastStack::report` and
-`Control::on_focus_change` (deprecated in 0.73; only the relay used them). No accepted RFC is waiting to be built. The scope is the
-owner's to rule, and each item is written here before it is built.
+Scoped by the owner on 2026-12-23.
+
+- **The last of the toast relay is removed** (RFC-148): `snora-interaction`'s `ToastReport`, `ToastStack::report` and
+  `Control::on_focus_change`, deprecated in 0.73. Its
+  [handoff](rfcs/handoffs/148-a-toast-holds-only-if-the-application-remembers-to-wire-it/removal-0.76-handoff.md) is written.
+- **[RFC-158](rfcs/proposed/158-a-long-name-is-cut-and-hides-what-comes-after-it.md)** (proposed): a long word is cut on most of
+  snora's labels, and a long title or crumb hides what comes after it. It is ruled first, and measured before it is built. It never
+  holds the cut.
 
 ## Next
 

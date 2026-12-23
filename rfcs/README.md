@@ -221,8 +221,7 @@ _(none)_
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 158 | [A long name is cut, and hides what comes after it](./proposed/158-a-long-name-is-cut-and-hides-what-comes-after-it.md) | 0.76 if ruled and built by then — every name shown whole, and the header and the breadcrumb wrap as the tab bar does |
 
 ## Archive
 
