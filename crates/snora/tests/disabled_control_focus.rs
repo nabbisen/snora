@@ -1131,6 +1131,88 @@ fn the_typed_value_the_caret_and_the_selection_survive_a_rebuild() {
     );
 }
 
+/// B is a `snora::text_input` **with no `id`** holding `value`, and it can be typed in. Before RFC-157 it gave iced no id; now it gives
+/// itself a new one every time the page is built, and an application builds the page at every key typed.
+fn page_input_no_id(l: Layout, value: &str) -> Element<'static, Msg> {
+    let field =
+        || -> Element<'static, Msg> { snora::text_input(value, Ltr).on_input(Msg::Type).into() };
+    let body: Element<'static, Msg> = match l {
+        Layout::List => snora::list(
+            ['A', 'B', 'C', 'D'],
+            |c| *c,
+            move |c| {
+                if c == 'B' {
+                    column![field()].into()
+                } else {
+                    column![ctl(c, true)].into()
+                }
+            },
+        )
+        .into(),
+        _ => column![ctl('A', true), field(), ctl('C', true), ctl('D', true)].into(),
+    };
+    snora::render(AppLayout::new(body))
+}
+
+/// **A field with no `id` is typed into across rebuilds, and keeps focus** (RFC-157 review 2): its id is new at every build, the
+/// application rebuilds the page from each message with a redraw between, and the id the follow rule saw before is gone. A gone id is
+/// "none" to `follow::judge`, so the field's state, which iced carries by place, keeps its focus and its caret. Two characters are typed;
+/// both arrive (`a`, then `ab`), the field is the one focused target, a third lands after the second, and Tab goes on from it.
+///
+/// **What this would not catch:** a field whose application gives the id and changes it (the id tests above), a rebuild that re-orders
+/// the controls before the field, and a real window's text events (the rig sends the key's text, as `press` does elsewhere).
+#[test]
+fn a_text_input_with_no_id_is_typed_into_across_rebuilds_and_keeps_focus() {
+    use iced::keyboard::{Key, Modifiers};
+    let key = |c: &str| Key::Character(c.into());
+    for l in [Layout::Column, Layout::List] {
+        let mut r = Rig::new(page_input_no_id(l, ""));
+        r.focus_at(1);
+        r.redraw();
+        assert_eq!(r.focused(), vec![1], "premise: the field has focus ({l:?})");
+        r.messages.clear();
+        r.press(key("a"), Modifiers::empty());
+        assert_eq!(
+            r.messages,
+            vec![Msg::Type("a".into())],
+            "{l:?}: the first character arrives"
+        );
+        let mut r = r.rebuilt(page_input_no_id(l, "a"));
+        assert_eq!(
+            r.focused(),
+            vec![1],
+            "{l:?}: the field keeps focus after the first rebuild"
+        );
+        r.messages.clear();
+        r.press(key("b"), Modifiers::empty());
+        assert_eq!(
+            r.messages,
+            vec![Msg::Type("ab".into())],
+            "{l:?}: the second character arrives, after the first"
+        );
+        let mut r = r.rebuilt(page_input_no_id(l, "ab"));
+        assert_eq!(
+            r.focused(),
+            vec![1],
+            "{l:?}: the field keeps focus after the second rebuild"
+        );
+        r.messages.clear();
+        r.press(key("c"), Modifiers::empty());
+        assert_eq!(
+            r.messages,
+            vec![Msg::Type("abc".into())],
+            "{l:?}: the caret is after the second character"
+        );
+        let mut r = r.rebuilt(page_input_no_id(l, "abc"));
+        r.tab(false);
+        assert_eq!(
+            r.focused(),
+            vec![2],
+            "{l:?}: Tab goes on to the control after the field"
+        );
+    }
+}
+
 /// **A focus task by the field's id still reaches it** (iced's `focus(id)` goes through the operation the inner input answers, which the
 /// child tree does not change), and a disabled field is not reached by it.
 #[test]
