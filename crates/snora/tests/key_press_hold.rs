@@ -13,8 +13,8 @@
 //! - **after the key's release the frame is the same**, so a hold that was only hidden while something else was true, or
 //!   that waited for the release of a key that was never the control's, would show.
 //!
-//! The pressed control itself is read **while the key is down, before the rebuild**: `held_look_is_drawn` says in which cases
-//! the press is visible today (a fill that differs) and in which it is not (the ring will show it; that is not this unit's).
+//! The pressed control itself is read **while the key is down, before the rebuild**: it must draw differently from the same
+//! control at rest, in every case (a toast's close has no pressed fill of its own, and shows the pressed ring).
 //!
 //! The renderer follows `ICED_TEST_BACKEND` (default tiny-skia). A wgpu run must use `--test-threads=1`.
 
@@ -106,22 +106,17 @@ fn the_control_that_takes_a_removed_ones_place_never_shows_its_held_key() {
             );
             rig.redraw();
             let held = rig.frame();
-            // **Which presses draw a fill today is stated, not read back:** a toast's close draws no pressed state of
-            // its own (its look is the ring's, which is another unit's), and every other control here does.
-            assert_eq!(
+            // **Every press is seen**: with the pressed ring (the same unit's second half) a toast's close, which has no pressed
+            // fill of its own, changes the frame too, so this holds for every case and not for all but the toast as it did
+            // while the key press had no ring to show.
+            assert!(
                 held != at_rest,
-                !case.name.starts_with("toast"),
-                "{} {pressed}: whether a key press changes the frame today",
+                "{} {pressed}: a key press changes nothing in the frame",
                 case.name
             );
             println!(
-                "| {} | {pressed} | {} |",
-                case.name,
-                if held == at_rest {
-                    "nothing: waits for the ring"
-                } else {
-                    "a pressed fill"
-                }
+                "| {} | {pressed} | the pressed look and its ring |",
+                case.name
             );
 
             // Then as the runtime does it: the application rebuilds **before** the next frame, without what the press

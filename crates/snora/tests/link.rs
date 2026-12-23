@@ -935,8 +935,18 @@ fn a_link_is_its_ghost_but_for_the_underline_in_every_state() {
             ] {
                 let what = format!("{preset} {size}px {state}");
                 let (link, ghost, _) = link_against_ghost(&tokens, "Open", 2.0, pointer);
-                let rows = differing_rows(&link, &ghost);
                 let want_rows = (ruled(size) * 2.0) as usize;
+                // **A pressed link and a pressed ghost control differ in the ring's place, on purpose** (RFC-151 Unit 2: a link's
+                // padding is under 4.5 px, so its ring is 1 px inside; the ghost control's is 3 px), and the link's ring is drawn
+                // across rows the underline is in. So the underline's rows are those the two differ on **hovered** (the same
+                // underline), and the pressed frames are not compared pixel by pixel here: `design_control_variants.rs` holds that
+                // the two are equal 6 px inside the control, and `pressed_ring.rs` the ring's place. The ink checks below still run.
+                let rows = if state == "pressed" {
+                    let (l, g, _) = link_against_ghost(&tokens, "Open", 2.0, Pointer::Over);
+                    differing_rows(&l, &g)
+                } else {
+                    differing_rows(&link, &ghost)
+                };
                 let one_run = rows.windows(2).all(|w| w[1] == w[0] + 1);
                 if rows.len() != want_rows || !one_run {
                     failures.push(format!(
@@ -947,9 +957,10 @@ fn a_link_is_its_ghost_but_for_the_underline_in_every_state() {
                 let want = snora::design::style::button::ghost(&tokens, status).text_color;
                 let label = link.texts[0];
                 let own = link.controls[0];
-                // The control's own fill in this state: a pixel inside it, left of the label.
+                // The control's own fill in this state: a pixel inside it, left of the label, **half a pixel in** (a pressed link's
+                // ring is 1 px in and 2 wide, in the label's color: a pixel 2 px in is the ring, RFC-151 Unit 2).
                 let fill = link.pixel(
-                    ((own.x + 2.0) * 2.0) as u32,
+                    ((own.x + 0.5) * 2.0) as u32,
                     ((own.y + own.height / 2.0) * 2.0) as u32,
                 );
                 let (x0, x1) = (

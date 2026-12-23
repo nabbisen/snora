@@ -132,7 +132,8 @@ fn look(element: Element<'static, Msg>, state: State) -> Look {
         }
     }
     let frame = rig.frame();
-    let fill = px(&frame, (b.x + b.width / 2.0) as usize, b.y as usize + 3);
+    // 2 px in, not 3: a pressed control's ring (RFC-151 Unit 2) is 3 px in, and is in the label's color, not the fill.
+    let fill = px(&frame, (b.x + b.width / 2.0) as usize, b.y as usize + 2);
     let (mut ink, mut best) = (fill, 1.0f32);
     for y in (b.y as usize + 3)..((b.y + b.height) as usize - 3) {
         for x in (b.x as usize + 3)..((b.x + b.width) as usize - 3) {
@@ -545,7 +546,8 @@ fn a_disabled_control_differs_from_rest_as_drawn() {
 /// The fill (the pixel just inside the top edge, at the middle) and the ink (the pixel furthest in contrast from it inside
 /// the box) of the box `b` in a frame: [`look`]'s reading, for a frame already drawn.
 fn read_box(frame: &[u8], b: iced::Rectangle) -> Look {
-    let fill = px(frame, (b.x + b.width / 2.0) as usize, b.y as usize + 3);
+    // 2 px in, not 3: a pressed control's ring (RFC-151 Unit 2) is 3 px in, and is in the label's color, not the fill.
+    let fill = px(frame, (b.x + b.width / 2.0) as usize, b.y as usize + 2);
     let (mut ink, mut best) = (fill, 1.0f32);
     for y in (b.y as usize + 3)..((b.y + b.height) as usize - 3) {
         for x in (b.x as usize + 3)..((b.x + b.width) as usize - 3) {

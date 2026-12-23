@@ -2287,10 +2287,18 @@ const CHANGED_ON_PURPOSE: [&str; 5] = [
     "tooltip border vs the page",
 ];
 
+/// **The pressed cells RFC-151 Unit 2 changes on purpose**, which the table leaves out: a pressed control now draws a ring inside its
+/// edge, and these subjects are read where the ring is (the "fill" sample is 3 px inside the edge; the ring is 1 px in and 2 wide
+/// on a chip). The read takes the stronger of the border and that fill, so the ring's anti-aliased edge makes it the border, which
+/// is the chip's own accent. **12 cells moved** (the selected chip, pressed, on four presets and three surfaces); every other
+/// pressed cell held. The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
+const CHANGED_BY_THE_PRESSED_RING: [&str; 1] = ["selected chip vs its surface"];
+
 fn in_the_table(c: &Cell) -> bool {
     c.direction == LayoutDirection::Ltr
         && exception_of(&c.subject).is_none()
         && !CHANGED_ON_PURPOSE.iter().any(|p| c.subject.starts_with(p))
+        && !(c.state == "pressed" && CHANGED_BY_THE_PRESSED_RING.contains(&c.subject.as_str()))
 }
 
 fn key(c: &Cell) -> String {
@@ -2325,6 +2333,9 @@ fn nothing_that_passes_moves() {
     for line in TABLE.lines() {
         let f: Vec<&str> = line.split('\t').collect();
         assert_eq!(f.len(), 6, "a row of the table: {line:?}");
+        if f[3] == "pressed" && CHANGED_BY_THE_PRESSED_RING.contains(&f[1]) {
+            continue;
+        }
         before.insert(
             format!("{}\t{}\t{}\t{}", f[0], f[1], f[2], f[3]),
             (unhex(f[4]), unhex(f[5])),

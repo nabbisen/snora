@@ -113,6 +113,10 @@ pub(crate) struct Skin {
     padding: Padding,
 }
 
+/// The vertical padding a checkbox's or a toggler's control keeps for itself (see [`Skin::mark_control`]): under the 4.5 px at which
+/// `snora_interaction::Control` puts its pressed ring 3 px in rather than 1 px in.
+const MARK_CONTROL_PADDING: f32 = 4.0;
+
 impl Skin {
     /// The engine path: the host's theme, the host's text size, the ring's literals.
     pub(crate) fn unstyled() -> Self {
@@ -225,6 +229,38 @@ impl Skin {
             behind,
         )
         .padding(self.padding)
+    }
+
+    /// A control for a **mark that fills its line**, the checkbox's box and the toggler's track: [`control`](Self::control) with the
+    /// vertical padding kept **inside** the content down to [`MARK_CONTROL_PADDING`], where the rest of it is the content's own.
+    ///
+    /// **Why a control whose content fills its line keeps the room inside.** The pressed ring (RFC-151 Unit 2) is placed by the control's
+    /// padding: 1 px in where the smallest side is under 4.5 px, 3 px in where it is not. Such a mark has nothing between it and the
+    /// control's edge but that padding, so on the engine path's stock padding of 5 the ring (3 px in, 2 wide) ended 0.4 px from the box,
+    /// and where the box is drawn in the text color the two were one bar. With the control's padding 4 the ring is 1 px in, 2.4 px clear
+    /// of the box, and the content is where it was: the 1 px the control gave up is the content's own padding, so **at rest nothing
+    /// moves** (the bounds and the containers, `pressed_ring.rs`: `the_engine_paths_checkbox_and_toggler_are_where_they_were_at_rest`). `select` keeps its own padding inside for another reason (its outline sits inside
+    /// it), and the options of a menu, which hold words, are left at their own padding: the room is theirs.
+    ///
+    /// A padding already under [`MARK_CONTROL_PADDING`] (the design path's) is the control's, unchanged.
+    fn mark_control<'a, Message: Clone + 'a>(
+        &self,
+        content: impl Into<Element<'a, Message>>,
+    ) -> snora_interaction::Control<'a, Message> {
+        let p = self.padding;
+        let inside = |side: f32| (side - MARK_CONTROL_PADDING).max(0.0);
+        let (top, bottom) = (inside(p.top), inside(p.bottom));
+        self.control(container(content).padding(Padding {
+            top,
+            bottom,
+            left: 0.0,
+            right: 0.0,
+        }))
+        .padding(Padding {
+            top: p.top - top,
+            bottom: p.bottom - bottom,
+            ..p
+        })
     }
 
     /// A control's label. **`WordOrGlyph`** (RFC-105): a label is the caller's text, and a word wider than the room is broken
@@ -584,7 +620,7 @@ impl<'a, Message: Clone + 'a> From<Checkbox<'a, Message>> for Element<'a, Messag
         if let Some(label) = c.label {
             row = row.push(skin.label_for(label, enabled));
         }
-        let mut control = skin.control(row).not_allowed_when_disabled();
+        let mut control = skin.mark_control(row).not_allowed_when_disabled();
         if let Some(on_toggle) = c.on_toggle {
             control = control.on_press_with(move || on_toggle(!checked));
         }
@@ -762,7 +798,7 @@ impl<'a, Message: Clone + 'a> From<Toggler<'a, Message>> for Element<'a, Message
         if let Some(label) = t.label {
             row = row.push(skin.label_for(label, enabled));
         }
-        let mut control = skin.control(row).not_allowed_when_disabled();
+        let mut control = skin.mark_control(row).not_allowed_when_disabled();
         if let Some(on_toggle) = t.on_toggle {
             control = control.on_press_with(move || on_toggle(!on));
         }

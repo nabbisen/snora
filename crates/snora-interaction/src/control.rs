@@ -64,6 +64,38 @@ pub fn target_floor(text: Pixels, min_target: f32) -> f32 {
     MIN_TARGET.max(TARGET_PER_TEXT * text.0).max(min_target)
 }
 
+/// The pressed ring's width (RFC-151, "The ring's place").
+const PRESSED_RING_WIDTH: f32 = 2.0;
+
+/// Where the pressed ring sits: this far inside the control's edge, where the padding allows it.
+const PRESSED_RING_INSET: f32 = 3.0;
+
+/// …and this far inside where the padding is under [`PRESSED_RING_ROOM`] on any side.
+const PRESSED_RING_INSET_TIGHT: f32 = 1.0;
+
+/// The padding a ring at [`PRESSED_RING_INSET`] needs on every side: the ring and its inset are 5 px, and the padding of the
+/// buttons (5 px) is the one that has just that room. The owner's ruling (2026-12-23) puts the line at 4.5.
+const PRESSED_RING_ROOM: f32 = 4.5;
+
+/// **The ring's corner radius for a style corner `corner` at `inset`:** the style's radius less the inset, never under 0 (RFC-151,
+/// "The ring's place"), **except that a result over 0 and up to half the ring's width (1 px) is drawn as 0 or as just over 1 px,
+/// whichever is nearer.** `iced_tiny_skia` draws a border whose radius is above 0 and not above half its width by a second path
+/// (a pixmap of the quad's size in logical pixels, drawn up scaled): at scale 2 a 2 px ring came out 4 px wide and at scale 4 8
+/// px, a blot, on the stock themes' checkbox (radius 4 at inset 3 is 1). The corner moves by at most half a pixel, where the
+/// ring is 2 px wide and a corner that small cannot be told from a square one or from one of 1 px.
+fn ring_corner(corner: f32, inset: f32) -> f32 {
+    let less = (corner - inset).max(0.0);
+    if less > 0.0 && less <= PRESSED_RING_WIDTH / 2.0 {
+        if less < PRESSED_RING_WIDTH / 4.0 {
+            0.0
+        } else {
+            PRESSED_RING_WIDTH / 2.0 + 0.001
+        }
+    } else {
+        less
+    }
+}
+
 /// How the control's fill is styled.
 ///
 /// Deliberately `button::Status`, not a status of its own: it makes
@@ -747,10 +779,27 @@ impl<'a, Message> Control<'a, Message> {
     }
 
     /// Padding between the control's bounds and its content.
+    ///
+    /// **The padding decides where the pressed ring sits** (from 0.75). While the control is pressed, by the pointer, a finger
+    /// or a key, it draws a ring 2 px wide in the label's color: **3 px inside the control's bounds, or 1 px inside where this
+    /// padding is under 4.5 px on any side** (the smallest of the four decides, so a ring never lands on the label). The rule
+    /// reads this padding, not the gap to the content, which depends on the label and would move the ring with the words. A
+    /// control of your own built from `Control` follows the same rule: give it the padding it needs, and the ring takes care of
+    /// itself. A [`focus_only`](Self::focus_only) control and a disabled one draw none.
     #[must_use]
     pub fn padding(mut self, padding: impl Into<Padding>) -> Self {
         self.padding = padding.into();
         self
+    }
+
+    /// How far inside the control's bounds the pressed ring is drawn: see [`padding`](Self::padding).
+    fn pressed_ring_inset(&self) -> f32 {
+        let p = self.padding;
+        if p.top.min(p.right).min(p.bottom).min(p.left) < PRESSED_RING_ROOM {
+            PRESSED_RING_INSET_TIGHT
+        } else {
+            PRESSED_RING_INSET
+        }
     }
 
     /// The control's width.
@@ -1269,7 +1318,48 @@ where
             &content_viewport,
         );
 
-        // The ring last, so it is never painted over by the content. A
+        // **The pressed ring** (RFC-151, L-3, "The ring's place"): while the control draws
+        // as pressed — by the pointer, a finger or a key, the same for all three — a ring
+        // 2 px wide, in the label's color (the drawn style's `text_color`), inside the
+        // control's own edge, so the press shows on every control whatever its fill does.
+        // It is drawn after the content, in a layer of its own as the focus ring is, so a
+        // neighbour cannot paint over it, and it takes no room. A `focus_only` control
+        // presses nothing and draws none; a disabled one draws as `Disabled`, not pressed.
+        if self.status == Some(button::Status::Pressed)
+            && matches!(
+                self.on_press,
+                Some(OnPress::Direct(_) | OnPress::Closure(_))
+            )
+        {
+            let inset = self.pressed_ring_inset();
+            let less = |corner: f32| ring_corner(corner, inset);
+            let radius = style.border.radius;
+            let ring = Quad {
+                bounds: Rectangle {
+                    x: bounds.x + inset,
+                    y: bounds.y + inset,
+                    width: (bounds.width - 2.0 * inset).max(0.0),
+                    height: (bounds.height - 2.0 * inset).max(0.0),
+                },
+                border: Border {
+                    color: style.text_color,
+                    width: PRESSED_RING_WIDTH,
+                    radius: iced::border::Radius {
+                        top_left: less(radius.top_left),
+                        top_right: less(radius.top_right),
+                        bottom_right: less(radius.bottom_right),
+                        bottom_left: less(radius.bottom_left),
+                    },
+                },
+                shadow: Shadow::default(),
+                snap: true,
+            };
+            renderer.with_layer(*viewport, |renderer| {
+                renderer.fill_quad(ring, Background::Color(Color::TRANSPARENT));
+            });
+        }
+
+        // The focus ring last, so it is never painted over by the content. A
         // disabled control draws none even if its state says focused.
         //
         // **In a layer of its own, so a neighbour cannot paint over it.**
@@ -1369,6 +1459,8 @@ mod behaviour_tests;
 mod key_press_tests;
 #[cfg(test)]
 mod place_tests;
+#[cfg(test)]
+mod ring_tests;
 #[cfg(test)]
 mod sizing_tests;
 #[cfg(test)]

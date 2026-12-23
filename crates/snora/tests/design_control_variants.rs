@@ -159,9 +159,14 @@ fn a_control_whose_label_is_at_the_label_size_draws_the_same_frames_as_the_butto
                 differing(&want[0].1, &want[1].1) > 0,
                 "{preset} {name}: hovering changes nothing, so the comparison could not tell it"
             );
-            // Pressed against rest, not against hovered: the book promises that every state differs from rest
-            // (`buttons.md`, RFC-129), and on `light_aaa` (primary, danger) and `dark_aaa` (danger) the shift that holds
-            // 7:1 makes pressed the same color as hovered.
+            // **Pressed against hovered** (RFC-151 Unit 2): the pressed ring tells the two apart on every preset. Until then this
+            // compared pressed with **rest**, on purpose: on `light_aaa` (primary, danger) and `dark_aaa` (danger) the shift that
+            // holds 7:1 made pressed the same color as hovered, so the two frames could not differ, and the book promised only that
+            // every state differs from rest (`buttons.md`, RFC-129). The ring makes the stronger statement true.
+            assert!(
+                differing(&want[1].1, &want[2].1) > 0,
+                "{preset} {name}: pressing draws nothing that hovering did not"
+            );
             assert!(
                 differing(&want[0].1, &want[2].1) > 0,
                 "{preset} {name}: pressing draws nothing"
@@ -171,6 +176,29 @@ fn a_control_whose_label_is_at_the_label_size_draws_the_same_frames_as_the_butto
                 "{preset} {name}: focusing draws nothing"
             );
             for ((state, w), (_, g)) in want.iter().zip(&got) {
+                if underlined && *state == "pressed" {
+                    // **A pressed link and a pressed ghost control differ in the ring's place, on purpose** (RFC-151 Unit 2: a
+                    // link's padding is under 4.5 px, so its ring is 1 px inside; the ghost control's is 3 px), and the link's
+                    // underline sits in the band the link's ring is drawn in. So this state is compared **inside** the ring's
+                    // band: the label's own pixels must be equal. The underline is read by the other three states, where the
+                    // frames differ on its rows alone, and the ring's place by `pressed_ring.rs`.
+                    let b = Rig::new(control(t, Some(label))).targets()[0].bounds;
+                    let (x0, x1) = ((b.x + 6.0) as usize, (b.x + b.width - 6.0) as usize);
+                    let (y0, y1) = ((b.y + 6.0) as usize, (b.y + b.height - 6.0) as usize);
+                    let differ = (y0..y1)
+                        .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+                        .filter(|(x, y)| {
+                            let i = (y * 800 + x) * 4;
+                            w[i..i + 4] != g[i..i + 4]
+                        })
+                        .count();
+                    if differ != 0 {
+                        unequal.push(format!(
+                            "{preset} {name} {state}: {differ} pixels inside the ring's band differ between the link and the ghost control"
+                        ));
+                    }
+                    continue;
+                }
                 if underlined {
                     // A link: the frames differ on the underline's rows, one run of them, and nowhere else.
                     let rows = rows_differing(w, g);
