@@ -410,10 +410,6 @@ pub(crate) struct State {
     /// status is `Pressed`, wherever the cursor is.
     held: Option<HeldKey>,
     is_focused: bool,
-    /// The focus the control last **told the application about**
-    /// ([`Control::on_focus_change`]): focus changes by an operation, which no
-    /// event announces, so the control compares at its next update.
-    reported_focus: bool,
     /// Set when the control publishes its message; read and cleared by
     /// [`crate::Inert`]'s tracker through `operation.custom` (RFC-120).
     mark: PressMark,
@@ -515,9 +511,6 @@ pub struct Control<'a, Message> {
     /// renderer's default text size, which is what an unstyled `text`
     /// with no size of its own draws at.
     text_size: Option<Pixels>,
-    /// Told to the application when focus arrives and when it leaves
-    /// (`gained`, `lost`), for what depends on it: the toast hold (RFC-120 R-3).
-    focus_change: Option<(Message, Message)>,
     /// What the control declares about its press (RFC-120, RFC-137): how many focus targets go
     /// with it, before it and after it in Tab order (`Removes(0, 0)`, "only this one", when
     /// undeclared), or that focus stays on it.
@@ -587,7 +580,6 @@ impl<'a, Message> Control<'a, Message> {
             ring,
             min_target: 0.0,
             text_size: None,
-            focus_change: None,
             effect: PressEffect::default(),
             tag: None,
             keys: None,
@@ -604,25 +596,6 @@ impl<'a, Message> Control<'a, Message> {
     #[must_use]
     pub fn tag(mut self, role: Role, index: usize) -> Self {
         self.tag = Some(Tag::new(role, index));
-        self
-    }
-
-    /// **Deprecated in 0.73, removed in 0.76:** snora uses this for nothing since 0.73 (the toast
-    /// relay it served is removed). If you need a control's focus messages, tell us.
-    ///
-    /// Tell the application when this control gains and loses keyboard
-    /// focus: `gained` when focus arrives, `lost` when it leaves.
-    ///
-    /// A control sees its focus change **at its next update** (a focus
-    /// operation raises no event), so the message comes with the redraw the
-    /// runtime sends before showing the ring. It works as it did until it is removed.
-    #[deprecated(
-        since = "0.73.0",
-        note = "snora uses this for nothing since 0.73 (the toast relay it served is removed). Removed in 0.76.0. If you need a control's focus messages, tell us."
-    )]
-    #[must_use]
-    pub fn on_focus_change(mut self, gained: Message, lost: Message) -> Self {
-        self.focus_change = Some((gained, lost));
         self
     }
 
@@ -1065,21 +1038,6 @@ where
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
-        // Focus that changed since the last update (by an operation, which
-        // raises no event, or by this control's own press elsewhere) is told
-        // to the application now (RFC-120 R-3).
-        if let Some((gained, lost)) = &self.focus_change {
-            let state = tree.state.downcast_mut::<State>();
-            if state.is_focused != state.reported_focus {
-                state.reported_focus = state.is_focused;
-                shell.publish(if state.is_focused {
-                    gained.clone()
-                } else {
-                    lost.clone()
-                });
-            }
-        }
-
         self.content.as_widget_mut().update(
             &mut tree.children[0],
             event,

@@ -74,8 +74,6 @@ struct State {
     hovered: Option<u64>,
     /// Which children are shown, as the last layout chose.
     shown: Vec<bool>,
-    /// Whether this stack has reported yet. One just built has not.
-    introduced: bool,
     /// Each toast's countdown, in the order of the child trees.
     timers: Vec<Timer>,
     /// What the pointer and the keyboard were on when the timers were last counted.
@@ -107,27 +105,6 @@ pub struct Expiry<Message> {
     pub publish: Message,
 }
 
-/// What a [`ToastStack`] just built says of a toast the reader is not on.
-///
-/// **Deprecated in 0.73, removed in 0.76:** nothing in snora uses it since 0.73.
-///
-/// **Not for applications:** deprecated in 0.73.0 and removed in 0.76.0; neither `snora` nor `snora-widgets` uses it.
-#[deprecated(
-    since = "0.73.0",
-    note = "nothing in snora uses it since 0.73; removed in 0.76.0"
-)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ToastReport {
-    /// Keyboard focus is not on it.
-    FocusLost,
-    /// The pointer is not on it.
-    PointerLeft,
-}
-
-/// What the stack tells the application: the toast's key, and what about it.
-#[allow(deprecated)] // the deprecated `ToastReport`, until it is removed in 0.76.0
-type Report<'a, Message> = Box<dyn Fn(u64, ToastReport) -> Message + 'a>;
-
 /// A column of toasts that shows those that fit, and follows each by its key.
 ///
 /// **Not for applications:** public because `snora`'s toast layer builds it.
@@ -136,7 +113,6 @@ pub struct ToastStack<'a, Message> {
     keys: Vec<u64>,
     newest_first: bool,
     spacing: f32,
-    report: Option<Report<'a, Message>>,
     /// In the order of `keys`; `None` for a toast that stays.
     expiries: Vec<Option<Expiry<Message>>>,
 }
@@ -154,22 +130,7 @@ impl<'a, Message> ToastStack<'a, Message> {
             keys,
             newest_first,
             spacing,
-            report: None,
         }
-    }
-
-    /// **Deprecated in 0.73, removed in 0.76:** nothing in snora calls it since 0.73.
-    ///
-    /// Tell the application, **once, from a stack just built,** that keyboard focus and the
-    /// pointer are not on the toasts they are not on. It works as it did until it is removed.
-    #[deprecated(
-        since = "0.73.0",
-        note = "nothing in snora calls it since 0.73; removed in 0.76.0"
-    )]
-    #[allow(deprecated)] // its signature names the deprecated `ToastReport`
-    pub fn report(mut self, report: impl Fn(u64, ToastReport) -> Message + 'a) -> Self {
-        self.report = Some(Box::new(report));
-        self
     }
 
     /// When each toast ends, in the order given to [`new`](Self::new); `None` for one that stays.
@@ -506,25 +467,6 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
             Event::Window(window::Event::RedrawRequested(now)) => {
                 self.remember(tree, layout, renderer);
                 self.count_down(tree.state.downcast_mut::<State>(), *now, shell);
-                // **A stack just built releases what it cannot know was held.** The
-                // application's view may wrap `snora::render` differently from one
-                // frame to the next, and a hold left in the application's books is
-                // never let go.
-                let state = tree.state.downcast_mut::<State>();
-                let first = !std::mem::replace(&mut state.introduced, true);
-                #[allow(deprecated)] // the deprecated `ToastReport`, until it is removed in 0.76.0
-                if let Some(report) = self.report.as_ref().filter(|_| first) {
-                    for &key in &self.keys {
-                        // Not for the toast the reader is on now: what its controls
-                        // said of that may already be in the application's books.
-                        if state.focused != Some(key) {
-                            shell.publish(report(key, ToastReport::FocusLost));
-                        }
-                        if state.hovered != Some(key) {
-                            shell.publish(report(key, ToastReport::PointerLeft));
-                        }
-                    }
-                }
             }
             // Where focus is when a key is pressed, before the key acts.
             Event::Keyboard(iced_core::keyboard::Event::KeyPressed { .. }) => {
