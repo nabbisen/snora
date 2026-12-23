@@ -9,13 +9,14 @@ you draw the evidence.
 
 ## What to build
 
-**A pressed control draws an inner ring:** 2 px wide, 3 px inside the control's edge, in the label's color, the same for
-pointer, touch and key. Everything else a press draws today stays.
+**A pressed control draws an inner ring:** 2 px wide, in the label's color, the same for pointer, touch and key: **3 px inside
+the control's edge, or 1 px where the control's padding is under 4.5 px on any side** (owner, 2026-12-23; RFC-151, "The
+ring's place"). Everything else a press draws today stays.
 
 **1. The drawing, once, in `snora_interaction::Control`.**
 - Every snora control that publishes on a press goes through it, so no style and no call site can forget the ring.
 - **The color is the drawn style's `text_color`,** so it follows an application's own `.style` too.
-- **The corner follows the control's:** its radius less the 3 px, never under 0.
+- **The corner follows the control's:** its radius less the ring's inset (3 or 1 px), never under 0.
 - **It is drawn above the content,** as the focus ring is, so an opaque content cannot hide it. It stays inside the control,
   so it needs no layer of its own unless you find one does.
 - **It takes no room** (R-4): no size, label position or wrap changes.
@@ -64,10 +65,11 @@ Show each failing before the change, or with the behavior broken on purpose (nam
 - **Pressed differs from hovered, not only from rest,** on all eight presets and both stock themes, for every variant.
   `design_control_variants.rs` compares with rest on purpose, because of `light_aaa` and `dark_aaa` (P28): change that
   comparison and its comment.
-- **The ring is read from the drawn pixels:** 2 px, 3 px in, and 3:1 or more against the fill it is drawn on, at 100 %
+- **The ring is read from the drawn pixels:** 2 px, at its inset (3 or 1 px), and 3:1 or more against the fill it is drawn on, at 100 %
   and 200 % text. The levels come from the palette under test, not from the token the drawing reads.
 - **Pointer, touch and key draw the same inner ring.** A key press also has the focus ring; a pointer press has none.
-- **Nothing moves,** and the ring never overlaps the label's pixels, in every variant.
+- **Nothing moves,** and the ring never overlaps the label's pixels, except the three meetings
+  RFC-151 names ("The ring's place"), listed by name so that a fourth fails.
 - **The key press, one test per way it is cleared,** each ending with the control seen at rest **after focus returns**, so a
   flag that was only hidden is caught. Include:
   - a dialog opened by the press and then closed;

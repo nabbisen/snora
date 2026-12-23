@@ -35,8 +35,8 @@ These constrain what *can* be on the roadmap:
 - **[RFC-153](rfcs/accepted/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another.md)** (accepted 2026-12-18):
   one field for the focus color (`palette.focus`) and one floor (4.5:1). `ring_color` and `FocusTokens::new` are
   deprecated in 0.75 and removed in 0.78, and D-3 and D-4 reopen. Its unit is built.
-- **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), the press** (an inner ring, L-3): a
-  pressed control shows it on every preset. It ships at the first cut after it is ready.
+- **[RFC-151](rfcs/accepted/151-a-button-chip-or-text-input-does-not-show-its-state.md), the press** (an inner ring, L-3;
+  its place where 3 px does not fit, owner 2026-12-23): a pressed control shows it on every preset. It ships at the first cut after it is ready.
   Its [handoff](rfcs/handoffs/151-a-button-chip-or-text-input-does-not-show-its-state/unit2-handoff.md) is written.
 - **[RFC-157](rfcs/accepted/157-two-faults-in-how-a-control-keeps-its-focus.md)** (accepted 2026-12-22), two faults in how a control
   keeps its focus:

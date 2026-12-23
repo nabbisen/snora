@@ -263,6 +263,8 @@ accepted."
     repeat, and cleared on key-up, on losing focus, on the window's `Unfocused`, on being disabled, on a pointer press
     elsewhere, and when a layer covers the control.
   - Publishing stays on key-down.
+  - **Where 3 px does not fit, the ring is 1 px inside** (owner, 2026-12-23): see
+    [The ring's place](#the-rings-place-owner-2026-12-23).
 - **L-4. The hint is italic,** at full size, in `text_muted`, drawn by snora's own input.
   - **A font with no italic face draws it upright, with no error.** iced 0.14 asks for no synthetic slant. The book
     names this.
@@ -296,6 +298,36 @@ From Unit 1a's build and Unit 1b's Step 0. Each follows an earlier ruling; none 
   - no `on_input` means disabled;
   - a disabled field is inert: no Tab stop, no selection, no copy, and the `NotAllowed` pointer;
   - the hint is iced's own placeholder, drawn in the italic cut of the field's font.
+
+## The ring's place (owner, 2026-12-23)
+
+L-3 was ruled on six buttons and chips. Unit 2's inventory (97 pressed controls) found that 3 px inside the edge crosses the words or the mark
+of others. The owner accepted two places:
+
+> **The pressed ring is 2 px wide, in the label's color, 3 px inside the control's edge. Where the control's padding is under 4.5 px on any side,
+> it is 1 px inside instead.** The place follows from the control, never from its words.
+
+- **"Padding", where the question to the owner said "how close the content is".** On all 25 kinds measured the two give the same ring, at 100 % and
+  200 % text. They differ where snora makes a small control larger to reach the least target size and centers its content: the distance to the
+  content then changes with the label, and an application's own control could move its ring when its words wrap. Its padding does not change.
+- **3 px:** buttons, `control`, tabs, the header's titles and menu items, a notice's buttons. **1 px:** chips, checkbox and toggler, crumbs,
+  `link`, `select` and its items, side bar items, a toast's ×.
+- **Weighed and not taken:** *at the edge everywhere* (on a filled button the ring has the page's color against the page, 1.00 to 1.05:1);
+  *1 px everywhere* (one number, but a filled control keeps only a hairline of its color outside the ring, and buttons would lose the clear ring
+  L-3 was ruled on); *as much as the words allow* (the ring would move with the word: "Filter" has room, "Tag" does not).
+- **What it costs, and the book says so:** on an outlined chip, `select` or checkbox the ring and the border read as one thick edge. While pressed, the
+  ring lies on a link's underline and on the `select`'s inner border, and, in a side bar with names beneath at 100 % text, over the foot of a letter
+  like "g". The word stays readable, and moving it would change every adopter's bar. **Triggers to look again:** a report that the name cannot be
+  read while pressed, or a change to that bar's layout for another reason.
+- **A `focus_only` control** (radio group, slider) and a text input draw no ring: a press on them publishes nothing.
+
+| Principle | How the rule holds it |
+|---|---|
+| Accessible by default | Nothing to turn on. 3.6:1 or more against hovered on every kind, where several had 1.00:1; the same by pointer, touch and key |
+| Nobody can misunderstand | One look for "pressed" everywhere, and it never hides behind the page |
+| Predictable | Decided by the control's own padding; not by the word, the language, the text size or the window |
+| Robust | Nothing at rest moves; an application's own `Control` follows the same rule with nothing to set |
+| Less is more | Two places and one number, no new API and no option |
 
 ## Review against snora's principles
 
