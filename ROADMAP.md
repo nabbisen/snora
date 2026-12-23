@@ -37,9 +37,11 @@ Scoped by the owner on 2026-12-23.
 - **The last of the toast relay is removed** (RFC-148): `snora-interaction`'s `ToastReport`, `ToastStack::report` and
   `Control::on_focus_change`, deprecated in 0.73. Its
   [handoff](rfcs/handoffs/148-a-toast-holds-only-if-the-application-remembers-to-wire-it/removal-0.76-handoff.md) is written.
-- **[RFC-158](rfcs/proposed/158-a-long-name-is-cut-and-hides-what-comes-after-it.md)** (proposed): a long word is cut on most of
-  snora's labels, and a long title or crumb hides what comes after it. It is ruled first, and measured before it is built. It never
-  holds the cut.
+- **[RFC-159](rfcs/proposed/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md)** (proposed, and first in order): a dialog or a side bar that
+  does not fit loses its last controls, and the keyboard can still press them.
+- **[RFC-158](rfcs/accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md)** (accepted 2026-12-23): a long word is cut on most
+  of snora's labels, and a long name hides what comes after it. Measured first, and the look ruled on its pictures
+  ([handoff](rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit0-handoff.md)). It never holds the cut.
 
 ## Next
 
@@ -60,7 +62,7 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 | A caption role (about 12 px) and a monospace role in the typography tokens (apimokka, 2026-12-15, the first to raise it; not asked for) | a second team needs them |
 | Type-ahead in menus, and arrow keys in the tab bar (RFC-116 L-10, L-11) | an adopter asks |
 | A public way for an application to declare its structure to the focus rule: a container that stays when emptied, and controls that go together (RFC-120; owner, 2026-11-08) | an adopter asks |
-| A name shown when the keyboard reaches an icon-only (`Tooltip`) rail item (RFC-116 L-5; owner, 2026-11-08) | not scheduled |
+| A name shown when the keyboard reaches an icon-only (`Tooltip`) rail item (RFC-116 L-5; owner, 2026-11-08). The rail with names beneath the icons, the default, shows every name | an iced release whose tooltips open on focus, or an adopter whose keyboard readers use the icon-only rail |
 | F6 returning to the control last focused in a zone, rather than its first (RFC-126 Q-2) | an adopter asks |
 | An id on snora's other prefab controls: tabs, sidebar items, the header's trigger, breadcrumb crumbs, a notice's buttons, menu items (RFC-127 Q-3). The `design::button` variants and the chips have one since 0.70, and a toast's close mark has one made from the toast's id. The rest are followed by name where they keep their place, and never warned about | an adopter asks |
 | An id per notice, so a notice's buttons follow their notice (RFC-149 round 3) | a report shows rows arriving above a focused notice |

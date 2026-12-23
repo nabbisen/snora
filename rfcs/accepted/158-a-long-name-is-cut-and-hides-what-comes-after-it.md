@@ -1,6 +1,7 @@
 # RFC-158 — A long name is cut, and hides what comes after it
 
-**Status.** Proposed 2026-12-23 (architect).
+**Status.** **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested. Unit 0:
+`rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit0-handoff.md`. Amended the same day (A-1, below). Proposed 2026-12-23 (architect).
 
 **Raised.**
 - **F-1** by RFC-155's Unit 0 (A-048, 2026-12-19), and scoped by the owner for 0.76 (2026-12-23).
@@ -106,3 +107,14 @@ line to add: `.wrapping(Wrapping::WordOrGlyph)`.
 - **Q-1.** Is the rule as quoted, for F-1 and F-2 together? *Suggested: yes.*
 - **Q-2.** Do the header and the breadcrumb wrap onto another line, as the tab bar does, and not end in an ellipsis? *Suggested: yes.*
 - **Q-3.** May Unit 0 start as soon as this is accepted, with the look ruled on its pictures? *Suggested: yes.*
+
+## Amendment A-1 (architect, 2026-12-23): the notice obeys the same rule
+
+Found while checking that 0.76's scope was complete. **A notice's action button takes the message's room.** At 200 % text in a 480 px window, with the action
+"Open the settings page", the message is 1 px wide and cannot be read. With "Retry" it is 254 px wide.
+
+- The accepted rule already covers it: a name never takes the room of what is beside it. So this adds a surface, and no new decision.
+- **The notice's buttons go below the message when they do not fit beside it.** A notice where they fit does not change.
+- The owner sees it with the other pictures of Unit 0.
+
+What is lost for want of **height** (a dialog, a side bar) is [RFC-159](../proposed/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md).

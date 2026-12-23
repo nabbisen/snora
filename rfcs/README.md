@@ -214,14 +214,13 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 158 | [A long name is cut, and hides what comes after it](./accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md) | 0.76 if built by then — every name shown whole; the header, the breadcrumb and the notice wrap as the tab bar does — **accepted 2026-12-23** |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 158 | [A long name is cut, and hides what comes after it](./proposed/158-a-long-name-is-cut-and-hides-what-comes-after-it.md) | 0.76 if ruled and built by then — every name shown whole, and the header and the breadcrumb wrap as the tab bar does |
+| 159 | [What does not fit is gone, and can still be pressed](./proposed/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md) | 0.76, which waits for it — a dialog and a side bar scroll what does not fit, and nothing that cannot be seen can be pressed |
 
 ## Archive
 
