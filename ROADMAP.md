@@ -37,8 +37,9 @@ Scoped by the owner on 2026-12-23.
 - **The last of the toast relay is removed** (RFC-148): `snora-interaction`'s `ToastReport`, `ToastStack::report` and
   `Control::on_focus_change`, deprecated in 0.73. Its
   [handoff](rfcs/handoffs/148-a-toast-holds-only-if-the-application-remembers-to-wire-it/removal-0.76-handoff.md) is written.
-- **[RFC-159](rfcs/proposed/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md)** (proposed, and first in order): a dialog or a side bar that
-  does not fit loses its last controls, and the keyboard can still press them.
+- **[RFC-159](rfcs/accepted/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md)** (accepted 2026-12-23, and first in order): a dialog or a
+  side bar that does not fit loses its last controls, and the keyboard can still press them. **0.76 waits for it**
+  ([handoff](rfcs/handoffs/159-what-does-not-fit-is-gone-and-can-still-be-pressed/unit0-handoff.md)). The teams are told with the release.
 - **[RFC-158](rfcs/accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md)** (accepted 2026-12-23): a long word is cut on most
   of snora's labels, and a long name hides what comes after it. Measured first, and the look ruled on its pictures
   ([handoff](rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit0-handoff.md)). It never holds the cut.

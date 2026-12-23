@@ -117,4 +117,4 @@ Found while checking that 0.76's scope was complete. **A notice's action button 
 - **The notice's buttons go below the message when they do not fit beside it.** A notice where they fit does not change.
 - The owner sees it with the other pictures of Unit 0.
 
-What is lost for want of **height** (a dialog, a side bar) is [RFC-159](../proposed/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md).
+What is lost for want of **height** (a dialog, a side bar) is [RFC-159](159-what-does-not-fit-is-gone-and-can-still-be-pressed.md).

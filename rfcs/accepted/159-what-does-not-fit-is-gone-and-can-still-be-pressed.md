@@ -1,6 +1,7 @@
 # RFC-159 — What does not fit is gone, and can still be pressed
 
-**Status.** Proposed 2026-12-23 (architect).
+**Status.** **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-5 as suggested. Unit 0:
+`rfcs/handoffs/159-what-does-not-fit-is-gone-and-can-still-be-pressed/unit0-handoff.md`. Proposed 2026-12-23 (architect).
 
 **Raised.** By checking whether 0.76's scope was complete against the owner's principles (owner's question, 2026-12-23). RFC-158 had
 shown that a bar loses what does not fit, so the other surfaces that hold several things were measured.
@@ -89,3 +90,10 @@ ignores Enter, Space and shortcuts, wherever it is.
 - **Q-4.** Does 0.76 wait for this RFC's Units 1 to 3? *Suggested: yes. The other items ship with it if they are ready.*
 - **Q-5.** Are the teams told now, or with the release that fixes it? *Suggested: with the release. It is not new, the accessibility guide says now what to do, and one
   letter then gives them the fix as well.*
+
+## Made exact at acceptance (architect, 2026-12-23)
+
+Checked once more against the owner's principles. Nothing in the ruling changes; two sentences could be misread:
+- **"No visible size" in R-3 is the control's own size after layout.** A control scrolled out of view has its size, still takes focus, and is scrolled to. Otherwise the rule would
+  take controls away from the keyboard, which is the opposite of its purpose.
+- **An application whose dialog already scrolls, or fills the height, must not break on the upgrade.** Unit 0 measures it before the shape is fixed.
