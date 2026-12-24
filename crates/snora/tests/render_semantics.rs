@@ -916,19 +916,6 @@ mod every_item {
             &ON_TAB,
             Ltr,
         );
-        let crumbs = snora::widget::app_breadcrumb(
-            (0..N)
-                .map(|i| {
-                    if i + 1 < N {
-                        Crumb::ancestor(i, label(i))
-                    } else {
-                        Crumb::leaf(i, label(i))
-                    }
-                })
-                .collect(),
-            &ON_CRUMB,
-            Ltr,
-        );
         let side_bar = snora::widget::app_side_bar(
             SideBar {
                 items: (0..N)
@@ -971,7 +958,7 @@ mod every_item {
 
         for (prefab, element, targets) in [
             ("tab bar", tabs, N),
-            ("breadcrumb", crumbs, N - 1),
+            // The breadcrumb has its own test below: its leaf is no button, so it is 999 targets, not 1000.
             ("side bar", side_bar, N),
             ("menu, open", menu, N + 1),
             ("select, open", select, N + 1),
@@ -987,6 +974,38 @@ mod every_item {
                 "{prefab}: {got} focus targets for {N} items, {targets} expected"
             );
         }
+    }
+
+    /// **A breadcrumb of 1000 crumbs keeps a Tab stop for each of the 999 that can be pressed** (the leaf is no button), and draws them
+    /// all. It passed before RFC-159 R-3 only because a crumb laid out with no size was still a Tab stop; now that it is not, what keeps
+    /// all 999 is the breadcrumb wrapping onto further rows (RFC-158 Unit 1), so that no crumb is laid out with no room.
+    /// **The number stays 999** (Unit 0's ruling).
+    #[test]
+    fn the_breadcrumb_of_1000_crumbs_keeps_999_targets() {
+        let crumbs = snora::widget::app_breadcrumb(
+            (0..N)
+                .map(|i| {
+                    if i + 1 < N {
+                        Crumb::ancestor(i, label(i))
+                    } else {
+                        Crumb::leaf(i, label(i))
+                    }
+                })
+                .collect(),
+            &ON_CRUMB,
+            Ltr,
+        );
+        let (found, got) = drawn(crumbs);
+        assert_eq!(
+            found, N,
+            "breadcrumb: {found} of the {N} crumbs passed are drawn"
+        );
+        assert_eq!(
+            got,
+            N - 1,
+            "breadcrumb: {got} focus targets for {N} crumbs, {} expected",
+            N - 1
+        );
     }
 }
 

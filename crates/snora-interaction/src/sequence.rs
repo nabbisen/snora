@@ -100,6 +100,15 @@ impl StartMark {
         }
     }
 
+    /// At a layout that gives the control **no size** (RFC-159 R-3): if it `had_focus`, it lets go of it, and is where Tab carries on from.
+    /// **Unlike [`disabled`](Self::disabled) it does not mark the control as one that let go**: following by the application's id drops
+    /// the choice by itself at the next walk, since a control with no size registers no focus target.
+    pub fn without_size(&mut self, had_focus: bool) {
+        if had_focus {
+            self.start.set();
+        }
+    }
+
     /// From `operate` of a control that is disabled: says where it is, between the focus targets, with no focus target of its own.
     pub fn report_disabled(&mut self, operation: &mut dyn Operation, bounds: Rectangle) {
         self.start.gap = true;

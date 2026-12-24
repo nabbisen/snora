@@ -415,6 +415,9 @@ pub(crate) struct State {
     mark: PressMark,
     /// The control let go of focus by itself, and has not had it since (RFC-157 A-5): see [`LetGo`].
     let_go: bool,
+    /// A debug build has said that this control is laid out with no size (RFC-159 R-3): it says so once.
+    #[cfg(debug_assertions)]
+    said_no_size: bool,
     /// Its starting point was made because it was disabled **while its layer was covered** with its focus parked (RFC-157 A-6), and it
     /// is still disabled: enabling it again takes the starting point back, since then the cover gives focus back instead.
     cover_start: bool,
@@ -817,6 +820,68 @@ impl<'a, Message> Control<'a, Message> {
     }
 }
 
+/// **A debug build says that something that takes focus is laid out with no size** (RFC-159 R-3), where `what` is how to call it ("control
+/// that says Save"). A release build says nothing. The caller says it once per widget, from `update`, never from a trial layout.
+///
+/// **Not for applications:** public because `snora-widgets`' text input, which is not a [`Control`], says it in the same words.
+pub fn say_no_size(what: &str, bounds: Rectangle) {
+    #[cfg(debug_assertions)]
+    crate::follow::warn::say(&crate::follow::warn::no_size(what, bounds));
+    // A release build compiles no warning.
+    #[cfg(not(debug_assertions))]
+    let _ = (what, bounds);
+}
+
+impl<Message> Control<'_, Message> {
+    /// What to call this control in a message to the developer: its id when the application gave one, else its words.
+    #[cfg(debug_assertions)]
+    fn name_for_warning(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+    ) -> String {
+        if self.named {
+            return format!("with the id {:?}", self.id);
+        }
+        struct Words(String);
+        impl Operation for Words {
+            fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+                operate(self);
+            }
+            fn text(&mut self, _id: Option<&Id>, _bounds: Rectangle, text: &str) {
+                self.0.push_str(text);
+                self.0.push(' ');
+            }
+        }
+        let mut words = Words(String::new());
+        self.content.as_widget_mut().operate(
+            &mut tree.children[0],
+            layout.children().next().expect("the control has content"),
+            renderer,
+            &mut words,
+        );
+        let words = words.0.trim().to_owned();
+        if words.is_empty() {
+            "with no words and no id".to_owned()
+        } else {
+            format!("that says \"{words}\"")
+        }
+    }
+}
+
+/// Laid out with no width or no height (RFC-159 R-3): under a pixel is none.
+///
+/// **Not for applications:** public because `snora-widgets`' text input, the one focus target that is not a [`Control`], holds the
+/// same rule, and the two cannot differ.
+///
+/// **One pixel is the bound** (the review of RFC-159 Unit 0): a control that is a sliver of 1 to 2 px is still a target, as it was; a
+/// pixel is the least that can be pressed. The rule is the control's own size after layout, never the room it was offered: a control
+/// scrolled out of view has its size, and is none of this.
+pub fn has_no_size(bounds: Rectangle) -> bool {
+    bounds.width < 1.0 || bounds.height < 1.0
+}
+
 impl<Message> Widget<Message, Theme, iced::Renderer> for Control<'_, Message>
 where
     Message: Clone,
@@ -939,13 +1004,25 @@ where
         // that answers a click. Without it the only container a control's
         // region has is whatever its content happens to be.
         operation.container(None, bounds);
+        // **A control laid out with no width or no height is not a target, as a disabled one is not** (RFC-159 R-3): it is not a Tab
+        // stop, no shortcut finds it, Enter and Space do nothing. What cannot be seen cannot be pressed.
+        let live = self.on_press.is_some() && !has_no_size(bounds);
         let state = tree.state.downcast_mut::<State>();
+        if !live && self.on_press.is_some() && state.is_focused {
+            // The focus it had goes as a disabled control's goes (RFC-157 R-1): Tab carries on from here. **No `let_go` here** (as there is
+            // at the rebuild that disables a control): the application's id is followed by `Inert` at the next walk, and a control with no
+            // size registers no focus target, so following drops the id's choice by itself; no test can tell the line from its absence.
+            state.start.set();
+            state.is_focused = false;
+            state.is_pressed = false;
+            state.held = None;
+        }
         // A disabled control is no focus target and no Tab stop, but it can be Tab's starting point: it then says so, as a place
         // between the targets (RFC-157 Q-3).
         // **A control that had focus when a dialog covered the page, and is disabled while it is covered or as the cover goes, is where
         // Tab carries on from when the cover is gone** (RFC-157 A-6: *Save*, confirmed in a dialog, disabled while it saves). Under
         // the cover it gives none (`Inert` hides it); enabled again under the cover, focus is given back as before, and this is undone.
-        match (state.mark.parked, self.on_press.is_none()) {
+        match (state.mark.parked, !live) {
             (true, true) if !state.cover_start => {
                 state.start.set();
                 state.cover_start = true;
@@ -957,9 +1034,9 @@ where
             (false, _) => state.cover_start = false,
             _ => {}
         }
-        state.start.gap = self.on_press.is_none();
-        state.mark.disabled = self.on_press.is_none();
-        if self.on_press.is_none() {
+        state.start.gap = !live;
+        state.mark.disabled = !live;
+        if !live {
             operation.custom(Some(&self.id), bounds, &mut state.start);
             // And, to the tracker, what a press of it left (RFC-157 A-1): with no focus target before it.
             operation.custom(Some(&self.id), bounds, &mut state.mark);
@@ -967,7 +1044,7 @@ where
             // lose and no key held (RFC-151 Unit 2): nothing is left waiting for a later operation to read it.
             state.mark.keeps_hold = false;
         }
-        if self.on_press.is_some() {
+        if live {
             operation.focusable(Some(&self.id), bounds, state);
             // Right after its focus target, so the one who is counting ids can take it back (RFC-157 A-5).
             if state.let_go {
@@ -1050,12 +1127,29 @@ where
         );
 
         let bounds = layout.bounds();
-        let enabled = self.on_press.is_some();
+        let enabled = self.on_press.is_some() && !has_no_size(bounds);
         let is_press = matches!(
             event,
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left))
                 | Event::Touch(touch::Event::FingerPressed { .. })
         );
+
+        // **A debug build says, once per control, that it is laid out with no size** (RFC-159 R-3): it cannot be seen, so it takes
+        // no focus and does nothing. Said where the layout is the final one (`update` is never given a trial layout), and at a redraw,
+        // the frame that is about to be drawn.
+        #[cfg(debug_assertions)]
+        if self.on_press.is_some()
+            && !enabled
+            && matches!(
+                event,
+                Event::Window(iced_core::window::Event::RedrawRequested(_))
+            )
+            && !tree.state.downcast_ref::<State>().said_no_size
+        {
+            tree.state.downcast_mut::<State>().said_no_size = true;
+            let name = self.name_for_warning(tree, layout, renderer);
+            say_no_size(&format!("control {name}"), bounds);
+        }
 
         {
             let state = tree.state.downcast_mut::<State>();
@@ -1170,6 +1264,7 @@ where
                 // press, and is not captured, so it reaches the router and the application.
                 let activates = crate::press::is_press(key, *modifiers);
                 if let Some(on_press) = &self.on_press
+                    && enabled
                     && state.is_focused
                     && activates
                 {
@@ -1415,6 +1510,8 @@ where
 mod behaviour_tests;
 #[cfg(test)]
 mod key_press_tests;
+#[cfg(test)]
+mod no_size_tests;
 #[cfg(test)]
 mod place_tests;
 #[cfg(test)]

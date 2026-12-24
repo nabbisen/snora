@@ -372,6 +372,8 @@ struct Field<'a, Message> {
 #[derive(Debug, Default)]
 struct FieldState {
     start: StartMark,
+    /// A debug build has said that this field is laid out with no size (RFC-159 R-3): it says so once.
+    said_no_size: bool,
 }
 
 impl<'a, Message: Clone + 'a> Field<'a, Message> {
@@ -526,7 +528,19 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
             operation.text(None, icon.bounds(), "/");
         }
         // A field that cannot be used reports no focus target: it is no Tab stop. It says where it is, if it is where Tab carries on from.
-        if self.enabled {
+        // **So does one laid out with no width or no height** (RFC-159 R-3): what cannot be seen cannot be typed in. It lets go of focus
+        // as a field that is disabled does, and is where Tab carries on from.
+        let live = self.enabled && !snora_interaction::has_no_size(layout.bounds());
+        if self.enabled && !live {
+            let input = tree.children[0].state.downcast_mut::<InputState>();
+            let had = input.is_focused();
+            input.unfocus();
+            tree.state
+                .downcast_mut::<FieldState>()
+                .start
+                .without_size(had);
+        }
+        if live {
             if let Some(inner) = &mut self.inner {
                 Widget::operate(inner, &mut tree.children[0], layout, renderer, operation);
             }
@@ -557,8 +571,26 @@ impl<'a, Message: Clone + 'a> Widget<Message, Theme, iced::Renderer> for Field<'
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
-        // A field that cannot be used is given no event: no pointer focus, no selection, no key.
+        // **A debug build says, once per field, that it is laid out with no size** (RFC-159 R-3), at a redraw: `update` is only ever given
+        // the layout that is used, never a trial one.
         if self.enabled
+            && snora_interaction::has_no_size(layout.bounds())
+            && matches!(
+                event,
+                Event::Window(iced::window::Event::RedrawRequested(_))
+            )
+            && !tree.state.downcast_ref::<FieldState>().said_no_size
+        {
+            tree.state.downcast_mut::<FieldState>().said_no_size = true;
+            let name = match &self.announced {
+                Some(words) if !words.is_empty() => format!("that says \"{words}\""),
+                _ => format!("with the id {:?}", self.id),
+            };
+            snora_interaction::say_no_size(&format!("text input {name}"), layout.bounds());
+        }
+        // A field that cannot be used is given no event: no pointer focus, no selection, no key. **Nor is one with no size** (R-3).
+        if self.enabled
+            && !snora_interaction::has_no_size(layout.bounds())
             && let Some(inner) = &mut self.inner
         {
             Widget::update(

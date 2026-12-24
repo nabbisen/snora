@@ -8,7 +8,7 @@
 //! * a length or an alpha, at each read, through the reading crate's private `sound` module: NaN is 0, a length is held to a million
 //!   pixels, an alpha to `0.0..=1.0`.
 //!
-//! **What draws.** Fifteen drawn steps (the inventory's cover, which caught every one of the 315 (field, value) pairs that failed
+//! **What draws.** Sixteen drawn steps (the inventory's cover, which caught every one of the 315 (field, value) pairs that failed
 //! on tiny-skia before the change, a chip for `radius.pill`, `snora::design::control`, and a radio group with an option that
 //! cannot be chosen, the one reader of `palette.text_muted` since RFC-146), on the light preset, one bad field at a time, the rest of the tokens good. A step runs on a thread of
 //! its own with a deadline, so that a hang is a failure and not a stalled suite (cosmic-text spins on a negative text size). The last
@@ -187,7 +187,7 @@ enum Step {
 /// of `radius.pill`, which none of the twelve draws (`every_field_the_tests_set_changes_a_frame` found it); and
 /// `snora::design::control`, whose reads of the ring and the target no other step makes; and a radio group with an option that
 /// cannot be chosen, the one reader of `palette.text_muted`.
-const STEPS: [Step; 15] = [
+const STEPS: [Step; 16] = [
     Step::Scene("select, open", None),
     Step::TextRoles,
     Step::Scene("progress row", Some(State::Rest)),
@@ -196,6 +196,9 @@ const STEPS: [Step; 15] = [
     Step::Scene("toast, warning", Some(State::Rest)),
     Step::Scene("toast, error", Some(State::Rest)),
     Step::Scene("sidebar, names in tooltips", Some(State::Hovered)),
+    // The same rail at rest, with **every** bad value reaching it, spacing included: a rail with no room for its items is drawn, and
+    // needs no control to be (RFC-159 R-3: the step above has its spacing finite, so that it has an item to hover).
+    Step::Scene("sidebar, names in tooltips", Some(State::Rest)),
     Step::Scene("toggler, on", None),
     Step::Scene("slider", None),
     Step::Scene("notice, info", Some(State::Rest)),
@@ -244,6 +247,15 @@ fn focus_first<M: Clone + 'static>(rig: &mut Rig<M>) {
     }
 }
 
+/// The same tokens with the two spacings a side bar's gap and padding read (`md`, `lg`) put back to the light preset's.
+fn with_finite_spacing(t: &'static Tokens) -> &'static Tokens {
+    let sane = Tokens::light();
+    let mut fixed = t.clone();
+    fixed.spacing.md = sane.spacing.md;
+    fixed.spacing.lg = sane.spacing.lg;
+    Box::leak(Box::new(fixed))
+}
+
 /// Draws one step with these tokens, in the theme built from them, and returns the frame.
 fn draw(step: Step, t: &'static Tokens) -> Vec<u8> {
     let theme = design_theme(t);
@@ -255,7 +267,18 @@ fn draw(step: Step, t: &'static Tokens) -> Vec<u8> {
                 .iter()
                 .find(|s| s.name == name)
                 .unwrap_or_else(|| panic!("no sweep scene named {name:?}"));
-            let mut rig = Rig::sized(on_a_page(sc, t), size);
+            // **The side bar's own spacing is finite in the one scene that hovers a bar's item** (RFC-159 R-3, Unit 0's review). A rail
+            // whose gap or padding is infinite or `f32::MAX` has no room for its first item: it is laid out with no size, and a control
+            // with no size is no target, so there is nothing in it to hover. Every other field of the bad tokens still reaches the
+            // scene, and the rail at rest with all of them bad is drawn by the step after it (a step does not need a control
+            // to be drawn, only to be hovered).
+            let scene_tokens =
+                if name == "sidebar, names in tooltips" && state == Some(State::Hovered) {
+                    with_finite_spacing(t)
+                } else {
+                    t
+                };
+            let mut rig = Rig::sized(on_a_page(sc, scene_tokens), size);
             match state {
                 Some(State::Rest) => {}
                 Some(state) => {

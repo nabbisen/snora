@@ -181,6 +181,18 @@ pub(crate) fn observe<Message>(
     Some(Said { message })
 }
 
+/// RFC-159 R-3: a control laid out with no width or no height, which is no target and does nothing.
+#[cfg(debug_assertions)]
+pub(crate) fn no_size(name: &str, bounds: Rectangle) -> Said {
+    Said {
+        message: format!(
+            "snora: a {name} is laid out {} x {} px, so it cannot be seen, takes no focus and cannot be used. \
+             It has no room: give it some (a larger window, a scroll area, or a row that wraps).",
+            bounds.width, bounds.height
+        ),
+    }
+}
+
 /// Where the warnings go: standard error, and, in this crate's own tests, a list to read back.
 pub(crate) fn say(said: &Said) {
     eprintln!("{}", said.message);

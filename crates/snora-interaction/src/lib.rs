@@ -106,7 +106,9 @@ mod yielding_row;
 mod zones;
 
 pub use chord_text::ChordText;
-pub use control::{Control, KeyAnswer, Ring, StyleFn, target_floor, unwarned};
+pub use control::{
+    Control, KeyAnswer, Ring, StyleFn, has_no_size, say_no_size, target_floor, unwarned,
+};
 // Re-exported until it is removed in 0.78.0 (RFC-157 A-3): the deprecation is on the function, and a `use` of it is not a call.
 #[allow(deprecated)]
 pub use control::keeps_place;

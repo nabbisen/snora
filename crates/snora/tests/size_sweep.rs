@@ -577,9 +577,11 @@ fn the_probe_sees_a_planted_clip_below_the_fold_of_a_scrolling_sheet() {
     );
     let squeezed = found("target squeezed");
     assert!(
+        // A control squeezed to nothing is no target any more (RFC-159 R-3), so it is read by its ink, gone; with room it is a target.
         squeezed
             .iter()
-            .any(|c| c.kind == "target squeezed" && c.detail.contains("\"Squeezed\"")),
+            .any(|c| (c.kind == "target squeezed" || c.kind == "ink gone")
+                && c.detail.contains("\"Squeezed\"")),
         "the probe cannot see a button squeezed to nothing below the fold: it found {squeezed:?}"
     );
     let whole = found("none");
