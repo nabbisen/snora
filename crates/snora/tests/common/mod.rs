@@ -58,6 +58,7 @@ pub mod removal;
 pub mod removal_scenes;
 #[cfg(all(feature = "widgets", feature = "design"))]
 pub mod rows_arrive;
+pub mod shown;
 #[cfg(feature = "widgets")]
 pub mod subjects;
 #[cfg(all(feature = "widgets", feature = "design"))]

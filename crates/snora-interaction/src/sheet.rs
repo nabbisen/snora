@@ -17,6 +17,9 @@
 //! layer was given, so that a focus ring or a tooltip at the sheet's edge is drawn past it, as before there was a scroll area.
 //!
 //! Three widgets, one for each question: the frame (how big, and where), the scroller (the keys), the content (which layout).
+//!
+//! **A dialog scrolls in the same way** (RFC-159): [`scrolling_layer`] is the same scroller and the same
+//! content, with a scroll area that is as big as its content (up to the room it is given) and no frame of its own.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -125,6 +128,7 @@ pub fn sheet_layer<'a, Message: 'a>(
         content,
         measure,
         told: Rc::clone(&told),
+        as_wide_as_it_asks: false,
     });
     let area = scrollable::Scrollable::with_direction(
         fitted,
@@ -140,8 +144,46 @@ pub fn sheet_layer<'a, Message: 'a>(
     });
     Element::new(Frame {
         body: surface(scroller),
-        side,
+        side: Some(side),
         length,
+        measure,
+        told,
+    })
+}
+
+/// What does not fit scrolls, and what fits is where it was (RFC-159): `content` on the surface `surface` makes around
+/// it, as big as it asks to be up to the room the layer is given, and scrolled where it is more. The layer is **not** a frame: it
+/// does not place or size anything; what holds it (a dialog's centering) does.
+///
+/// **Not for applications:** public because `snora` (the dialog) calls it.
+pub fn scrolling_layer<'a, Message: 'a>(
+    content: Element<'a, Message>,
+    surface: impl FnOnce(Element<'a, Message>) -> Element<'a, Message>,
+    measure: SheetMeasure,
+) -> Element<'a, Message> {
+    let told = Rc::new(Told::default());
+    let fitted = Element::new(Fitted {
+        content,
+        measure,
+        told: Rc::clone(&told),
+        as_wide_as_it_asks: true,
+    });
+    let area = scrollable::Scrollable::with_direction(
+        fitted,
+        scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
+    )
+    .style(scrollbar_style)
+    .width(Length::Shrink)
+    .height(Length::Shrink);
+    let scroller = Element::new(Scroller {
+        area: area.into(),
+        measure,
+        told: Rc::clone(&told),
+    });
+    Element::new(Frame {
+        body: surface(scroller),
+        side: None,
+        length: SheetLength::Pixels(0.0),
         measure,
         told,
     })
@@ -155,6 +197,8 @@ struct Fitted<'a, Message> {
     content: Element<'a, Message>,
     measure: SheetMeasure,
     told: Rc<Told>,
+    /// The content scrolls as wide as it asks to be (a dialog's, a rail's), and not as wide as the room (a sheet's).
+    as_wide_as_it_asks: bool,
 }
 
 /// What has been learnt of the content, kept while the sheet is.
@@ -349,6 +393,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Fitted<'_, Message> {
         let size = if cut.is_none() {
             let bounds = child.bounds();
             Size::new(bounds.width, bounds.height)
+        } else if self.as_wide_as_it_asks {
+            let reach = 2.0 * self.measure.ring_reach;
+            Size::new(child.bounds().width + reach, child.bounds().height + reach)
         } else {
             Size::new(width, child.bounds().height + 2.0 * self.measure.ring_reach)
         };
@@ -557,7 +604,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
     }
 
     fn size(&self) -> Size<Length> {
-        Size::new(Length::Fill, Length::Fill)
+        Widget::size(self.area.as_widget())
     }
 
     fn layout(
@@ -694,7 +741,8 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
 
 struct Frame<'a, Message> {
     body: Element<'a, Message>,
-    side: SheetSide,
+    /// `None`: no place and no size of its own (RFC-159's layers): it only tells the content what the layer was given.
+    side: Option<SheetSide>,
     length: SheetLength,
     measure: SheetMeasure,
     told: Rc<Told>,
@@ -710,6 +758,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Frame<'_, Message> {
     }
 
     fn size(&self) -> Size<Length> {
+        if self.side.is_none() {
+            return Widget::size(self.body.as_widget());
+        }
         Size::new(Length::Fill, Length::Fill)
     }
 
@@ -719,8 +770,17 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Frame<'_, Message> {
         renderer: &iced::Renderer,
         limits: &layout::Limits,
     ) -> layout::Node {
+        let Some(side) = self.side else {
+            // A layer with no place of its own: the body, as big as it asks to be.
+            let node = self
+                .body
+                .as_widget_mut()
+                .layout(&mut tree.children[0], renderer, limits);
+            let size = layout::Node::size(&node);
+            return layout::Node::with_children(size, vec![node]);
+        };
         let window = limits.max();
-        let vertical = self.side.is_vertical();
+        let vertical = side.is_vertical();
         let axis = if vertical {
             window.height
         } else {
@@ -768,7 +828,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Frame<'_, Message> {
         } else {
             axis - length
         };
-        let at = match self.side {
+        let at = match side {
             SheetSide::Top | SheetSide::Left => (0.0, 0.0),
             SheetSide::Bottom => (0.0, far),
             SheetSide::Right => (far, 0.0),

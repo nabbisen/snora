@@ -315,7 +315,7 @@ where
             layers = layers.push(
                 Inert::new(
                     OnEscape::maybe(
-                        render_dialog(dialog, style.dialog_card.as_ref()),
+                        render_dialog(dialog, style.dialog_card.as_ref(), style.sheet),
                         layout.escape.modal.clone(),
                     ),
                     false,
