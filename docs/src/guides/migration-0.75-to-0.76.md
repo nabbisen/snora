@@ -33,6 +33,9 @@ sign of it, and hid what came after it (RFC-158). Now:
 **Re-check:** screenshot tests of narrow windows, large text or long names, and any layout that counts on a header being one line
 tall. What fits is where it was.
 
+**A toast is not among them:** one taller than the window is still cut
+([Toasts](../getting-started/04-toasts.md#when-the-stack-does-not-fit)). *(Added 2026-12-24.)*
+
 **A tab bar still does not scroll.** It wraps, so one with very many tabs can be taller than the window
 ([Accessibility](accessibility.md)).
 

@@ -137,8 +137,9 @@ toasts to the back of the queue in chronological order.
   waiting. If the window shrinks until the toast under the pointer and the one
   with the keyboard no longer fit together, the keyboard's stays.
 - **At least one toast is always shown:** the one the reader is on, else the
-  newest. A toast taller than the window is cut at the bottom of its box; its ×,
-  half way down the box, stays whole.
+  newest. **A toast taller than the window is cut at the bottom of its box,** and its end
+  cannot be read; its ×, half way down the box, stays whole. At 200 % text in an 800 × 600
+  window, that is a message of more than about 20 words: keep a toast's message to a sentence.
 - **A waiting toast's time does not run** (0.70). When it is shown, it has its
   whole time.
 

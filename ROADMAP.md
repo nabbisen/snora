@@ -41,7 +41,7 @@ written here before it is built.
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
 
-**Letters go out by the correspondence bar only.** The last to every team are at 0.69, 0.72 and 0.74.
+**Letters go out by the correspondence bar only.** The last to every team are at 0.69, 0.72, 0.74 and 0.76.
 
 ## Wanted, not scheduled
 
