@@ -32,8 +32,11 @@ These constrain what *can* be on the roadmap:
 
 ## Now: 0.77
 
-**Nothing is scoped for 0.77 yet.** No accepted RFC is waiting to be built. The scope is the owner's to rule, and each item is
-written here before it is built.
+Scoped by the owner on 2026-12-24. Both RFCs are proposed, and nothing is built before they are accepted.
+
+- **[RFC-160](rfcs/proposed/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md)** (first in order): a long toast loses its end at large text, and a toast can
+  hide the control the keyboard is on. **0.77 waits for it.**
+- **[RFC-161](rfcs/proposed/161-the-keyboard-works-only-if-the-application-wires-tab.md)**: Tab works only if the application remembers to wire it. It ships in 0.77 if it is ready, and does not hold the cut.
 
 ## Next
 
@@ -53,6 +56,7 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 |---|---|
 | A caption role (about 12 px) and a monospace role in the typography tokens (apimokka, 2026-12-15, the first to raise it; not asked for) | a second team needs them |
 | Type-ahead in menus, and arrow keys in the tab bar (RFC-116 L-10, L-11) | an adopter asks |
+| A header that leaves the page more room in a very small window (0.77 scope; owner, 2026-12-24). At 320 × 480 px and 200 % text, a header of four menus and two buttons, with a side bar and a footer, leaves the page 6 px of height; in the windows measured at 480 px wide and more it keeps 97 px or more | an adopter supports windows under 480 px wide at large text |
 | A tab bar for very many tabs, which keeps each in reach when they are taller than the window together (RFC-159; owner, 2026-12-24). 20 short names fit at 200 % text in 480 × 640 px | an adopter needs more tabs than fit |
 | A public way for an application to declare its structure to the focus rule: a container that stays when emptied, and controls that go together (RFC-120; owner, 2026-11-08) | an adopter asks |
 | A name shown when the keyboard reaches an icon-only (`Tooltip`) rail item (RFC-116 L-5; owner, 2026-11-08). The rail with names beneath the icons, the default, shows every name | an iced release whose tooltips open on focus, or an adopter whose keyboard readers use the icon-only rail |
