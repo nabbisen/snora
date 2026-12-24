@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.75, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.76, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -56,6 +56,9 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 Each guide below is a record of its own release: it says what was true then, and is not rewritten to match later releases. A correction to a guide is a note beneath its sentence.
 
+- [0.75 → 0.76](migration-0.75-to-0.76.md) — **no code change.** What does not fit is no longer lost: dialogs, side bars and inline
+  menus scroll; headers, breadcrumbs and notices continue on a further line; long names are shown whole. A control with no
+  visible size can no longer be pressed: a row of your own that squeezes its controls should wrap.
 - [0.74 → 0.75](migration-0.74-to-0.75.md) — **no code change, unless you set `FocusTokens::ring_color`**: the focus ring's color is
   `palette.focus`, checked at 4.5:1. A press shows on every control, as a ring inside its edge: screenshots of pressed controls
   change. A control that is disabled lets go of focus, and Tab carries on from it. Long bars are no longer slow.

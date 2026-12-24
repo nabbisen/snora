@@ -1,6 +1,6 @@
 # Developer handoff — RFC-158 Unit 1: every name whole, and nothing pushed out beside it
 
-**Governing RFC.** [RFC-158](../../accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md), with its amendments.
+**Governing RFC.** [RFC-158](../../done/158-a-long-name-is-cut-and-hides-what-comes-after-it.md), with its amendments.
 **Scheduled.** 0.76, **which now waits for this unit** (owner, 2026-12-24): RFC-159's R-3 lands after it.
 **You can start now.** The owner accepted the look of Unit 0's pictures on 2026-12-24.
 **Start from** Unit 0's prototype (`e3a9f26`), and read its review result first: `.git-exclude/reviewed/rfc158-unit0/review-result.md`. Where this page differs, this page holds.

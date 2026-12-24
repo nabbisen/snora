@@ -30,6 +30,12 @@ produce the `Element`.
 body in `text_primary`, and the action as a ghost action, in `palette.accent`, whatever the tone
 (0.62, RFC-128). An action does something where the reader is, so it is drawn as every action is.
 
+## Where the buttons go
+
+**The action and the × are beside the message, or below it.** They go below when a word of the message would be broken
+beside them, or when the notice is then shorter (0.76, RFC-158). A wider window never makes a notice taller. The × is always
+beside the action.
+
 ## Visibility
 
 The notice has no internal visible/hidden state. Conditionally include it in

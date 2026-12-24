@@ -71,7 +71,7 @@ for fuller fit guidance.
 ```toml
 [dependencies]
 iced  = "0.14"
-snora = "0.75"
+snora = "0.76"
 ```
 
 ```rust

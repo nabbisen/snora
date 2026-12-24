@@ -30,19 +30,10 @@ These constrain what *can* be on the roadmap:
   engine renders it; a missing close sink only suppresses the
   click-outside backdrop, never the content.
 
-## Now: 0.76
+## Now: 0.77
 
-Scoped by the owner on 2026-12-23.
-
-- **The last of the toast relay is removed** (RFC-148): `snora-interaction`'s `ToastReport`, `ToastStack::report` and
-  `Control::on_focus_change`, deprecated in 0.73. Its
-  [handoff](rfcs/handoffs/148-a-toast-holds-only-if-the-application-remembers-to-wire-it/removal-0.76-handoff.md) is written.
-- **[RFC-159](rfcs/accepted/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md)** (accepted 2026-12-23, and first in order): a dialog or a
-  side bar that does not fit loses its last controls, and the keyboard can still press them. **0.76 waits for it**
-  ([handoff](rfcs/handoffs/159-what-does-not-fit-is-gone-and-can-still-be-pressed/units1-3-handoff.md)). The teams are told with the release.
-- **[RFC-158](rfcs/accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md)** (accepted 2026-12-23): a long word is cut on most
-  of snora's labels, and a long name hides what comes after it. The look is accepted, and **0.76 waits for it** (owner, 2026-12-24), because RFC-159's last part
-  needs it ([handoff](rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit1-handoff.md)).
+**Nothing is scoped for 0.77 yet.** No accepted RFC is waiting to be built. The scope is the owner's to rule, and each item is
+written here before it is built.
 
 ## Next
 
@@ -131,6 +122,9 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
+- **0.76** (2026-12-24) — what does not fit is no longer lost: a dialog, a side bar and an inline menu scroll, and a control with no
+  visible size cannot be pressed (RFC-159); long names are shown whole, and bars and notices wrap (RFC-158). The last of the
+  toast relay removed (RFC-148).
 - **0.75** (2026-12-23) — a press shows on every control, by pointer, touch or key (RFC-151); a disabled control lets go of
   focus, and Tab carries on from it; long bars take linear time (RFC-157). One field for the focus color (RFC-153). The last
   of coverage tranche 5 (RFC-155).

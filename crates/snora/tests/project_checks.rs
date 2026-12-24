@@ -3968,7 +3968,7 @@ mod engine_only_probe {
     }
 
     /// **RFC-155 C3, A1-033: the line the install page gives for an engine-only build is the probe a pull request builds, on its own.**
-    /// `01-install.md`: `snora = { version = "0.75", default-features = false }`. That line was built only by `binary-size.yaml`, on a
+    /// `01-install.md`: `snora = { version = "0.76", default-features = false }`. That line was built only by `binary-size.yaml`, on a
     /// push to `main`, and the pull-request gates check `--no-default-features --features iced-default`, which is not the bare line,
     /// under `--workspace` where unification can hide a feature the line does not enable. `scripts/check-engine-only.sh` is
     /// `cargo check -p snora-size-probe-engine` and nothing else, run by the `opt-out-probe` job. Held here, on the real files: the

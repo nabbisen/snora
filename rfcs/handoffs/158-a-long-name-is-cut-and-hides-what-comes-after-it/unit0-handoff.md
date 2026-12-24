@@ -1,6 +1,6 @@
 # Developer handoff — RFC-158 Unit 0: what a long name hides, measured, with a prototype
 
-**Governing RFC.** [RFC-158](../../accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md), accepted by the owner 2026-12-23, with amendment A-1.
+**Governing RFC.** [RFC-158](../../done/158-a-long-name-is-cut-and-hides-what-comes-after-it.md), accepted by the owner 2026-12-23, with amendment A-1.
 **Scheduled.** 0.76 (ROADMAP, "Now").
 **You can start now.** Nothing lands from this unit: no push, no commit on `main`. The owner rules on the look from your pictures.
 

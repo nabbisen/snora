@@ -1,6 +1,6 @@
 # RFC-159 — What does not fit is gone, and can still be pressed
 
-**Status.** **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-5 as suggested. Unit 0 is reviewed (2026-12-24);
+**Status.** Done — shipped v0.76.0. **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-5 as suggested. Unit 0 is reviewed (2026-12-24);
 Units 1 to 3: `rfcs/handoffs/159-what-does-not-fit-is-gone-and-can-still-be-pressed/units1-3-handoff.md`. Proposed 2026-12-23 (architect).
 
 **Raised.** By checking whether 0.76's scope was complete against the owner's principles (owner's question, 2026-12-23). RFC-158 had

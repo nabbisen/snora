@@ -27,6 +27,22 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.76.0] — 2026-12-24
+
+**Upgrading from 0.75:** read the [0.75 → 0.76 migration guide](docs/src/guides/migration-0.75-to-0.76.md).
+
+> **In short:** **what does not fit is no longer lost** (RFC-158, RFC-159). A dialog, a side bar and a menu drawn inline scroll; a header, a
+> breadcrumb and a notice wrap; a long name is shown whole. A control with no visible size can no longer be pressed.
+>
+> **Code:** nothing breaks. For a direct user of `snora-interaction`: `ToastReport`, `ToastStack::report` and
+> `Control::on_focus_change` are removed.
+>
+> **Appearance:** what fits is unchanged. What did not fit is taller, or scrolls.
+>
+> **Security:** unchanged. No new dependency, and no advisory is new; the same ones are accepted.
+
 ### Changed
 
 - **A long name is shown whole, and it no longer takes the room of what comes after it (RFC-158).** A file name, a path or a long
@@ -602,7 +618,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.75.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.76.0...HEAD
+[0.76.0]: https://github.com/nabbisen/snora/compare/0.75.0...0.76.0
 [0.75.0]: https://github.com/nabbisen/snora/compare/0.74.0...0.75.0
 [0.74.0]: https://github.com/nabbisen/snora/compare/0.73.0...0.74.0
 [0.73.0]: https://github.com/nabbisen/snora/compare/0.72.0...0.73.0

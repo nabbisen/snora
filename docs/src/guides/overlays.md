@@ -90,6 +90,10 @@ unstyled centered content is easy to lose. See [Token-derived engine
 surfaces](../design/engine-surfaces.md) for the mapping and how to opt
 in.
 
+**A dialog that does not fit scrolls** (0.76, RFC-159), on both paths. It is never taller than the window, and Tab brings each
+control into view. Page Up, Page Down, Home and End scroll it when nothing in it uses those keys. **To keep the buttons in view while
+a long text scrolls,** put the text in a `scrollable` of limited height, and the buttons after it.
+
 ### The token card, around a styled container of your own
 
 **On `snora::design::render` the card pads its content, so its fill and its border show around a

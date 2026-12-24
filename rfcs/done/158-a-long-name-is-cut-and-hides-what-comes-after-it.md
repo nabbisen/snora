@@ -1,6 +1,6 @@
 # RFC-158 — A long name is cut, and hides what comes after it
 
-**Status.** **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested. **The look accepted on
+**Status.** Done — shipped v0.76.0. **Accepted 2026-12-23 (owner): "Yes. Accepted."** Q-1 to Q-3 as suggested. **The look accepted on
 Unit 0's pictures 2026-12-24 (owner): "Accepted as recommended."** Unit 1:
 `rfcs/handoffs/158-a-long-name-is-cut-and-hides-what-comes-after-it/unit1-handoff.md`. Amended (A-1 to A-3, below). Proposed 2026-12-23 (architect).
 

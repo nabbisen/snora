@@ -1,6 +1,6 @@
 # Developer handoff — RFC-159 Unit 0: what disappears when there is no room, measured, with a prototype
 
-**Governing RFC.** [RFC-159](../../accepted/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md), accepted by the owner 2026-12-23.
+**Governing RFC.** [RFC-159](../../done/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md), accepted by the owner 2026-12-23.
 **Scheduled.** 0.76, and first in it: 0.76 is not cut without this RFC's Units 1 to 3 (ROADMAP, "Now").
 **You can start now.** Do it before RFC-158's Unit 0 if you cannot do both. Nothing lands from this unit: no push, no commit on `main`.
 

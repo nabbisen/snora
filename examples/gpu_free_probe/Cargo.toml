@@ -13,7 +13,7 @@ authors.workspace = true
 publish = false
 
 [dependencies]
-snora = { path = "../../crates/snora", version = "0.75", default-features = false, features = [
+snora = { path = "../../crates/snora", version = "0.76", default-features = false, features = [
     "widgets",
     "design",
 ] }

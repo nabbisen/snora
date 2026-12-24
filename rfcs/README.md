@@ -205,6 +205,8 @@ Numbers remain stable forever and are never reused.
 | 155 | [What a release relies on is not all held by a test](./done/155-what-a-release-relies-on-is-not-all-held-by-a-test.md) | **v0.74.0** and **v0.75.0** — the 188 rows of coverage tranche 5 and the workbench's checklist held by tests, each shown failing first; nobody does a hand pass at a cut — **accepted 2026-12-19** |
 | 156 | [An application's first frame may not follow the system](./done/156-an-applications-first-frame-may-not-follow-the-system.md) | **v0.74.0** — measured on three platforms: a system that answers at once is already shown in the first frame, and nothing waits for a slow one; the guide and `snora::system` say so; no code changes — **accepted 2026-12-19** |
 | 157 | [Two faults in how a control keeps its focus](./done/157-two-faults-in-how-a-control-keeps-its-focus.md) | **v0.75.0** — a disabled control lets go of focus at the rebuild, and Tab carries on from it; the side bar, the tab bar and the header's titles take linear time — **accepted 2026-12-22** |
+| 158 | [A long name is cut, and hides what comes after it](./done/158-a-long-name-is-cut-and-hides-what-comes-after-it.md) | **v0.76.0** — every name snora draws is shown whole; the header, the breadcrumb and the notice wrap as the tab bar does — **accepted 2026-12-23** |
+| 159 | [What does not fit is gone, and can still be pressed](./done/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md) | **v0.76.0** — a dialog, a side bar and an inline menu scroll what does not fit; a control with no visible size cannot be pressed — **accepted 2026-12-23** |
 
 ## Accepted
 
@@ -214,8 +216,8 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 158 | [A long name is cut, and hides what comes after it](./accepted/158-a-long-name-is-cut-and-hides-what-comes-after-it.md) | 0.76, which waits for it — every name shown whole; the header, the breadcrumb and the notice wrap as the tab bar does — **accepted 2026-12-23** |
-| 159 | [What does not fit is gone, and can still be pressed](./accepted/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md) | 0.76, which waits for it — a dialog and a side bar scroll what does not fit, and nothing that cannot be seen can be pressed — **accepted 2026-12-23** |
+
+_(none)_
 
 ## Proposed
 

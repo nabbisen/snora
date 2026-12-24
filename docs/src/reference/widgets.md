@@ -32,7 +32,7 @@ widgets.
 If you want to skip the widget compilation entirely:
 
 ```toml
-snora = { version = "0.75", default-features = false }
+snora = { version = "0.76", default-features = false }
 ```
 
 In that configuration `snora::widget`, `snora::direction`, and
@@ -48,7 +48,8 @@ every `AppLayout` slot.
 ```
 
 Bold title on the start edge, drop-down menus next to it, optional
-controls anchored to the end edge. Direction-aware.
+controls anchored to the end edge. Direction-aware. **What does not fit on
+one line continues on the next** (0.76).
 
 ### `app_side_bar`
 
@@ -64,6 +65,10 @@ theme's own color where that reaches AA, otherwise black or white,
 whichever contrasts more. **A name never comes closer than half the rail's gap
 to its highlight's edge** (8 px unstyled, 6 px at the design path's default
 spacing), so the longest name does not press against it.
+
+**A rail with more items than fit scrolls** (0.76, RFC-159). It shows the active item when it first appears
+and when the active item changes, and at no other time. Page Up, Page Down, Home and End scroll it while
+focus is on one of its items.
 
 The application chooses the form with `app_side_bar_with(side_bar,
 direction, labels)`:

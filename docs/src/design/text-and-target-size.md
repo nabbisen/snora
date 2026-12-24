@@ -36,6 +36,8 @@ let tokens = appearance.tokens().with_text_scale(TextScale::Percent150);
 
 - **A tab bar that does not fit wraps onto further rows.** No tab is squeezed, scrolled out of sight or cut. Under
   right-to-left each row starts at the right. A bar that fits is drawn as before, to the pixel.
+- **A header and a breadcrumb that do not fit continue on a further line, and a notice's buttons go below its message**
+  (0.76). **A dialog, a side bar and a menu scroll what does not fit** (0.76).
 - **A sheet grows with the text.** Its `SheetSize` is its size at 16 px body text. With larger body text it grows in
   proportion, up to the window less one target, so the page stays visible beside it and a click there still closes
   it. A top or bottom sheet also grows to its content.

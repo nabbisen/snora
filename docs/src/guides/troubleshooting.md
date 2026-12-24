@@ -6,6 +6,11 @@ record others where they arose. Each entry points at where the full
 explanation already lives; nothing here is restated, only located (F-25,
 RFC-089).
 
+## A control lost its Tab stop, and a debug build says it has no size (0.76)
+
+Its row or column had no room left for it, so it was laid out less than 1 px wide or high and was not drawn. Let the row wrap
+(`Row::wrap`), or put it in a `scrollable`. See [0.75 → 0.76 § 2](migration-0.75-to-0.76.md#2-a-control-with-no-visible-size-cannot-be-pressed).
+
 ## `E0027: pattern does not mention field ...`
 
 You matched exhaustively on `Typography` (or, inside `snora-design` itself, on
