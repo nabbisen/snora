@@ -18,7 +18,7 @@
 //!
 //! Three widgets, one for each question: the frame (how big, and where), the scroller (the keys), the content (which layout).
 //!
-//! **A dialog scrolls in the same way** (RFC-159): [`scrolling_layer`] is the same scroller and the same
+//! **A dialog, a side bar and an inline menu scroll in the same way** (RFC-159): [`scrolling_layer`] is the same scroller and the same
 //! content, with a scroll area that is as big as its content (up to the room it is given) and no frame of its own.
 
 use std::cell::Cell;
@@ -31,8 +31,10 @@ use iced_core::layout::{self, Layout};
 use iced_core::text::Renderer as _;
 use iced_core::widget::operation::{Scrollable, scrollable::AbsoluteOffset};
 use iced_core::widget::{Id, Operation, Tree, tree};
-use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
+use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer, window};
 
+use crate::places::ItemPlace;
+use crate::tag::{Tag, TagReport};
 use crate::{scrollbar_style, target_floor};
 
 /// The body text a declared sheet size is stated at, in logical pixels: iced's default, and every preset's `body`.
@@ -141,6 +143,8 @@ pub fn sheet_layer<'a, Message: 'a>(
         area: area.into(),
         measure,
         told: Rc::clone(&told),
+        keys: ScrollKeys::Always,
+        keep_in_view: None,
     });
     Element::new(Frame {
         body: surface(scroller),
@@ -151,15 +155,34 @@ pub fn sheet_layer<'a, Message: 'a>(
     })
 }
 
+/// Who answers Page Up, Page Down, Home and End in a scroll area of this crate's (RFC-159).
+///
+/// **Not for applications:** public because `snora` (the dialog) and `snora-widgets` (the side bar, the inline menu) pass it to
+/// [`scrolling_layer`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollKeys {
+    /// Where no widget in the area took the key: a sheet and a dialog are all there is, while they are up.
+    Always,
+    /// Only while the focus is inside the area: a side bar is one part of a page, and a key meant for the page is not its.
+    WhenFocusInside,
+}
+
 /// What does not fit scrolls, and what fits is where it was (RFC-159): `content` on the surface `surface` makes around
 /// it, as big as it asks to be up to the room the layer is given, and scrolled where it is more. The layer is **not** a frame: it
-/// does not place or size anything; what holds it (a dialog's centering) does.
+/// does not place or size anything; what holds it (a dialog's centering, a rail's container) does.
 ///
-/// **Not for applications:** public because `snora` (the dialog) calls it.
+/// **`keep_in_view`** names the control that is shown **when the layer first appears and each time it is another item**, and at no
+/// other time: a rebuild that names the same item leaves a layer the reader scrolled where it is. A side bar names its active item.
+/// **Which item it is is told by its place** ([`ItemPlace`], as for a pressed item that is found again after a rebuild), not by its
+/// index: an item that arrives above it does not make it another item, and every item replaced does, whatever its index.
+///
+/// **Not for applications:** public because `snora` (the dialog) and `snora-widgets` (the side bar, the inline menu) call it.
 pub fn scrolling_layer<'a, Message: 'a>(
     content: Element<'a, Message>,
     surface: impl FnOnce(Element<'a, Message>) -> Element<'a, Message>,
     measure: SheetMeasure,
+    keys: ScrollKeys,
+    keep_in_view: Option<InView>,
 ) -> Element<'a, Message> {
     let told = Rc::new(Told::default());
     let fitted = Element::new(Fitted {
@@ -179,6 +202,8 @@ pub fn scrolling_layer<'a, Message: 'a>(
         area: area.into(),
         measure,
         told: Rc::clone(&told),
+        keys,
+        keep_in_view,
     });
     Element::new(Frame {
         body: surface(scroller),
@@ -516,6 +541,120 @@ struct Scroller<'a, Message> {
     area: Element<'a, Message>,
     measure: SheetMeasure,
     told: Rc<Told>,
+    keys: ScrollKeys,
+    keep_in_view: Option<InView>,
+}
+
+/// The control a layer keeps in view: **the item** (told by its place, so that the same item is the same item wherever it has gone)
+/// and **the tag** its widget gave the control it is now, which finds the control in the tree.
+///
+/// **Not for applications:** public because `snora-widgets` names its side bar's active item with it.
+#[derive(Debug, Clone, Copy)]
+pub struct InView {
+    tag: Tag,
+    place: ItemPlace,
+}
+
+impl InView {
+    /// The item `place`, whose control is tagged `tag` now.
+    #[must_use]
+    pub fn new(tag: Tag, place: ItemPlace) -> Self {
+        Self { tag, place }
+    }
+}
+
+/// What the scroller remembers across rebuilds: the item it last brought into view.
+#[derive(Debug, Default)]
+struct Shown {
+    last: Option<ItemPlace>,
+}
+
+/// Finds the first scroll area and the control with a tag: the viewport, the content, the offset, and where the control is.
+struct Locate {
+    want: Tag,
+    area: Option<(Rectangle, Vector)>,
+    control: Option<Rectangle>,
+}
+
+impl Operation for Locate {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn scrollable(
+        &mut self,
+        _id: Option<&Id>,
+        bounds: Rectangle,
+        _content_bounds: Rectangle,
+        translation: Vector,
+        _state: &mut dyn Scrollable,
+    ) {
+        if self.area.is_none() {
+            self.area = Some((bounds, translation));
+        }
+    }
+
+    fn custom(&mut self, _id: Option<&Id>, bounds: Rectangle, state: &mut dyn std::any::Any) {
+        if let Some(report) = state.downcast_mut::<TagReport>()
+            && report.tag == self.want
+        {
+            self.control = Some(bounds);
+        }
+    }
+}
+
+/// Scrolls the first scroll area it meets by `delta`.
+struct Shift {
+    delta: f32,
+    met: bool,
+}
+
+impl Operation for Shift {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        if !self.met {
+            operate(self);
+        }
+    }
+
+    fn scrollable(
+        &mut self,
+        _id: Option<&Id>,
+        bounds: Rectangle,
+        content_bounds: Rectangle,
+        _translation: Vector,
+        state: &mut dyn Scrollable,
+    ) {
+        if self.met {
+            return;
+        }
+        self.met = true;
+        state.scroll_by(
+            AbsoluteOffset {
+                x: 0.0,
+                y: self.delta,
+            },
+            bounds,
+            content_bounds,
+        );
+    }
+}
+
+/// Whether a widget in the area has focus.
+struct FocusInside(bool);
+
+impl Operation for FocusInside {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn focusable(
+        &mut self,
+        _id: Option<&Id>,
+        _bounds: Rectangle,
+        state: &mut dyn iced_core::widget::operation::Focusable,
+    ) {
+        self.0 |= state.is_focused();
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -594,7 +733,73 @@ impl Operation for Move {
     }
 }
 
+impl<Message> Scroller<'_, Message> {
+    /// **Shows the control the layer was told to keep in view,** the first time it is laid out and each time that control changes, and
+    /// never otherwise: a layer the reader has scrolled stays where it is across rebuilds that name the same control.
+    fn bring_into_view(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        shell: &mut Shell<'_, Message>,
+    ) {
+        let Some(InView { tag: want, place }) = self.keep_in_view else {
+            tree.state.downcast_mut::<Shown>().last = None;
+            return;
+        };
+        // The same item, wherever it is now: nothing to show (and the place it has now is the one to be compared with next time).
+        let shown = tree.state.downcast_mut::<Shown>();
+        if shown.last.is_some_and(|was| was.is_still(place)) {
+            shown.last = Some(place);
+            return;
+        }
+        shown.last = Some(place);
+        let mut find = Locate {
+            want,
+            area: None,
+            control: None,
+        };
+        self.area
+            .as_widget_mut()
+            .operate(&mut tree.children[0], only(layout), renderer, &mut find);
+        let (Some((view, translation)), Some(control)) = (find.area, find.control) else {
+            return;
+        };
+        let reach = self.measure.ring_reach;
+        let (top, bottom) = (
+            control.y - translation.y,
+            control.y + control.height - translation.y,
+        );
+        let (near, far) = (view.y + reach, view.y + view.height - reach);
+        let delta = if top < near {
+            top - near
+        } else if bottom > far {
+            bottom - far
+        } else {
+            0.0
+        };
+        if delta.abs() > SLACK {
+            let mut shift = Shift { delta, met: false };
+            self.area.as_widget_mut().operate(
+                &mut tree.children[0],
+                only(layout),
+                renderer,
+                &mut shift,
+            );
+            shell.request_redraw();
+        }
+    }
+}
+
 impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<Shown>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(Shown::default())
+    }
+
     fn children(&self) -> Vec<Tree> {
         vec![Tree::new(&self.area)]
     }
@@ -645,6 +850,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
+        if matches!(event, Event::Window(window::Event::RedrawRequested(_))) {
+            self.bring_into_view(tree, layout, renderer, shell);
+        }
         self.area.as_widget_mut().update(
             &mut tree.children[0],
             event,
@@ -660,6 +868,18 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
             return;
         }
         if let Some(motion) = motion(event) {
+            if self.keys == ScrollKeys::WhenFocusInside {
+                let mut within = FocusInside(false);
+                self.area.as_widget_mut().operate(
+                    &mut tree.children[0],
+                    only(layout),
+                    renderer,
+                    &mut within,
+                );
+                if !within.0 {
+                    return;
+                }
+            }
             let mut act = Move {
                 motion,
                 overlap: self.measure.target(renderer),

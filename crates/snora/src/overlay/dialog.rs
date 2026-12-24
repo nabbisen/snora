@@ -7,7 +7,7 @@
 use iced::widget::{container, opaque};
 use iced::{Element, widget::center};
 use snora_core::Dialog;
-use snora_interaction::{SheetMeasure, scrolling_layer};
+use snora_interaction::{ScrollKeys, SheetMeasure, scrolling_layer};
 
 /// Style for the dialog's card wrapper (RFC-039). `None` (the default,
 /// unstyled path) centers `dialog.content` with no card at all — this is
@@ -43,6 +43,8 @@ where
             dialog.content,
             |scroller| scroller,
             measure,
+            ScrollKeys::Always,
+            None,
         )))
         .id(crate::identifiers::DIALOG)
         .into(),
@@ -59,6 +61,8 @@ where
                         .into()
                 },
                 measure,
+                ScrollKeys::Always,
+                None,
             )))
             .id(crate::identifiers::DIALOG)
             .into()

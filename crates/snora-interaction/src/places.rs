@@ -48,6 +48,14 @@ impl ItemPlace {
     pub fn keep<'a, Message>(self, control: Control<'a, Message>) -> Control<'a, Message> {
         control.keeping_place(self.0)
     }
+
+    /// Is `now` still this item? It is if it has the same name, or if it is at the same place and every other item is named as before:
+    /// the item alone was renamed. Otherwise the bar was reshaped and it cannot be told. **Items that share a name cannot be told
+    /// apart by their names**: one of them is still the other.
+    #[must_use]
+    pub fn is_still(self, now: Self) -> bool {
+        self.0.is_still(now.0)
+    }
 }
 
 /// The places of every item of a bar, handed out in order: **one value per bar, made in linear time** (RFC-157 R-3).
