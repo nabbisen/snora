@@ -66,8 +66,10 @@ const PATCH_Y: f32 = 34.0;
 const PATCH_WIDTH: f32 = 10.0;
 const PATCH_HEIGHT: f32 = 12.0;
 
-/// A window just large enough for the rail and the patch.
-const WINDOW: Size = Size::new(320.0, 140.0);
+/// A window just large enough for the rail and the patch. **The rail needs 144 px for its two items** (16 + 48 + 16 + 48 + 16) and this
+/// window was 140: with the rail scrolling what does not fit (RFC-159 R-2) the 4 px it lacked make it a scroll area, which is 18 px wider
+/// (its scrollbar) and so moves what the patch is read against. 160 gives the rail its room.
+const WINDOW: Size = Size::new(320.0, 160.0);
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {

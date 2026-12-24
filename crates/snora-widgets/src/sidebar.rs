@@ -396,6 +396,7 @@ where
         LayoutDirection::Rtl => tooltip::Position::Left,
     };
 
+    let active_tag = active_place(&side_bar);
     let mut col = column![].spacing(geometry.gap).align_x(Alignment::Center);
 
     // What the rail's items are called, named once, which is how a pressed one is told apart after a rebuild: each item takes the
@@ -481,14 +482,60 @@ where
     //
     // `Padding::from([a, b])` is `[vertical, horizontal]` in iced_core 0.14
     // (top/bottom = a, left/right = b).
-    container(col)
-        .max_width(LABELLED_RAIL_MAX_WIDTH)
-        .height(Length::Fill)
-        .padding(Padding::from([
-            geometry.vertical_padding,
-            RAIL_HORIZONTAL_PADDING,
-        ]))
-        .into()
+    scrolling_rail(
+        container(col)
+            .max_width(LABELLED_RAIL_MAX_WIDTH)
+            .padding(Padding::from([
+                geometry.vertical_padding,
+                RAIL_HORIZONTAL_PADDING,
+            ])),
+        &geometry,
+        active_tag,
+    )
+}
+
+/// **A rail with more items than room scrolls** (RFC-159 R-2), as a sheet does, and one that fits is where it was: the rail's strip is
+/// the page's full height, and the items scroll inside it, as big as they ask to be. Page Up, Page Down, Home and End scroll it while an
+/// item has focus, and not otherwise: the rail is one part of a page, and the key may be meant for the page. **The active item is in
+/// view when the rail first appears and when the active item changes** (RFC-159 A-2), and a rail the reader scrolled is otherwise left
+/// alone.
+fn scrolling_rail<'a, Message: 'a>(
+    items: impl Into<Element<'a, Message>>,
+    geometry: &SideBarGeometry,
+    active: Option<snora_interaction::InView>,
+) -> iced::Element<'a, Message> {
+    let measure = snora_interaction::SheetMeasure {
+        body: geometry.label_size.map(iced::Pixels),
+        min_target: geometry.control.min_target,
+        ring_reach: geometry.control.ring_offset,
+    };
+    container(snora_interaction::scrolling_layer(
+        items.into(),
+        |scroller| scroller,
+        measure,
+        snora_interaction::ScrollKeys::WhenFocusInside,
+        active,
+    ))
+    .height(Length::Fill)
+    .into()
+}
+
+/// The active item, for the rail to bring into view: **which item it is** (its place among the items' names, as a pressed item is found
+/// again) and the tag its control is given now. Told by its place and not its index, so that an item arriving above it is not a change
+/// of active item.
+fn active_place<Message: Clone, ViewId: Clone + PartialEq>(
+    side_bar: &SideBar<Message, ViewId>,
+) -> Option<snora_interaction::InView> {
+    let index = side_bar
+        .items
+        .iter()
+        .position(|item| item.view_id == side_bar.active)?;
+    let names: Vec<&str> = side_bar.items.iter().map(|i| i.tooltip.as_str()).collect();
+    let place = snora_interaction::Places::new(&names).nth(index)?;
+    Some(snora_interaction::InView::new(
+        snora_interaction::Tag::new(snora_interaction::Role::SideBarItem, index),
+        place,
+    ))
 }
 
 /// A rail item's control: the sidebar's fill, the ring, and the sizing
@@ -568,6 +615,7 @@ where
         (LabelPlacement::Beside, LayoutDirection::Rtl) => Alignment::End,
     };
 
+    let active_tag = active_place(&side_bar);
     let mut col = column![].spacing(geometry.gap).align_x(align);
 
     // What the rail's items are called, named once, which is how a pressed one is told apart after a rebuild: each item takes the
@@ -655,14 +703,16 @@ where
     //
     // `Padding::from([a, b])` is `[vertical, horizontal]` in iced_core
     // 0.14 (top/bottom = a, left/right = b).
-    container(col)
-        .max_width(LABELLED_RAIL_MAX_WIDTH)
-        .height(Length::Fill)
-        .padding(Padding::from([
-            geometry.vertical_padding,
-            RAIL_HORIZONTAL_PADDING,
-        ]))
-        .into()
+    scrolling_rail(
+        container(col)
+            .max_width(LABELLED_RAIL_MAX_WIDTH)
+            .padding(Padding::from([
+                geometry.vertical_padding,
+                RAIL_HORIZONTAL_PADDING,
+            ])),
+        &geometry,
+        active_tag,
+    )
 }
 
 pub(crate) fn sidebar_button_style(

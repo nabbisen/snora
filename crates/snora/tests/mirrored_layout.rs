@@ -1045,12 +1045,17 @@ fn a_flip_keeps_the_scroll_offset_and_the_open_menu() {
             ),
         ));
         rig.redraw();
-        assert_eq!(scroll_offsets(&mut rig), vec![200.0], "premise: scrolled");
+        // The offsets are the **side bar's own scroll area first (RFC-159 R-2: at 0, for its two items fit), then the page's**.
+        assert_eq!(
+            scroll_offsets(&mut rig),
+            vec![0.0, 200.0],
+            "premise: the rail's, and the page scrolled"
+        );
         let mut rig = rig.rebuilt(flip_scene(to, None));
         assert_eq!(
             scroll_offsets(&mut rig),
-            vec![200.0],
-            "{from:?} -> {to:?}: the offset"
+            vec![0.0, 200.0],
+            "{from:?} -> {to:?}: the rail's offset and the page's"
         );
 
         // The menu: the application holds its id, so it stays open; its dropdown follows the trigger.

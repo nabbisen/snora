@@ -205,7 +205,20 @@ where
             };
             let mut stack = column![MenuPart::trigger(trigger)].align_x(start);
             if !items.is_empty() {
-                stack = stack.push(MenuPart::items(column(items).align_x(start)));
+                // **What does not fit scrolls** (RFC-159 A-1): a menu in a layer of its own is as tall as its items unless the room
+                // is less, and then the items scroll beneath the trigger. A menu that fits is laid out as it was.
+                let measure = snora_interaction::SheetMeasure {
+                    body: geometry.label_size.map(iced::Pixels),
+                    min_target: geometry.control.min_target,
+                    ring_reach: geometry.control.ring_offset,
+                };
+                stack = stack.push(MenuPart::items(snora_interaction::scrolling_layer(
+                    column(items).align_x(start).into(),
+                    |scroller| scroller,
+                    measure,
+                    snora_interaction::ScrollKeys::WhenFocusInside,
+                    None,
+                )));
             }
             container(stack).into()
         }
