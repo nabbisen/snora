@@ -2,8 +2,8 @@
 //!
 //! Two layout variants:
 //!
-//! * `row` — compact inline label + bar, for use inside existing surfaces.
-//! * [`card`] — the same content wrapped in a `card::surface` for prominence.
+//! * [`row()`] — compact inline label + bar, for use inside existing surfaces.
+//! * [`card()`] — the same content wrapped in a `card::surface` for prominence.
 //!
 //! Both accept `Option<f32>` for the value:
 //! * `Some(v)` — determinate progress, `v` clamped to `0.0..=1.0`. **A NaN is not a known value and is
@@ -11,13 +11,16 @@
 //! * `None` — indeterminate; renders the bar at 0% with a "…" label suffix
 //!   (iced 0.14 has no native indeterminate animation; documented limitation).
 //!
+//! Drawn by snora, not by `iced::widget::progress_bar`, so that it fills from the start edge in either
+//! direction.
+//!
 //! The application owns the task, progress value, and cancellation semantics.
 //!
 //! # Direction (RFC-133)
 //!
 //! A progress bar has a reading order: it **fills from the start edge**, the left under
-//! [`LayoutDirection::Ltr`](snora_core::LayoutDirection::Ltr) and the right under
-//! [`LayoutDirection::Rtl`](snora_core::LayoutDirection::Rtl), and its label sits at
+//! [`LayoutDirection::Ltr`] and the right under
+//! [`LayoutDirection::Rtl`], and its label sits at
 //! the start edge too. Both functions take the direction as their last argument.
 //!
 //! # Semantic construction (RFC-027)
@@ -25,7 +28,7 @@
 //! Display-only; emits no events. The track and the fill are drawn here, not by
 //! `iced::widget::progress_bar`: iced's has no direction and always fills from the left, and a
 //! reflection of the whole bar cannot move a fill that is one child. The fill is a
-//! [`LogicalRow`](crate::direction::LogicalRow) of two cells in proportion to the value, so RFC-132's one mechanism places it,
+//! [`LogicalRow`] of two cells in proportion to the value, so RFC-132's one mechanism places it,
 //! and under left-to-right it is pixel-identical to iced's bar (the test
 //! `the_fill_is_the_bar_iced_draws_under_ltr` draws both, for every preset, tone and value).
 //!

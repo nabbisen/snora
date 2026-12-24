@@ -2,11 +2,11 @@
 //!
 //! Three variants:
 //!
-//! * `filter` — a toggle chip for filtering or categorizing. Solid accent
+//! * [`filter()`] — a toggle chip for filtering or categorizing. Solid accent
 //!   background + `accent_text` foreground when selected; neutral border at
 //!   rest.
-//! * `removable` — a chip with a separate remove (×) button.
-//! * `tag` — a read-only label: **information, not a control** (RFC-141). It is
+//! * [`removable()`] — a chip with a separate remove (×) button.
+//! * [`tag()`] — a read-only label: **information, not a control** (RFC-141). It is
 //!   not a Tab stop, takes no press and has no hover or pressed state, and it is
 //!   drawn at full contrast, as an unselected chip at rest.
 //!
@@ -43,7 +43,7 @@
 //! was lucide `X` under the `lucide-icons` feature). The notice's dismiss button
 //! shares the same glyph.
 //!
-//! [`removable_with_tooltip`](crate::design::chip::removable_with_tooltip)
+//! [`removable_with_tooltip`]
 //! adds a short text shown when the pointer hovers the remove button, such
 //! as `"Remove tag"`. **It is a visual tooltip only. It is not exposed to
 //! assistive technology:** iced 0.14 has no accessible-name API for buttons,

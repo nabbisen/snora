@@ -175,7 +175,7 @@ mod control;
 /// (RFC-047). Private module; the identifier reference page under
 /// `docs/src/reference/` is the public-facing form of this contract.
 mod identifiers;
-/// Keyboard helpers and the shortcuts router: [`keyboard::traverse`], [`keyboard::cycle_zones`].
+// Its documentation is all in the file (`//!`): rustdoc 1.100 and 1.101 resolve the links of a module documented in two places differently.
 pub mod keyboard;
 mod list;
 mod overlay;

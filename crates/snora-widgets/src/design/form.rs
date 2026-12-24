@@ -1,6 +1,7 @@
 //! The five form controls on the design path (RFC-134): the same
-//! [`Checkbox`](crate::Checkbox), [`Toggler`](crate::Toggler), [`RadioGroup`](crate::RadioGroup), [`Slider`](crate::Slider) and [`Select`](crate::Select) as the engine path's, drawn from
-//! [`Tokens`](snora_design::Tokens) instead of the host's theme.
+//! [`Checkbox`], [`Toggler`], [`RadioGroup`], [`Slider`] and [`Select`] as the engine path's, drawn from
+//! [`Tokens`] instead of the host's theme. See [`checkbox()`], [`toggler()`], [`radio_group()`], [`slider()`] and
+//! [`select()`], and [`text_input()`] for the text input (from 0.74).
 //!
 //! The marks take the palette's `border` (the outline, held at 3:1 against the page), `accent` and
 //! `accent_text` (the checked box, the switch, the dot and the filled bar, and what is drawn on

@@ -80,25 +80,11 @@ pub mod card;
 /// shows which has focus.
 pub mod notice;
 
-/// Filter and removable chip primitives (RFC-032).
-///
-/// See [`chip::filter`] and [`chip::removable`]. Every control on them is
-/// focusable, and Enter and Space press the focused one: see the module's
-/// own documentation.
+// Its documentation is all in the file (`//!`): rustdoc 1.100 and 1.101 resolve the links of a module documented in two places differently.
 pub mod chip;
 
-/// Progress row and card primitives (RFC-032).
-///
-/// See [`progress::row`] and [`progress::card`]. Drawn by snora, not by
-/// `iced::widget::progress_bar`, so that it fills from the start edge in
-/// either direction. Indeterminate state is rendered as
-/// 0% with a "…" suffix (iced 0.14 limitation).
 pub mod progress;
 
-/// The five form controls on the design path (RFC-134).
-///
-/// See [`form::checkbox`], [`form::toggler`], [`form::radio_group`], [`form::select`],
-/// [`form::slider`] and [`form::text_input`] (from 0.74): the engine path's controls, drawn from the tokens.
 pub mod form;
 
 /// Token-derived chrome geometry — styled variants of the prefab chrome

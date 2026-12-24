@@ -1,18 +1,18 @@
-//! Keyboard navigation helpers, and the shortcuts router.
+//! Keyboard navigation helpers ([`traverse`], [`cycle_zones`]), and the shortcuts router.
 //!
-//! **Shortcuts (RFC-116 R-2).** [`Shortcuts`](crate::keyboard::Shortcuts), passed with
+//! **Shortcuts (RFC-116 R-2).** [`Shortcuts`], passed with
 //! [`AppLayout::shortcuts`](snora_core::AppLayout::shortcuts), is the one router for
 //! the keys that jump: `Ctrl/Cmd + 1…9`, next and previous tab, the breadcrumb's
-//! parent. [`Digits`](crate::keyboard::Digits) says where the digits go, and
-//! [`Escape`](crate::keyboard::Escape), passed with
+//! parent. [`Digits`] says where the digits go, and
+//! [`Escape`], passed with
 //! [`AppLayout::escape`](snora_core::AppLayout::escape), says what Escape does on each
 //! overlay. The rules and the bindings are in [`snora_core::shortcuts`].
 //! **The macOS bindings follow Apple's conventions but have not been checked on
 //! a Mac.**
 //!
 //! **Reading the routes.** [`Shortcuts::routes`](crate::keyboard::Shortcuts::routes) returns
-//! [`ShortcutRoute`](crate::keyboard::ShortcutRoute)s, each with the
-//! [`TargetRole`](crate::keyboard::TargetRole) of the control it answers for; both are named here,
+//! [`ShortcutRoute`]s, each with the
+//! [`TargetRole`] of the control it answers for; both are named here,
 //! beside the router that returns them:
 //!
 //! ```rust
