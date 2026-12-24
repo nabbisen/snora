@@ -177,7 +177,7 @@ fn stepped(scale: TextScale, key: ScaleKey) -> TextScale {
     }
 }
 
-struct App {
+pub(crate) struct App {
     // ---- Snora-managed state ----
     direction: LayoutDirection, // Snora uses this to mirror the skeleton
     // ---- App-managed appearance ----
@@ -223,7 +223,7 @@ impl Default for App {
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     // ---- Snora overlay plumbing ----
     HeaderAction(MenuAction<MenuId, MenuItemId>),
     CloseMenus,
@@ -349,7 +349,7 @@ impl App {
 // ---------------------------------------------------------------------------
 
 impl App {
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         // Snora prefab header. Owns the File menu open/close interaction.
         let header = app_header(
             &self.tokens,

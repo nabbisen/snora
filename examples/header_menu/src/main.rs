@@ -46,7 +46,7 @@ enum MenuItemId {
 }
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     HeaderAction(MenuAction<MenuId, MenuItemId>),
     CloseMenus,
     /// A key press, for Tab.
@@ -55,7 +55,7 @@ enum Message {
 }
 
 #[derive(Default)]
-struct App {
+pub(crate) struct App {
     /// Which menu is currently open, if any.
     active: Option<MenuId>,
     show_status: bool,
@@ -111,7 +111,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         // Build the menu definitions. The list is application-owned —
         // snora sees plain data.
         let menus = vec![

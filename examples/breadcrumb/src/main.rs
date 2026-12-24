@@ -38,7 +38,7 @@ enum CrumbId {
 }
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     Breadcrumb(BreadcrumbAction<CrumbId>),
     NavigateTo(CrumbId),
     SetDirection(LayoutDirection),
@@ -47,7 +47,7 @@ enum Message {
     Ignored,
 }
 
-struct App {
+pub(crate) struct App {
     location: CrumbId,
     direction: LayoutDirection,
 }
@@ -119,7 +119,7 @@ impl App {
             .collect()
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         let crumbs = self.current_trail();
 
         let body = container(
@@ -150,7 +150,9 @@ impl App {
                                 .id(Id::new("jump-the-hobbit"))
                                 .on_press(Message::NavigateTo(CrumbId::TheHobbit)),
                         ]
-                        .spacing(8),
+                        .spacing(8)
+                        .wrap()
+                        .vertical_spacing(8),
                         text("Direction").size(16),
                         row![
                             snora::control(text("LTR").size(13), self.direction)
@@ -160,7 +162,9 @@ impl App {
                                 .id(Id::new("direction-rtl"))
                                 .on_press(Message::SetDirection(LayoutDirection::Rtl)),
                         ]
-                        .spacing(8),
+                        .spacing(8)
+                        .wrap()
+                        .vertical_spacing(8),
                         text(format!(
                             "(currently {:?} — separator glyph flips)",
                             self.direction

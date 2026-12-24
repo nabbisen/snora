@@ -23,12 +23,12 @@
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
-    widget::{column, container, row, space, text},
+    widget::{column, container, row, scrollable, space, text},
 };
 use snora::{AppLayout, Toast, ToastIntent, ToastLifetime, ToastPosition, render};
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     /// Show a default-duration toast with the given intent.
     ShowDefault(ToastIntent),
     /// Show a toast whose duration is overridden at call time.
@@ -48,7 +48,7 @@ enum Message {
 // can derive `Default` rather than spell every field. The "TopEnd is the
 // default" property is documented on `ToastPosition::default()` itself.
 #[derive(Default)]
-struct App {
+pub(crate) struct App {
     toasts: Vec<Toast<Message>>,
     next_id: u64,
     position: ToastPosition,
@@ -120,50 +120,53 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
-        let body = container(
-            column![
-                text("Toast gallery").size(28),
-                text(
-                    "Click any button to enqueue a toast. The framework \
+    pub(crate) fn view(&self) -> Element<'_, Message> {
+        // The page scrolls when it does not fit: at a large text size the last buttons would be given no room (RFC-159 Unit 3).
+        let body = scrollable(
+            container(
+                column![
+                    text("Toast gallery").size(28),
+                    text(
+                        "Click any button to enqueue a toast. The framework \
                      paints the toast stack at the chosen anchor; lifetime \
                      is kept by the framework, which sends the toast's \
                      dismiss message when it runs out.",
-                )
-                .size(13),
-                space().height(Length::Fixed(12.0)),
-                section_label("Default lifetime (a reading time)"),
-                intent_row(Message::ShowDefault),
-                space().height(Length::Fixed(12.0)),
-                section_label("Custom lifetime"),
-                row![
-                    labeled_button(
-                        "1 s Info",
-                        Message::ShowWithDuration(ToastIntent::Info, 1_000)
-                    ),
-                    labeled_button(
-                        "10 s Success",
-                        Message::ShowWithDuration(ToastIntent::Success, 10_000),
-                    ),
+                    )
+                    .size(13),
+                    space().height(Length::Fixed(12.0)),
+                    section_label("Default lifetime (a reading time)"),
+                    intent_row(Message::ShowDefault),
+                    space().height(Length::Fixed(12.0)),
+                    section_label("Custom lifetime"),
+                    row![
+                        labeled_button(
+                            "1 s Info",
+                            Message::ShowWithDuration(ToastIntent::Info, 1_000)
+                        ),
+                        labeled_button(
+                            "10 s Success",
+                            Message::ShowWithDuration(ToastIntent::Success, 10_000),
+                        ),
+                    ]
+                    .spacing(8),
+                    space().height(Length::Fixed(12.0)),
+                    section_label("Persistent (manual dismiss)"),
+                    row![
+                        labeled_button("Warning", Message::ShowPersistent(ToastIntent::Warning),),
+                        labeled_button("Error", Message::ShowPersistent(ToastIntent::Error)),
+                    ]
+                    .spacing(8),
+                    space().height(Length::Fixed(12.0)),
+                    section_label(format!("Position (current: {:?})", self.position)),
+                    position_row(),
+                    space().height(Length::Fixed(16.0)),
+                    text(format!("Currently queued: {} toast(s)", self.toasts.len())).size(12),
                 ]
                 .spacing(8),
-                space().height(Length::Fixed(12.0)),
-                section_label("Persistent (manual dismiss)"),
-                row![
-                    labeled_button("Warning", Message::ShowPersistent(ToastIntent::Warning),),
-                    labeled_button("Error", Message::ShowPersistent(ToastIntent::Error)),
-                ]
-                .spacing(8),
-                space().height(Length::Fixed(12.0)),
-                section_label(format!("Position (current: {:?})", self.position)),
-                position_row(),
-                space().height(Length::Fixed(16.0)),
-                text(format!("Currently queued: {} toast(s)", self.toasts.len())).size(12),
-            ]
-            .spacing(8),
+            )
+            .padding(32)
+            .width(Length::Fill),
         )
-        .padding(32)
-        .width(Length::Fill)
         .height(Length::Fill);
 
         // Hand the vec straight to the framework. snora does not mutate it.
@@ -198,6 +201,9 @@ where
     ]
     .spacing(8)
     .align_y(Center)
+    // A row that wraps (RFC-159 Unit 3): at a large text size in a narrow window the rest go on a further row.
+    .wrap()
+    .vertical_spacing(8)
     .into()
 }
 
@@ -224,6 +230,8 @@ fn position_row() -> Element<'static, Message> {
     ]
     .spacing(8)
     .align_y(Center)
+    .wrap()
+    .vertical_spacing(8)
     .into()
 }
 

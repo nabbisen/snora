@@ -22,7 +22,7 @@
 use iced::{
     Alignment::Center,
     Element, Length, Subscription, Task,
-    widget::{column, container, row, space, text},
+    widget::{column, container, row, scrollable, space, text},
 };
 use snora::{
     AppLayout, BreadcrumbAction, Crumb, Dialog, LayoutDirection, Menu, MenuAction, Sheet,
@@ -247,7 +247,10 @@ impl Workbench {
                     btn(self.direction, "Sheet", Message::OpenSheet),
                     btn(self.direction, "Context menu", Message::OpenContextMenu),
                 ]
+                // A row that wraps (RFC-159 Unit 3): in a narrow window or at a large text size the buttons go on a further row.
                 .spacing(6)
+                .wrap()
+                .vertical_spacing(6)
                 .into(),
             ),
             self.direction,
@@ -332,6 +335,8 @@ impl Workbench {
             ActiveTab::DirectionLab => self.tab_direction_lab(),
         };
 
+        // What a tab holds does not always fit the window (at a large text size, in a narrow one): it scrolls (RFC-159 Unit 3).
+        let tab_body = scrollable(tab_body);
         let body = container(column![breadcrumb, tabs, tab_body].spacing(8).padding(16))
             .width(Length::Fill)
             .height(Length::Fill)
@@ -514,7 +519,9 @@ impl Workbench {
                 Message::AddToast(ToastIntent::Error)
             ),
         ]
-        .spacing(4);
+        .spacing(4)
+        .wrap()
+        .vertical_spacing(4);
 
         let pos_btns = row![
             btn(
@@ -548,7 +555,9 @@ impl Workbench {
                 Message::SetToastPosition(ToastPosition::BottomEnd)
             ),
         ]
-        .spacing(4);
+        .spacing(4)
+        .wrap()
+        .vertical_spacing(4);
 
         column![
             text("Toast Lab").size(16),

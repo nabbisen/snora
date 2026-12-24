@@ -50,7 +50,7 @@ fn under_opener(i: usize) -> Point {
 }
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     Open(Point),
     /// From the menu itself: an item, or its heading.
     Menu(MenuAction<(), &'static str>),
@@ -63,7 +63,7 @@ enum Message {
 }
 
 #[derive(Default)]
-struct App {
+pub(crate) struct App {
     open_at: Option<Point>,
     last_pick: Option<&'static str>,
 }
@@ -116,7 +116,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         // A click opens it where this opener's keyboard route does.
         let opener = |i: usize, label: &'static str| {
             snora::control(text(label).size(13), snora::LayoutDirection::Ltr)

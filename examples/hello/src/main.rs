@@ -21,15 +21,15 @@ use snora::{AppLayout, render};
 
 // A degenerate message type. The hello app has no interactions.
 #[derive(Debug, Clone)]
-enum Message {}
+pub(crate) enum Message {}
 
 #[derive(Default)]
-struct App;
+pub(crate) struct App;
 
 impl App {
     fn update(&mut self, _msg: Message) {}
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         // Build any iced element as the body. snora does not care what is
         // inside — it only needs something that is `Into<Element>`.
         let body: Element<'_, Message> = container(

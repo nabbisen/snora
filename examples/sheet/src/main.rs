@@ -18,12 +18,12 @@
 
 use iced::{
     Element, Length, Padding, Subscription, Task,
-    widget::{column, container, row, space, text},
+    widget::{column, container, row, scrollable, space, text},
 };
 use snora::{AppLayout, LayoutDirection, Sheet, SheetEdge, SheetSize, render};
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     Open(SheetEdge, SheetSize),
     SetDirection(LayoutDirection),
     CloseModals,
@@ -33,7 +33,7 @@ enum Message {
 }
 
 #[derive(Default)]
-struct App {
+pub(crate) struct App {
     open: Option<(SheetEdge, SheetSize)>,
     direction: LayoutDirection,
 }
@@ -66,90 +66,93 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
-        let body = container(
-            column![
-                text("Sheet gallery").size(28),
-                text(
-                    "Each button opens a sheet at a different edge and \
+    pub(crate) fn view(&self) -> Element<'_, Message> {
+        // The page scrolls when it does not fit: at a large text size the last buttons would be given no room (RFC-159 Unit 3).
+        let body = scrollable(
+            container(
+                column![
+                    text("Sheet gallery").size(28),
+                    text(
+                        "Each button opens a sheet at a different edge and \
                      size. Click outside the sheet (on the dim area) to \
                      close. Toggle the direction to see Start / End mirror."
-                )
-                .size(14),
-                space().height(Length::Fixed(12.0)),
-                section_label(format!("Direction: {:?}", self.direction)),
-                row![
-                    labeled_button(
-                        self.direction,
-                        "LTR",
-                        Message::SetDirection(LayoutDirection::Ltr)
-                    ),
-                    labeled_button(
-                        self.direction,
-                        "RTL",
-                        Message::SetDirection(LayoutDirection::Rtl)
-                    ),
+                    )
+                    .size(14),
+                    space().height(Length::Fixed(12.0)),
+                    section_label(format!("Direction: {:?}", self.direction)),
+                    row![
+                        labeled_button(
+                            self.direction,
+                            "LTR",
+                            Message::SetDirection(LayoutDirection::Ltr)
+                        ),
+                        labeled_button(
+                            self.direction,
+                            "RTL",
+                            Message::SetDirection(LayoutDirection::Rtl)
+                        ),
+                    ]
+                    .spacing(8),
+                    space().height(Length::Fixed(16.0)),
+                    section_label("Bottom edge"),
+                    row![
+                        edge_button(
+                            self.direction,
+                            "1/3",
+                            SheetEdge::Bottom,
+                            SheetSize::OneThird
+                        ),
+                        edge_button(self.direction, "1/2", SheetEdge::Bottom, SheetSize::Half),
+                        edge_button(
+                            self.direction,
+                            "2/3",
+                            SheetEdge::Bottom,
+                            SheetSize::TwoThirds
+                        ),
+                    ]
+                    .spacing(8),
+                    space().height(Length::Fixed(8.0)),
+                    section_label("Top edge"),
+                    row![
+                        edge_button(self.direction, "1/3", SheetEdge::Top, SheetSize::OneThird),
+                        edge_button(self.direction, "1/2", SheetEdge::Top, SheetSize::Half),
+                    ]
+                    .spacing(8),
+                    space().height(Length::Fixed(8.0)),
+                    section_label("Start edge (LTR=left, RTL=right)"),
+                    row![
+                        edge_button(self.direction, "1/3", SheetEdge::Start, SheetSize::OneThird),
+                        edge_button(
+                            self.direction,
+                            "280 px",
+                            SheetEdge::Start,
+                            SheetSize::Pixels(280.0)
+                        ),
+                    ]
+                    .spacing(8),
+                    space().height(Length::Fixed(8.0)),
+                    section_label("End edge (LTR=right, RTL=left)"),
+                    row![
+                        edge_button(
+                            self.direction,
+                            "Ratio(0.4)",
+                            SheetEdge::End,
+                            SheetSize::Ratio(0.4)
+                        ),
+                        edge_button(
+                            self.direction,
+                            "280 px",
+                            SheetEdge::End,
+                            SheetSize::Pixels(280.0)
+                        ),
+                    ]
+                    .spacing(8),
                 ]
                 .spacing(8),
-                space().height(Length::Fixed(16.0)),
-                section_label("Bottom edge"),
-                row![
-                    edge_button(
-                        self.direction,
-                        "1/3",
-                        SheetEdge::Bottom,
-                        SheetSize::OneThird
-                    ),
-                    edge_button(self.direction, "1/2", SheetEdge::Bottom, SheetSize::Half),
-                    edge_button(
-                        self.direction,
-                        "2/3",
-                        SheetEdge::Bottom,
-                        SheetSize::TwoThirds
-                    ),
-                ]
-                .spacing(8),
-                space().height(Length::Fixed(8.0)),
-                section_label("Top edge"),
-                row![
-                    edge_button(self.direction, "1/3", SheetEdge::Top, SheetSize::OneThird),
-                    edge_button(self.direction, "1/2", SheetEdge::Top, SheetSize::Half),
-                ]
-                .spacing(8),
-                space().height(Length::Fixed(8.0)),
-                section_label("Start edge (LTR=left, RTL=right)"),
-                row![
-                    edge_button(self.direction, "1/3", SheetEdge::Start, SheetSize::OneThird),
-                    edge_button(
-                        self.direction,
-                        "280 px",
-                        SheetEdge::Start,
-                        SheetSize::Pixels(280.0)
-                    ),
-                ]
-                .spacing(8),
-                space().height(Length::Fixed(8.0)),
-                section_label("End edge (LTR=right, RTL=left)"),
-                row![
-                    edge_button(
-                        self.direction,
-                        "Ratio(0.4)",
-                        SheetEdge::End,
-                        SheetSize::Ratio(0.4)
-                    ),
-                    edge_button(
-                        self.direction,
-                        "280 px",
-                        SheetEdge::End,
-                        SheetSize::Pixels(280.0)
-                    ),
-                ]
-                .spacing(8),
-            ]
-            .spacing(8),
+            )
+            .padding(32)
+            .width(Length::Fill),
         )
-        .padding(32)
-        .width(Length::Fill)
         .height(Length::Fill);
 
         let mut layout = AppLayout::new(body.into())

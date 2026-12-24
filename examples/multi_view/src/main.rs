@@ -30,7 +30,7 @@ enum ViewId {
 }
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     Switch(ViewId),
 
     // Search view
@@ -45,7 +45,7 @@ enum Message {
     Ignored,
 }
 
-struct App {
+pub(crate) struct App {
     active: ViewId,
 
     // Search-view state
@@ -102,7 +102,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         let side_bar = app_side_bar(
             SideBar {
                 items: vec![

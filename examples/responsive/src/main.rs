@@ -35,7 +35,7 @@ use snora::{
 const SIDEBAR_COLLAPSE_WIDTH: f32 = 600.0;
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     #[allow(dead_code)]
     HeaderAction(snora::MenuAction<(), ()>),
     SidebarItemPressed,
@@ -48,7 +48,7 @@ enum Message {
 struct View;
 
 #[derive(Default)]
-struct App;
+pub(crate) struct App;
 
 impl App {
     fn update(&mut self, msg: Message) -> Task<Message> {
@@ -76,7 +76,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         responsive_render(|width| {
             let header = app_header(
                 "snora — responsive",

@@ -29,7 +29,7 @@ use snora::{
 };
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     SelectView(ViewId),
     // Header has an empty menu list here, so no MenuAction variant is
     // needed. See the `header_menu` example for the menu-driven case.
@@ -51,7 +51,7 @@ enum ViewId {
     Settings,
 }
 
-struct App {
+pub(crate) struct App {
     active: ViewId,
 }
 
@@ -90,7 +90,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         // Header — bold title on the start edge, no menus, no end controls.
         let header = app_header(
             "snora — skeleton",

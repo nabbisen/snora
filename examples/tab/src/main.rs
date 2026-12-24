@@ -40,7 +40,7 @@ enum WorkspaceTab {
 }
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     TabAction(TabAction<WorkspaceTab>),
     SetDirection(LayoutDirection),
     KeyPressed(keyboard::Key, keyboard::Modifiers),
@@ -48,7 +48,7 @@ enum Message {
     Ignored,
 }
 
-struct App {
+pub(crate) struct App {
     active_tab: WorkspaceTab,
     direction: LayoutDirection,
 }
@@ -88,7 +88,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         let tabs = TabBar {
             tabs: vec![
                 Tab {

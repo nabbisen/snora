@@ -23,7 +23,7 @@ use iced::{
 use snora::{AppLayout, Dialog, render};
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     Open,
     CloseModals,
     /// A key press, for Tab.
@@ -32,7 +32,7 @@ enum Message {
 }
 
 #[derive(Default)]
-struct App {
+pub(crate) struct App {
     open: bool,
 }
 
@@ -63,7 +63,7 @@ impl App {
         })
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         let body = container(
             column![
                 text("Dialog demo").size(28),

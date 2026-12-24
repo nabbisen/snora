@@ -30,7 +30,7 @@ use snora::{
 };
 
 #[derive(Debug, Clone)]
-enum Message {
+pub(crate) enum Message {
     Flip,
     ShowToast,
     Dismiss(u64),
@@ -44,7 +44,7 @@ enum Message {
     Ignored,
 }
 
-struct App {
+pub(crate) struct App {
     direction: LayoutDirection,
     toasts: Vec<Toast<Message>>,
     next_id: u64,
@@ -101,7 +101,7 @@ impl App {
         ])
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self) -> Element<'_, Message> {
         // Header — title on the start edge, a "Flip" button on the end
         // edge. The start / end resolution is done inside `app_header`
         // based on the direction we pass.
