@@ -261,6 +261,63 @@ fn the_unstyled_bar_wraps_too_at_the_hosts_larger_text() {
     }
 }
 
+/// **The gaps are the bar's gap, on a row and between rows** (RFC-158 R-2: the tab bar is built on the one wrapping row, `FlowRow`, and
+/// keeps the pixels it had). Tabs follow each other one gap apart, in a row of a wrapped bar and in a bar that fits, and the next row
+/// starts one gap below the one before: the design bar's gap is `Spacing::xs`, the unstyled bar's is 2 px.
+#[test]
+fn tabs_are_one_gap_apart_on_a_row_and_rows_are_one_gap_apart() {
+    let tokens = Tokens::light().with_text_scale(TextScale::Percent200);
+    let wrapped = tokens.spacing.xs;
+    for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+        for (label, el, gap) in [
+            ("design", designed(&tokens, 8, 0, dir), wrapped),
+            (
+                "design, fits",
+                designed(&Tokens::light(), 4, 0, dir),
+                Tokens::light().spacing.xs,
+            ),
+            ("unstyled", plain(4, 0, dir), 2.0),
+        ] {
+            let mut rig = Rig::sized(el, WINDOW);
+            let tabs = focus_order(&mut rig);
+            let mut seen_next_row = false;
+            let mut seen_same_row = false;
+            for pair in tabs.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                if (a.y - b.y).abs() < 1.0 {
+                    let between = match dir {
+                        LayoutDirection::Ltr => b.x - (a.x + a.width),
+                        LayoutDirection::Rtl => a.x - (b.x + b.width),
+                    };
+                    assert!(
+                        (between - gap).abs() < 0.5,
+                        "{label} {dir:?}: tabs {a:?} {b:?} are {between} apart, not {gap}"
+                    );
+                    seen_same_row = true;
+                } else {
+                    let below = b.y - (a.y + a.height);
+                    assert!(
+                        (below - gap).abs() < 0.5,
+                        "{label} {dir:?}: the next row is {below} below, not {gap}"
+                    );
+                    seen_next_row = true;
+                }
+            }
+            // The wrapped bar must show both gaps, or the test read nothing about the second.
+            assert!(
+                seen_same_row && (seen_next_row == (label == "design")),
+                "{label} {dir:?}: expected {} (rows {:?})",
+                if label == "design" {
+                    "a wrapped bar"
+                } else {
+                    "one row"
+                },
+                rows(&tabs)
+            );
+        }
+    }
+}
+
 /// A bar that fits is one row, tabs in order from the start edge.
 #[test]
 fn a_bar_that_fits_is_one_row() {

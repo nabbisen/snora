@@ -28,7 +28,8 @@ use iced::{
 
 use snora_core::{LayoutDirection, TabAction, TabBar};
 
-use crate::direction::{LogicalRow, row_dir};
+use crate::direction::LogicalRow;
+use crate::flow_row::FlowRow;
 use crate::icon::icon_beside_label;
 use crate::style::{ControlGeometry, control, page_background};
 
@@ -142,10 +143,9 @@ where
     // tab's state.
     // **A bar whose tabs do not fit continues on a further row** (RFC-144 step 2): no tab is squeezed, scrolled out of sight or
     // cut, because a reader who cannot see that a tab exists cannot know it is missing. Each row starts at the start edge.
-    let mut tab_row = LogicalRow::new(direction)
-        .spacing(geometry.bar_gap)
-        .wrapping(geometry.bar_gap)
-        .align_y(Center);
+    let mut tab_row = FlowRow::new(geometry.bar_gap, geometry.bar_gap)
+        .align_y(Center)
+        .mirrored(direction == LayoutDirection::Rtl);
 
     // What the bar's tabs are called, named once, which is how a pressed one is told apart after a rebuild: each tab takes the next
     // place (RFC-157 R-3).
@@ -170,9 +170,8 @@ where
         ));
     }
 
-    // Leave the trailing edge fillable so the row hugs the start edge
-    // without stretching tabs.
-    let body = row_dir(direction, tab_row, space().width(Length::Fill));
+    // The row is as wide as the bar, so it hugs the start edge without stretching tabs.
+    let body = tab_row;
 
     // The bar's horizontal padding belongs to the row of tabs, not to the
     // bar: the rule below is the bar's bottom *edge*, so it spans the
