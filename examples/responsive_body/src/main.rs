@@ -81,32 +81,6 @@ fn tab_order(direction: LayoutDirection, row: bool) -> Vec<usize> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// All four combinations this example claims to handle correctly
-    /// (RFC-051 AC-4): both widths (`row` = horizontal / not-`row` =
-    /// stacked), both `LayoutDirection` values. Run with
-    /// `cargo test -p snora-example-responsive-body`.
-    #[test]
-    fn row_order_reverses_under_rtl_only() {
-        assert_eq!(tab_order(LayoutDirection::Ltr, true), vec![0, 1, 2]);
-        assert_eq!(tab_order(LayoutDirection::Rtl, true), vec![2, 1, 0]);
-    }
-
-    #[test]
-    fn column_order_is_unaffected_by_direction() {
-        assert_eq!(tab_order(LayoutDirection::Ltr, false), vec![0, 1, 2]);
-        assert_eq!(
-            tab_order(LayoutDirection::Rtl, false),
-            vec![0, 1, 2],
-            "a vertical stack reads top-to-bottom under Rtl exactly as under Ltr — \
-             mirroring it was this example's original bug"
-        );
-    }
-}
-
 #[derive(Debug, Clone)]
 enum Message {
     Flip,
@@ -237,4 +211,30 @@ fn main() -> iced::Result {
         .title(|_: &App| String::from("snora — responsive body"))
         .subscription(App::subscription)
         .run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// All four combinations this example claims to handle correctly
+    /// (RFC-051 AC-4): both widths (`row` = horizontal / not-`row` =
+    /// stacked), both `LayoutDirection` values. Run with
+    /// `cargo test -p snora-example-responsive-body`.
+    #[test]
+    fn row_order_reverses_under_rtl_only() {
+        assert_eq!(tab_order(LayoutDirection::Ltr, true), vec![0, 1, 2]);
+        assert_eq!(tab_order(LayoutDirection::Rtl, true), vec![2, 1, 0]);
+    }
+
+    #[test]
+    fn column_order_is_unaffected_by_direction() {
+        assert_eq!(tab_order(LayoutDirection::Ltr, false), vec![0, 1, 2]);
+        assert_eq!(
+            tab_order(LayoutDirection::Rtl, false),
+            vec![0, 1, 2],
+            "a vertical stack reads top-to-bottom under Rtl exactly as under Ltr — \
+             mirroring it was this example's original bug"
+        );
+    }
 }
