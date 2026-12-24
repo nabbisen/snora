@@ -126,7 +126,7 @@ where
         header_content = header_content.push(icon_beside_label(ic, geometry.label_size));
     }
     // No literal size (RFC-104): inherited unless the geometry maps it.
-    let mut trigger_label = text(menu.label);
+    let mut trigger_label = text(menu.label).wrapping(iced::widget::text::Wrapping::WordOrGlyph);
     if let Some(size) = geometry.label_size {
         trigger_label = trigger_label.size(size);
     }
@@ -165,7 +165,8 @@ where
             if let Some(ref ic) = item.icon {
                 btn_content = btn_content.push(icon_beside_label(ic, geometry.label_size));
             }
-            let mut item_label = text(item.label);
+            let mut item_label =
+                text(item.label).wrapping(iced::widget::text::Wrapping::WordOrGlyph);
             if let Some(size) = geometry.label_size {
                 item_label = item_label.size(size);
             }

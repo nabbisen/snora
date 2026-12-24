@@ -153,7 +153,8 @@ fn progress_content<'a, Message: 'a>(
             .size(style::text::body_size(t))
             .color(style::color::to_iced_color(t.palette.text_primary))
             .width(Length::Fill)
-            .align_x(start_aligned(direction)),
+            .align_x(start_aligned(direction))
+            .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
         bar(t, display_value, tone, direction),
     ]
     .spacing(crate::sound::length(t.spacing.xs))

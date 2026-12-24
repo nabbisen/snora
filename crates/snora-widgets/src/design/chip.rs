@@ -303,7 +303,9 @@ pub fn filter<'a, Message: Clone + 'a>(
     Chip {
         control: design_control(
             tokens,
-            text(label.into()).size(style::text::label_size(tokens)),
+            text(label.into())
+                .size(style::text::label_size(tokens))
+                .wrapping(Wrapping::WordOrGlyph),
             move |_theme: &Theme, status| style_fn(&t, status),
             tokens.palette.background,
         )
@@ -350,13 +352,17 @@ pub fn filter<'a, Message: Clone + 'a>(
 #[must_use]
 pub fn tag<'a, Message: 'a>(tokens: &Tokens, label: impl Into<String>) -> Element<'a, Message> {
     let t = tokens.clone();
-    container(text(label.into()).size(style::text::label_size(tokens)))
-        .padding([
-            crate::sound::length(tokens.spacing.xs),
-            crate::sound::length(tokens.spacing.sm),
-        ])
-        .style(move |_theme: &Theme| style::chip::tag(&t))
-        .into()
+    container(
+        text(label.into())
+            .size(style::text::label_size(tokens))
+            .wrapping(Wrapping::WordOrGlyph),
+    )
+    .padding([
+        crate::sound::length(tokens.spacing.xs),
+        crate::sound::length(tokens.spacing.sm),
+    ])
+    .style(move |_theme: &Theme| style::chip::tag(&t))
+    .into()
 }
 
 /// A chip with a separate remove button.
@@ -447,7 +453,9 @@ fn build_removable<'a, Message: Clone + 'a>(
     let radius = unwrapped_pill_radius(tokens);
     let label_btn = design_control(
         tokens,
-        text(label.into()).size(style::text::label_size(tokens)),
+        text(label.into())
+            .size(style::text::label_size(tokens))
+            .wrapping(Wrapping::WordOrGlyph),
         move |_theme: &Theme, status| {
             let mut s = style_fn(&t_label, status);
             s.border.radius = radius.into();

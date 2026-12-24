@@ -265,7 +265,7 @@ where
     CrumbId: Clone + Debug + 'a,
     F: Fn(BreadcrumbAction<CrumbId>) -> Message + 'a,
 {
-    let mut label = text(crumb.label);
+    let mut label = text(crumb.label).wrapping(iced::widget::text::Wrapping::WordOrGlyph);
     if let Some(size) = label_size {
         label = label.size(size);
     }

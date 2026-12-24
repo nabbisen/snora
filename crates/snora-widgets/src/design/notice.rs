@@ -242,7 +242,9 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
                         // No color of its own (RFC-128): the ghost style draws the label in
                         // `palette.accent`, a declared text pair. The tone shows in the bar and
                         // the border, which are not text.
-                        text(act.label).size(style::text::label_size(t)),
+                        text(act.label)
+                            .size(style::text::label_size(t))
+                            .wrapping(Wrapping::WordOrGlyph),
                         move |_theme: &Theme, status| style::button::ghost(&tok, status),
                         t.palette.surface,
                     )

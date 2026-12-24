@@ -217,7 +217,7 @@ where
     }
     // No literal size: the label inherits the host's `default_text_size`
     // unless the caller's geometry maps it to a token role (RFC-104).
-    let mut label = text(tab.label);
+    let mut label = text(tab.label).wrapping(iced::widget::text::Wrapping::WordOrGlyph);
     if let Some(size) = label_size {
         label = label.size(size);
     }

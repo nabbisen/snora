@@ -131,10 +131,12 @@ where
     // Start group: [title, gap, menus...].
     // The weight stays; the size does not (RFC-104). Without a mapped
     // size the title inherits the host's `default_text_size`.
-    let mut title_text = text(title).font(iced::Font {
-        weight: iced::font::Weight::Bold,
-        ..Default::default()
-    });
+    let mut title_text = text(title)
+        .font(iced::Font {
+            weight: iced::font::Weight::Bold,
+            ..Default::default()
+        })
+        .wrapping(iced::widget::text::Wrapping::WordOrGlyph);
     if let Some(size) = geometry.title_size {
         title_text = title_text.size(size);
     }

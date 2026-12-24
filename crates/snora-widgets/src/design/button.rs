@@ -86,7 +86,9 @@ fn make_button<'a, Message: Clone + 'a>(
     Button {
         control: design_control(
             tokens,
-            text(label.into()).size(style::text::label_size(tokens)),
+            text(label.into())
+                .size(style::text::label_size(tokens))
+                .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
             move |_theme: &Theme, status| style_fn(&t, status),
             tokens.palette.background,
         )
