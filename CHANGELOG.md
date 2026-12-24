@@ -27,6 +27,25 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A long name is shown whole, and it no longer takes the room of what comes after it (RFC-158).** A file name, a path or a long
+  title with no spaces in it used to be cut at the edge of its line with no sign that anything was missing, and a long title could push a
+  header's menus and end controls, or a notice's buttons, out of the window. **From this release** every name snora draws breaks
+  between words, and inside a word only when the word is wider than its line, and **the name no longer takes the room of what comes
+  after it**:
+  - **A header that does not fit continues on a second line.** The title, then the menus, then the end controls; each line starts at the
+    start edge, the end controls sit at the end edge of the line they land on, and an open menu is still under its own title.
+  - **A breadcrumb trail that does not fit continues on a further line**, breaking between crumbs, and the current page lines up with
+    the crumbs above it.
+  - **A notice's buttons go below its message** when a word of the message would otherwise be broken to make room for them, or when the
+    notice is shorter that way: a wider window never makes a notice taller. A Japanese message, which has no spaces but wraps, is not
+    taken for one long word.
+  - **Where everything fits nothing moves**: a header, a trail, a tab bar or a notice that fits on one line has the pixels it had.
+
+  **There is nothing to do for an application**, and no new setting: no signature changes. `snora::control` takes the content the
+  application gives it; a long label there is the application's to shape.
+
 ### Removed
 
 - **In `snora-interaction`, for its direct users only:** `Control::on_focus_change`, `ToastStack::report` and `ToastReport`, deprecated in 0.73.0
