@@ -34,6 +34,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   A toast is still held while the pointer or the keyboard is on it: the stack does that itself, without telling the application. **There is nothing
   to do for an application.** A direct user of `snora-interaction` who needs a control's focus messages is asked to tell us.
 
+### Fixed
+
+- **A dialog that does not fit now scrolls, and no button is lost for want of room (RFC-159).** With a long message or large text, the
+  buttons at the end of a dialog were squeezed to nothing: not drawn, yet Tab stopped on them and Enter pressed them. The dialog is now
+  at most as tall as the window and scrolls what does not fit, as a sheet does: Tab brings the focused control into view, and Page Up,
+  Page Down, Home and End scroll it. A click outside still closes it and the wheel over the dim still does nothing. A dialog that
+  fits is where and as big as it was, and so is one whose content has a scroll area of its own.
+
 ## [0.75.0] — 2026-12-23
 
 **Upgrading from 0.74:** read the [0.74 → 0.75 migration guide](docs/src/guides/migration-0.74-to-0.75.md).
