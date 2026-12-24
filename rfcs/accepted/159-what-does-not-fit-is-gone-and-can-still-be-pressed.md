@@ -109,3 +109,6 @@ accepted rule where the measurement found that the text did not reach:
 - **A-4. A dialog that scrolls may be as tall as the window.** A sheet leaves a strip of dim because it covers the window from side to side; a dialog keeps its sides.
 
 **Recorded as a limit:** the scrollbar is on the right under right-to-left too, as the sheet's is.
+
+**Recorded as a limit (owner, 2026-12-24: "Yes to both."): a tab bar does not scroll.** It wraps, and with very many tabs it is taller than the window. 20 tabs with short names are whole at every text size in 800 × 600 and 480 × 640 px;
+of 24, the last few are below the edge at 175 and 200 % in the smaller window. The accessibility guide says so, and the ROADMAP names the trigger: an adopter needs more tabs than fit.

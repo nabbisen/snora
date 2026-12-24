@@ -62,6 +62,7 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 |---|---|
 | A caption role (about 12 px) and a monospace role in the typography tokens (apimokka, 2026-12-15, the first to raise it; not asked for) | a second team needs them |
 | Type-ahead in menus, and arrow keys in the tab bar (RFC-116 L-10, L-11) | an adopter asks |
+| A tab bar for very many tabs, which keeps each in reach when they are taller than the window together (RFC-159; owner, 2026-12-24). 20 short names fit at 200 % text in 480 × 640 px | an adopter needs more tabs than fit |
 | A public way for an application to declare its structure to the focus rule: a container that stays when emptied, and controls that go together (RFC-120; owner, 2026-11-08) | an adopter asks |
 | A name shown when the keyboard reaches an icon-only (`Tooltip`) rail item (RFC-116 L-5; owner, 2026-11-08). The rail with names beneath the icons, the default, shows every name | an iced release whose tooltips open on focus, or an adopter whose keyboard readers use the icon-only rail |
 | F6 returning to the control last focused in a zone, rather than its first (RFC-126 Q-2) | an adopter asks |

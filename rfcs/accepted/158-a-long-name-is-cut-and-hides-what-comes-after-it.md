@@ -133,3 +133,11 @@ characters was then 125 px tall in a 560 px window and 499 px tall in a 640 px o
 **A-3. RFC-159's R-3 lands after all of Unit 1, and not only after the header and the breadcrumb.** R-3 takes the Tab stop from a control with no visible size. The notice's dismiss button is one too (a long action
 label leaves it 0 px), so a reader could no longer dismiss the notice from the keyboard.
 - The owner's ruling (0.76 waits) was asked for the header and the breadcrumb. The notice is the same case, and Unit 1 is one piece of work, so 0.76 waits for the unit.
+
+## Amendment after Unit 1 (architect, 2026-12-24; the picture accepted by the owner the same day: "Yes to both.")
+
+**A-4. A notice's dismiss button keeps its place at the end, beside the action, and the action's label yields.** Unit 0's picture of a 66-character label had the × on a line of its own. Built that way, a notice was
+taller in some wider windows, for the same reason as in A-2.
+
+**A-2 is made simpler: the buttons go below when a word would be broken beside them, or when the notice is then shorter.** It no longer matters whether the word fits below. With that, no notice is taller in
+a wider window, from 300 to 1000 px in steps of 7 px, Japanese text included.
