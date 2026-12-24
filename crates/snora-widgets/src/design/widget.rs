@@ -179,6 +179,7 @@ where
 fn header_geometry(tokens: &Tokens) -> HeaderGeometry {
     HeaderGeometry {
         gap: crate::sound::length(tokens.spacing.md),
+        line_gap: crate::sound::length(tokens.spacing.xs),
         pad_x: crate::sound::length(tokens.spacing.lg),
         pad_y: crate::sound::length(tokens.spacing.sm),
         radius: crate::sound::length(tokens.radius.sm),

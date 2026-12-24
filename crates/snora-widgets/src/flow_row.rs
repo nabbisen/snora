@@ -9,26 +9,32 @@
 //!
 //! So this lays out like `Row::wrap`, one line at a time: each child is asked for its size in a whole line, placed from the start
 //! edge, and the one that does not fit starts the next line. It is **the only wrapping row** in the crate: the header, the
-//! breadcrumb, the tab bar and the notice's buttons are built on it, and `LogicalRow` has no `wrapping` of its own.
+//! breadcrumb and the tab bar are built on it, and `LogicalRow` has no `wrapping` of its own.
 //!
 //! - **Where everything fits on one line** the children are where a row with a filler put them: from the start edge, at the gaps
 //!   they were given, and the last one (when [`pin_last`](FlowRow::pin_last)) at the end edge. A bar that fits has the pixels it had.
 //! - **Each line starts at the start edge** (the right edge under right to left), and the children stay in the order of the tree, so
 //!   Tab goes line by line, start to end, and a change of direction keeps every child's state.
 //! - **The last child, when `pin_last`, is at the end edge of the row**, on the line it lands on.
-//! - **`Fill` wide** (the default) the row is as wide as the room it is given; **`Shrink`** ([`hugging`](FlowRow::hugging)) it is as
-//!   wide as its widest line, up to that room, which is what a group of buttons beside a message needs.
+//! - **As wide as the room it is given**, so a last child can sit at the end edge.
 
 use iced::{Alignment, Element, Length, Point, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 
+#[derive(Clone, Copy)]
+struct Slot {
+    gap: Option<f32>,
+    indent: f32,
+}
+
 /// `children`, in a row that continues on further lines.
 pub(crate) struct FlowRow<'a, Message> {
     children: Vec<Element<'a, Message>>,
-    /// The gap before each child when it follows another on the same line (`None`: the row's `spacing`).
-    gaps: Vec<Option<f32>>,
+    /// Per child: the gap before it when it follows another on the same line (`None`: the row's `spacing`), and how far in from the
+    /// start edge it begins when it starts a later line.
+    slots: Vec<Slot>,
     spacing: f32,
     line_gap: f32,
     align: Alignment,
@@ -41,7 +47,7 @@ impl<'a, Message> FlowRow<'a, Message> {
     pub(crate) fn new(spacing: f32, line_gap: f32) -> Self {
         Self {
             children: Vec::new(),
-            gaps: Vec::new(),
+            slots: Vec::new(),
             spacing,
             line_gap,
             align: Alignment::Start,
@@ -54,7 +60,35 @@ impl<'a, Message> FlowRow<'a, Message> {
     #[must_use]
     pub(crate) fn push(mut self, child: impl Into<Element<'a, Message>>) -> Self {
         self.children.push(child.into());
-        self.gaps.push(None);
+        self.slots.push(Slot {
+            gap: None,
+            indent: 0.0,
+        });
+        self
+    }
+
+    /// Adds a child that, when it starts a **further** line, begins `indent` in from the start edge (the first line is not indented:
+    /// a row that fits keeps its pixels). It is how a plain text lines up with the words of the buttons above it, which have
+    /// padding the text has not.
+    #[must_use]
+    pub(crate) fn push_indented(
+        mut self,
+        indent: f32,
+        child: impl Into<Element<'a, Message>>,
+    ) -> Self {
+        self.children.push(child.into());
+        self.slots.push(Slot { gap: None, indent });
+        self
+    }
+
+    /// Adds a child with `gap` before it when it follows another on the same line.
+    #[must_use]
+    pub(crate) fn push_after(mut self, gap: f32, child: impl Into<Element<'a, Message>>) -> Self {
+        self.children.push(child.into());
+        self.slots.push(Slot {
+            gap: Some(gap),
+            indent: 0.0,
+        });
         self
     }
 
@@ -69,6 +103,13 @@ impl<'a, Message> FlowRow<'a, Message> {
     #[must_use]
     pub(crate) fn mirrored(mut self, mirrored: bool) -> Self {
         self.mirrored = mirrored;
+        self
+    }
+
+    /// The last child is at the end edge of the row, on the line it lands on.
+    #[must_use]
+    pub(crate) fn pin_last(mut self) -> Self {
+        self.pin_last = true;
         self
     }
 }
@@ -101,26 +142,38 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for FlowRow<'_, Message> {
         let line_width = max.width;
         let loose = layout::Limits::new(Size::ZERO, Size::new(line_width, max.height));
 
-        let nodes: Vec<layout::Node> = self
+        let mut nodes: Vec<layout::Node> = self
             .children
             .iter_mut()
             .zip(&mut tree.children)
             .map(|(child, state)| child.as_widget_mut().layout(state, renderer, &loose))
             .collect();
 
-        // Lines: the child that does not fit starts the next line, as `Row::wrap` does.
+        // Lines: the child that does not fit starts the next line, as `Row::wrap` does. A child that begins a further line with an
+        // indent is laid out again in the room the indent leaves.
         let mut lines: Vec<Vec<usize>> = vec![Vec::new()];
         let mut x = 0.0_f32;
         let mut xs = vec![0.0_f32; nodes.len()];
-        for (i, node) in nodes.iter().enumerate() {
-            let w = node.bounds().width;
-            let gap = self.gaps[i].unwrap_or(self.spacing);
+        for i in 0..nodes.len() {
+            let w = nodes[i].bounds().width;
+            let slot = self.slots[i];
+            let gap = slot.gap.unwrap_or(self.spacing);
             let line = lines.last_mut().expect("there is a line");
             let at = if line.is_empty() { 0.0 } else { x + gap };
             if !line.is_empty() && at + w > line_width + 0.01 {
+                let mut start = 0.0;
+                if slot.indent > 0.0 {
+                    let room = Size::new((line_width - slot.indent).max(0.0), max.height);
+                    nodes[i] = self.children[i].as_widget_mut().layout(
+                        &mut tree.children[i],
+                        renderer,
+                        &layout::Limits::new(Size::ZERO, room),
+                    );
+                    start = slot.indent;
+                }
                 lines.push(vec![i]);
-                xs[i] = 0.0;
-                x = w;
+                xs[i] = start;
+                x = start + nodes[i].bounds().width;
             } else {
                 line.push(i);
                 xs[i] = at;

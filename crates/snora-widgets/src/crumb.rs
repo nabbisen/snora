@@ -27,6 +27,7 @@ use iced::{
 use snora_core::{BreadcrumbAction, Crumb, LayoutDirection};
 
 use crate::direction::LogicalRow;
+use crate::flow_row::FlowRow;
 use crate::style::{ControlGeometry, control, page_background};
 
 /// Geometry parameters [`build_breadcrumb`] takes, letting
@@ -151,14 +152,16 @@ where
     // `Fill` wide, so the trail starts at the start edge of its bar: a trail
     // as wide as its content would be reflected about its own width and stay
     // at the left under RTL.
-    let mut trail = LogicalRow::new(direction)
-        .width(Length::Fill)
-        .spacing(geometry.gap)
-        .align_y(Center);
+    // **A trail that does not fit continues on a further line** (RFC-158 R-2), breaking between crumbs: each crumb is a unit with
+    // the separator that follows it, which stays with it, and the crumb is what yields (it wraps) when the unit is wider than the line.
+    let mut trail = FlowRow::new(geometry.gap, 2.0)
+        .align_y(iced::Alignment::Center)
+        .mirrored(direction == LayoutDirection::Rtl);
 
     let last = crumbs.len().saturating_sub(1);
     for (i, (index, crumb, deeper)) in crumbs.into_iter().enumerate() {
-        trail = trail.push(render_crumb(
+        let is_leaf = crumb.is_leaf;
+        let crumb = render_crumb(
             // In Tab order the deeper crumbs come after this one, under both
             // directions (RFC-132).
             (crumb, index, (0, deeper)),
@@ -168,7 +171,7 @@ where
             geometry.btn_radius,
             geometry.label_size,
             geometry.control,
-        ));
+        );
         if i < last {
             // The separator follows the crumbs' own size (RFC-104).
             let share = geometry.separator_share;
@@ -178,7 +181,15 @@ where
             if let Some(size) = geometry.label_size {
                 glyph = glyph.size(size);
             }
-            trail = trail.push(glyph);
+            let unit = LogicalRow::new(direction)
+                .spacing(geometry.gap)
+                .align_y(Center)
+                .push(crumb)
+                .push(glyph)
+                .first_yields();
+            trail = place(trail, is_leaf, geometry.btn_pad_x, unit);
+        } else {
+            trail = place(trail, is_leaf, geometry.btn_pad_x, crumb);
         }
     }
 
@@ -246,6 +257,22 @@ pub(crate) fn crumb_rule_style(theme: &Theme) -> container::Style {
         )),
         snap: true,
         ..container::Style::default()
+    }
+}
+
+/// Puts a unit of the trail in the flow. **The current page is plain text and the ancestors are buttons with padding**, so when a
+/// line begins with the current page its words would start `pad` before the words of the crumbs above it. On a further line it
+/// is indented by that padding, so the words line up; on the first line it is not, so a trail that fits has the pixels it had.
+fn place<'a, Message: 'a>(
+    trail: FlowRow<'a, Message>,
+    is_leaf: bool,
+    pad: f32,
+    unit: impl Into<Element<'a, Message>>,
+) -> FlowRow<'a, Message> {
+    if is_leaf {
+        trail.push_indented(pad, unit)
+    } else {
+        trail.push(unit)
     }
 }
 

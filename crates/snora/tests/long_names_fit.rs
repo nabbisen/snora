@@ -424,6 +424,12 @@ struct Verdict {
     squeezed: Vec<String>,
 }
 
+impl Verdict {
+    fn clean(&self) -> bool {
+        !self.cut && self.gone.is_empty() && self.squeezed.is_empty()
+    }
+}
+
 fn with_parent(sf: &Surface, el: Element<'static, M>) -> Element<'static, M> {
     if sf.parent > 0.0 {
         container(el).width(Length::Fixed(sf.parent)).into()
@@ -682,24 +688,323 @@ fn the_reading_sees_what_it_looks_for() {
 
 // ---- the grid ----------------------------------------------------------------------------------------------------------------
 
-/// `Wrapping::WordOrGlyph` on every name (R-1): no name is cut, in the surfaces whose room does not depend on what is beside them.
-/// (Where the name is not cut because of what is beside it, the next commit's work: a menu's title and the last crumb at 320 px, and
-/// a trail of seven crumbs.)
+/// **No name is cut and nothing beside it is pushed out** (RFC-158 R-1, R-2): the whole grid, for the header, the breadcrumb, the tab
+/// bar and the controls.
 #[test]
-fn no_name_is_cut() {
-    let cells = grid(|sf| {
-        !matches!(
-            sf.key,
-            "header: a menu's title"
-                | "breadcrumb: the last crumb (the page the reader is on)"
-                | "breadcrumb: seven crumbs"
-        )
-    });
+fn no_name_is_cut_and_nothing_beside_it_is_pushed_out() {
+    let cells = grid(|_| true);
     let total = cells.len();
     let bad = cells
         .into_iter()
-        .filter(|(_, v)| v.cut)
+        .filter(|(_, v)| !v.clean())
         .map(|(d, v)| format!("{d}: {v:?}"))
         .collect();
-    assert_none("a name is cut", total, bad);
+    assert_none(
+        "a name is cut, or something beside it is pushed out",
+        total,
+        bad,
+    );
+}
+
+// ---- what the bars do when they continue on a further line --------------------------------------------------------------------
+
+fn centre(b: &Rectangle) -> iced::Point {
+    iced::Point::new(b.x + b.width / 2.0, b.y + b.height / 2.0)
+}
+
+/// The start edge of a box: its left edge under left to right, its right edge under right to left.
+fn start_edge(b: &Rectangle, dir: LayoutDirection) -> f32 {
+    match dir {
+        Ltr => b.x,
+        Rtl => b.x + b.width,
+    }
+}
+
+/// The distance from `from`'s start edge to `to`'s, **toward the end**: positive when `to` is further along the line.
+fn along(from: &Rectangle, to: &Rectangle, dir: LayoutDirection) -> f32 {
+    match dir {
+        Ltr => to.x - from.x,
+        Rtl => from.x + from.width - (to.x + to.width),
+    }
+}
+
+/// The focus target whose box holds the text run `name`: the control that text is in.
+fn control_of(r: &mut Rig<M>, name: &str) -> Option<Rectangle> {
+    let runs = r.text_runs();
+    let at = centre(find(&runs, name)?);
+    r.targets()
+        .into_iter()
+        .rev()
+        .map(|t| t.bounds)
+        .find(|b| b.contains(at))
+}
+
+const STEPS: [(f32, TextScale); 3] = [
+    (800.0, TextScale::Percent100),
+    (480.0, TextScale::Percent200),
+    (320.0, TextScale::Percent200),
+];
+
+/// **An open menu sits under its own title wherever the title is** (RFC-158 R-2): on the second line of a header that did not fit,
+/// the menu's first item is where it is under the title of a header that is on one line: the same distance from the title's start
+/// edge (both directions), the same distance below the title's bottom, at the same text step. The header is shown to have continued on a second line (the
+/// menus are below the title) in the cells that are meant to.
+#[test]
+fn an_open_menu_sits_under_its_own_title_on_the_second_line() {
+    for path in [Path::Engine, Path::Design] {
+        for dir in [Ltr, Rtl] {
+            for (which, label, item) in [(0u8, "File", "Open"), (1u8, "Edit", "Undo")] {
+                for (width, scale) in STEPS {
+                    let cx = cx_for(path, dir, scale, PROSE);
+                    let here = format!(
+                        "{path:?} {dir:?} menu {label} at {width} px {} %",
+                        scale.percent()
+                    );
+                    // Where the menu is, in a window that is wide enough for one line (at the same text step: the offsets grow with it).
+                    let place = |width: f32| {
+                        let el = header(&cx, two_menus(), PROSE, Some(leak(which)));
+                        let mut rig =
+                            Rig::sized_hosted(page(el), Size::new(width, HEIGHT), host_for(&cx));
+                        let runs = rig.text_runs();
+                        let title = *find(&runs, PROSE).expect("the title is drawn");
+                        let t = control_of(&mut rig, label)
+                            .unwrap_or_else(|| panic!("{here}: the title is a control"));
+                        let i = control_of(&mut rig, item)
+                            .unwrap_or_else(|| panic!("{here}: the item is a control"));
+                        (title, t, i)
+                    };
+                    let (_, rt, ri) = place(WIDE);
+                    let reference = (along(&rt, &ri, dir), ri.y - (rt.y + rt.height));
+                    let (title, t, i) = place(width);
+                    let on_second_line = t.y > title.y + title.height - 1.0;
+                    assert_eq!(
+                        on_second_line,
+                        width < 800.0,
+                        "{here}: the menus are on a second line exactly where the header does not fit (title {title:?}, menu {t:?})"
+                    );
+                    let offsets = (along(&t, &i, dir), i.y - (t.y + t.height));
+                    assert!(
+                        (offsets.0 - reference.0).abs() < 0.5
+                            && (offsets.1 - reference.1).abs() < 0.5,
+                        "{here}: the first item is {offsets:?} from its title, on one line it is {reference:?}"
+                    );
+                    assert!(
+                        i.x >= -0.5 && i.x + i.width <= width + 0.5,
+                        "{here}: the item is inside the window {i:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// **Tab and Shift+Tab go through a bar that continues on a further line in the order it is read** (RFC-158 R-2): line by line,
+/// from the start edge to the end edge, and back the same way. The bars are shown to have more than one line.
+#[test]
+fn tab_and_shift_tab_follow_the_lines_of_a_wrapped_header_and_trail() {
+    type Build = fn(&Cx) -> Element<'static, M>;
+    fn h(cx: &Cx) -> Element<'static, M> {
+        header(
+            cx,
+            vec![
+                menu(0, "File", "Open"),
+                menu(1, "Edit", "Undo"),
+                menu(2, "View", "Zoom"),
+            ],
+            PROSE,
+            None,
+        )
+    }
+    fn c(cx: &Cx) -> Element<'static, M> {
+        crumbs(
+            cx,
+            vec![
+                Crumb::ancestor(0u8, "Reports"),
+                Crumb::ancestor(1, "Customer survey results"),
+                Crumb::ancestor(2, "Northern region"),
+                Crumb::leaf(3, PROSE),
+            ],
+        )
+    }
+    let builds: [(&str, Build); 2] = [("header", h), ("trail", c)];
+    for (what, build) in builds {
+        for path in [Path::Engine, Path::Design] {
+            for dir in [Ltr, Rtl] {
+                let cx = cx_for(path, dir, TextScale::Percent150, PROSE);
+                let here = format!("{what}, {path:?} {dir:?}");
+                let mut rig =
+                    Rig::sized_hosted(page(build(&cx)), Size::new(320.0, HEIGHT), host_for(&cx));
+                let targets: Vec<Rectangle> = rig.targets().into_iter().map(|t| t.bounds).collect();
+                let mut lines: Vec<f32> = Vec::new();
+                for t in &targets {
+                    if !lines.iter().any(|y| (y - t.y).abs() < 1.0) {
+                        lines.push(t.y);
+                    }
+                }
+                assert!(
+                    lines.len() >= 2 && targets.len() >= 3,
+                    "{here}: the bar continues on a further line ({} lines, {} controls)",
+                    lines.len(),
+                    targets.len()
+                );
+                for pair in targets.windows(2) {
+                    let (a, b) = (pair[0], pair[1]);
+                    if (a.y - b.y).abs() < 1.0 {
+                        assert!(
+                            along(&a, &b, dir) > 0.0,
+                            "{here}: on one line the next control is further toward the end: {a:?} {b:?}"
+                        );
+                    } else {
+                        assert!(
+                            b.y > a.y,
+                            "{here}: the next control is on a later line: {a:?} {b:?}"
+                        );
+                    }
+                }
+                let mut forward = Vec::new();
+                for _ in 0..targets.len() {
+                    rig.tab(false);
+                    forward.push(rig.focused());
+                }
+                let expected: Vec<Vec<usize>> = (0..targets.len()).map(|i| vec![i]).collect();
+                assert_eq!(
+                    forward, expected,
+                    "{here}: Tab visits the controls in the order of the tree, which is the order they are read"
+                );
+                let mut backward = Vec::new();
+                for _ in 0..targets.len() - 1 {
+                    rig.tab(true);
+                    backward.push(rig.focused());
+                }
+                let expected: Vec<Vec<usize>> =
+                    (0..targets.len() - 1).rev().map(|i| vec![i]).collect();
+                assert_eq!(
+                    backward, expected,
+                    "{here}: Shift+Tab goes back through them the same way"
+                );
+            }
+        }
+    }
+}
+
+/// **When a line of the trail begins with the current page, its words start where the words of the crumbs above it start** (RFC-158
+/// R-2): the crumbs are buttons with padding and the current page is plain text, so without care they are out of line by the padding.
+/// Both directions, both paths, and the five text steps. A trail that is on one line is **not** moved: the current page follows its
+/// separator one gap after it, as a crumb follows its own.
+#[test]
+fn the_current_page_lines_up_with_the_crumbs_above_it() {
+    for path in [Path::Engine, Path::Design] {
+        for dir in [Ltr, Rtl] {
+            for scale in TextScale::ALL {
+                let cx = cx_for(path, dir, scale, PROSE);
+                let here = format!("{path:?} {dir:?} {} %", scale.percent());
+                let trail = |leaf: &'static str| {
+                    crumbs(
+                        &cx,
+                        vec![
+                            Crumb::ancestor(0u8, "Reports"),
+                            Crumb::ancestor(1, "Customer survey results"),
+                            Crumb::leaf(2, leaf),
+                        ],
+                    )
+                };
+                // wrapped: the leaf is too long to follow the second crumb
+                let mut rig =
+                    Rig::sized_hosted(page(trail(PROSE)), Size::new(320.0, HEIGHT), host_for(&cx));
+                let runs = rig.text_runs();
+                let root = *find(&runs, "Reports").unwrap();
+                let leaf = *find(&runs, PROSE).unwrap();
+                assert!(
+                    leaf.y > root.y + root.height - 1.0,
+                    "{here}: the current page begins a further line (root {root:?}, page {leaf:?})"
+                );
+                assert!(
+                    (start_edge(&leaf, dir) - start_edge(&root, dir)).abs() < 0.5,
+                    "{here}: the current page's words start at {} and the root crumb's at {}",
+                    start_edge(&leaf, dir),
+                    start_edge(&root, dir)
+                );
+                // on one line: the page follows its separator one gap after it, the gap a crumb has after its separator
+                let mut rig =
+                    Rig::sized_hosted(page(trail("Here")), Size::new(800.0, HEIGHT), host_for(&cx));
+                let runs = rig.text_runs();
+                let seps: Vec<Rectangle> = runs
+                    .iter()
+                    .filter(|(s, _)| s == "›" || s == "‹")
+                    .map(|(_, b)| *b)
+                    .collect();
+                let page_run = *find(&runs, "Here").unwrap();
+                let second_sep = seps[1];
+                let second_crumb = control_of(&mut rig, "Customer survey results").unwrap();
+                let after_sep = match dir {
+                    Ltr => page_run.x - (second_sep.x + second_sep.width),
+                    Rtl => second_sep.x - (page_run.x + page_run.width),
+                };
+                let crumb_to_sep = match dir {
+                    Ltr => second_sep.x - (second_crumb.x + second_crumb.width),
+                    Rtl => second_crumb.x - (second_sep.x + second_sep.width),
+                };
+                assert!(
+                    (after_sep - crumb_to_sep).abs() < 0.5,
+                    "{here}: on one line the page is {after_sep} after its separator and the crumb is {crumb_to_sep} before it"
+                );
+            }
+        }
+    }
+}
+
+/// **What fits keeps its pixels** (RFC-158 R-2): a header that fits is the title at the start padding, the first menu one title gap
+/// after it (the gap, the 20 px, the gap), the menus one gap apart, and the end control at the end padding: the places a header had
+/// before it could wrap. In both directions, on both paths. (The pixels themselves are compared with the tree before the change in
+/// the README's evidence: a golden cannot be kept in a test that runs on both CI fonts and this machine's.)
+#[test]
+fn a_header_that_fits_keeps_its_places() {
+    for path in [Path::Engine, Path::Design] {
+        for dir in [Ltr, Rtl] {
+            let cx = cx_for(path, dir, TextScale::Percent100, "");
+            let (gap, pad) = match path {
+                Path::Engine => (12.0, 16.0),
+                Path::Design => (cx.tokens.spacing.md, cx.tokens.spacing.lg),
+            };
+            let here = format!("{path:?} {dir:?}");
+            let el = header(&cx, two_menus(), "Workspace", None);
+            let mut rig = Rig::sized_hosted(page(el), Size::new(800.0, HEIGHT), host_for(&cx));
+            let runs = rig.text_runs();
+            let title = *find(&runs, "Workspace").unwrap();
+            let file = control_of(&mut rig, "File").unwrap();
+            let edit = control_of(&mut rig, "Edit").unwrap();
+            let end = control_of(&mut rig, "End").unwrap();
+            let window = Rectangle::new(iced::Point::ORIGIN, Size::new(800.0, HEIGHT));
+            let edge = |b: &Rectangle| match dir {
+                Ltr => b.x,
+                Rtl => 800.0 - (b.x + b.width),
+            };
+            let end_edge = |b: &Rectangle| match dir {
+                Ltr => 800.0 - (b.x + b.width),
+                Rtl => b.x,
+            };
+            assert!(
+                (edge(&title) - pad).abs() < 0.5,
+                "{here}: the title is {} from the start edge, not {pad}",
+                edge(&title)
+            );
+            assert!(
+                (along(&title, &file, dir) - title.width - (2.0 * gap + 20.0)).abs() < 0.5,
+                "{here}: the first menu is not one title gap after the title"
+            );
+            assert!(
+                (along(&file, &edit, dir) - file.width - gap).abs() < 0.5,
+                "{here}: the menus are not one gap apart"
+            );
+            assert!(
+                (end_edge(&end) - pad).abs() < 0.5,
+                "{here}: the end control is {} from the end edge, not {pad}",
+                end_edge(&end)
+            );
+            assert!(
+                window.contains(centre(&end)),
+                "{here}: and it is in the window"
+            );
+        }
+    }
 }

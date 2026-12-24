@@ -20,14 +20,13 @@
 use std::fmt::Debug;
 
 use iced::{
-    Alignment::Center,
     Element, Length, Padding,
-    widget::{container, space, text},
+    widget::{container, text},
 };
 
+use crate::flow_row::FlowRow;
 use snora_core::{LayoutDirection, Menu, MenuAction};
 
-use crate::direction::{LogicalRow, row_dir};
 use crate::menu::{MenuGeometry, build_menu};
 use crate::style::{ControlGeometry, chrome_container_style_with_radius};
 
@@ -39,6 +38,8 @@ pub(crate) struct HeaderGeometry {
     /// Gap between the title and the first menu, and between the filler
     /// and `end_controls`.
     pub(crate) gap: f32,
+    /// Gap between two lines, when the header does not fit on one (RFC-158 R-2).
+    pub(crate) line_gap: f32,
     /// Horizontal container padding.
     pub(crate) pad_x: f32,
     /// Vertical container padding.
@@ -64,6 +65,7 @@ impl HeaderGeometry {
     pub(crate) const fn unstyled() -> Self {
         Self {
             gap: 12.0,
+            line_gap: 4.0,
             pad_x: 16.0,
             pad_y: 8.0,
             radius: 0.0,
@@ -141,11 +143,15 @@ where
         title_text = title_text.size(size);
     }
 
-    let mut start_group = LogicalRow::new(direction)
-        .push(title_text)
-        .push(container(space()).width(Length::Fixed(20.0)))
-        .align_y(Center)
-        .spacing(geometry.gap);
+    // One row that continues on a further line when it does not fit (RFC-158 R-2): the title first, then the menus, then the end
+    // controls, which sit at the end edge of the line they land on. The 20 px that follows the title is part of the gap before
+    // the first menu, so it is not a child that could start a line.
+    let title_gap = geometry.gap + 20.0 + geometry.gap;
+    let mut flow = FlowRow::new(geometry.gap, geometry.line_gap)
+        .align_y(iced::Alignment::Center)
+        .mirrored(direction == LayoutDirection::Rtl)
+        .push(title_text);
+    let mut first_menu = true;
 
     // What the header's titles are called, named once, which is how one is told apart after a rebuild: each menu takes the next place
     // (RFC-157 R-3).
@@ -155,7 +161,7 @@ where
         .zip(snora_interaction::Places::new(&titles))
     {
         let is_active = active_menu_id == Some(&menu.id);
-        start_group = start_group.push(build_menu(
+        let menu = build_menu(
             menu,
             on_menu_action,
             is_active,
@@ -167,28 +173,19 @@ where
                 direction,
             },
             Some(place),
-        ));
+        );
+        flow = if std::mem::take(&mut first_menu) {
+            flow.push_after(title_gap, menu)
+        } else {
+            flow.push(menu)
+        };
     }
 
-    // Middle filler — pushes end_controls to the far edge.
-    let filler = container(space()).width(Length::Fill);
+    if let Some(controls) = end_controls {
+        flow = flow.pin_last().push(controls);
+    }
 
-    // Compose start + filler + end in logical order. The filler is a child of
-    // its own row so that the end controls sit at the end edge under both
-    // directions; both rows are logical rows (RFC-132).
-    let end_side: Element<'_, Message> = match end_controls {
-        Some(ctrls) => LogicalRow::new(direction)
-            .push(filler)
-            .push(ctrls)
-            .align_y(Center)
-            .spacing(geometry.gap)
-            .into(),
-        None => filler.into(),
-    };
-
-    let header_row = row_dir(direction, start_group, end_side).align_y(Center);
-
-    container(header_row)
+    container(flow)
         .width(Length::Fill)
         .padding(Padding::from([geometry.pad_y, geometry.pad_x]))
         .style(move |theme| chrome_container_style_with_radius(theme, geometry.radius))
