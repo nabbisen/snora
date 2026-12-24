@@ -32,11 +32,12 @@ These constrain what *can* be on the roadmap:
 
 ## Now: 0.77
 
-Scoped by the owner on 2026-12-24. Both RFCs are proposed, and nothing is built before they are accepted.
+Scoped by the owner on 2026-12-24, and both RFCs accepted the same day. Each begins with a measurement and a prototype, and the owner rules on the toasts' look from its pictures.
 
-- **[RFC-160](rfcs/proposed/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md)** (first in order): a long toast loses its end at large text, and a toast can
-  hide the control the keyboard is on. **0.77 waits for it.**
-- **[RFC-161](rfcs/proposed/161-the-keyboard-works-only-if-the-application-wires-tab.md)**: Tab works only if the application remembers to wire it. It ships in 0.77 if it is ready, and does not hold the cut.
+- **[RFC-160](rfcs/accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md)** (first in order): a long toast loses its end at large text, and a toast can
+  hide the control the keyboard is on. **0.77 waits for it** ([handoff](rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/unit0-handoff.md)).
+- **[RFC-161](rfcs/accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md)**: Tab works only if the application remembers to wire it. It ships in 0.77 if it is ready, and does not hold the cut
+  ([handoff](rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit0-handoff.md)).
 
 ## Next
 

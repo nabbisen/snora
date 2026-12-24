@@ -1,6 +1,7 @@
 # RFC-161 — The keyboard works only if the application remembers to wire Tab
 
-**Status.** Proposed 2026-12-24 (architect).
+**Status.** **Accepted 2026-12-24 (owner): "Yes to the two."** Q-1 to Q-3 as suggested. Unit 0:
+`rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit0-handoff.md`. Proposed 2026-12-24 (architect).
 
 **Raised.** By 0.77's scoping (2026-12-24). The owner accepted the same day that it is proposed, although it changes an accepted rule: "Yes to all."
 

@@ -1,6 +1,7 @@
 # RFC-160 — A long toast loses its end, and a toast hides what the reader is on
 
-**Status.** Proposed 2026-12-24 (architect).
+**Status.** **Accepted 2026-12-24 (owner): "Yes to the two."** Q-1 to Q-3 as suggested. Unit 0:
+`rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/unit0-handoff.md`. Proposed 2026-12-24 (architect).
 
 **Raised.** By 0.77's scoping (2026-12-24), which drew the surfaces that no crowded scene covers. The scope is accepted by the owner the same day: "Yes to all."
 
