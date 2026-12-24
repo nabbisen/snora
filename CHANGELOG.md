@@ -67,6 +67,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   and Page Up, Page Down, Home and End scroll the bar while one of its items has focus (and not otherwise: the key may be meant for the
   page). **The bar shows its active item when it first appears and when the active item changes**, and leaves a bar the reader scrolled
   where it is otherwise. A bar that fits is where it was. The header's dropdowns scrolled already and are unchanged.
+- **A control that is given no room is no longer a Tab stop (RFC-159).** When a row, a column or a strip had less room than its
+  controls, iced squeezed the last of them to nothing: not drawn, yet Tab stopped on it and Enter pressed it.
+  **A control (and a `snora::text_input`) laid out less than 1 px wide or high is now not a Tab stop and cannot be pressed**, as if it
+  were disabled: if it had focus, focus is let go and Tab carries on from it. When there is room again it is back. **A debug build says
+  so once for each control** (by its `id`, or by its words), so that the layout can be fixed: give the row room, let it wrap
+  (`Row::wrap`), or put it in a scroll area. A release build says nothing. `snora::design::control` and `snora::control` are the
+  same. **Nothing a layout that fits does changes.** If a screen of yours lost a Tab stop, it was already lost to the eye: a row
+  that wraps, or a scroll area, gives it back. The examples that did this (`sheet`, `toast`, `workbench`, `breadcrumb`) wrap or scroll now.
 
 ## [0.75.0] — 2026-12-23
 
