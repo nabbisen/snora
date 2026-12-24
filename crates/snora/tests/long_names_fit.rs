@@ -25,7 +25,7 @@ use common::removal::Rig;
 use iced::widget::{container, row, text};
 use iced::{Element, Length, Rectangle, Size};
 use snora::LayoutDirection::{self, Ltr, Rtl};
-use snora::design::{TextScale, Tokens, Tone, button, chip, progress};
+use snora::design::{TextScale, Tokens, Tone, button, chip, notice::Notice, progress};
 use snora::{BreadcrumbAction, Crumb, Menu, MenuAction, MenuItem, Tab, TabAction, TabBar};
 use snora_interaction::Inert;
 
@@ -66,6 +66,12 @@ const JA: &str = "変更内容を共有フォルダーに保存しました。�
 const WINDOWS: [f32; 3] = [320.0, 480.0, 800.0];
 const HEIGHT: f32 = 1200.0;
 const WIDE: f32 = 4000.0;
+const SENTENCE_ACTION: &str = "Open the settings page";
+const SHORT_ACTION: &str = "Retry";
+/// The message the architect measured (RFC-158 Unit 0 review): 82 characters.
+const MESSAGE: &str =
+    "Your changes were saved to the shared folder and will be sent when you are online.";
+const SHORT_MESSAGE: &str = "Your changes were saved.";
 const KINDS: [(&str, &str); 3] = [("word", LONG), ("words", PROSE), ("ja", JA)];
 
 fn leak<T>(v: T) -> &'static T {
@@ -169,6 +175,10 @@ struct Surface {
     bold: bool,
     /// A parent narrower than the window, in px (a chip in a narrow parent), or 0.
     parent: f32,
+    /// Names beside the three kinds this surface is also read with.
+    extra: &'static [(&'static str, &'static str)],
+    /// What is beside the name is prose that may wrap in a narrow window: it is read for being gone, not for being narrower.
+    wraps: bool,
     build: fn(&Cx) -> Element<'static, M>,
 }
 
@@ -183,6 +193,8 @@ fn s(
         neighbors,
         bold: false,
         parent: 0.0,
+        extra: &[],
+        wraps: false,
         build,
     }
 }
@@ -198,6 +210,14 @@ impl Surface {
     }
     fn parent(mut self, px: f32) -> Self {
         self.parent = px;
+        self
+    }
+    fn extra(mut self, extra: &'static [(&'static str, &'static str)]) -> Self {
+        self.extra = extra;
+        self
+    }
+    fn wraps(mut self) -> Self {
+        self.wraps = true;
         self
     }
 }
@@ -348,6 +368,41 @@ fn surfaces() -> Vec<Surface> {
         s("progress: the label", &[], |cx| {
             progress::row(cx.tokens, cx.name, Some(0.42), Tone::Info, cx.dir)
         }),
+        s(
+            "notice: the action button's label",
+            &[SHORT_MESSAGE],
+            |cx| {
+                Notice::new(cx.tokens, Tone::Info, SHORT_MESSAGE, cx.dir)
+                    .action(cx.name, M::Go)
+                    .dismiss(M::Go)
+                    .render()
+            },
+        )
+        .extra(&[
+            ("action-sentence", SENTENCE_ACTION),
+            ("action-short", SHORT_ACTION),
+        ])
+        .wraps(),
+        s(
+            "notice: the message (with an action and a dismiss button)",
+            &[SENTENCE_ACTION],
+            |cx| {
+                Notice::new(cx.tokens, Tone::Info, cx.name, cx.dir)
+                    .action(SENTENCE_ACTION, M::Go)
+                    .dismiss(M::Go)
+                    .render()
+            },
+        )
+        .extra(&[("message", MESSAGE)])
+        .wraps(),
+        s("notice: the title line", &[SENTENCE_ACTION], |cx| {
+            Notice::new(cx.tokens, Tone::Info, SHORT_MESSAGE, cx.dir)
+                .title(cx.name)
+                .action(SENTENCE_ACTION, M::Go)
+                .dismiss(M::Go)
+                .render()
+        })
+        .wraps(),
     ]
 }
 
@@ -457,7 +512,7 @@ fn cell(sf: &Surface, cx: &Cx, width: f32, one_line: &Read) -> Verdict {
                 let natural = find(&one_line.runs, n).map_or(0.0, |b| b.width);
                 if inside(b, width) < 2.0 {
                     v.gone.push(format!("{n} ({:.0} px)", inside(b, width)));
-                } else if b.width < natural - 0.5 {
+                } else if !sf.wraps && b.width < natural - 0.5 {
                     v.squeezed
                         .push(format!("{n} ({:.0} of {natural:.0} px)", b.width));
                 }
@@ -494,7 +549,8 @@ fn grid(keep: impl Fn(&Surface) -> bool) -> Vec<(String, Verdict)> {
         for &path in paths {
             for dir in [Ltr, Rtl] {
                 for scale in TextScale::ALL {
-                    for (kind, name) in KINDS {
+                    for (kind, name) in KINDS.iter().chain(sf.extra) {
+                        let (kind, name) = (*kind, *name);
                         let cx = cx_for(path, dir, scale, name);
                         // The reference is the surface alone in a wide window: its name on one line, and what is beside it at its natural width.
                         let one_line = read(&cx, (sf.build)(&cx), WIDE);
@@ -1007,4 +1063,315 @@ fn a_header_that_fits_keeps_its_places() {
             );
         }
     }
+}
+
+// ---- the notice: its buttons beside the message, or below it -------------------------------------------------------------------
+
+/// A notice, as the page holds it, in a container the test can find: the message, an action and a dismiss button, and (when `title`) a
+/// title line.
+fn notice(
+    cx: &Cx,
+    message: &'static str,
+    action: &'static str,
+    title: Option<&'static str>,
+) -> Element<'static, M> {
+    let mut n = Notice::new(cx.tokens, Tone::Info, message, cx.dir)
+        .action(action, M::Go)
+        .dismiss(M::Go);
+    if let Some(title) = title {
+        n = n.title(title);
+    }
+    container(n.render())
+        .id("notice")
+        .width(Length::Fill)
+        .into()
+}
+
+/// What a notice laid out in `width` px is: its height, the message's and the action's boxes, and the dismiss button's.
+struct Laid {
+    height: f32,
+    message: Rectangle,
+    action: Rectangle,
+    dismiss: Rectangle,
+}
+
+fn lay(
+    cx: &Cx,
+    message: &'static str,
+    action: &'static str,
+    title: Option<&'static str>,
+    width: f32,
+) -> Laid {
+    let mut rig = Rig::sized_hosted(
+        page(notice(cx, message, action, title)),
+        Size::new(width, HEIGHT),
+        host_for(cx),
+    );
+    let whole = rig
+        .container_bounds("notice")
+        .expect("the notice is a container with its id");
+    let runs = rig.text_runs();
+    let message = *find(&runs, message).expect("the message is drawn");
+    let targets: Vec<Rectangle> = rig.targets().into_iter().map(|t| t.bounds).collect();
+    assert_eq!(
+        targets.len(),
+        2,
+        "an action and a dismiss button: two controls"
+    );
+    Laid {
+        height: whole.height,
+        message,
+        action: targets[0],
+        dismiss: targets[1],
+    }
+}
+
+/// The notice's own widths: a window from 320 to 800 px in steps of 40.
+fn widths() -> impl Iterator<Item = f32> {
+    (0..=12).map(|i| 320.0 + 40.0 * i as f32)
+}
+
+/// **A wider window never makes a notice taller** (RFC-158 A-2). The architect measured it on the prototype: the 82-character message
+/// with "Open the settings page" at 200 % was 125 px tall in 560 px, **499 px tall in 640 px**, 208 px in 800 px. Every message, every
+/// action, with and without a title line, in both directions, at the five text steps: from 320 to 800 px the notice's height never
+/// grows with the window.
+#[test]
+fn a_wider_window_never_makes_a_notice_taller() {
+    let mut cells = 0;
+    let mut grown = Vec::new();
+    for dir in [Ltr, Rtl] {
+        for scale in TextScale::ALL {
+            for (message, action, title) in [
+                (MESSAGE, SENTENCE_ACTION, None),
+                (MESSAGE, SHORT_ACTION, None),
+                (SHORT_MESSAGE, SENTENCE_ACTION, None),
+                (JA, SHORT_ACTION, None),
+                (JA, SENTENCE_ACTION, None),
+                (MESSAGE, SENTENCE_ACTION, Some("Saved")),
+                (SHORT_MESSAGE, SENTENCE_ACTION, Some(PROSE)),
+            ] {
+                let cx = cx_for(Path::Design, dir, scale, message);
+                let mut before: Option<(f32, f32)> = None;
+                for w in widths() {
+                    cells += 1;
+                    let h = lay(&cx, message, action, title, w).height;
+                    if let Some((w0, h0)) = before
+                        && h > h0 + 0.5
+                    {
+                        grown.push(format!(
+                                "{dir:?} {} % {:?} + {action:?}{}: {h0:.0} px tall at {w0} px, {h:.0} px at {w} px",
+                                scale.percent(),
+                                message.chars().take(12).collect::<String>(),
+                                title.map_or(String::new(), |t| format!(" with the title {:?}", t.chars().take(8).collect::<String>()))
+                            ));
+                    }
+                    before = Some((w, h));
+                }
+            }
+        }
+    }
+    assert!(cells > 800, "the grid has its cells: {cells}");
+    assert!(
+        grown.is_empty(),
+        "{} notices grew taller in a wider window; the first:\n{}",
+        grown.len(),
+        grown
+            .iter()
+            .take(12)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+/// **The same, in small steps, with a message that is one word** (RFC-158 A-2, the architect's review of Unit 1, C-1). A step of 40 px
+/// does not see a notice that is taller in a wider window by a few px of width: the 66-character word as the message at 100 % was
+/// 58 px tall at 608 px and **81 px at 615 px**, because from 615 px the word fits the line below, so the buttons went there. A
+/// word that must be broken beside the buttons puts them below, whether or not it would fit the line there. Steps of 7 px from
+/// 300 to 1000 px: no step is taller than the one before.
+#[test]
+fn a_wider_window_never_makes_a_notice_taller_in_small_steps_with_a_one_word_message() {
+    let mut cells = 0;
+    let mut grown = Vec::new();
+    for dir in [Ltr, Rtl] {
+        for scale in TextScale::ALL {
+            for (action, title) in [
+                (SENTENCE_ACTION, None),
+                (SHORT_ACTION, None),
+                (SHORT_ACTION, Some("Saved")),
+            ] {
+                let cx = cx_for(Path::Design, dir, scale, LONG);
+                let mut before: Option<(f32, f32)> = None;
+                for i in 0..=100 {
+                    let w = 300.0 + 7.0 * i as f32;
+                    cells += 1;
+                    let h = lay(&cx, LONG, action, title, w).height;
+                    if let Some((w0, h0)) = before
+                        && h > h0 + 0.5
+                    {
+                        grown.push(format!(
+                            "{dir:?} {} % + {action:?}{}: {h0:.0} px tall at {w0} px, {h:.0} px at {w} px",
+                            scale.percent(),
+                            title.map_or(String::new(), |_| " with a title".into())
+                        ));
+                    }
+                    before = Some((w, h));
+                }
+            }
+        }
+    }
+    assert!(cells > 2500, "the grid has its cells: {cells}");
+    assert!(
+        grown.is_empty(),
+        "{} notices grew taller in a wider window; the first:\n{}",
+        grown.len(),
+        grown
+            .iter()
+            .take(12)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+/// **The buttons are beside the message unless it keeps no room for its words, or the notice is shorter below** (RFC-158 A-1, A-2):
+/// where a message fits its buttons on one line they are beside it, and where they go below they are at the end edge, with the
+/// dismiss button at the end edge of the group (also when the group needs two lines). Read on the architect's own cells.
+#[test]
+fn the_buttons_are_beside_where_they_fit_and_below_at_the_end_edge_where_they_do_not() {
+    for dir in [Ltr, Rtl] {
+        let end = |b: &Rectangle, width: f32| match dir {
+            Ltr => width - (b.x + b.width),
+            Rtl => b.x,
+        };
+        // A short message and a short action: beside at 800 px and at 100 % (and so a notice that fits keeps its pixels).
+        let cx = cx_for(Path::Design, dir, TextScale::Percent100, SHORT_MESSAGE);
+        let l = lay(&cx, SHORT_MESSAGE, SHORT_ACTION, None, 800.0);
+        assert!(
+            l.action.y < l.message.y + l.message.height,
+            "{dir:?}: at 800 px the buttons are beside a short message"
+        );
+        assert!(
+            (end(&l.dismiss, 800.0) - cx.tokens.spacing.sm).abs() < 0.5,
+            "{dir:?}: the dismiss button is one padding from the notice's end edge"
+        );
+
+        // The long message with the long action at 200 %: below at 560 px, and the buttons are at the end edge, the dismiss button
+        // at the group's end edge.
+        let cx = cx_for(Path::Design, dir, TextScale::Percent200, MESSAGE);
+        let l = lay(&cx, MESSAGE, SENTENCE_ACTION, None, 560.0);
+        assert!(
+            l.action.y >= l.message.y + l.message.height - 0.5,
+            "{dir:?}: at 200 % in 560 px the buttons are below the message"
+        );
+        let edge = match dir {
+            Ltr => (l.action.x + l.action.width).max(l.dismiss.x + l.dismiss.width),
+            Rtl => l.action.x.min(l.dismiss.x),
+        };
+        let dismiss_edge = match dir {
+            Ltr => l.dismiss.x + l.dismiss.width,
+            Rtl => l.dismiss.x,
+        };
+        assert!(
+            (edge - dismiss_edge).abs() < 0.5,
+            "{dir:?}: the dismiss button is at the end edge of its group (group {edge}, button {dismiss_edge})"
+        );
+        assert!(
+            (end(&l.dismiss, 560.0) - cx.tokens.spacing.sm).abs() < 0.5,
+            "{dir:?}: and the group is one padding from the notice's end edge ({} px from it)",
+            end(&l.dismiss, 560.0)
+        );
+    }
+}
+
+/// **A Japanese message is not taken for one word** (RFC-158 A-1, F-1 of the Unit 0 review): it has no spaces but it wraps, so where it
+/// wraps beside its buttons into no more height than it would take below them, the buttons are beside it.
+#[test]
+fn a_japanese_message_stays_beside_its_buttons_where_it_wraps_there() {
+    for dir in [Ltr, Rtl] {
+        for width in [480.0, 640.0] {
+            let cx = cx_for(Path::Design, dir, TextScale::Percent100, JA);
+            let l = lay(&cx, JA, SHORT_ACTION, None, width);
+            assert!(
+                l.action.y < l.message.y + l.message.height,
+                "{dir:?} {width} px: the buttons are beside the Japanese message (message {:?}, action {:?})",
+                l.message,
+                l.action
+            );
+        }
+    }
+}
+
+/// **No word of the message is broken inside itself for the buttons** (RFC-158 A-1): the message takes as many lines as it would if
+/// it broke only between words, in the width it was given, wherever its longest word fits the whole line. (A word wider than the
+/// whole line is broken wherever the buttons are.) Both directions, the five text steps, 320 to 800 px.
+#[test]
+fn no_word_of_the_message_is_broken_for_the_buttons() {
+    use iced::widget::text::Wrapping::Word;
+    let mut cells = 0;
+    let mut broken = Vec::new();
+    for dir in [Ltr, Rtl] {
+        for scale in TextScale::ALL {
+            for (message, action) in [
+                (MESSAGE, SENTENCE_ACTION),
+                (MESSAGE, SHORT_ACTION),
+                (SHORT_MESSAGE, SENTENCE_ACTION),
+            ] {
+                let cx = cx_for(Path::Design, dir, scale, message);
+                for w in widths() {
+                    cells += 1;
+                    let l = lay(&cx, message, action, None, w);
+                    let size = snora::design::style::text::body_size(cx.tokens).0;
+                    let content: &'static str = message;
+                    let make = |c: &'static str| text(c).size(size).wrapping(Word);
+                    let line = find(&read(&cx, make("Hg").into(), WIDE).runs, "Hg")
+                        .map_or(1.0, |b| b.height);
+                    let r = read(&cx, make(content).into(), l.message.width);
+                    let word_lines = find(&r.runs, content).map_or(0.0, |b| b.height) / line;
+                    let drawn_lines = l.message.height / line;
+                    if drawn_lines.round() > word_lines.round() {
+                        broken.push(format!("{dir:?} {} % {w} px: {drawn_lines:.0} lines drawn, {word_lines:.0} between words, in {:.0} px", scale.percent(), l.message.width));
+                    }
+                }
+            }
+        }
+    }
+    assert!(cells > 300, "the grid has its cells: {cells}");
+    assert!(
+        broken.is_empty(),
+        "{} notices broke a word the buttons did not need broken; the first:\n{}",
+        broken.len(),
+        broken
+            .iter()
+            .take(12)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+/// **A word that fits the line is not broken for the buttons** (RFC-158 A-1, the first condition): a message that is one word, 24
+/// characters, with a short action. Beside the buttons the word is wider than the room and would be broken inside itself into two
+/// lines, which is no taller than the message with the buttons below it, so the height alone would leave the buttons beside; the
+/// word is wider than the room beside and fits below, so they go below. From 320 to 800 px at 100 %, both directions.
+#[test]
+fn a_word_that_fits_the_line_is_not_broken_for_the_buttons() {
+    const WORD: &str = "Konfigurationsverwaltung";
+    let mut below = 0;
+    for dir in [Ltr, Rtl] {
+        let cx = cx_for(Path::Design, dir, TextScale::Percent100, WORD);
+        for w in (0..=24).map(|i| 320.0 + 20.0 * i as f32) {
+            let l = lay(&cx, WORD, SHORT_ACTION, None, w);
+            let line = l.message.height.min(1000.0);
+            assert!(
+                line < 30.0,
+                "{dir:?} {w} px: the word is on one line, not broken ({line} px tall)"
+            );
+            below += usize::from(l.action.y >= l.message.y + l.message.height - 0.5);
+        }
+    }
+    assert!(
+        below > 0,
+        "the buttons went below the word in some window, or the test never met the case it is for"
+    );
 }

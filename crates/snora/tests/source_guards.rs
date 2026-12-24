@@ -2030,6 +2030,12 @@ const LINE_HEIGHT_USES: &[(&str, &str, &str)] = &[
         "measures the label's line at iced's own default (1.3), which is what the chip's text is drawn with, to size the pill",
     ),
     (
+        "crates/snora-widgets/src/design/notice_row.rs",
+        "LineHeight::default()",
+        "measures the notice's words at iced's own default line height (1.3), which is what the notice's text is drawn with, so the \
+         measure and the drawing agree; no role's line height is applied to the text",
+    ),
+    (
         "crates/snora-widgets/src/design/chip.rs",
         "label_line_height(",
         "reads the role's line box to size the remove button's pointer target; the label text itself is drawn at iced's default, \

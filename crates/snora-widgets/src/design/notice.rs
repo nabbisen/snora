@@ -72,6 +72,7 @@ use snora_interaction::{StatusKind, StatusMark};
 use snora_style as style;
 
 use super::chip::{close_glyph, with_close_tooltip};
+use super::notice_row::NoticeRow;
 use crate::direction::{LogicalRow, start_aligned};
 use crate::style::{BUTTON_DEFAULT_PADDING, design_control};
 
@@ -205,6 +206,13 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
         // is unaffected either way.
         let mut content_col: Vec<Element<'a, Message>> = Vec::new();
         let has_title = self.title.is_some();
+        // The texts the message draws, each at the size it is drawn at: what the notice's row measures to know whether a word of the
+        // message would be broken beside the buttons (RFC-158 A-1).
+        let mut texts: Vec<(String, f32)> = Vec::new();
+        if let Some(title) = &self.title {
+            texts.push((title.clone(), style::text::label_size(t).0));
+        }
+        texts.push((self.body.clone(), style::text::body_size(t).0));
         if let Some(title) = self.title {
             content_col.push(
                 text(title)
@@ -310,29 +318,43 @@ impl<'a, Message: Clone + 'a> Notice<'a, Message> {
                 .style(move |_| notice_accent_bar_style(accent_color)),
         );
 
-        main_row = main_row.push(
-            container(content_area)
-                .padding([
-                    crate::sound::length(t.spacing.sm),
-                    crate::sound::length(t.spacing.md),
-                ])
-                .width(Length::Fill),
-        );
+        let message: Element<'a, Message> = container(content_area)
+            .padding([
+                crate::sound::length(t.spacing.sm),
+                crate::sound::length(t.spacing.md),
+            ])
+            .width(Length::Fill)
+            .into();
 
-        if !controls.is_empty() {
-            let mut control_row = LogicalRow::new(direction)
+        if controls.is_empty() {
+            main_row = main_row.push(message);
+        } else {
+            // The buttons are one group, **the action first and the dismiss button after it, which keeps its place**: the action's
+            // label takes what the dismiss button leaves and wraps (RFC-158 A-1), so a long label cannot push the dismiss button out of
+            // the notice, and a label that needs two lines has the dismiss button beside it, which is shorter than the label on one
+            // line with the button on a line of its own (A-2: a wider window never makes a notice taller).
+            let mut group = LogicalRow::new(direction)
                 .spacing(crate::sound::length(t.spacing.xs))
                 .align_y(iced::Alignment::Center);
             for control in controls {
-                control_row = control_row.push(control);
+                group = group.push(control);
             }
+            let buttons = container(group.first_yields())
+                .padding([
+                    crate::sound::length(t.spacing.sm),
+                    crate::sound::length(t.spacing.sm),
+                ])
+                .align_y(iced::alignment::Vertical::Center);
+            // What the message has besides its words: the padding either side of it, and the mark with its gap.
+            let mark_room = if tone_mark(self.tone).is_some() && self.mark {
+                style::text::body_size(t).0 + crate::sound::length(t.spacing.sm)
+            } else {
+                0.0
+            };
+            let reserve = 2.0 * crate::sound::length(t.spacing.md) + mark_room;
             main_row = main_row.push(
-                container(control_row)
-                    .padding([
-                        crate::sound::length(t.spacing.sm),
-                        crate::sound::length(t.spacing.sm),
-                    ])
-                    .align_y(iced::alignment::Vertical::Center),
+                NoticeRow::new(message, buttons, texts, reserve)
+                    .mirrored(direction == LayoutDirection::Rtl),
             );
         }
 

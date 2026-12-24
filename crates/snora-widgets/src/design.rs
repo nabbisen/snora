@@ -113,3 +113,6 @@ pub mod widget;
 /// module's own documentation for what it does and does not prove.
 #[cfg(test)]
 mod channel_register;
+
+/// A notice's message with its buttons beside it or below it (RFC-158 A-1, A-2). The notice builds it; it is not for applications.
+mod notice_row;
