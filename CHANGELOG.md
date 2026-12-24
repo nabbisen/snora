@@ -41,6 +41,13 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   at most as tall as the window and scrolls what does not fit, as a sheet does: Tab brings the focused control into view, and Page Up,
   Page Down, Home and End scroll it. A click outside still closes it and the wheel over the dim still does nothing. A dialog that
   fits is where and as big as it was, and so is one whose content has a scroll area of its own.
+- **A side bar and a menu drawn inline now scroll what does not fit (RFC-159).** A side bar with more items than the window is tall (10
+  items at 100 % text in a 600 px window, or fewer at a larger text size) used to squeeze the last of them to nothing: not drawn, yet
+  Tab stopped on them and Enter pressed them. The same happened to a context menu of many items near the bottom of the window. Now the
+  bar, and a menu drawn by `render_menu` in a layer of its own, scroll: Tab brings the focused item into view, the wheel scrolls them,
+  and Page Up, Page Down, Home and End scroll the bar while one of its items has focus (and not otherwise: the key may be meant for the
+  page). **The bar shows its active item when it first appears and when the active item changes**, and leaves a bar the reader scrolled
+  where it is otherwise. A bar that fits is where it was. The header's dropdowns scrolled already and are unchanged.
 
 ## [0.75.0] — 2026-12-23
 
