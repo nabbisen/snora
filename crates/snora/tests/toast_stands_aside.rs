@@ -1071,3 +1071,108 @@ fn the_pointer_holds_a_stack_at_its_own_place_and_one_that_is_shortened() {
         );
     }
 }
+
+// ---- a window too low for a toast that can be read: never more than half the room less the ring (R-3, 2) --------------------------------
+
+/// Whether any of the editor is seen, with the stack where it stands, and whether the stack covers some of it (so that the reading is not
+/// vacuous): `(seen, covered)`.
+fn editor_seen_at(
+    engine: bool,
+    step: f32,
+    size: Size,
+    p: ToastPosition,
+    toasts: (u64, usize),
+    y: f32,
+    height: f32,
+) -> (f32, bool) {
+    let mut r = common::crowded::rig_for(
+        &move |t, d| editor_in_a_page(t, d, toasts, p, y, height, false),
+        engine,
+        step,
+        LTR,
+        size,
+    );
+    focus_editor(&mut r);
+    let seen_of_it = uncovered_height(&mut r, size);
+    (seen_of_it, seen_of_it < height - 0.5)
+}
+
+/// **In a window so low that a toast that can be read is more than half of it, the stack still never hides the whole control.** The limit is
+/// never more than half the room less the ring's reach: a control that has less than that on both sides reaches past a stack half as tall as
+/// the room. A few low windows (320 x 256 at 100, 150 and 200 %: the size WCAG's reflow test uses; 800 x 360 at 200 %), top and bottom, both paths,
+/// a control of 40 and of 96 px moved down the page in steps of 8 px: some of it is seen at every step.
+#[test]
+fn in_a_low_window_the_stack_never_hides_the_whole_control() {
+    let windows = [
+        (Size::new(320.0, 256.0), 1.0f32),
+        (Size::new(320.0, 256.0), 1.5),
+        (Size::new(320.0, 256.0), 2.0),
+        (Size::new(800.0, 360.0), 2.0),
+    ];
+    let (mut readings, mut covered, mut hidden) = (0, 0, Vec::new());
+    for (size, step) in windows {
+        for engine in [false, true] {
+            for p in [ToastPosition::TopEnd, ToastPosition::BottomEnd] {
+                for toasts in [(1u64, 60usize), (3, 25)] {
+                    for height in [40.0f32, 96.0] {
+                        let mut y = 0.0;
+                        while y + height <= size.height {
+                            let (seen_of_it, part) =
+                                editor_seen_at(engine, step, size, p, toasts, y, height);
+                            readings += 1;
+                            covered += usize::from(part);
+                            if seen_of_it < 0.5 {
+                                hidden.push(format!(
+                                    "{}x{}, {}%, {}, {p:?}, {} toast(s) of {} words, a control {height} px tall at y = {y}",
+                                    size.width,
+                                    size.height,
+                                    step * 100.0,
+                                    if engine { "engine" } else { "design" },
+                                    toasts.0,
+                                    toasts.1
+                                ));
+                            }
+                            y += 8.0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        covered > 100,
+        "premise: the stack covers part of the control in {covered} of {readings} readings, or the test sees nothing"
+    );
+    assert!(
+        hidden.is_empty(),
+        "{} of {readings} readings have nothing of the control in sight:\n{}",
+        hidden.len(),
+        hidden
+            .iter()
+            .take(30)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+/// **The ring's reach is part of the limit:** a control 40 px tall at y = 60 in a window 200 px high, the stack at the top, 100 % text. Half
+/// the room alone leaves the control wholly under the stack on the design path (whose ring reaches 4 px): the room is 152, half is 76, the
+/// stack at its own place ends at 24 + 76 = 100 and the ring's top is at 56.
+#[test]
+fn a_control_40_px_tall_at_y_60_in_a_window_200_px_high_is_not_wholly_covered() {
+    let size = Size::new(320.0, 200.0);
+    for engine in [false, true] {
+        for toasts in [(1u64, 60usize), (1, 5)] {
+            let (seen_of_it, _) =
+                editor_seen_at(engine, 1.0, size, ToastPosition::TopEnd, toasts, 60.0, 40.0);
+            assert!(
+                seen_of_it > 0.5,
+                "{}, {} toast(s) of {} words: nothing of the control is seen",
+                if engine { "engine" } else { "design" },
+                toasts.0,
+                toasts.1
+            );
+        }
+    }
+}

@@ -27,9 +27,11 @@
 //! 2. only if no move clears it, **the stack is laid out again no taller than the larger of the two spaces above and
 //!    below the control**, and then it moves: its text scrolls, and a toast that no longer fits waits (its time does not
 //!    run) and comes back when focus leaves. **A space is room only if a toast can be read in it** (the title and two
-//!    lines of the message with the padding, or the whole toast if that is less); if neither is, the stack stands at its
-//!    own place, **no taller than half the window**, and covers part of the control, never all of it (a text editor that
-//!    fills the page is one control as tall as the page);
+//!    lines of the message with the padding, or the whole toast if that is less, **and never more than half the room less
+//!    the ring's reach**, which a window too low for a toast that can be read would otherwise ask for); if neither is, the
+//!    stack stands at its own place, **no taller than half the window**, and covers part of the control, never all of it
+//!    (a text editor that fills the page is one control as tall as the page; a control with less than that on both sides
+//!    reaches past a stack half as tall as the room, so one side of its ring is in sight);
 //! 3. it moves **at once** with the press that moved focus; **while a key is held** (repeat) it stays, and moves at
 //!    the release; a window that loses focus ends the hold. **No timer**;
 //! 4. **the pointer holds it in place and in height**, from when the pointer moves on it until the pointer leaves or a
@@ -705,7 +707,14 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
                 Some(by) => break (shown, nodes, widest, size.height, by),
                 None if shorter.is_none() => {
                     let space = self.space_beside(max);
-                    if space < self.readable_height(renderer, &shown, &heights) {
+                    // **Never more than half the room less the ring's reach** (a window so low that a toast that can be read is more than
+                    // half of it): a control that has less than that on both sides reaches past a stack half as tall as the room, so one
+                    // side of its ring, and some of the control with it, is always in sight.
+                    let reach = self.aside.as_ref().map_or(0.0, |aside| aside.reach);
+                    let need = self
+                        .readable_height(renderer, &shown, &heights)
+                        .min(max.height / 2.0 - reach);
+                    if space < need {
                         // **Neither space is room: a toast cannot be read in it** (a text editor that fills the page is one control as
                         // tall as the page). The stack stands at its own place, no taller than half the window, and covers some of
                         // the control, never all of it; what does not fit scrolls or waits.
