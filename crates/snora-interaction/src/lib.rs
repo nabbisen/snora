@@ -99,6 +99,7 @@ mod sheet;
 mod slash_face;
 mod slider_bar;
 mod sound;
+mod tab_keys;
 mod tag;
 mod toast_stack;
 mod underlined;
@@ -134,6 +135,7 @@ pub use sheet::{
 };
 pub use slash_face::{SlashFace, SlashRoom, slash_colors, slash_room};
 pub use slider_bar::{BarColors, SliderBar};
+pub use tab_keys::TabKeys;
 pub use tag::{Role, Tag};
 pub use toast_stack::{Expiry, ToastStack};
 pub use underlined::Underlined;

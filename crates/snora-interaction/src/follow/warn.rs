@@ -193,6 +193,17 @@ pub(crate) fn no_size(name: &str, bounds: Rectangle) -> Said {
     }
 }
 
+/// RFC-161: Tab was pressed, nothing took it, and `render` is not the whole window, so snora does not answer it.
+#[cfg(debug_assertions)]
+pub(crate) fn not_the_whole_window() -> Said {
+    Said {
+        message: "snora: Tab was pressed and nothing took it, and `render` is not the whole of this window, so snora left the key to \
+                  the application: it does not move focus here. Wrap the window's whole view in \
+                  `snora::keyboard::answer_tab(..)`, so that Tab reaches every control in it."
+            .to_owned(),
+    }
+}
+
 /// Where the warnings go: standard error, and, in this crate's own tests, a list to read back.
 pub(crate) fn say(said: &Said) {
     eprintln!("{}", said.message);
