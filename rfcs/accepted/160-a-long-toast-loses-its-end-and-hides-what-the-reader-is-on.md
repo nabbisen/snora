@@ -2,6 +2,8 @@
 
 **Status.** **Accepted 2026-12-24 (owner): "Yes to the two."** Q-1 to Q-3 as suggested. Unit 0:
 `rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/unit0-handoff.md`. Proposed 2026-12-24 (architect).
+**Amended 2026-12-26 after Unit 0 (owner): "Your suggestions are accepted."** Where the amendment and the text below it differ, the amendment holds. Units 1 and 2:
+`rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/units1-2-handoff.md`.
 
 **Raised.** By 0.77's scoping (2026-12-24), which drew the surfaces that no crowded scene covers. The scope is accepted by the owner the same day: "Yes to all."
 
@@ -58,12 +60,40 @@ time does not run while the reader is on it, as today.
 
 **R-4. The crowded scenes hold it:** a long toast, and a page under toasts, at every text step, on both paths and in both directions. Each is shown failing on today's code first.
 
+## Amended after Unit 0 (2026-12-26)
+
+Unit 0 found that R-1 and R-2 work, and that moving aside alone is not enough: at large text a toast can be as tall as the window. The best way of moving still left a focused control covered, wholly or partly, in many cells.
+
+| 288 cells: window, text step, position, number of toasts, direction | Cells with a covered control or ring | Lowest stack, 480 × 640 at 200 % |
+|---|---|---|
+| The stack moves along the side of the window | 178 | 241 px |
+| The same, and no stack is ever taller than a third of the window | 0 | 195 px |
+| **The same, and it is shortened only when no move clears the control** | **0** | **241 px** |
+
+**R-2, corrected: the title scrolls with the text.** The mark and the × stay in sight. A title that stays leaves no room for the message at 320 × 480 and 200 % text. The stack answers Page Up, Page Down, Home and End for the toast that has focus.
+
+**R-3, made exact:**
+1. **The stack moves down or up its side of the window,** by the least distance that clears the focused control and its ring.
+2. **Only if no such move clears it, the stack is made shorter:** no taller than the larger of the two spaces above and below the control. Its text then scrolls, and a toast that no longer fits waits, by the rule for a stack that is too
+   tall for the window (its time does not run). When focus leaves, all of it comes back.
+3. **It moves at once, with the press. While a key is held down it stays, and moves when the key is released.** There is no timer.
+4. **The pointer holds the stack still, in place and in height, from when it moves on it until it leaves or a key is pressed.** While a pointer button is down on it, nothing moves it.
+
+**Points 3 and 4 correct what the review proposed,** found when each point was checked against the owner's principles:
+- **The review had the stack move after focus had rested for 150 ms.** The control was then covered at first (43 % in the scene measured), and cleared only by a timer. On Wayland such a wake-up can come about 2 s late. A reader who
+  pressed Tab and then Enter could still press what they could not see. Moving at once needs no timer, and measured on the same scenes no control is covered after its own press. A held Tab moves the stack once or twice, as the timer did.
+- **"The pointer was used last" did not cover a toast that arrives under a pointer at rest.** The pointer had not come to the toast, and the toast still held still over the control. Now only a movement on the stack holds it.
+
+**What can still be covered, and is said in the book:** a control that focus passes while a key is held down; a control that the application focuses while the reader's pointer holds the stack, until a key is pressed; and a control so tall that neither space beside it
+has room for a toast, which Unit 2 measures.
+
 ## What was weighed and not chosen
 
 - **Growing without scrolling.** At 200 % text it helps, and a longer message is still cut.
 - **Scrolling without growing.** At 200 % text the column holds about three words a line. That can be scrolled and is still hard to read.
 - **Scrolling the page to clear the control.** It does nothing for the header, which does not scroll, and that is what the default place covers.
 - **Moving the stack to the other side of the window.** It is a long jump, away from where the reader learned to look, and it can cover something else.
+- **A stack never taller than a third of the window** (Unit 0). It clears every control too, and shortens every long message for good, also when nothing is beneath it.
 - **Making the toast fade or hide while it covers the control.** The message would be lost in place of the control.
 - **Telling applications to keep messages short.** The book says it now, as a way around the fault. An error's text often comes from somewhere else.
 

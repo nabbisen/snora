@@ -32,12 +32,12 @@ These constrain what *can* be on the roadmap:
 
 ## Now: 0.77
 
-Scoped by the owner on 2026-12-24, and both RFCs accepted the same day. Each begins with a measurement and a prototype, and the owner rules on the toasts' look from its pictures.
+Scoped by the owner on 2026-12-24, and both RFCs accepted the same day. Each began with a measurement and a prototype; the owner ruled on both on 2026-12-26, and the units that land are open.
 
 - **[RFC-160](rfcs/accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md)** (first in order): a long toast loses its end at large text, and a toast can
-  hide the control the keyboard is on. **0.77 waits for it** ([handoff](rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/unit0-handoff.md)).
+  hide the control the keyboard is on. **0.77 waits for it** ([Units 1 and 2](rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/units1-2-handoff.md)).
 - **[RFC-161](rfcs/accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md)**: Tab works only if the application remembers to wire it. It ships in 0.77 if it is ready, and does not hold the cut
-  ([handoff](rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit0-handoff.md)).
+  ([Unit 1](rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit1-handoff.md)). It adds `keyboard::answer_tab` and deprecates `keyboard::traverse`.
 
 ## Next
 

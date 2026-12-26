@@ -216,8 +216,8 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 160 | [A long toast loses its end, and a toast hides what the reader is on](./accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md) | 0.77, which waits for it — a toast grows with the text and scrolls what still does not fit, and the stack steps aside for the focused control — **accepted 2026-12-24** |
-| 161 | [The keyboard works only if the application remembers to wire Tab](./accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md) | 0.77 if ready — snora answers Tab and Shift+Tab when nothing else took them — **accepted 2026-12-24** |
+| 160 | [A long toast loses its end, and a toast hides what the reader is on](./accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md) | 0.77, which waits for it — a toast grows with the text and scrolls what still does not fit, and the stack steps aside for the focused control — **accepted 2026-12-24**, amended 2026-12-26 |
+| 161 | [The keyboard works only if the application remembers to wire Tab](./accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md) | 0.77 if ready — snora answers Tab and Shift+Tab when nothing else took them — **accepted 2026-12-24**, amended 2026-12-26 |
 
 ## Proposed
 

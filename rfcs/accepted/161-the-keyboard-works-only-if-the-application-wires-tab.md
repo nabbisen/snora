@@ -2,6 +2,8 @@
 
 **Status.** **Accepted 2026-12-24 (owner): "Yes to the two."** Q-1 to Q-3 as suggested. Unit 0:
 `rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit0-handoff.md`. Proposed 2026-12-24 (architect).
+**Amended 2026-12-26 after Unit 0 (owner): "Your suggestions are accepted."** Where the amendment and the text below it differ, the amendment holds. Unit 1:
+`rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit1-handoff.md`.
 
 **Raised.** By 0.77's scoping (2026-12-24). The owner accepted the same day that it is proposed, although it changes an accepted rule: "Yes to all."
 
@@ -44,6 +46,33 @@ group, and only within what covers the page.
 
 **R-4. One sentence for which keys snora answers:** *snora answers Tab, Escape, and the keys inside its own controls and menus. F6 and shortcuts are the application's to ask for.*
 
+## Amended after Unit 0 (2026-12-26)
+
+A widget at the root of `render` moves focus exactly as `traverse` does, through open menus and lists too. **But a window can hold more than `render`,** and then Tab from inside `render` does not reach the rest:
+
+| Window | `traverse` reaches | `render` alone | the whole view wrapped once |
+|---|---|---|---|
+| the application's own layer stacked over `render` | 5 of 5 | **3 of 5** | 5 of 5 |
+| its own controls beside `render` | 5 of 5 | 0 of 5 | 5 of 5 |
+| `render` with padding around it | 3 of 3 | 0 of 3 | 3 of 3 |
+| no `render` at all | 2 of 2 | 0 of 2 | 2 of 2 |
+
+**R-1, added:** `render` answers Tab only when it fills the window. Where it does not, the key goes on to the application, as today.
+
+**R-3, replaced.** *It said that nothing replaces `traverse` where snora does not draw the window. That was wrong.*
+- **One new function, `snora::keyboard::answer_tab(view)`,** wraps the whole view of a window that holds more than `render`, or no `render` at all. It needs no subscription, no message and no handler.
+  Around a window that is only `render` it changes nothing, because only the outermost one answers.
+- **`traverse` is deprecated with it,** and removed in the third minor after.
+- **The warning tells every application that is concerned.** Whoever routes Tab through `traverse` today gets it when they build, and only such an application could lose a control by the upgrade. So its note says both cases:
+  *delete this call if `render` is the whole window; wrap the view in `answer_tab` if it holds more.*
+- **In a debug build, snora says once** when Tab was pressed, nothing took it, and `render` is not the whole window. It names the function.
+
+**R-2, corrected: one kind of application has something to do.** With its own layer stacked over `render`, `render` fills the window and takes the key, and the layer's controls are not reached until the view is wrapped. snora cannot see a layer beside it.
+The compiler's warning says so, and the migration guide and the letter name this window first. An application that moves focus with iced's own `focus_next` gets no warning, so they name that too.
+
+**Two windows:** a press now moves focus only in the window it was pressed in. Today's task runs over all of them.
+**Not known:** whether a Wayland system sends Tab while a word is being composed. Nothing gets worse, because an application that routes Tab moves focus there today. Trigger: a report.
+
 ## What was weighed and not chosen
 
 - **A warning in a debug build when Tab is pressed and nothing answers.** A developer who never presses Tab never sees it, and it leaves the trap in place. RFC-148 weighed the same, "make it loud", and refused it.
@@ -66,9 +95,9 @@ group, and only within what covers the page.
 
 - **Keyboard access is required, and accessible by default:** it becomes true of every application, including one whose author never thought of it.
 - **No opt-in trap:** the last thing an application had to remember for basic keyboard use goes away.
-- **No two ways to do one thing:** in a window snora draws there is one way, and it needs no code. `traverse` serves the windows it does not draw.
+- **No two ways to do one thing:** in a window snora draws there is one way, and it needs no code. `answer_tab` serves the windows that hold more, and `traverse` goes *(amended)*.
 - **Safe:** Tab moves focus and presses nothing. A key that something else uses is not taken.
-- **Less is more:** no new API and no setting; every application can delete lines.
+- **Less is more:** no setting, and one function takes the place of a subscription, a message and a handler *(amended)*; most applications only delete lines.
 - **Correspondence:** it changes how a key behaves, so the teams are told once, with the release that has it.
 
 ## Questions for the owner
