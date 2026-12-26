@@ -76,6 +76,9 @@ Unit 0 found that R-1 and R-2 work, and that moving aside alone is not enough: a
 1. **The stack moves down or up its side of the window,** by the least distance that clears the focused control and its ring.
 2. **Only if no such move clears it, the stack is made shorter:** no taller than the larger of the two spaces above and below the control. Its text then scrolls, and a toast that no longer fits waits, by the rule for a stack that is too
    tall for the window (its time does not run). When focus leaves, all of it comes back.
+   - **A space is room only if a toast can be read in it:** the title and two lines of the message, with the padding, or the whole toast if that is less. **If neither space is, the stack stands at its own place, no taller than half the window.**
+     *(Made exact 2026-12-26, from the review of Unit 2.)* The case is ordinary, and not rare as Unit 0 took it to be: a text editor that fills the page is one control as tall as the page. Without this, a short error became 0 to 9 px tall for as
+     long as the person typed. Such a control is partly covered, as it is today, and never wholly.
 3. **It moves at once, with the press. While a key is held down it stays, and moves when the key is released.** There is no timer.
 4. **The pointer holds the stack still, in place and in height, from when it moves on it until it leaves or a key is pressed.** While a pointer button is down on it, nothing moves it.
 
@@ -84,8 +87,8 @@ Unit 0 found that R-1 and R-2 work, and that moving aside alone is not enough: a
   pressed Tab and then Enter could still press what they could not see. Moving at once needs no timer, and measured on the same scenes no control is covered after its own press. A held Tab moves the stack once or twice, as the timer did.
 - **"The pointer was used last" did not cover a toast that arrives under a pointer at rest.** The pointer had not come to the toast, and the toast still held still over the control. Now only a movement on the stack holds it.
 
-**What can still be covered, and is said in the book:** a control that focus passes while a key is held down; a control that the application focuses while the reader's pointer holds the stack, until a key is pressed; and a control so tall that neither space beside it
-has room for a toast, which Unit 2 measures.
+**What can still be covered, and is said in the book:** a control that focus passes while a key is held down; a control that the application focuses while the reader's pointer holds the stack, until a key is pressed; and a part of a control so tall that neither space beside it
+has room for a toast (point 2).
 
 ## What was weighed and not chosen
 
