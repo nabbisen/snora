@@ -124,9 +124,9 @@ small, and stable before a gate is pointed at it.
 
 ### Current counts
 
-As of **0.76.0** (`eaadeb8`), from `cargo test -p <crate> --doc` run once for each crate, with `--all-features` for all but
-`snora-core` and `snora-design`: the sum of the crate's doc-test summary lines. Against 0.75.0:
-nothing moved. Do not read the counts off CI's log by position: its `Doc-tests` headers and its result
+As of **0.77.0** (`e7b80b1`), from `cargo test -p <crate> --doc` run once for each crate, with `--all-features` for all but
+`snora-core` and `snora-design`: the sum of the crate's doc-test summary lines. Against 0.76.0:
+`snora` runs one more and ignores one fewer. Do not read the counts off CI's log by position: its `Doc-tests` headers and its result
 lines are two streams, and a header there can stand above another target's result.
 
 | Crate | Full run + `no_run` | `ignore` |
@@ -136,8 +136,8 @@ lines are two streams, and a header there can stand above another target's resul
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 1 | 0 |
 | `snora-widgets` | 15 | 0 |
-| `snora` | 20 | 2 |
-| **Total** | **85** | **3** |
+| `snora` | 21 | 1 |
+| **Total** | **86** | **2** |
 
 Tracked in the [release checklist](release-process.md). Do not
 accidentally break these by changing vocabulary without updating the
