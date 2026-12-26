@@ -2025,6 +2025,12 @@ const LINE_HEIGHT_USES: &[(&str, &str, &str)] = &[
         "measures a mark's line at iced's own default line height, to size the mark; no text is drawn with a role's",
     ),
     (
+        "crates/snora/src/toast.rs",
+        "LineHeight::default()",
+        "measures the title's and the message's lines at iced's own default (1.3), which the toast's text is drawn with, to say how tall a \
+         toast must be to be read in (RFC-160); no role's line height is applied to the text",
+    ),
+    (
         "crates/snora-widgets/src/design/chip.rs",
         "LineHeight::default()",
         "measures the label's line at iced's own default (1.3), which is what the chip's text is drawn with, to size the pill",

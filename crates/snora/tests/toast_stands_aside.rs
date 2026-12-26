@@ -5,8 +5,10 @@
 //! What the stack does, as a reader sees it:
 //!
 //! 1. it moves down (a stack at the top) or up (a stack at the bottom) **by the least distance that clears the control and its ring**;
-//! 2. if no move clears it (a control as tall as the window), **it is laid out again no taller than the larger of the two spaces beside the
-//!    control**, and moves: its text scrolls, the toasts that no longer fit wait and come back;
+//! 2. if no move clears it, **it is laid out again no taller than the larger of the two spaces beside the
+//!    control**, and moves: its text scrolls, the toasts that no longer fit wait and come back. **A space is room only if a toast can be
+//!    read in it** (the title and two lines of the message with the padding, or the whole toast if that is less); if neither is (a text
+//!    editor that fills the page), the stack stands at its own place, no taller than half the window;
 //! 3. it moves **at once** with the press that moved focus; while a key is **held** (the repeat) it stays, and moves at the release; a window
 //!    that loses focus ends the hold; no timer;
 //! 4. **the pointer holds it, in place and in height**, from when it moves on the stack until it leaves or a key is pressed; while a button
@@ -829,4 +831,243 @@ fn a_toast_that_waits_beside_a_tall_control_does_not_run_out_and_comes_back_with
         "five seconds after it came back it has: {}",
         r.messages.len()
     );
+}
+
+// ---- a page that is one editor: a space is room only if a toast can be read in it (R-3, 2) ---------------------------------------------
+
+/// The three pages of the architect's probe: the editor alone, with a header, and with a header and a column beside it.
+const EDITOR_LAYOUTS: [(bool, bool); 3] = [(false, false), (true, false), (true, true)];
+/// One short error, one long, and three long ones.
+const EDITOR_TOASTS: [(u64, usize); 3] = [(1, 5), (1, 25), (3, 25)];
+
+fn editor_rig(
+    engine: bool,
+    step: f32,
+    size: Size,
+    p: ToastPosition,
+    (k, words): (u64, usize),
+    (header, side): (bool, bool),
+) -> Rig<Msg> {
+    common::crowded::rig_for(
+        &move |t, d| editor_page(t, d, k, words, p, header, side),
+        engine,
+        step,
+        LTR,
+        size,
+    )
+}
+
+/// **A text editor that fills the page is one focused control as tall as the page, and the toasts stay readable.** Three windows, 100 and
+/// 200 % text, both paths, top and bottom, one and three toasts, the editor alone and with a header and a column beside it: with the editor
+/// focused, (1) the first toast is as tall as a toast needs to be read in (the title and two lines of the message with the padding, or the whole
+/// toast if that is less), (2) the stack is no taller than half the window, (3) the message is read whole by the wheel, (4) a line or more of the
+/// editor is seen. Without the rule a short error was 0 to 9 px tall for as long as the person typed.
+#[test]
+fn an_editor_that_fills_the_page_does_not_hide_a_toast_that_can_be_read() {
+    let (mut cells, mut bad) = (0, Vec::new());
+    for size in WINDOWS {
+        for step in [1.0f32, 2.0] {
+            for engine in [false, true] {
+                let (title, body) = toast_text_sizes(engine, step);
+                let need = readable_height(title, body);
+                for p in [ToastPosition::TopEnd, ToastPosition::BottomEnd] {
+                    for toasts in EDITOR_TOASTS {
+                        for layout in EDITOR_LAYOUTS {
+                            let mut r = editor_rig(engine, step, size, p, toasts, layout);
+                            let home = the_box(&mut r);
+                            focus_editor(&mut r);
+                            assert!(
+                                seen(&mut r, size).iter().any(|s| s.focused),
+                                "premise: the editor has focus"
+                            );
+                            cells += 1;
+                            let cell = format!(
+                                "{}x{}, {}%, {}, {p:?}, {} toast(s) of {} words, header {}, column {}",
+                                size.width,
+                                size.height,
+                                step * 100.0,
+                                if engine { "engine" } else { "design" },
+                                toasts.0,
+                                toasts.1,
+                                layout.0,
+                                layout.1
+                            );
+                            let first = the_box(&mut r);
+                            let stack = stack_now(&mut r).1;
+                            let seen_of_it = uncovered_height(&mut r, size);
+                            if first.height < home.height.min(need) - 0.5 {
+                                bad.push(format!(
+                                    "{cell}: the first toast is {:.0} px tall, a toast is read in {:.0} (it is {:.0} at home)",
+                                    first.height, need, home.height
+                                ));
+                            }
+                            if stack > size.height / 2.0 + 0.5 {
+                                bad.push(format!(
+                                    "{cell}: the stack is {stack:.0} px tall, over half the window"
+                                ));
+                            }
+                            if seen_of_it < 20.0 {
+                                bad.push(format!(
+                                    "{cell}: {seen_of_it:.0} px of the editor are seen"
+                                ));
+                            }
+                            if !read_to_the_end_by_the_wheel(&mut r) {
+                                bad.push(format!("{cell}: the message cannot be read to its end"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(cells, 3 * 2 * 2 * 2 * 3 * 3, "premise: the cells");
+    assert!(
+        bad.is_empty(),
+        "{} faults in {cells} cells:\n{}",
+        bad.len(),
+        bad.iter().take(40).cloned().collect::<Vec<_>>().join("\n")
+    );
+}
+
+/// A page of one editor with `space` px between the layer's margin and the editor's ring on the stack's side, for `k` toasts of `words` words
+/// at `p`: the stack at the top has the space above the editor, and the editor to the bottom edge of the window (nothing below it); the stack at
+/// the bottom has the editor at the top edge, and the space below it.
+fn editor_with_space(
+    engine: bool,
+    p: ToastPosition,
+    (k, words): (u64, usize),
+    space: f32,
+    size: Size,
+) -> Rig<Msg> {
+    let reach = if engine { 4.0 } else { ring_reach(1.0) };
+    let margin = 24.0;
+    let (above, height) = if p.is_top() {
+        let above = space + reach + margin;
+        (above, size.height - above)
+    } else {
+        (0.0, size.height - margin - space - reach)
+    };
+    common::crowded::rig_for(
+        &move |t, d| editor_in_a_page(t, d, (k, words), p, above, height, false),
+        engine,
+        1.0,
+        LTR,
+        size,
+    )
+}
+
+/// **A space is room only if a toast can be read in it** (RFC-160 R-3, 2), at the limit. With the space 2 px above the limit the stack is laid out
+/// in it and clears the editor; with it 2 px below, **the stack stands at its own place** (as many toasts, as tall, as at home) and covers part of
+/// the editor. The limit is what a toast needs to be read in, and for a toast that needs less, **the whole toast**: two short toasts show the
+/// difference (in a space just above one of them, one is shown and the other waits; just below, both are shown over the editor).
+#[test]
+fn a_space_just_above_the_limit_is_room_and_just_below_it_is_not() {
+    let size = WINDOWS[0];
+    for engine in [false, true] {
+        let (title, body) = toast_text_sizes(engine, 1.0);
+        let need = readable_height(title, body);
+        let reach = if engine { 4.0 } else { ring_reach(1.0) };
+        for p in [ToastPosition::TopEnd, ToastPosition::BottomEnd] {
+            for toasts in [(1u64, 5usize), (1, 25), (2, 5)] {
+                // The toast at home, which is also the whole toast the limit may be.
+                let mut home = editor_with_space(engine, p, toasts, 300.0, size);
+                let natural = the_box(&mut home).height;
+                let limit = natural.min(need);
+                assert!(
+                    (toasts.1 == 5) == (natural < need),
+                    "premise: the short toast is the one shorter than the limit ({natural} against {need})"
+                );
+                let label = format!(
+                    "{p:?}, {} toast(s) of {} words, {}",
+                    toasts.0,
+                    toasts.1,
+                    if engine { "engine" } else { "design" }
+                );
+
+                // Room: the stack is in the space, clear of the editor, no taller than the space.
+                let mut r = editor_with_space(engine, p, toasts, limit + 2.0, size);
+                focus_editor(&mut r);
+                let (shown, stack, _) = stack_now(&mut r);
+                assert!(
+                    stack <= limit + 2.0 + 0.5 && the_box(&mut r).height >= limit - 0.5,
+                    "{label}: a space of {} is room, and the stack is {stack} tall ({shown} toast(s))",
+                    limit + 2.0
+                );
+                assert!(
+                    clear_with_reach(&mut r, size, reach),
+                    "{label}: the editor is covered by the stack that stood aside into room"
+                );
+
+                // Not room: the stack is at its own place, as it is at home, over the editor.
+                let mut r = editor_with_space(engine, p, toasts, limit - 2.0, size);
+                let at_home = (boxes(&mut r).len(), the_box(&mut r));
+                focus_editor(&mut r);
+                let now = (boxes(&mut r).len(), the_box(&mut r));
+                assert!(
+                    now.0 == at_home.0 && same(now.1, at_home.1),
+                    "{label}: a space of {} is not room, and the stack is {now:?}, not at its own place {at_home:?}",
+                    limit - 2.0
+                );
+                assert!(
+                    uncovered_height(&mut r, size) > 0.0,
+                    "{label}: nothing of the editor is seen"
+                );
+            }
+        }
+    }
+}
+
+/// **The pointer holds the stack at its own place, and shortened.** The editor has focus and the stack is at its own place (no readable space) or
+/// shortened (a readable space); the pointer moves on the stack; the application moves focus to the button, which would let the stack grow; it stays as it
+/// is until the pointer leaves, and then grows to its height at home.
+#[test]
+fn the_pointer_holds_a_stack_at_its_own_place_and_one_that_is_shortened() {
+    let size = WINDOWS[0];
+    // An editor that fills the page down to the button (no room beside it), and one 300 px tall with room above it.
+    for (name, above, height) in [
+        ("at its own place", 40.0f32, 0.0f32),
+        ("shortened", 190.0, 300.0),
+    ] {
+        let mut r = common::crowded::rig_for(
+            &move |t, d| {
+                editor_in_a_page(t, d, (1, 120), ToastPosition::TopEnd, above, height, true)
+            },
+            false,
+            1.0,
+            LTR,
+            size,
+        );
+        let natural = the_box(&mut r);
+        focus_editor(&mut r);
+        let held = the_box(&mut r);
+        let (title, body) = toast_text_sizes(false, 1.0);
+        assert!(
+            held.height >= natural.height.min(readable_height(title, body)) - 0.5,
+            "{name}: premise: the toast can be read ({} px tall)",
+            held.height
+        );
+        assert!(
+            held.height < natural.height - 10.0 && held.height <= size.height / 2.0 + 0.5,
+            "{name}: premise: the stack is shorter than at home ({} against {}) and no taller than half the window",
+            held.height,
+            natural.height
+        );
+        r.point_at(Some(held.center()));
+        r.redraw();
+        r.focus_at(1); // the button after the editor: nothing under the stack, which could grow
+        r.redraw();
+        r.redraw();
+        assert!(
+            same(the_box(&mut r), held),
+            "{name}: the stack under the pointer went from {held:?} to {:?}",
+            the_box(&mut r)
+        );
+        r.point_at(None);
+        r.redraw();
+        assert!(
+            the_box(&mut r).height > held.height + 10.0,
+            "{name}: the pointer left and the stack is {} tall, as it was held",
+            the_box(&mut r).height
+        );
+    }
 }

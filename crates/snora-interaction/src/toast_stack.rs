@@ -26,7 +26,10 @@
 //!    ring**;
 //! 2. only if no move clears it, **the stack is laid out again no taller than the larger of the two spaces above and
 //!    below the control**, and then it moves: its text scrolls, and a toast that no longer fits waits (its time does not
-//!    run) and comes back when focus leaves;
+//!    run) and comes back when focus leaves. **A space is room only if a toast can be read in it** (the title and two
+//!    lines of the message with the padding, or the whole toast if that is less); if neither is, the stack stands at its
+//!    own place, **no taller than half the window**, and covers part of the control, never all of it (a text editor that
+//!    fills the page is one control as tall as the page);
 //! 3. it moves **at once** with the press that moved focus; **while a key is held** (repeat) it stays, and moves at
 //!    the release; a window that loses focus ends the hold. **No timer**;
 //! 4. **the pointer holds it in place and in height**, from when the pointer moves on it until the pointer leaves or a
@@ -130,8 +133,10 @@ struct Place {
 }
 
 /// What the stack stands aside from, and where it stands.
-struct Aside {
+struct Aside<'a> {
     focus: ControlSeen,
+    /// How tall a toast must be to be read in, given the host's text size: the title, two lines of the message and the padding.
+    readable: Box<dyn Fn(f32) -> f32 + 'a>,
     /// How far outside a control its focus ring reaches.
     reach: f32,
     /// The margin the layer leaves round the stack.
@@ -196,7 +201,7 @@ pub struct ToastStack<'a, Message> {
     expiries: Vec<Option<Expiry<Message>>>,
     /// The width at 16 px body text, and the body text it grows with (`None`: the host's). `None` gives each toast the room.
     grows: Option<(f32, Option<Pixels>)>,
-    aside: Option<Aside>,
+    aside: Option<Aside<'a>>,
 }
 
 impl<'a, Message> ToastStack<'a, Message> {
@@ -219,7 +224,8 @@ impl<'a, Message> ToastStack<'a, Message> {
 
     /// The stack stands aside from the control `focus` says the keyboard is on, and from the ring `reach` px round it (RFC-160 R-3).
     /// `margin` is what the layer leaves round the stack, `horizontal` the side it stands against across the window, and `top`
-    /// whether it stands at the top. A stack not told this does not move.
+    /// whether it stands at the top. `readable` says how tall a toast must be to be read in, from the host's text size: a space beside
+    /// the control is room only if it is that tall (or the toast is less). A stack not told this does not move.
     #[must_use]
     pub fn stands_aside_from(
         mut self,
@@ -228,9 +234,11 @@ impl<'a, Message> ToastStack<'a, Message> {
         margin: f32,
         horizontal: Horizontal,
         top: bool,
+        readable: impl Fn(f32) -> f32 + 'a,
     ) -> Self {
         self.aside = Some(Aside {
             focus,
+            readable: Box::new(readable),
             reach,
             margin,
             horizontal,
@@ -446,6 +454,18 @@ impl<'a, Message> ToastStack<'a, Message> {
             sign,
             (avail.height - size.height).max(0.0),
         )
+    }
+
+    /// How tall the first shown toast must be to be read in: what [`Aside::readable`] says, or the whole toast if that is less.
+    fn readable_height(&self, renderer: &iced::Renderer, shown: &[bool], heights: &[f32]) -> f32 {
+        let Some(aside) = &self.aside else {
+            return 0.0;
+        };
+        let Some(first) = shown.iter().position(|shown| *shown) else {
+            return 0.0;
+        };
+        let host = iced_core::text::Renderer::default_size(renderer).0;
+        (aside.readable)(host).min(heights[first])
     }
 
     /// The larger of the two spaces above and below the control and its ring, in the window less the layer's margins: how tall the stack
@@ -683,7 +703,20 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
             };
             match by {
                 Some(by) => break (shown, nodes, widest, size.height, by),
-                None if shorter.is_none() => shorter = Some(self.space_beside(max)),
+                None if shorter.is_none() => {
+                    let space = self.space_beside(max);
+                    if space < self.readable_height(renderer, &shown, &heights) {
+                        // **Neither space is room: a toast cannot be read in it** (a text editor that fills the page is one control as
+                        // tall as the page). The stack stands at its own place, no taller than half the window, and covers some of
+                        // the control, never all of it; what does not fit scrolls or waits.
+                        let half = max.height / 2.0;
+                        shorter = Some(half);
+                        let shown = self.choose(&heights, &held, half);
+                        let (nodes, widest, y) = self.stack_up(tree, renderer, &shown, half, width);
+                        break (shown, nodes, widest, y.min(half), 0.0);
+                    }
+                    shorter = Some(space);
+                }
                 None => break (shown, nodes, widest, size.height, 0.0),
             }
         };

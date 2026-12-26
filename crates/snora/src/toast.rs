@@ -91,6 +91,25 @@ const LAYER_MARGIN: f32 = 24.0;
 /// The space between two toasts.
 const TOAST_SPACING: f32 = 8.0;
 
+/// The padding round a toast's content, and the space between its title and its message.
+const TOAST_PADDING: f32 = 12.0;
+const TEXT_GAP: f32 = 4.0;
+
+/// **How tall a toast must be to be read in** (RFC-160 R-3, 2): its padding, the title's line, and two lines of the message, at the sizes it
+/// is drawn with (`host` is the host's text size, for a toast that takes it). A space beside a control that is less than this is not room
+/// for the toasts; the stack asks, and stands at its own place instead.
+fn readable_height(style: ToastStyle, host: f32) -> f32 {
+    let line = |size: f32| {
+        iced::widget::text::LineHeight::default()
+            .to_absolute(iced::Pixels(size))
+            .0
+    };
+    2.0 * TOAST_PADDING
+        + line(style.title_size.unwrap_or(host))
+        + TEXT_GAP
+        + 2.0 * line(style.message_size.unwrap_or(host))
+}
+
 /// What a toast's mark adds to its width (RFC-143): the mark's slot, 1 em, which is 16 px at the
 /// default text size, and the 4 px the row puts between it and the text. **Added**, so a toast
 /// with a mark keeps the message column it had without one (288 px at the default size, against
@@ -219,6 +238,7 @@ where
         LAYER_MARGIN,
         horizontal_anchor,
         position.is_top(),
+        move |host| readable_height(style, host),
     );
     let vertical_anchor = if position.is_top() {
         Vertical::Top
@@ -325,7 +345,7 @@ where
     // **Its bar is drawn for the toast's own fill** (RFC-160): the theme's page color, which `scrollbar_style` holds the thumb against,
     // is not what a toast sits on, and the bar is the only sign that there is more.
     let text_col = snora_interaction::scrolling_layer_on(
-        column![title, message].spacing(4).into(),
+        column![title, message].spacing(TEXT_GAP).into(),
         |content| content,
         snora_interaction::SheetMeasure {
             body: style.message_size.map(iced::Pixels),
@@ -436,7 +456,7 @@ where
         container(body)
             // The stack gives each toast its width, which grows with the text (RFC-160 R-1).
             .width(Length::Fill)
-            .padding(12)
+            .padding(TOAST_PADDING)
             .style(move |theme| toast_style(theme, intent, intents))
             .id(crate::identifiers::toast_id(toast.id)),
     )

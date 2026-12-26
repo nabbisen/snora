@@ -69,9 +69,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 - **A toast no longer covers the control the keyboard is on (RFC-160).** Tab onto a button under a toast, and the button and its focus ring
   were hidden behind it. **The toasts now stand aside**: they move down (a stack at the top) or up (a stack at the bottom) by the least
-  distance that clears the control and its ring, **at once** with the key. If no move clears it (a control as tall as the window), the stack
+  distance that clears the control and its ring, **at once** with the key. If no move clears it, the stack
   is made no taller than the larger of the two spaces beside the control, its text scrolls, a toast that no longer fits waits, and all
-  of it comes back when focus leaves. **While a key is held** (Tab held down) the stack stays where it is and moves when the key is
+  of it comes back when focus leaves. **A space is room only if a toast can be read in it** (its title and two lines of the message, or
+  the whole toast if that is less). **If neither space is, as beside a text editor that fills the page, the stack stays at its own place,
+  no taller than half the window:** it covers some of the control and never all of it, and what does not fit scrolls or waits. **While a key is held** (Tab held down) the stack stays where it is and moves when the key is
   let go. **The pointer holds the stack where it is, and as tall as it is,** from when it moves on the stack until it leaves it or a key is
   pressed, and while a button is down on the stack nothing moves it, so that a press lands on what the pointer was on. With focus on a
   toast's own close control the stack is at its own place. **There is nothing to do for an application.**

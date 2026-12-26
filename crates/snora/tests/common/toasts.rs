@@ -763,3 +763,208 @@ pub fn same(a: Rectangle, b: Rectangle) -> bool {
         && (a.width - b.width).abs() < 0.01
         && (a.height - b.height).abs() < 0.01
 }
+
+// ---- a page that is one editor (RFC-160 R-3, 2: a space is room only if a toast can be read in it) -----------------------------
+
+/// The toasts of an editor page: `k` persistent errors of `words` words (the title is one line).
+fn editor_toasts(k: u64, words: usize) -> Vec<Toast<Msg>> {
+    (0..k)
+        .map(|i| {
+            Toast::new(
+                i,
+                ToastIntent::Error,
+                "Could not save the file",
+                message(Kind::English, words),
+                Msg::Go,
+            )
+            .persistent()
+        })
+        .collect()
+}
+
+/// A text editor that fills the page: **one focused control as tall as the page**, which is what an application with an editor has.
+/// With `header`, a header above it (the page is shorter by its height); with `side`, a column beside it.
+pub fn editor_page(
+    t: T,
+    d: LayoutDirection,
+    k: u64,
+    words: usize,
+    position: ToastPosition,
+    header: bool,
+    side: bool,
+) -> El {
+    use iced::widget::text_editor;
+    let content: &'static text_editor::Content =
+        Box::leak(Box::new(text_editor::Content::with_text("one\ntwo\nthree")));
+    let editor: El = text_editor(content)
+        .height(Length::Fill)
+        .id("ed")
+        .on_action(|_| Msg::Go)
+        .into();
+    let body: El = if side {
+        // A column of a third of the width (the architect's probe used 400 px, which leaves a 320 px window no editor).
+        row![
+            container(text("Files")).width(Length::FillPortion(1)),
+            container(editor).width(Length::FillPortion(2))
+        ]
+        .into()
+    } else {
+        editor
+    };
+    let layout = AppLayout::new(body)
+        .direction(d)
+        .toasts(editor_toasts(k, words))
+        .toast_position(position);
+    match t {
+        Some(t) => {
+            let layout = if header {
+                layout.header(dw::app_header(
+                    t,
+                    "Editor",
+                    vec![sweep::menu(0, "File", 2)],
+                    &sweep::ON_MENU,
+                    None,
+                    None,
+                    d,
+                ))
+            } else {
+                layout
+            };
+            snora::design::render(layout, t)
+        }
+        None => {
+            let layout = if header {
+                layout.header(snora::widget::app_header(
+                    "Editor",
+                    vec![sweep::menu(0, "File", 2)],
+                    &sweep::ON_MENU,
+                    None,
+                    None,
+                    d,
+                ))
+            } else {
+                layout
+            };
+            snora::render(layout)
+        }
+    }
+}
+
+/// A page of `above` px of nothing, a text editor `height` tall (`0.0`: the rest of the page), and then (with `last`) the rest of the window and a button: so that the
+/// space above the editor, or below it (a stack at the bottom), is the one a test chooses.
+pub fn editor_in_a_page(
+    t: T,
+    d: LayoutDirection,
+    (k, words): (u64, usize),
+    position: ToastPosition,
+    above: f32,
+    height: f32,
+    last: bool,
+) -> El {
+    use iced::widget::{Space, text_editor};
+    let content: &'static text_editor::Content =
+        Box::leak(Box::new(text_editor::Content::with_text("one\ntwo\nthree")));
+    let editor: El = text_editor(content)
+        .height(if height > 0.0 {
+            Length::Fixed(height)
+        } else {
+            Length::Fill
+        })
+        .id("ed")
+        .on_action(|_| Msg::Go)
+        .into();
+    let mut body = column![];
+    if above > 0.0 {
+        body = body.push(Space::new().height(Length::Fixed(above)));
+    }
+    body = body.push(editor);
+    if last {
+        let button: El = match t {
+            Some(t) => button::secondary(t, "Last", Msg::Go).into(),
+            None => snora::control(text("Last"), d).on_press(Msg::Go).into(),
+        };
+        if height > 0.0 {
+            body = body.push(Space::new().height(Length::Fill));
+        }
+        body = body.push(button);
+    }
+    let body: El = body.into();
+    let layout = AppLayout::new(body)
+        .direction(d)
+        .toasts(editor_toasts(k, words))
+        .toast_position(position);
+    match t {
+        Some(t) => snora::design::render(layout, t),
+        None => snora::render(layout),
+    }
+}
+
+/// The application gives focus to the editor (a focus task, as an application does when a file is opened).
+pub fn focus_editor(r: &mut Rig<Msg>) {
+    use iced_runtime::core::widget::operation::focusable;
+    r.run(Box::new(focusable::focus::<()>("ed".into())));
+    r.redraw();
+    r.redraw();
+}
+
+/// What a toast needs to be read in (RFC-160 R-3, 2): its padding, the title's line, and two lines of the message; the sizes are the ones the
+/// toast is drawn with (`title`, `body`). Written here from the rule, not read from the stack.
+pub fn readable_height(title: f32, body: f32) -> f32 {
+    2.0 * 12.0 + 1.3 * title + 4.0 + 2.0 * 1.3 * body
+}
+
+/// The text sizes a toast is drawn with: `(title, body)`, on the design path the tokens' at `step`, on the engine path the host's (`16 * step`) for both.
+pub fn toast_text_sizes(engine: bool, step: f32) -> (f32, f32) {
+    if engine {
+        (16.0 * step, 16.0 * step)
+    } else {
+        let t = tokens(step);
+        (t.typography.title.size, t.typography.body.size)
+    }
+}
+
+/// The height of the focused control that no toast covers, along its visible part: what of it a reader sees.
+pub fn uncovered_height(r: &mut Rig<Msg>, size: Size) -> f32 {
+    let Some(shown) = seen(r, size)
+        .into_iter()
+        .find(|s| s.focused)
+        .and_then(|s| s.shown)
+    else {
+        return 0.0;
+    };
+    let mut spans: Vec<(f32, f32)> = look(r)
+        .boxes
+        .iter()
+        .filter_map(|(_, b)| b.intersection(&shown))
+        .filter(|x| x.width > 0.01)
+        .map(|x| (x.y, x.y + x.height))
+        .collect();
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (mut covered, mut to) = (0.0f32, shown.y);
+    for (lo, hi) in spans {
+        let lo = lo.max(to);
+        if hi > lo {
+            covered += hi - lo;
+            to = hi;
+        }
+    }
+    (shown.height - covered).max(0.0)
+}
+
+/// The first toast's scroll area, read to its end by the wheel with the pointer on the toast: whether its last line was reached. A toast
+/// that fits has no scroll area, and is whole.
+pub fn read_to_the_end_by_the_wheel(r: &mut Rig<Msg>) -> bool {
+    let toast = first_box(r).expect("a toast is shown");
+    let at = Point::new(toast.center().x, toast.y + 20.0f32.min(toast.height / 2.0));
+    let mut last = -1.0;
+    for _ in 0..600 {
+        r.wheel(at, 1);
+        r.redraw();
+        let now = look(r).scroll_in(toast).map_or(0.0, |s| s.offset.y);
+        if (now - last).abs() < 0.01 {
+            break;
+        }
+        last = now;
+    }
+    look(r).scroll_in(toast).is_none_or(|s| s.at_end())
+}
