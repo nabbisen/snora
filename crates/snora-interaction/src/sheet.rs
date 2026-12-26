@@ -184,6 +184,43 @@ pub fn scrolling_layer<'a, Message: 'a>(
     keys: ScrollKeys,
     keep_in_view: Option<InView>,
 ) -> Element<'a, Message> {
+    scrolling(content, surface, measure, keys, keep_in_view, None)
+}
+
+/// [`scrolling_layer`] for a layer that sits on a surface of its own and not on the theme's page: its scroll bar is drawn by `bar`, and
+/// not by [`scrollbar_style`](crate::scrollbar_style), which holds the thumb 3:1 against the page only (RFC-160: a toast, whose fill is
+/// its intent's; [`scrollbar_style_on`](crate::scrollbar_style_on) draws a bar for a surface it is given).
+///
+/// **Not for applications:** public because `snora` (the toast) calls it.
+pub fn scrolling_layer_on<'a, Message: 'a>(
+    content: Element<'a, Message>,
+    surface: impl FnOnce(Element<'a, Message>) -> Element<'a, Message>,
+    measure: SheetMeasure,
+    keys: ScrollKeys,
+    keep_in_view: Option<InView>,
+    bar: impl Fn(&Theme, scrollable::Status) -> scrollable::Style + 'a,
+) -> Element<'a, Message> {
+    scrolling(
+        content,
+        surface,
+        measure,
+        keys,
+        keep_in_view,
+        Some(Box::new(bar)),
+    )
+}
+
+/// How a scroll area's bar is drawn where it is not the theme's page's.
+type Bar<'a> = Box<dyn Fn(&Theme, scrollable::Status) -> scrollable::Style + 'a>;
+
+fn scrolling<'a, Message: 'a>(
+    content: Element<'a, Message>,
+    surface: impl FnOnce(Element<'a, Message>) -> Element<'a, Message>,
+    measure: SheetMeasure,
+    keys: ScrollKeys,
+    keep_in_view: Option<InView>,
+    bar: Option<Bar<'a>>,
+) -> Element<'a, Message> {
     let told = Rc::new(Told::default());
     let fitted = Element::new(Fitted {
         content,
@@ -195,7 +232,10 @@ pub fn scrolling_layer<'a, Message: 'a>(
         fitted,
         scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
     )
-    .style(scrollbar_style)
+    .style(move |theme: &Theme, status| match &bar {
+        Some(bar) => bar(theme, status),
+        None => scrollbar_style(theme, status),
+    })
     .width(Length::Shrink)
     .height(Length::Shrink);
     let scroller = Element::new(Scroller {

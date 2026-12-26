@@ -49,3 +49,48 @@ pub fn scrollbar_style(theme: &iced::Theme, status: scrollable::Status) -> scrol
     }
     style
 }
+
+/// The scrollbar of a scroll area that sits on a **surface of its own**, not on the theme's page: a toast, whose fill is its intent's
+/// color (RFC-160). [`scrollbar_style`] reads the page's colors, which a toast's fill is not; here the thumb is held at 3:1 against the
+/// toast's `surface`, **moved toward `text` (the color the toast's words are drawn in) by the smallest step that does it**, and
+/// is `text` itself while the bar is hovered or dragged. The track is not drawn: the surface is the track, so the thumb has one thing to be
+/// seen against.
+///
+/// Not for applications: snora's crates pass it to the scrollables they build.
+pub fn scrollbar_style_on(
+    surface: iced::Color,
+    text: iced::Color,
+) -> impl Fn(&iced::Theme, scrollable::Status) -> scrollable::Style + 'static {
+    move |theme, status| {
+        let mut style = scrollable::default(theme, status);
+        let at_rest = (0..=50)
+            .map(|k| {
+                let share = k as f32 / 50.0;
+                iced::Color {
+                    r: surface.r + (text.r - surface.r) * share,
+                    g: surface.g + (text.g - surface.g) * share,
+                    b: surface.b + (text.b - surface.b) * share,
+                    a: 1.0,
+                }
+            })
+            .find(|c| contrast_ratio(*c, surface) >= THUMB_FLOOR)
+            .unwrap_or(text);
+        // Stronger only while the bar itself is hovered or dragged, as iced's own is.
+        let thumb = match status {
+            scrollable::Status::Hovered {
+                is_vertical_scrollbar_hovered: true,
+                ..
+            }
+            | scrollable::Status::Dragged {
+                is_vertical_scrollbar_dragged: true,
+                ..
+            } => text,
+            _ => at_rest,
+        };
+        for rail in [&mut style.vertical_rail, &mut style.horizontal_rail] {
+            rail.background = None;
+            rail.scroller.background = iced::Background::Color(thumb);
+        }
+        style
+    }
+}

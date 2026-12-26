@@ -35,7 +35,7 @@ use iced::{Color, Theme};
 
 use snora_core::ToastIntent;
 
-use super::{close_button_style, toast_style};
+use super::{close_button_style, toast_bar_style, toast_style};
 
 /// WCAG 2.1 SC 1.4.3 normal-text minimum. Three copies of this name
 /// exist — this one, `snora-design/src/tests.rs`, and
@@ -396,6 +396,92 @@ fn toast_dismiss_mark_meets_non_text_floor_every_intent_every_unstyled_theme() {
             }
         }
     }
+    assert!(
+        failures.is_empty(),
+        "{} failing combination(s):\n{}",
+        failures.len(),
+        failures.join("\n"),
+    );
+}
+
+/// **A toast's scroll bar can be seen** (RFC-160): the thumb holds 3:1 against the toast's own fill, for each of the five intents and in each
+/// state of the bar, on both paths (every stock theme and token theme through the unstyled path, and the design path's own fills). The bar
+/// is the only sign that a toast has more to read; `scrollbar_style` holds the thumb against the theme's *page*, which a toast's fill is not.
+#[test]
+fn toast_scroll_bar_thumb_meets_non_text_floor_on_every_fill_in_every_state_on_both_paths() {
+    use iced::widget::scrollable::Status;
+    let statuses = [
+        Status::Active {
+            is_horizontal_scrollbar_disabled: true,
+            is_vertical_scrollbar_disabled: false,
+        },
+        Status::Hovered {
+            is_horizontal_scrollbar_hovered: false,
+            is_vertical_scrollbar_hovered: false,
+            is_horizontal_scrollbar_disabled: true,
+            is_vertical_scrollbar_disabled: false,
+        },
+        Status::Hovered {
+            is_horizontal_scrollbar_hovered: false,
+            is_vertical_scrollbar_hovered: true,
+            is_horizontal_scrollbar_disabled: true,
+            is_vertical_scrollbar_disabled: false,
+        },
+        Status::Dragged {
+            is_horizontal_scrollbar_dragged: false,
+            is_vertical_scrollbar_dragged: true,
+            is_horizontal_scrollbar_disabled: true,
+            is_vertical_scrollbar_disabled: false,
+        },
+    ];
+    let mut failures = Vec::new();
+    let mut read = 0usize;
+    let mut check = |path: &str,
+                     name: &str,
+                     theme: &Theme,
+                     overrides: Option<super::ToastIntentColors>| {
+        for intent in ALL_INTENTS {
+            let (fill, _) = super::intent_colors(theme, intent, overrides);
+            for status in statuses {
+                let style = toast_bar_style(theme, intent, overrides, status);
+                let iced::Background::Color(thumb) = style.vertical_rail.scroller.background else {
+                    failures.push(format!(
+                        "{path} / {name} / {}: the thumb is not a color",
+                        intent_label(intent)
+                    ));
+                    continue;
+                };
+                read += 1;
+                let r = text_contrast(thumb, fill);
+                if r < NON_TEXT_MIN {
+                    failures.push(format!(
+                        "{path} / {name} / {} / {status:?}: thumb {r:.3}:1 < {NON_TEXT_MIN} (thumb {thumb:?} fill {fill:?})",
+                        intent_label(intent),
+                    ));
+                }
+                if style.vertical_rail.background.is_some() {
+                    failures.push(format!(
+                        "{path} / {name} / {}: a track is drawn, which the toast's fill is",
+                        intent_label(intent)
+                    ));
+                }
+            }
+        }
+    };
+    for (name, theme) in unstyled_theme_contexts() {
+        check("unstyled", &name, &theme, None);
+    }
+    #[cfg(feature = "design")]
+    for (name, tokens) in snora_design::Tokens::presets() {
+        let theme = snora_style::theme::theme(&tokens);
+        check(
+            "design",
+            name,
+            &theme,
+            Some(crate::design::render::toast_intent_colors(&tokens)),
+        );
+    }
+    assert!(read > 400, "premise: {read} thumbs read");
     assert!(
         failures.is_empty(),
         "{} failing combination(s):\n{}",

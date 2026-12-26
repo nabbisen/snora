@@ -307,7 +307,9 @@ where
     // mark and the close control are outside the scroll area, so they stay in sight. The stack answers Page Up, Page Down, Home and
     // End for the toast that has focus, because focus is on the close control and never inside the area (`WhenFocusInside` therefore
     // answers nothing here, which is what keeps one key from being answered twice).
-    let text_col = snora_interaction::scrolling_layer(
+    // **Its bar is drawn for the toast's own fill** (RFC-160): the theme's page color, which `scrollbar_style` holds the thumb against,
+    // is not what a toast sits on, and the bar is the only sign that there is more.
+    let text_col = snora_interaction::scrolling_layer_on(
         column![title, message].spacing(4).into(),
         |content| content,
         snora_interaction::SheetMeasure {
@@ -318,6 +320,7 @@ where
         },
         snora_interaction::ScrollKeys::WhenFocusInside,
         None,
+        move |theme, status| toast_bar_style(theme, intent, intents, status),
     );
 
     // The close mark is the × of snora's own font (RFC-145), announced as "×": the same in every build and on every
@@ -582,6 +585,18 @@ fn intent_colors(
             (fill, readable_text(fill, ep.danger.base.text))
         }
     }
+}
+
+/// **A toast's scroll bar** (RFC-160), drawn for the toast's own fill and not for the theme's page: the thumb holds 3:1 against the fill of its
+/// intent, in every state of the bar, and there is no track (the fill is the track). The bar is the only sign that a toast has more to read.
+fn toast_bar_style(
+    theme: &iced::Theme,
+    intent: ToastIntent,
+    overrides: Option<ToastIntentColors>,
+    status: iced::widget::scrollable::Status,
+) -> iced::widget::scrollable::Style {
+    let (fill, text) = intent_colors(theme, intent, overrides);
+    snora_interaction::scrollbar_style_on(fill, text)(theme, status)
 }
 
 /// Style a toast surface based on its intent. Colors are pulled from the

@@ -1860,6 +1860,101 @@ fn list_and_sheet_scrollbar_cells(out: &mut Vec<Cell>) {
     out.extend(parts.into_iter().flatten());
 }
 
+/// **A toast's scroll bar** (RFC-160, row 32): the thumb against the toast's own fill, for each of the five intents, on both paths: in every
+/// preset on the design path, and in each of iced's own themes on the engine path. The bar is the only sign that a toast has more to read,
+/// and `scrollbar_style`, which holds a thumb against the theme's *page*, does not hold it against a fill that is a status color. A toast
+/// draws no track (its fill is the track), so the thumb has the one cell. At rest, as the other scrollbar cells (`contrast_tests.rs` reads the
+/// hovered and the dragged thumb from the style).
+///
+/// A message of 400 words, in the 800 x 600 window of `Rig::new`: taller than the room, so the bar is drawn. The scroll area is found from the
+/// tree (the one inside the toast's box), the fill is the toast's own pixel left of everything in its padding, and the thumb is the pixel of
+/// the rail's 9 px strip, at the top of the rail, furthest in contrast from the fill.
+fn toast_scrollbar_cells(out: &mut Vec<Cell>) {
+    use common::toasts::{Kind, look, message};
+    use snora::{Toast, ToastIntent};
+    const INTENTS: [(&str, ToastIntent); 5] = [
+        ("debug", ToastIntent::Debug),
+        ("info", ToastIntent::Info),
+        ("success", ToastIntent::Success),
+        ("warning", ToastIntent::Warning),
+        ("error", ToastIntent::Error),
+    ];
+    let toast = |intent: ToastIntent| {
+        vec![
+            Toast::new(
+                0,
+                intent,
+                "Could not save the report",
+                message(Kind::English, 400),
+                Msg::Go,
+            )
+            .persistent(),
+        ]
+    };
+    let read =
+        |rig: &mut Rig<Msg>, theme: &iced::Theme, preset: &'static str, intent: &str| -> Cell {
+            rig.redraw();
+            let frame = rig.frame_scaled(theme, EDGE as f32);
+            let found = look(rig);
+            let (_, b) = found.boxes.first().cloned().expect("the toast");
+            let area = found
+                .scroll_in(b)
+                .expect("the toast of 400 words has a scroll area")
+                .view;
+            let s = EDGE as f32;
+            let fill = px(
+                &frame,
+                ((b.x + 5.0) * s) as usize,
+                ((b.y + b.height / 2.0) * s) as usize,
+            );
+            let mut thumb = (1.0f32, fill);
+            let y = ((area.y + 15.0) * s) as usize;
+            for x in (((area.x + area.width - 9.5) * s) as usize)
+                ..(((area.x + area.width - 0.5) * s) as usize)
+            {
+                let c = px(&frame, x, y);
+                let r = ratio(c, fill);
+                if r > thumb.0 {
+                    thumb = (r, c);
+                }
+            }
+            cell(
+                preset,
+                &format!("scrollbar thumb (toast, {intent}) vs the toast's fill"),
+                "32",
+                "(own page)",
+                "rest",
+                thumb.0,
+                thumb.1,
+                fill,
+            )
+        };
+    // The design path: every preset.
+    let parts = par::by_preset(|preset, tokens| {
+        let t = leak(tokens);
+        let theme = design_theme(t);
+        INTENTS
+            .iter()
+            .map(|&(name, intent)| {
+                let mut rig = Rig::new(snora::design::render(
+                    AppLayout::new(page()).toasts(toast(intent)),
+                    t,
+                ));
+                read(&mut rig, &theme, preset, name)
+            })
+            .collect::<Vec<_>>()
+    });
+    out.extend(parts.into_iter().flatten());
+    // The engine path: each of iced's own themes.
+    for theme in iced::Theme::ALL {
+        let preset: &'static str = Box::leak(format!("iced {theme}").into_boxed_str());
+        for (name, intent) in INTENTS {
+            let mut rig = Rig::new(snora::render(AppLayout::new(page()).toasts(toast(intent))));
+            out.push(read(&mut rig, theme, preset, name));
+        }
+    }
+}
+
 /// A scene with a modal over a page: the page's content, and the modal when `modal`.
 fn modal_scene(kind: &'static str, modal: bool, t: &'static Tokens) -> Element<'static, Msg> {
     let body: Element<'static, Msg> =
@@ -2048,6 +2143,7 @@ fn all_cells() -> &'static Vec<Cell> {
         tooltip_cells(&mut v);
         scrollbar_cells(&mut v);
         list_and_sheet_scrollbar_cells(&mut v);
+        toast_scrollbar_cells(&mut v);
         modal_cells(&mut v);
         shadow_cells(&mut v);
         glyph_cells(&mut v);

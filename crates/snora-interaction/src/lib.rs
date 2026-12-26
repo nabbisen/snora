@@ -128,10 +128,11 @@ pub use min_target::MinTarget;
 pub use mirror::MirroredRow;
 pub use places::{ItemPlace, Places};
 pub use router::{KeyMatch, Route, Router};
-pub use scrollbar::scrollbar_style;
+pub use scrollbar::{scrollbar_style, scrollbar_style_on};
 pub use sequence::{StartMark, sequential_focus};
 pub use sheet::{
-    InView, ScrollKeys, SheetLength, SheetMeasure, SheetSide, scrolling_layer, sheet_layer,
+    InView, ScrollKeys, SheetLength, SheetMeasure, SheetSide, scrolling_layer, scrolling_layer_on,
+    sheet_layer,
 };
 pub use slash_face::{SlashFace, SlashRoom, slash_colors, slash_room};
 pub use slider_bar::{BarColors, SliderBar};

@@ -56,10 +56,23 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   press: the key is taken before that listener hears it. **From `iced::event::listen_with`, ignoring the event's status, it moves focus
   twice: delete the call.** Its listener and message can be deleted. The examples no longer have them.
 
+- **A toast grows with the text (RFC-160).** A toast was 340 px wide (360 with its mark) at every text size, so larger text made it taller and
+  narrower, until a long message did not fit. **Its width is now the width it has at 100 % text in proportion to the body text**, up to
+  the window less its margins, as a sheet's is. At 100 % text nothing changes by a pixel.
+
 ### Deprecated
 
 - **`snora::keyboard::traverse`, since 0.77.0; it is removed in 0.80.0 (RFC-161).** Delete the call if `render` is the whole window; wrap the
   view in `snora::keyboard::answer_tab` if it holds more. Until it is removed it works as it did wherever the key is not taken.
+
+### Fixed
+
+- **A long toast message is no longer cut off at its last line (RFC-160).** A message too tall for the window used to be cut at the bottom of
+  its box, with nothing to say that there was more. **What still does not fit now scrolls**, the title and the message together, with the
+  mark and the close control where they were. The wheel scrolls it (over a toast the page beneath does not move, at the ends too), and with
+  focus on a toast so do Page Up, Page Down, Home and End: the key goes to the toast that has focus when it has more to show, and to the
+  page when it has not. **A scroll bar is drawn whenever a toast scrolls**, in a color that holds 3:1 against each of the five fills. A toast
+  that the pointer or the keyboard is on does not run out while it is being read, as before.
 
 ## [0.76.0] — 2026-12-24
 
