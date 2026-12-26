@@ -27,7 +27,32 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **`snora::keyboard::answer_tab(view)`: Tab for a window that holds more than `render` (RFC-161).** Wrap the window's whole view in it, and Tab
+  and Shift+Tab move focus through every control in the view, and through the menus and lists it has open, in the order `traverse` moved
+  them. **You need it only if the window holds more than `render`, or no `render`:** a layer of your own stacked over `render`, controls
+  beside it, `render` with padding around it, or a window with no `render` at all. A window that is only `render` needs nothing. Around a
+  window that is only `render` it changes nothing, so wrapping by habit is harmless.
+
+### Changed
+
+- **`render`, `design::render` and `responsive_render` answer Tab and Shift+Tab themselves (RFC-161).** Until now the key moved nothing
+  unless the application listened for it and called `snora::keyboard::traverse`; a window that did not had controls no keyboard could reach.
+  **Now Tab works with no wiring.** The move is the one `traverse` made: the same stops in the same order, through an open header menu, a
+  context menu and a select's list, under a dialog or a sheet, and on to the toasts; the focused control is drawn, ringed and scrolled into
+  view by the press. Only plain Tab and Shift+Tab are taken: `Ctrl+Tab` is still the shortcut router's, and a widget that takes Tab (an
+  iced `text_editor` with a binding for it) keeps it. **`render` answers only when it is the whole window**; where it is not (your own
+  layer over it, controls beside it, padding around it), the key is left to the application, and **a debug build says so once**, naming
+  `answer_tab`. F6 and shortcuts are unchanged: they are the application's to ask for.
+
+  **An application that still calls `traverse` on every key keeps working, and moves focus once per press**, not twice: the key is taken
+  before the application's listener hears it. Its listener and message can be deleted. The examples no longer have them.
+
+### Deprecated
+
+- **`snora::keyboard::traverse`, since 0.77.0; it is removed in 0.80.0 (RFC-161).** Delete the call if `render` is the whole window; wrap the
+  view in `snora::keyboard::answer_tab` if it holds more. Until it is removed it works as it did wherever the key is not taken.
 
 ## [0.76.0] — 2026-12-24
 
