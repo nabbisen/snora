@@ -822,7 +822,11 @@ fn extra_items() -> Vec<Item> {
                             7,
                             intent,
                             "Saved the document",
-                            "Every device now has the same copy.",
+                            // **A short message, on one line in every window** (RFC-160 R-1): a toast is as wide as its text asks, up to the
+                            // window less its margins, so a longer message wraps at a different word in the window and in the huge one, and this
+                            // sweep (which reads a narrower ink with the same number of lines as a cut) would take that for a clip. A long
+                            // message is read whole by `toast_reads_whole.rs`.
+                            "Saved everywhere.",
                             Msg::Go,
                         )])
                         .direction(d),
