@@ -67,6 +67,8 @@ pub mod subjects;
 pub mod sweep;
 #[cfg(feature = "widgets")]
 pub mod tab_router;
+#[cfg(all(feature = "widgets", feature = "design"))]
+pub mod toasts;
 
 use std::path::Path;
 

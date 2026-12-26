@@ -8,6 +8,11 @@
 //! A toast's time runs only while it is shown and nobody is on it, by pointer or by
 //! keyboard; when that ends, the whole time starts again. A persistent toast never
 //! expires.
+//!
+//! **A toast shows its whole message** (RFC-160). Its width grows with the body text, as a
+//! sheet's does, up to the window less its margins; what still does not fit scrolls, title
+//! and message together, with the mark and the × in place. The wheel scrolls it, and with focus
+//! on the toast so do Page Up, Page Down, Home and End.
 
 use iced::widget::text::Wrapping;
 use iced::{
@@ -75,9 +80,9 @@ impl ToastIntentColors {
     }
 }
 
-/// Fixed toast width so stacked toast edges align cleanly regardless of
-/// content length. The value is chosen to comfortably hold two lines of
-/// 14pt text at default font sizes.
+/// A toast's width at 16 px body text, so that stacked toast edges align cleanly regardless of content length. The value is
+/// chosen to comfortably hold two lines of 14pt text at default font sizes. **It grows in proportion to larger body text**
+/// (RFC-160 R-1), up to the window less its margins, as a sheet's width does: at 100 % text a toast is this wide and no more.
 const TOAST_WIDTH: f32 = 340.0;
 
 /// The space between two toasts.
@@ -195,7 +200,9 @@ where
 
     // The stack shows the newest that fit and keeps what the reader is on.
     let stack = snora_interaction::ToastStack::new(ordered, position.is_top(), TOAST_SPACING)
-        .expiries(expiries);
+        .expiries(expiries)
+        // **A toast grows with the text** (RFC-160 R-1), as a sheet does: its width at 16 px body text, in proportion.
+        .width_with_text(toast_width(marks), style.message_size.map(iced::Pixels));
 
     let horizontal_anchor = horizontal_align(position, direction);
     let vertical_anchor = if position.is_top() {
@@ -266,7 +273,7 @@ where
     // No literal sizes (RFC-104): each inherits the host's
     // `default_text_size` unless the caller's style maps it to a role.
     //
-    // `WordOrGlyph` (RFC-105): a toast is a fixed 340px, so caller text
+    // `WordOrGlyph` (RFC-105): a toast is 340px at the default text size (and wider with larger text, RFC-160), so caller text
     // with no spaces in it — a file name, a path, a URL, a hash — used to
     // be cut off at the column with no sign that anything was missing.
     // Measured: 400 unbroken characters rendered 288.0 x 20.8 against a
@@ -296,7 +303,22 @@ where
     if let Some(size) = style.message_size {
         message = message.size(size);
     }
-    let text_col = column![title, message].spacing(4);
+    // **What does not fit scrolls** (RFC-160 R-2): the title and the message together, in the room the stack gives the toast. The
+    // mark and the close control are outside the scroll area, so they stay in sight. The stack answers Page Up, Page Down, Home and
+    // End for the toast that has focus, because focus is on the close control and never inside the area (`WhenFocusInside` therefore
+    // answers nothing here, which is what keeps one key from being answered twice).
+    let text_col = snora_interaction::scrolling_layer(
+        column![title, message].spacing(4).into(),
+        |content| content,
+        snora_interaction::SheetMeasure {
+            body: style.message_size.map(iced::Pixels),
+            min_target: style.min_target,
+            // No control inside the text, so no ring to keep from being clipped.
+            ring_reach: 0.0,
+        },
+        snora_interaction::ScrollKeys::WhenFocusInside,
+        None,
+    );
 
     // The close mark is the × of snora's own font (RFC-145), announced as "×": the same in every build and on every
     // machine. A Cargo feature never changes how a mark snora draws itself is drawn (RFC-139), because another crate in
@@ -394,7 +416,8 @@ where
     // to whatever rendered beneath it.
     opaque(
         container(body)
-            .width(Length::Fixed(toast_width(marks)))
+            // The stack gives each toast its width, which grows with the text (RFC-160 R-1).
+            .width(Length::Fill)
             .padding(12)
             .style(move |theme| toast_style(theme, intent, intents))
             .id(crate::identifiers::toast_id(toast.id)),

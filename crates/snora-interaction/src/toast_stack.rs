@@ -10,8 +10,14 @@
 //!   oldest toast nobody is on waits instead;
 //! - **at least one toast is always shown:** the one the reader is on, else the
 //!   newest;
-//! - a toast taller than the room is laid out in the room there is, and its
-//!   text is cut at the bottom of its box.
+//! - a toast taller than the room is laid out in the room there is, and what it
+//!   says scrolls inside it (RFC-160): its mark and its close control stay.
+//!
+//! **A toast grows with the text** (RFC-160 R-1): [`ToastStack::width_with_text`] gives each
+//! the width it has at 16 px body text, in proportion to the body text above that, up to the
+//! room the stack has. Page Up, Page Down, Home and End, with focus anywhere on a toast, scroll
+//! that toast's text: the stack answers them, because the close control is not inside the scroll
+//! area and a scroll area that answers only for focus inside it would never hear them.
 //!
 //! A waiting toast is not drawn, takes no event and reports nothing to an
 //! operation, so it is no focus target.
@@ -52,7 +58,7 @@
 
 use std::time::Duration;
 
-use iced::{Element, Length, Rectangle, Size, Theme, Vector};
+use iced::{Element, Length, Pixels, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
 use iced_core::time::Instant;
 use iced_core::widget::{Operation, Tree, tree};
@@ -61,6 +67,9 @@ use iced_core::{mouse, overlay, renderer, window};
 
 use crate::inert::Refocus;
 use crate::keyed::{Flags, belongs_on};
+
+/// How much of a page of a toast's text is shown again after Page Down or Page Up, so that a reader keeps their place.
+const PAGE_OVERLAP: f32 = 24.0;
 
 #[derive(Default)]
 struct State {
@@ -115,6 +124,8 @@ pub struct ToastStack<'a, Message> {
     spacing: f32,
     /// In the order of `keys`; `None` for a toast that stays.
     expiries: Vec<Option<Expiry<Message>>>,
+    /// The width at 16 px body text, and the body text it grows with (`None`: the host's). `None` gives each toast the room.
+    grows: Option<(f32, Option<Pixels>)>,
 }
 
 impl<'a, Message> ToastStack<'a, Message> {
@@ -130,7 +141,16 @@ impl<'a, Message> ToastStack<'a, Message> {
             keys,
             newest_first,
             spacing,
+            grows: None,
         }
+    }
+
+    /// Each toast is `base` wide at 16 px body text, and wider in proportion to `body` (`None`: the host's text size) above
+    /// that, never wider than the room the stack has (RFC-160 R-1). A stack not told this gives each toast the room.
+    #[must_use]
+    pub fn width_with_text(mut self, base: f32, body: Option<Pixels>) -> Self {
+        self.grows = Some((base, body));
+        self
     }
 
     /// When each toast ends, in the order given to [`new`](Self::new); `None` for one that stays.
@@ -236,6 +256,48 @@ impl<'a, Message> ToastStack<'a, Message> {
     fn remember(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer) {
         let (_, focused) = self.on_now(tree, layout, renderer);
         tree.state.downcast_mut::<State>().focused = focused;
+    }
+
+    /// **Page Up, Page Down, Home and End scroll the text of the toast that has focus** (RFC-160 R-2), including when the focus is on
+    /// its close control, which is outside the scroll area and so never "inside" it. A key the toast's own content took is not
+    /// answered again, and a toast whose text fits does not take the key: it goes on to the page.
+    fn page_keys(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        shell: &mut Shell<'_, Message>,
+    ) {
+        if shell.is_event_captured() {
+            return;
+        }
+        let Some(motion) = crate::sheet::motion(event) else {
+            return;
+        };
+        let (_, focused) = self.on_now(tree, layout, renderer);
+        let Some(at) = focused.and_then(|key| self.keys.iter().position(|k| *k == key)) else {
+            return;
+        };
+        let Some(child_layout) = layout.children().nth(at) else {
+            return;
+        };
+        let mut act = crate::sheet::Move {
+            motion,
+            overlap: PAGE_OVERLAP,
+            met: false,
+            moved: false,
+        };
+        self.children[at].as_widget_mut().operate(
+            &mut tree.children[at],
+            child_layout,
+            renderer,
+            &mut act,
+        );
+        if act.moved {
+            shell.capture_event();
+            shell.request_redraw();
+        }
     }
 
     /// Which children to show in `room`, given their heights and the ones the
@@ -344,11 +406,16 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
         limits: &layout::Limits,
     ) -> layout::Node {
         let max = limits.max();
+        // **In proportion to the body text** (RFC-160 R-1), as a sheet's width is: never narrower than at 16 px, never wider than the room.
+        let width = self.grows.map_or(max.width, |(base, body)| {
+            let body = body.unwrap_or_else(|| iced_core::text::Renderer::default_size(renderer));
+            (base * (body.0 / 16.0).max(1.0)).min(max.width)
+        });
         // As a column does for a child that does not fill.
         let child_limits = |height: f32| {
             layout::Limits::with_compression(
                 Size::ZERO,
-                Size::new(max.width, height),
+                Size::new(width, height),
                 Size::new(false, true),
             )
         };
@@ -488,6 +555,8 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
                 );
             }
         }
+
+        self.page_keys(tree, event, layout, renderer, shell);
 
         if self.expiries.iter().all(Option::is_none) {
             return;

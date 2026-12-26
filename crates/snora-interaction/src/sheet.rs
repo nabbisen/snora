@@ -658,14 +658,14 @@ impl Operation for FocusInside {
 }
 
 #[derive(Debug, Clone, Copy)]
-enum Motion {
+pub(crate) enum Motion {
     PageUp,
     PageDown,
     Start,
     End,
 }
 
-fn motion(event: &Event) -> Option<Motion> {
+pub(crate) fn motion(event: &Event) -> Option<Motion> {
     let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
         return None;
     };
@@ -682,12 +682,12 @@ fn motion(event: &Event) -> Option<Motion> {
 }
 
 /// Moves the first scroll area it meets, which is the sheet's own, and no area inside it.
-struct Move {
-    motion: Motion,
+pub(crate) struct Move {
+    pub(crate) motion: Motion,
     /// Kept on screen from one page to the next.
-    overlap: f32,
-    met: bool,
-    moved: bool,
+    pub(crate) overlap: f32,
+    pub(crate) met: bool,
+    pub(crate) moved: bool,
 }
 
 impl Operation for Move {
