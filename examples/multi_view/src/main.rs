@@ -17,7 +17,7 @@
 
 use iced::{
     Alignment::Center,
-    Element, Length, Padding, Subscription, Task,
+    Element, Length, Padding, Task,
     widget::{column, container, row, space, text},
 };
 use snora::{AppLayout, LayoutDirection, SideBar, SideBarItem, render, widget::app_side_bar};
@@ -40,9 +40,6 @@ pub(crate) enum Message {
     // Counter view
     Increment,
     Decrement,
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
 }
 
 pub(crate) struct App {
@@ -80,26 +77,8 @@ impl App {
             }
             Message::Increment => self.count += 1,
             Message::Decrement => self.count -= 1,
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    /// Key presses, for Tab (see `update`).
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     pub(crate) fn view(&self) -> Element<'_, Message> {
@@ -220,6 +199,5 @@ fn counter_view(count: i32) -> Element<'static, Message> {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — multi view"))
-        .subscription(App::subscription)
         .run()
 }

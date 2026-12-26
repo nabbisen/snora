@@ -21,7 +21,7 @@
 //! ```
 
 use iced::{
-    Alignment, Element, Length, Subscription, Task,
+    Alignment, Element, Length, Task,
     widget::{column, container, row, scrollable, text},
 };
 use snora::design::widget as styled;
@@ -108,8 +108,6 @@ enum Msg {
     SetPreset(Preset),
     Noop,
     DismissNotice,
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
 }
 
 impl App {
@@ -122,25 +120,8 @@ impl App {
             }
             Msg::DismissNotice => self.notice_dismissed = true,
             Msg::Noop => {}
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
-            Msg::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
         }
         Task::none()
-    }
-
-    /// Key presses, for Tab (see `update`).
-    fn subscription(&self) -> Subscription<Msg> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Msg::KeyPressed(key, modifiers)
-            }
-            _ => Msg::Noop,
-        })
     }
 }
 
@@ -757,6 +738,5 @@ impl App {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("Snora Design Workbench"))
-        .subscription(App::subscription)
         .run()
 }

@@ -11,8 +11,8 @@
 //!   dismiss message when it runs out, or when its × is pressed.
 //! * Live LTR ↔ RTL toggle (ABDD).
 //! * Tab bar for simple view switching.
-//! * Keyboard access: Tab and Shift+Tab move focus between controls, routed
-//!   with `snora::keyboard::traverse` (iced binds no Tab of its own).
+//! * Keyboard access: Tab and Shift+Tab move focus between controls. `render` answers them, so there is
+//!   nothing to wire for them here.
 //! * **Appearance** (Settings tab): the reader chooses a color scheme and a contrast level, each a
 //!   `snora::design::radio_group` (one Tab stop for the group; the arrow keys choose). The choice is
 //!   resolved into `Tokens`, and `.theme(..)` hands iced the theme derived from them, so every surface
@@ -301,16 +301,11 @@ impl App {
                 ));
             }
             Message::DismissToast(id) => self.toasts.retain(|t| t.id != id),
-            // iced moves focus only when something runs `focus_next`;
-            // `traverse` is that something, for Tab and Shift+Tab
-            // (RFC-116). Without this arm no control can be reached by key.
             Message::KeyPressed(key, modifiers) => {
                 // Ctrl and Plus, Minus or 0 step the text size; the radio group shows the new step.
                 if let Some(step) = scale_key(&key, modifiers) {
                     self.text_scale = stepped(self.text_scale, step);
                     self.resolve();
-                } else if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
                 }
             }
             Message::Ignored => {}
@@ -331,9 +326,7 @@ impl App {
 
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
-            // Tab does need a listener: iced binds no Tab of its own, so the
-            // application routes it (see `update`). Escape does not: the engine
-            // answers it, above.
+            // Only the text-size keys need a listener. Tab and Escape do not: snora answers them.
             iced::keyboard::listen().map(|event| match event {
                 iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
                     Message::KeyPressed(key, modifiers)

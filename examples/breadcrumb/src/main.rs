@@ -21,7 +21,7 @@
 //! ```
 
 use iced::{
-    Element, Length, Subscription, Task,
+    Element, Length, Task,
     widget::{Id, column, container, row, text},
 };
 use snora::{AppLayout, BreadcrumbAction, Crumb, LayoutDirection, render, widget::app_breadcrumb};
@@ -42,9 +42,6 @@ pub(crate) enum Message {
     Breadcrumb(BreadcrumbAction<CrumbId>),
     NavigateTo(CrumbId),
     SetDirection(LayoutDirection),
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
 }
 
 pub(crate) struct App {
@@ -68,26 +65,8 @@ impl App {
                 self.location = id
             }
             Message::SetDirection(d) => self.direction = d,
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    /// Key presses, for Tab (see `update`).
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     /// Build the trail from the root down to the current location.
@@ -197,6 +176,5 @@ fn label_for(id: CrumbId) -> &'static str {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — breadcrumb"))
-        .subscription(App::subscription)
         .run()
 }

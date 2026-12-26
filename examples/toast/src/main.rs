@@ -22,7 +22,7 @@
 
 use iced::{
     Alignment::Center,
-    Element, Length, Subscription, Task,
+    Element, Length, Task,
     widget::{column, container, row, scrollable, space, text},
 };
 use snora::{AppLayout, Toast, ToastIntent, ToastLifetime, ToastPosition, render};
@@ -37,9 +37,6 @@ pub(crate) enum Message {
     ShowPersistent(ToastIntent),
     /// A toast's × was pressed, or its time ran out.
     Dismiss(u64),
-    /// A key, for Tab: iced binds none, so the application routes it.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
     /// User picked a different anchor corner.
     ChangePosition(ToastPosition),
 }
@@ -96,28 +93,11 @@ impl App {
             Message::Dismiss(id) => {
                 self.toasts.retain(|t| t.id != id);
             }
-            // Tab reaches a toast's × (and the buttons); focus there holds
-            // the toast like the pointer does, with nothing to wire.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
             Message::ChangePosition(pos) => {
                 self.position = pos;
             }
         }
         Task::none()
-    }
-
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     pub(crate) fn view(&self) -> Element<'_, Message> {
@@ -247,6 +227,5 @@ fn labeled_button(label: &str, msg: Message) -> Element<'static, Message> {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — toast"))
-        .subscription(App::subscription)
         .run()
 }

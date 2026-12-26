@@ -17,7 +17,7 @@
 //! ```
 
 use iced::{
-    Element, Length, Subscription, Task,
+    Element, Length, Task,
     widget::{container, space, text},
 };
 use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem, render, widget::app_header};
@@ -49,9 +49,6 @@ enum MenuItemId {
 pub(crate) enum Message {
     HeaderAction(MenuAction<MenuId, MenuItemId>),
     CloseMenus,
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
 }
 
 #[derive(Default)]
@@ -89,26 +86,8 @@ impl App {
                 }
             },
             Message::CloseMenus => self.active = None,
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    /// Key presses, for Tab (see `update`).
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     pub(crate) fn view(&self) -> Element<'_, Message> {
@@ -204,6 +183,5 @@ fn item(menu_id: MenuId, id: MenuItemId, label: &str) -> MenuItem<MenuId, MenuIt
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — header menu"))
-        .subscription(App::subscription)
         .run()
 }

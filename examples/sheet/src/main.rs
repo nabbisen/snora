@@ -17,7 +17,7 @@
 //! ```
 
 use iced::{
-    Element, Length, Padding, Subscription, Task,
+    Element, Length, Padding, Task,
     widget::{column, container, row, scrollable, space, text},
 };
 use snora::{AppLayout, LayoutDirection, Sheet, SheetEdge, SheetSize, render};
@@ -27,9 +27,6 @@ pub(crate) enum Message {
     Open(SheetEdge, SheetSize),
     SetDirection(LayoutDirection),
     CloseModals,
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
 }
 
 #[derive(Default)]
@@ -44,26 +41,8 @@ impl App {
             Message::Open(edge, size) => self.open = Some((edge, size)),
             Message::SetDirection(d) => self.direction = d,
             Message::CloseModals => self.open = None,
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    /// Key presses, for Tab (see `update`).
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     pub(crate) fn view(&self) -> Element<'_, Message> {
@@ -224,6 +203,5 @@ fn sheet_content(
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — sheet"))
-        .subscription(App::subscription)
         .run()
 }

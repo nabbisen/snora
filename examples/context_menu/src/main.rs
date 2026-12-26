@@ -57,7 +57,7 @@ pub(crate) enum Message {
     CloseMenus,
     /// A context-menu key was pressed: does opener `i` have focus?
     AskedOpener(usize, bool),
-    /// A key press: Tab, and the two keys that open a context menu.
+    /// A key press: the two keys that open a context menu.
     KeyPressed(Key, Modifiers),
     Ignored,
 }
@@ -84,12 +84,7 @@ impl App {
                     self.open_at = Some(under_opener(i));
                 }
             }
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
             Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key.clone(), modifiers) {
-                    return task;
-                }
                 // The two keys every desktop uses for a context menu, for the
                 // control that has focus.
                 let asks = key == Key::Named(Named::ContextMenu)
@@ -106,7 +101,7 @@ impl App {
         Task::none()
     }
 
-    /// Key presses, for Tab and the context-menu keys (see `update`).
+    /// Key presses, for the context-menu keys (see `update`). Tab needs none: `render` answers it.
     fn subscription(&self) -> Subscription<Message> {
         iced::keyboard::listen().map(|event| match event {
             iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {

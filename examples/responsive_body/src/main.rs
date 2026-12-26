@@ -53,7 +53,7 @@
 //! ```
 
 use iced::widget::{Id, button, column, container, row, text};
-use iced::{Alignment::Center, Element, Length, Subscription, Task};
+use iced::{Alignment::Center, Element, Length, Task};
 use snora::{AppLayout, LayoutDirection, responsive_render};
 
 /// Below this width, the tab bar switches from a horizontal row to a
@@ -85,9 +85,6 @@ fn tab_order(direction: LayoutDirection, row: bool) -> Vec<usize> {
 enum Message {
     Flip,
     SelectTab(usize),
-    /// A key press, for Tab.
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
 }
 
 struct App {
@@ -109,26 +106,8 @@ impl App {
         match msg {
             Message::Flip => self.direction = self.direction.flipped(),
             Message::SelectTab(i) => self.active_tab = i,
-            // iced binds no Tab of its own: `traverse` moves focus on Tab and
-            // Shift+Tab. Without this arm no control can be reached by key.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    /// Key presses, for Tab (see `update`).
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -209,7 +188,6 @@ impl App {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — responsive body"))
-        .subscription(App::subscription)
         .run()
 }
 

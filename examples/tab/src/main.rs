@@ -10,11 +10,9 @@
 //! * Direction-aware ordering: toggling LTR/RTL flips the entire tab
 //!   row.
 //! * **Keyboard access** (RFC-116): Tab and Shift+Tab move focus between
-//!   the tabs, and Enter or Space presses the focused one. iced binds no
-//!   Tab of its own, so the application routes the key with
-//!   [`snora::keyboard::traverse`] — the `Message::KeyPressed` arm below.
-//!   Tab at the last tab leaves the strip rather than wrapping to the
-//!   first, which is iced's `focus_next`.
+//!   the tabs, and Enter or Space presses the focused one. `render` answers
+//!   the key, so there is nothing to wire here. Tab at the last tab leaves
+//!   the strip rather than wrapping to the first, which is iced's `focus_next`.
 //!
 //! For breadcrumb (ancestor-level) navigation see
 //! `cargo run -p snora-example-breadcrumb`.
@@ -26,7 +24,7 @@
 //! ```
 
 use iced::{
-    Element, Length, Subscription, Task, keyboard,
+    Element, Length, Task,
     widget::{column, container, row, text},
 };
 use snora::{AppLayout, LayoutDirection, Tab, TabAction, TabBar, render, widget::app_tab_bar};
@@ -43,9 +41,6 @@ enum WorkspaceTab {
 pub(crate) enum Message {
     TabAction(TabAction<WorkspaceTab>),
     SetDirection(LayoutDirection),
-    KeyPressed(keyboard::Key, keyboard::Modifiers),
-    /// A key event this example does not use.
-    Ignored,
 }
 
 pub(crate) struct App {
@@ -67,25 +62,8 @@ impl App {
         match msg {
             Message::TabAction(TabAction::Pressed(id)) => self.active_tab = id,
             Message::SetDirection(d) => self.direction = d,
-            // iced moves focus only when something runs `focus_next`;
-            // `traverse` is that something, for Tab and Shift+Tab.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    fn subscription(&self) -> Subscription<Message> {
-        keyboard::listen().map(|event| match event {
-            keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     pub(crate) fn view(&self) -> Element<'_, Message> {
@@ -156,6 +134,5 @@ impl App {
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — tab"))
-        .subscription(App::subscription)
         .run()
 }
