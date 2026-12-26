@@ -27,6 +27,22 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.77.0] — 2026-12-27
+
+**Upgrading from 0.76:** read the [0.76 → 0.77 migration guide](docs/src/guides/migration-0.76-to-0.77.md).
+
+> **In short:** **Tab works with nothing to wire** (RFC-161). Toasts grow with the text, scroll what does not fit, and no longer cover the
+> control the keyboard is on (RFC-160).
+>
+> **Code:** nothing breaks at compile time. **If you stack a layer of your own over `render`, wrap your view in
+> `snora::keyboard::answer_tab`,** or Tab does not reach it. `snora::keyboard::traverse` is deprecated.
+>
+> **Appearance:** a toast is wider at text sizes above 100 %, and moves aside while the control beneath it has focus.
+>
+> **Security:** unchanged. No new dependency, and no advisory is new; the same ones are accepted.
+
 ### Added
 
 - **`snora::keyboard::answer_tab(view)`: Tab for a window that holds more than `render` (RFC-161).** Wrap the window's whole view in it, and Tab
@@ -673,7 +689,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.76.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.77.0...HEAD
+[0.77.0]: https://github.com/nabbisen/snora/compare/0.76.0...0.77.0
 [0.76.0]: https://github.com/nabbisen/snora/compare/0.75.0...0.76.0
 [0.75.0]: https://github.com/nabbisen/snora/compare/0.74.0...0.75.0
 [0.74.0]: https://github.com/nabbisen/snora/compare/0.73.0...0.74.0

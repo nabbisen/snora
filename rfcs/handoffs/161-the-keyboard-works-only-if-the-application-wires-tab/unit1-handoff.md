@@ -1,6 +1,6 @@
 # Developer handoff — RFC-161 Unit 1: snora answers Tab
 
-**Governing RFC.** [RFC-161](../../accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md), with "Amended after Unit 0" (owner, 2026-12-26). The amendment is the specification.
+**Governing RFC.** [RFC-161](../../done/161-the-keyboard-works-only-if-the-application-wires-tab.md), with "Amended after Unit 0" (owner, 2026-12-26). The amendment is the specification.
 **Scheduled.** 0.77 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **You can start now,** beside RFC-160's units. Those come first if you cannot do both.
 **Start from** Unit 0's prototype. Read the review result first: `.git-exclude/reviewed/rfc161-unit0/review-result.md`.

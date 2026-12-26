@@ -1,6 +1,6 @@
 # Developer handoff — RFC-160 Unit 0: a toast that is read whole and steps aside, measured, with a prototype
 
-**Governing RFC.** [RFC-160](../../accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md), accepted by the owner 2026-12-24.
+**Governing RFC.** [RFC-160](../../done/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md), accepted by the owner 2026-12-24.
 **Scheduled.** 0.77, and first in it: 0.77 is not cut without this RFC's units (ROADMAP, "Now").
 **You can start now,** beside RFC-161's Unit 0. If you cannot do both, do this one first. Nothing lands from this unit: no push, no commit on `main`.
 

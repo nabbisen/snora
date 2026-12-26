@@ -1,6 +1,6 @@
 # Developer handoff — RFC-160 Units 1 and 2: a toast that is read whole, and never hides the focused control
 
-**Governing RFC.** [RFC-160](../../accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md), with "Amended after Unit 0" (owner, 2026-12-26). The amendment is the specification.
+**Governing RFC.** [RFC-160](../../done/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md), with "Amended after Unit 0" (owner, 2026-12-26). The amendment is the specification.
 **Scheduled.** 0.77, and first in it: 0.77 is not cut without both units (ROADMAP, "Now").
 **You can start now.** Send Unit 1 when it is ready, and go on with Unit 2 without waiting for its review.
 **Start from** Unit 0's prototype, without its switches (`SNORA_R160_*`). Read the review result first: `.git-exclude/reviewed/rfc160-unit0/review-result.md`.

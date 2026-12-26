@@ -207,6 +207,8 @@ Numbers remain stable forever and are never reused.
 | 157 | [Two faults in how a control keeps its focus](./done/157-two-faults-in-how-a-control-keeps-its-focus.md) | **v0.75.0** — a disabled control lets go of focus at the rebuild, and Tab carries on from it; the side bar, the tab bar and the header's titles take linear time — **accepted 2026-12-22** |
 | 158 | [A long name is cut, and hides what comes after it](./done/158-a-long-name-is-cut-and-hides-what-comes-after-it.md) | **v0.76.0** — every name snora draws is shown whole; the header, the breadcrumb and the notice wrap as the tab bar does — **accepted 2026-12-23** |
 | 159 | [What does not fit is gone, and can still be pressed](./done/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md) | **v0.76.0** — a dialog, a side bar and an inline menu scroll what does not fit; a control with no visible size cannot be pressed — **accepted 2026-12-23** |
+| 160 | [A long toast loses its end, and a toast hides what the reader is on](./done/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md) | **v0.77.0** — a toast grows with the text and scrolls what still does not fit, and the stack stands aside from the focused control — **accepted 2026-12-24**, amended 2026-12-26 |
+| 161 | [The keyboard works only if the application remembers to wire Tab](./done/161-the-keyboard-works-only-if-the-application-wires-tab.md) | **v0.77.0** — `render` answers Tab and Shift+Tab; `answer_tab` for a window that holds more; `traverse` deprecated — **accepted 2026-12-24**, amended 2026-12-26 |
 
 ## Accepted
 
@@ -216,8 +218,8 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 160 | [A long toast loses its end, and a toast hides what the reader is on](./accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md) | 0.77, which waits for it — a toast grows with the text and scrolls what still does not fit, and the stack steps aside for the focused control — **accepted 2026-12-24**, amended 2026-12-26 |
-| 161 | [The keyboard works only if the application remembers to wire Tab](./accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md) | 0.77 if ready — snora answers Tab and Shift+Tab when nothing else took them — **accepted 2026-12-24**, amended 2026-12-26 |
+
+_(none)_
 
 ## Proposed
 

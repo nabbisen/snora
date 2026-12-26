@@ -6,6 +6,11 @@ record others where they arose. Each entry points at where the full
 explanation already lives; nothing here is restated, only located (F-25,
 RFC-089).
 
+## Tab does not reach a layer of my own, or moves twice (0.77)
+
+`render` answers Tab, and cannot see a layer you stack over it: wrap the window's whole view in `snora::keyboard::answer_tab`. If focus
+moves twice for one press, delete your call of `traverse` or `focus_next`. See [Keyboard § Tab](keyboard.md#tab).
+
 ## A control lost its Tab stop, and a debug build says it has no size (0.76)
 
 Its row or column had no room left for it, so it was laid out less than 1 px wide or high and was not drawn. Let the row wrap

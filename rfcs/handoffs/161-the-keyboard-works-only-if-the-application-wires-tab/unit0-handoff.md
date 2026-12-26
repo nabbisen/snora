@@ -1,6 +1,6 @@
 # Developer handoff — RFC-161 Unit 0: snora answers Tab, measured, with a prototype
 
-**Governing RFC.** [RFC-161](../../accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md), accepted by the owner 2026-12-24.
+**Governing RFC.** [RFC-161](../../done/161-the-keyboard-works-only-if-the-application-wires-tab.md), accepted by the owner 2026-12-24.
 **Scheduled.** 0.77 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **You can start now,** beside RFC-160's Unit 0. That one comes first if you cannot do both. Nothing lands from this unit: no push, no commit on `main`.
 

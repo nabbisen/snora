@@ -1,6 +1,6 @@
 # RFC-160 — A long toast loses its end, and a toast hides what the reader is on
 
-**Status.** **Accepted 2026-12-24 (owner): "Yes to the two."** Q-1 to Q-3 as suggested. Unit 0:
+**Status.** Done — shipped v0.77.0. **Accepted 2026-12-24 (owner): "Yes to the two."** Q-1 to Q-3 as suggested. Unit 0:
 `rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/unit0-handoff.md`. Proposed 2026-12-24 (architect).
 **Amended 2026-12-26 after Unit 0 (owner): "Your suggestions are accepted."** Where the amendment and the text below it differ, the amendment holds. Units 1 and 2:
 `rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/units1-2-handoff.md`.

@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.76, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.77, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -56,6 +56,9 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 Each guide below is a record of its own release: it says what was true then, and is not rewritten to match later releases. A correction to a guide is a note beneath its sentence.
 
+- [0.76 → 0.77](migration-0.76-to-0.77.md) — Tab works with nothing to wire. **If you stack a layer of your own over `render`, wrap your
+  view in `answer_tab`,** or Tab does not reach it. `traverse` is deprecated. Toasts grow with the text, scroll, and stand aside from the
+  focused control.
 - [0.75 → 0.76](migration-0.75-to-0.76.md) — **no code change.** What does not fit is no longer lost: dialogs, side bars and inline
   menus scroll; headers, breadcrumbs and notices continue on a further line; long names are shown whole. A control with no
   visible size can no longer be pressed: a row of your own that squeezes its controls should wrap.

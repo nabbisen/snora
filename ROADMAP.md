@@ -30,23 +30,19 @@ These constrain what *can* be on the roadmap:
   engine renders it; a missing close sink only suppresses the
   click-outside backdrop, never the content.
 
-## Now: 0.77
+## Now: 0.78
 
-Scoped by the owner on 2026-12-24, and both RFCs accepted the same day. Each began with a measurement and a prototype; the owner ruled on both on 2026-12-26, and the units that land are open.
-
-- **[RFC-160](rfcs/accepted/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md)** (first in order): a long toast loses its end at large text, and a toast can
-  hide the control the keyboard is on. **0.77 waits for it** ([Units 1 and 2](rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/units1-2-handoff.md)).
-- **[RFC-161](rfcs/accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md)**: Tab works only if the application remembers to wire it. It ships in 0.77 if it is ready, and does not hold the cut
-  ([Unit 1](rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit1-handoff.md)). It adds `keyboard::answer_tab` and deprecates `keyboard::traverse`.
-  **Landed 2026-12-26** (`6c9b470`), with its pages of the book.
+**0.78 removes what 0.75 deprecated** (below). Nothing else is scoped for it yet, and no accepted RFC is waiting to be built. The scope is the owner's
+to rule, and each item is written here before it is built.
 
 ## Next
 
 - **0.78:** `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` are removed (deprecated in 0.75).
+- **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
 
-**Letters go out by the correspondence bar only.** The last to every team are at 0.69, 0.72, 0.74 and 0.76.
+**Letters go out by the correspondence bar only.** The last to every team are at 0.69, 0.72, 0.74, 0.76 and 0.77.
 
 ## Wanted, not scheduled
 
@@ -128,6 +124,8 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
+- **0.77** (2026-12-27) — Tab works with nothing to wire (RFC-161); a toast grows with the text, scrolls what does not fit, and stands
+  aside from the control the keyboard is on (RFC-160).
 - **0.76** (2026-12-24) — what does not fit is no longer lost: a dialog, a side bar and an inline menu scroll, and a control with no
   visible size cannot be pressed (RFC-159); long names are shown whole, and bars and notices wrap (RFC-158). The last of the
   toast relay removed (RFC-148).
