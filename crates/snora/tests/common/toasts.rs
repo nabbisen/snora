@@ -654,12 +654,31 @@ pub fn key_released(r: &mut Rig<Msg>, key: Named) {
     })]);
 }
 
-/// Tab, as a reader presses it: the key reaches the interface (`repeat` for a held key), the application moves focus, and the window
-/// draws. **`Rig::tab` alone sends no key, and a stack that is held by a key would not know there was one.**
+/// Tab, as a reader presses it: **one** key event reaches the interface (`repeat` for a held key), `render` answers it by moving focus (RFC-161),
+/// and the window draws. The key is asserted taken: a page nobody answers would move nothing and the readings after it would be of a stack
+/// that was never told. (Until RFC-161 `Rig::tab` sent no key and this sent one and moved focus itself; with `render` answering, doing both
+/// pressed Tab twice, and a walk of every stop visited every other one.)
 pub fn press_tab(r: &mut Rig<Msg>, shift: bool, repeat: bool) {
-    key_down(r, Named::Tab, repeat);
-    r.tab(shift);
+    let modifiers = if shift {
+        iced::keyboard::Modifiers::SHIFT
+    } else {
+        iced::keyboard::Modifiers::empty()
+    };
+    let taken = r.batch(&[key_event(Named::Tab, repeat, modifiers)]);
+    assert_eq!(
+        taken,
+        vec![iced_runtime::core::event::Status::Captured],
+        "nothing answered the Tab key: the page has no `render` and no `answered(..)` around it"
+    );
     r.redraw();
+}
+
+/// The index, in Tab order, of the one control that has focus: a walk of the stops asserts it advances by one at each press (a press that
+/// skipped a stop would leave the walk looking at every other control and passing).
+pub fn focus_index(r: &mut Rig<Msg>) -> usize {
+    let at = r.focused();
+    assert_eq!(at.len(), 1, "exactly one control has focus: {at:?}");
+    at[0]
 }
 
 /// A page with a control so tall that neither space beside it has room for the stack: a button, a radio group of `options` (one Tab stop,

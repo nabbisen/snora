@@ -12,8 +12,9 @@
 //! 4. **the pointer holds it, in place and in height**, from when it moves on the stack until it leaves or a key is pressed; while a button
 //!    is down on the stack nothing moves it.
 //!
-//! Every reading is taken **after the press's own redraw**: `common::toasts::press_tab` sends the key, lets the application move focus and
-//! draws once. (`Rig::tab` alone sends no key, and a stack held by a key would not know there was one.)
+//! Every reading is taken **after the press's own redraw**: `common::toasts::press_tab` sends **one** key event (`repeat` for a held key),
+//! asserts that it was taken (`render` answers Tab, RFC-161), and draws once. A walk of the page's stops asserts that each press moved
+//! focus to the next stop and that the page has the stops it should (`PAGE_STOPS`).
 //!
 //! **The reading is validated first** (`the_reading_sees_a_covered_control`): a stack built without being told what to stand aside from
 //! covers a control, and the reading says so.
@@ -38,6 +39,8 @@ use snora::{LayoutDirection, ToastPosition};
 const STEPS3: [f32; 3] = [1.0, 1.5, 2.0];
 const SIZES: [Size; 2] = [WINDOWS[0], WINDOWS[1]];
 const LTR: LayoutDirection = LayoutDirection::Ltr;
+/// The stops of the page `rig_under` builds (the architect's: 15, with four rows of buttons).
+const PAGE_STOPS: usize = 15;
 
 /// The stops of a page the stack covered, as the reader reaches them one by one: the index in Tab order of each page control that was
 /// covered (wholly, partly, or by its ring) after the press that reached it.
@@ -50,10 +53,24 @@ fn covered_stops(
     step: f32,
 ) -> (usize, Vec<usize>) {
     let mut r = rig_under(k, words, p, d, size, step);
-    let n = seen(&mut r, size).len();
+    // The page's own stops come first in Tab order; the toasts' close controls follow (those of the toasts that are shown), and are not
+    // read here: with focus on one the stack is at its own place (`focus_on_a_toasts_own_close_control_puts_the_stack_home`).
+    let all = seen(&mut r, size).len();
+    let n = PAGE_STOPS;
+    assert!(
+        (n..=n + k as usize).contains(&all),
+        "premise: the page has {n} stops and each toast that is built has one more (its close control): {all} stops with {k} toast(s)"
+    );
     let mut bad = Vec::new();
     for i in 0..n {
         press_tab(&mut r, false, false);
+        // One press, one stop: the walk visits every stop of the page in turn, not every other one (a Tab pressed twice per step would
+        // read stops 1, 3, 5 ... and every cell would look as clear as it does here).
+        assert_eq!(
+            focus_index(&mut r),
+            i,
+            "press {i} moved focus to another stop than the next"
+        );
         if !clear_of_toasts(&mut r, size, step) {
             bad.push(i);
         }
@@ -88,7 +105,8 @@ fn the_reading_sees_a_covered_control() {
         let stacked: common::crowded::El =
             snora_interaction::ToastStack::new(vec![(0, toast.into())], true, 8.0).into();
         let layer = container(stacked).padding(20);
-        stack![page, layer].into()
+        // As an application wraps a window that is not `render` (RFC-161): something has to answer the key.
+        common::removal::answered(stack![page, layer].into())
     };
     let mut r = common::crowded::rig_for(&make, false, 1.0, LTR, size);
     press_tab(&mut r, false, false);
@@ -130,7 +148,11 @@ fn no_control_or_ring_is_covered_by_the_stack_in_any_of_288_cells() {
         }
     }
     assert_eq!(cells, 288, "premise: the cells of Unit 0");
-    assert!(stops > 4000, "premise: {stops} stops read");
+    assert_eq!(
+        stops,
+        288 * PAGE_STOPS,
+        "premise: every stop of the page was visited, in every cell"
+    );
     assert!(
         bad.is_empty(),
         "{} of {cells} cells have a control under a toast:\n{}",
@@ -763,8 +785,13 @@ fn a_toast_that_waits_beside_a_tall_control_does_not_run_out_and_comes_back_with
         )
     };
     let press = |r: &mut Rig<Msg>, ms: u64| {
-        key_down(r, Named::Tab, false);
-        r.tab(false);
+        // One key event, answered by `render`, taken; then the redraw at the time the test chooses.
+        let taken = r.batch(&[common::removal::key_event(
+            Named::Tab,
+            false,
+            iced::keyboard::Modifiers::empty(),
+        )]);
+        assert_eq!(taken, vec![iced_runtime::core::event::Status::Captured]);
         r.redraw_at(at(ms));
         key_released(r, Named::Tab);
     };
