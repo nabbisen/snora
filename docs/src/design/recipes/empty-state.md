@@ -41,8 +41,7 @@ with an optional call-to-action button.
 ## 6. Accessibility notes
 
 - The CTA is `button::primary`, a snora control: reachable from the keyboard
-  from 0.55 once the application routes Tab with `snora::keyboard::traverse`
-  (RFC-116). If it takes the reader somewhere rather than acting, use
+  from 0.55 (RFC-116). If it takes the reader somewhere rather than acting, use
   `button::link`.
 - Descriptive text is plain `iced::widget::text`. iced 0.14 has no
   accessibility tree, so no screen reader reads it.

@@ -43,8 +43,7 @@ primary recovery action, using `notice::Notice` with `Tone::Danger` or
 ## 6. Accessibility notes
 
 - The recovery action and dismiss buttons are snora controls, reachable from
-  the keyboard from 0.55 once the application routes Tab with
-  `snora::keyboard::traverse` (RFC-116). Dismissing moves focus to the nearest
+  the keyboard from 0.55 (RFC-116). Dismissing moves focus to the nearest
   control after the notice in its container, or else before it (RFC-120).
   **Retry that removes the notice leaves nothing focused,** RFC-120's safe answer
   when the pressed control and its neighbour go together; the next Tab starts

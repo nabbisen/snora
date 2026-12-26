@@ -68,14 +68,15 @@ contributor-facing documents linked below, not duplicated here.
   least 3:1 shows where focus is. A control with no handler is disabled and
   skipped. **From 0.65, snora's checkbox, toggle, radio group, select and slider are
   among them** (RFC-134). iced 0.14's own form controls cannot be reached by
-  the keyboard: use snora's ([Keyboard § Form controls](keyboard.md#form-controls)). **iced binds no Tab key, so your application routes it, in one
-  line of `update`:**
+  the keyboard: use snora's ([Keyboard § Form controls](keyboard.md#form-controls)). **Tab and Shift+Tab move focus with nothing to wire (0.77, RFC-161).** Only a window that holds
+  more than `render`, such as a layer of your own over it, wraps its whole view, once
+  ([Keyboard § Tab](keyboard.md#tab)):
 
   ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_accessibility.rs:accessibility_tab}}
   ```
 
-  Subscribe with `iced::keyboard::listen()`, as the `tab` example does. Tab
+  Tab
   past the last control leaves the group; it does not wrap. **A click presses
   a control and does not focus it** (0.56, RFC-121): no ring appears from a
   click, and no key answers for a control the reader only clicked. The next
@@ -101,7 +102,7 @@ contributor-facing documents linked below, not duplicated here.
 - **A typography scale with usable line-height**, for text you write on top
   of snora. See [Readability](readability.md) for how to pick a role.
 - **F6 moves between the frame's zones (0.61, RFC-126):** the header, the sidebar, the body
-  and the footer. Route the key, as you route Tab:
+  and the footer. Route the key, from `iced::keyboard::listen()`:
 
   ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_accessibility.rs:accessibility_f6}}
@@ -122,9 +123,9 @@ contributor-facing documents linked below, not duplicated here.
   - **F6 never presses anything.** Held, it keeps moving, one zone per repeat, as Tab does.
 
   **Why you route it, when snora answers Escape by itself:** your application may already use
-  F6, a debugger's "step over" for instance, and an upgrade must not take a key away. snora
-  answers the keys inside its own controls and overlays (Enter, Space, the arrows in a menu,
-  Escape). The keys that move between controls (Tab, F6) are yours to route to it.
+  F6, a debugger's "step over" for instance, and an upgrade must not take a key away. The rule:
+  snora answers Tab, Escape, and the keys inside its own controls and menus. F6 and shortcuts are your
+  application's to ask for.
 
   *Until 0.61, snora offered only `next_zone`, a decision your application had to act on. With
   snora's controls it could not: it moved no focus, counted from a variable, and ignored a
@@ -145,7 +146,7 @@ them.
 | **Keep the labelled sidebar**, the default since 0.54 | Each item's name is on the rail, beneath its icon. Nothing depends on hovering, which an unsteady hand cannot do (RFC-114) |
 | **Use `.persistent()`** for a toast that must be read | It stays until dismissed. Every other toast already stays 2 s plus 1 s per 6 characters, at least 6 s, and errors are persistent by default (RFC-113) |
 | **Use `design::button::link`** for anything that takes the reader somewhere | It is underlined under every line, so it does not depend on color (RFC-117) |
-| **Route Tab** with `snora::keyboard::traverse` | Every control snora draws is reachable and pressable from the keyboard, with a focus ring of at least 3:1 (RFC-116) |
+| **Nothing, for Tab.** A window that holds more than `render` wraps its view in `snora::keyboard::answer_tab` | Every control snora draws is reachable and pressable from the keyboard, with a focus ring of at least 3:1 (RFC-116) |
 
 <!-- The heading said "colour" until 0.72; the old anchor still works. -->
 <a id="intent-and-status-by-shape-as-well-as-colour-067"></a>
@@ -323,9 +324,8 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
   1.4.1). *Filled means on, empty means off, the slash means unavailable.* **Buttons and chips are the same from 0.74;** **text inputs: from 0.74,
   snora's own text input** (`snora::text_input`, new then, RFC-151) is drawn this way too, with the slash in its room; iced's
   `text_input`, used directly, is not changed. See [The text input](keyboard.md#the-text-input-from-074).
-- **Keyboard (WCAG 2.1.1): met by snora's own controls from 0.55, once
-  your application routes Tab with `snora::keyboard::traverse`** (above).
-  Without that one line, Tab does nothing, as before. *(In 0.55.0 alone, a click
+- **Keyboard (WCAG 2.1.1): met by snora's own controls, and from 0.77 with nothing
+  to wire** (above). A window that holds more than `render` needs one line, `answer_tab`. *(In 0.55.0 alone, a click
   also focused a control, so a ring appeared after a click and Space or Enter
   pressed it again. 0.56.0 removed that; see RFC-121 and the 0.54 → 0.55
   guide's correction.)*

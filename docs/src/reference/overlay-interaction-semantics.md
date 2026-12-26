@@ -258,8 +258,8 @@ in your `update`; the [Keyboard map](../guides/keyboard.md#escape) shows it.
 ## What Snora does not do
 
 - **Keys beyond these** — Snora answers Enter and Space on its own controls, ↓ ↑ Home and End
-  inside its open menus (0.60), and Escape for its overlays (Law 7). It answers Tab through
-  `traverse`, F6 through `focus_zone` (0.61), and the shortcuts, only when the application routes
+  inside its open menus (0.60), Escape for its overlays (Law 7), and Tab and Shift+Tab (0.77, RFC-161). It answers
+  F6 through `focus_zone` (0.61), and the shortcuts, only when the application routes
   or opts into them (RFC-116 R-2, the [Keyboard map](../guides/keyboard.md)). Every other key is
   the application's, and snora installs no subscription. *(Corrected 2026-11-13, from the 0.62
   audit: this listed Escape, Tab and the shortcuts only.)*

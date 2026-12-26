@@ -12,7 +12,7 @@ don't.
 | `AppLayout` assembly | `view()` — assembles header, sidebar, body, footer |
 | Header menu with close sink | `menu_open` state + `on_close_menus` |
 | Dialog with Escape close | `show_dialog` state + `on_close_modals`: Escape closes it with nothing to wire (Law 7, from 0.55) |
-| Keyboard: Tab between controls | `keyboard::listen()` + `snora::keyboard::traverse` in `update` (iced binds no Tab of its own) |
+| Keyboard: Tab between controls | nothing to wire: `render` answers Tab and Shift+Tab (0.77) |
 | Transient toast | `toasts: Vec<Toast<Message>>`, removed on its dismiss message; snora keeps its time ([toasts](04-toasts.md)) |
 | LTR/RTL toggle | `direction: LayoutDirection` + `ToggleDirection` message |
 | Tab bar | `TabBar` + `TabAction` message |
@@ -39,9 +39,8 @@ Appearance, Message, Update, View and Main.
 3. **Message** — one variant per user action. `CloseMenus` / `CloseModals`
    are the Snora close-sink messages; everything else is app logic.
 4. **Update** — pure state mutation. Shows the Law 2 pattern (clear menus
-   before opening a modal), and routes Tab with `snora::keyboard::traverse`.
-   Escape needs no code: the engine closes a menu or dialog that has a close
-   message.
+   before opening a modal). Tab and Escape need no code:
+   `render` moves focus, and closes a menu or dialog that has a close message.
 5. **View** — builds slots with prefab widgets, assembles `AppLayout`,
    hands it to `snora::design::render::render` with the tokens (the design
    path, since 0.71, so that the text scale reaches everything). The comment on `direction` explains why

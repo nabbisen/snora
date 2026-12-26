@@ -57,8 +57,7 @@ primary action.
   takes no keyboard input in iced 0.14.)*
 - If the card is display-only with one action button, use
   `button::primary`, `ghost` or `link`: snora controls, reachable from the
-  keyboard from 0.55 once the application routes Tab with
-  `snora::keyboard::traverse`.
+  keyboard from 0.55.
 - The read-only tags are not controls, so they are not in the tab order, and their
   label reads at the preset's text level.
 - Selected state is communicated via `card::selected`'s border color — not

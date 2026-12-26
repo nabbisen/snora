@@ -4,26 +4,38 @@ Every key snora answers, the rules behind them, and what your application wires.
 designs are RFC-116 (keyboard access and shortcuts), RFC-119 (overlays), RFC-120 (focus
 after a removal) and RFC-121 (a click does not focus).
 
+## Tab
+
+**`render` answers Tab and Shift+Tab, with nothing to wire** (0.77, RFC-161). Focus moves through every control on the page, through
+the menus and lists that are open, and on to the toasts. A widget that takes Tab for itself, such as an iced `text_editor`
+with a key binding for it, keeps the key.
+
+**One kind of window needs a line: one that holds more than `render`,** or no `render` at all. Wrap its whole view, once:
+
+<!-- not compiled: one line of an application's own `view`; the whole example is compiled on the Accessibility page and in the function's own documentation -->
+```rust,ignore
+snora::keyboard::answer_tab(stack![page, my_own_layer])
+```
+
+| The window holds | Without the wrapper |
+|---|---|
+| only `render` | everything works; the wrapper changes nothing |
+| **a layer of your own stacked over `render`** | **Tab does not reach the layer's controls, and nothing says so.** `render` fills the window, takes the key, and cannot see the layer |
+| your controls beside `render`, or padding around it | snora leaves the key to your application; a debug build says so once |
+| no `render` | nothing answers Tab |
+
+To use Tab for something else, take it in the widget that has focus, and give the reader another way out of that widget. An
+`iced::keyboard::listen()` in your application does not hear a Tab that snora took. There is no setting to turn it off.
+
+*Not known: whether a Wayland system sends Tab while a word is being composed (Japanese input, say).*
+
 ## What your application wires
 
-iced binds no Tab key, and snora installs no subscription. Two things are yours:
+Snora installs no subscription. **The shortcuts are yours to ask for,** from the same data your widgets get, and so is F6
+([Accessibility](accessibility.md)):
 
-<!-- not compiled: a fragment spanning three functions of an application (its subscription, its `update` arm and its `view`), which is not one block -->
+<!-- not compiled: a fragment of an application's `view`, with its own bars -->
 ```rust,ignore
-// subscription: hand snora the keys
-iced::keyboard::listen().map(|event| match event {
-    iced::keyboard::Event::KeyPressed { key, modifiers, .. } => Message::KeyPressed(key, modifiers),
-    _ => Message::Ignored,
-})
-
-// update: Tab and Shift+Tab move focus
-Message::KeyPressed(key, modifiers) => {
-    if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-        return task;
-    }
-}
-
-// view: the shortcuts you want, from the same data your widgets get (all opt-in)
 use snora::keyboard::{Digits, Escape, Shortcuts};
 
 let shortcuts = Shortcuts::new()
@@ -43,7 +55,7 @@ A route you leave out answers nothing. Without `.digits(…)`, no digit key does
 
 | Keys (Windows, Linux) | Keys (macOS) | What it does | Needs |
 |---|---|---|---|
-| `Tab` / `Shift+Tab` | the same | Moves focus to the next / previous control. **Past the last, focus leaves the group**: it does not wrap | `traverse` |
+| `Tab` / `Shift+Tab` | the same | Moves focus to the next / previous control. **Past the last, focus leaves the group**: it does not wrap | nothing (0.77); [one line](#tab) in a window that holds more than `render` |
 | `Enter`, `Space` | the same | Presses the focused control, publishing exactly what a click publishes. **Held, it presses once.** With Ctrl, Alt or the logo key (`Cmd` on macOS) held it is not a press, and reaches your shortcuts; Shift does not count (0.62, RFC-130) | nothing |
 | `Escape` (with or without modifiers) | the same | Closes the open overlay (a dialog, a sheet, then a menu) | a close message (below) |
 | `F6` / `Shift+F6` | the same | Moves focus to the first control of the next / previous **zone** (header, sidebar, body, footer), from the zone that holds focus; wraps; nothing under a cover ([Accessibility](accessibility.md)) | `cycle_zones` and `focus_zone` (0.61) |
@@ -257,8 +269,8 @@ too large for its scrollable shows its top and its start side (the right under r
 The limits:
 
 - **A focus task of yours that completes later, with no message in front of it, is not drawn until
-  the next event:** no ring, and no scroll. iced asks for no redraw after an operation. (`traverse`
-  and `focus_zone` ask for one.) It is in the ROADMAP's "Wanted, not scheduled", for when iced does.
+  the next event:** no ring, and no scroll. iced asks for no redraw after an operation.
+  (`focus_zone` asks for one.) It is in the ROADMAP's "Wanted, not scheduled", for when iced does.
 - **`focus(id)` on an input that has taken the focused one's place does not scroll, where the inputs
   have no id that stays the same:** you swapped or re-sorted inputs and named the one now where focus
   already was, and the old one is still on the page. snora cannot tell that from rows added. Inputs with

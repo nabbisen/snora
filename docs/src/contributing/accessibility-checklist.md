@@ -157,8 +157,8 @@ Snora Design does not and cannot guarantee:
 ### Keyboard reachability
 
 ```text
-[ ] Every pressable part is a `control`: Tab reaches it once the
-    application routes Tab with snora::keyboard::traverse, and Enter and
+[ ] Every pressable part is a `control`: Tab reaches it with
+    nothing to wire (`render` answers Tab, 0.77), and Enter and
     Space publish exactly what a click publishes.
 [ ] A part with no handler is disabled and is NOT a focus target.
 [ ] A press that changes the control's state keeps its focus: the tree

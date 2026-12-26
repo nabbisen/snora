@@ -118,8 +118,7 @@ themes. Enabled, hovered and pressed are iced's `button::primary`. A `.style(..)
 
 - **Keyboard (0.55, RFC-116).** Every variant is a focus target. Enter and Space
   press the focused one and publish the same message a click does. **Tab moves
-  between them once your application routes the key**, in one line of `update`:
-  `snora::keyboard::traverse(key, modifiers)`. See
+  between them, with nothing to wire** (0.77). See
   [Accessibility](../guides/accessibility.md). *(Corrected 2026-11-04: before
   0.55 they were iced buttons, which take no keyboard input; this page once said
   they inherited Enter and Space.)* **With Ctrl, Alt or the logo key held, Enter

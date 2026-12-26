@@ -59,7 +59,7 @@ slider from 0.65 (RFC-134). See [Keyboard § Form controls](../guides/keyboard.m
 
 | Primitive | Required construction | Keyboard reachability |
 |---|---|---|
-| Button (primary / secondary / ghost / danger / link) | snora's `control` (`snora-interaction`, RFC-116) | **Yes, from 0.55:** a focus target; Enter and Space press it; a ring shows focus. Tab moves once the application routes it (`snora::keyboard::traverse`) |
+| Button (primary / secondary / ghost / danger / link) | snora's `control` (`snora-interaction`, RFC-116) | **Yes, from 0.55:** a focus target; Enter and Space press it; a ring shows focus. Tab moves with nothing to wire (`render` answers it, 0.77) |
 | Interactive card | Semantic control where possible; or documented limitation | **None** if built on an iced `button`, which takes no keyboard input in iced 0.14; document either way |
 | Notice dismiss / action | `control` | **Yes** (as for buttons) |
 | Chip (interactive), and its remove button | `control` | **Yes** (as for buttons) |
@@ -84,7 +84,7 @@ these questions before merge:
 2. **Is it keyboard reachable?**
    State whether and how the primitive can be activated without a mouse.
    **A new snora control is built on `control`**, which answers yes: Tab
-   reaches it (through `traverse`), and Enter and Space press it. Built on
+   reaches it, and Enter and Space press it. Built on
    `iced::widget::button`, the answer is **no** in iced 0.14: it is not
    focusable and takes no keyboard input. *(Corrected 2026-11-07: in iced
    0.14 a `button` takes no keyboard input; see RFC-116.)*
@@ -202,9 +202,9 @@ iced 0.14.
 
 | Behavior | Owner |
 |---|---|
-| Moving focus between controls (Tab / Shift+Tab) | **Application, in one line**: iced binds no Tab key, so `update` calls `snora::keyboard::traverse(key, modifiers)`. Tab past the last control leaves the group; it does not wrap |
+| Moving focus between controls (Tab / Shift+Tab) | **Snora**, from 0.77 (RFC-161): `render` answers the key. **The application, in one line,** for a window that holds more than `render`: it wraps the view in `snora::keyboard::answer_tab`. Tab past the last control leaves the group; it does not wrap |
 | Activation via Enter / Space | **Snora**, for every control it draws (`control`, from 0.55). **Nobody** for an application's own iced `button`, which takes no keyboard input in iced 0.14. *(Corrected 2026-11-04: this row said "iced (inherited)".)* |
-| Frame-level zone navigation (Header/SideBar/Body/Footer) | **Snora**, from 0.61 (RFC-126): `snora::keyboard::focus_zone(cycle)` moves focus, from the zone that holds focus, read from the tree. The application routes the key (`cycle_zones`, F6 / Shift+F6), as it routes Tab, and keeps no zone state. Snora installs no subscription. |
+| Frame-level zone navigation (Header/SideBar/Body/Footer) | **Snora**, from 0.61 (RFC-126): `snora::keyboard::focus_zone(cycle)` moves focus, from the zone that holds focus, read from the tree. The application routes the key (`cycle_zones`, F6 / Shift+F6), and keeps no zone state. Snora installs no subscription. |
 | Snora visual focus ring | **Snora**: `control` draws it, from `Tokens::focus` (its width and offset) and `palette.focus` (its color, from 0.75) on the design path, at ≥ 3:1 (0.55; 4.5:1 or black and white, RFC-114). An application that owns focus as its own state can still style its own `container` with `FocusTokens` (RFC-059). |
 | Application keyboard shortcuts | Application |
 | Escape-key overlay dismissal | **Snora**: the overlay's escape message (`AppLayout::escape`, 0.57), or else its click-outside close message (Law 7, RFC-119). |

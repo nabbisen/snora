@@ -48,7 +48,7 @@ the view based on application state:
 ## Accessibility
 
 - Action and dismiss controls are snora controls (RFC-116): from 0.55, Tab
-  reaches them once the application routes it with `snora::keyboard::traverse`,
+  reaches them,
   Enter and Space press them, and a ring from `Tokens::focus` shows focus.
   Dismissing moves focus to the nearest control after the notice in its
   container, or else before it (RFC-120). The ring is at least 3:1 against what it sits on, in

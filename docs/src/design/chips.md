@@ -72,7 +72,7 @@ Chips never store selection state internally. Drive them from your app:
 ## Accessibility
 
 - `chip::tag` is not a control, so none of the next three points apply to it.
-- Both `filter` and `removable` are snora controls (RFC-116; iced buttons before 0.55): from 0.55, Tab reaches the chip, and a removable chip's remove button, once the application routes it with `snora::keyboard::traverse`. Enter and Space press them, and a chip keeps its focus when pressing it toggles it.
+- Both `filter` and `removable` are snora controls (RFC-116; iced buttons before 0.55): from 0.55, Tab reaches the chip, and a removable chip's remove button. Enter and Space press them, and a chip keeps its focus when pressing it toggles it.
 - A chip exposes no role to assistive technology: iced 0.14 has no accessibility tree.
 - Selected state is communicated via solid accent background + contrast-tested `accent_text` foreground (WCAG AA ≥4.5:1 across all presets, verified by automated tests).
   If color-alone would be a barrier in your application context, add a

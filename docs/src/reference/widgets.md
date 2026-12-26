@@ -82,7 +82,7 @@ direction, labels)`:
 **`Tooltip` names items only under a resting pointer.** A touch user, or
 anyone who cannot hold the pointer still, gets no names. **Every form is
 reachable from the keyboard from 0.55** (RFC-116): each item is a focus
-target once the application routes Tab with `snora::keyboard::traverse`, and
+target, and
 Enter and Space press it. A focused item in the `Tooltip` form still shows no
 name, because iced opens tooltips only under the pointer.
 `design::widget::app_side_bar_with` is the token-styled equivalent.

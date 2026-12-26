@@ -38,6 +38,7 @@ Scoped by the owner on 2026-12-24, and both RFCs accepted the same day. Each beg
   hide the control the keyboard is on. **0.77 waits for it** ([Units 1 and 2](rfcs/handoffs/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on/units1-2-handoff.md)).
 - **[RFC-161](rfcs/accepted/161-the-keyboard-works-only-if-the-application-wires-tab.md)**: Tab works only if the application remembers to wire it. It ships in 0.77 if it is ready, and does not hold the cut
   ([Unit 1](rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/unit1-handoff.md)). It adds `keyboard::answer_tab` and deprecates `keyboard::traverse`.
+  **Landed 2026-12-26** (`6c9b470`), with its pages of the book.
 
 ## Next
 
