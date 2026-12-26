@@ -451,35 +451,22 @@ fn three() -> Element<'static, Msg> {
     .into()
 }
 
-/// Tab, or Shift+Tab, **through `snora::keyboard::traverse`**: the task it
-/// returns is taken apart, and the widget operation inside it is run on the
-/// interface to completion, as the window loop does. (`focus_next` itself is
-/// not what `traverse` runs any more, so a test that ran it would prove
-/// nothing about R-2.)
-fn traverse(rig: &mut Rig, shift: bool) {
-    use iced::futures::StreamExt;
-    let modifiers = if shift {
-        keyboard::Modifiers::SHIFT
-    } else {
-        keyboard::Modifiers::empty()
-    };
-    let task = snora::keyboard::traverse::<Msg>(Key::Named(Named::Tab), modifiers)
-        .expect("Tab is claimed");
-    let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
-    let Some(iced_runtime::Action::Widget(operation)) =
-        iced::futures::executor::block_on(stream.next())
-    else {
-        panic!("traverse did not produce a widget operation");
-    };
-    let mut current: Box<dyn Operation<()>> = operation;
-    loop {
-        rig.ui
-            .operate(&rig.renderer, &mut operation::black_box(current.as_mut()));
-        match current.finish() {
-            Outcome::None | Outcome::Some(()) => return,
-            Outcome::Chain(next) => current = next,
-        }
-    }
+/// Tab, or Shift+Tab, **as the key** (RFC-161): the press, delivered as the window loop delivers it. A scene that `render` does not
+/// draw (the bare controls of this file) is built with [`answered`], as an application wraps the whole view of such a window.
+fn key_tab(rig: &mut Rig, shift: bool) {
+    let _ = rig.press(
+        Named::Tab,
+        if shift {
+            keyboard::Modifiers::SHIFT
+        } else {
+            keyboard::Modifiers::empty()
+        },
+    );
+}
+
+/// `root`, wrapped with `snora::keyboard::answer_tab`: what an application does with a window that holds no `render`.
+fn answered(root: Element<'static, Msg>) -> Element<'static, Msg> {
+    common::removal::answered(root)
 }
 
 fn focused_of(rig: &mut Rig) -> Vec<bool> {
@@ -493,7 +480,7 @@ fn centre(rig: &mut Rig, k: usize) -> Point {
 /// **After a click on B, Tab moves to C**; Shift+Tab, to A.
 #[test]
 fn tab_after_a_click_carries_on_from_the_clicked_control() {
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let b = centre(&mut rig, 1);
     rig.click(b);
     assert_eq!(
@@ -501,17 +488,17 @@ fn tab_after_a_click_carries_on_from_the_clicked_control() {
         vec![false, false, false],
         "the premise: a click focuses nothing"
     );
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![false, false, true],
         "Tab after clicking B"
     );
 
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let b = centre(&mut rig, 1);
     rig.click(b);
-    traverse(&mut rig, true);
+    key_tab(&mut rig, true);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
@@ -523,22 +510,22 @@ fn tab_after_a_click_carries_on_from_the_clicked_control() {
 /// the bottom): the click's starting point is gone.
 #[test]
 fn tab_after_a_press_elsewhere_starts_from_the_top() {
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let b = centre(&mut rig, 1);
     rig.click(b);
     rig.click(Point::new(500.0, 500.0)); // empty space
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
         "Tab after clicking empty space"
     );
 
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let b = centre(&mut rig, 1);
     rig.click(b);
     rig.click(Point::new(500.0, 500.0));
-    traverse(&mut rig, true);
+    key_tab(&mut rig, true);
     assert_eq!(
         focused_of(&mut rig),
         vec![false, false, true],
@@ -546,8 +533,8 @@ fn tab_after_a_press_elsewhere_starts_from_the_top() {
     );
 
     // And a plain Tab on an untouched window is the top, as before.
-    let mut rig = Rig::new(three());
-    traverse(&mut rig, false);
+    let mut rig = Rig::new(answered(three()));
+    key_tab(&mut rig, false);
     assert_eq!(focused_of(&mut rig), vec![true, false, false]);
 }
 
@@ -555,12 +542,12 @@ fn tab_after_a_press_elsewhere_starts_from_the_top() {
 /// iced's `focus_next`), and the next Tab starts from the top.
 #[test]
 fn tab_after_a_click_on_the_last_control_leaves_the_group() {
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let c = centre(&mut rig, 2);
     rig.click(c);
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(focused_of(&mut rig), vec![false, false, false], "no wrap");
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
@@ -572,7 +559,7 @@ fn tab_after_a_click_on_the_last_control_leaves_the_group() {
 /// focused, Tab is `focus_next`'s, whatever was clicked before.
 #[test]
 fn a_focused_control_beats_a_clicked_one() {
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let c = centre(&mut rig, 2);
     rig.click(c);
     // The application focuses a control itself, with the runtime's own
@@ -583,7 +570,7 @@ fn a_focused_control_beats_a_clicked_one() {
         vec![true, false, false],
         "the application's focus"
     );
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![false, true, false],
@@ -596,13 +583,13 @@ fn a_focused_control_beats_a_clicked_one() {
 /// takes over.)
 #[test]
 fn a_tab_run_forgets_the_click() {
-    let mut rig = Rig::new(three());
+    let mut rig = Rig::new(answered(three()));
     let b = centre(&mut rig, 1);
     rig.click(b);
-    traverse(&mut rig, false); // C
-    traverse(&mut rig, false); // past the end: nothing
+    key_tab(&mut rig, false); // C
+    key_tab(&mut rig, false); // past the end: nothing
     assert_eq!(focused_of(&mut rig), vec![false, false, false]);
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
@@ -692,20 +679,14 @@ fn a_focused_snora_control_leaves_every_other_key_alone() {
     assert_clean("other-keys", failures);
 }
 
-/// **R-014, A-042: the engine binds neither Tab nor F6.** A rendered page, with no router and no
-/// Escape field: Tab, Shift+Tab and F6 key events are `Ignored` and focus nothing. Tab moves focus
-/// only where the application routes it (`snora::keyboard::traverse`); without the line, Tab does
-/// nothing, as before RFC-121.
+/// **R-014, A-042, as RFC-161 changed it: the engine answers Tab and Shift+Tab, and not F6.** A rendered page, with no router and no
+/// Escape field. Tab and Shift+Tab are `Captured`, move focus and publish nothing; F6 and Shift+F6 are `Ignored` and focus nothing:
+/// **F6 is the application's to ask for** (a debugger's "step over" is F6, and an upgrade must not take a key away).
 #[test]
-fn the_engine_binds_neither_tab_nor_f6() {
+fn the_engine_answers_tab_and_not_f6() {
     use keyboard::Modifiers as M;
     let mut rig = Rig::new(snora::render(snora::AppLayout::new(three())));
-    for (key, mods) in [
-        (Named::Tab, M::empty()),
-        (Named::Tab, M::SHIFT),
-        (Named::F6, M::empty()),
-        (Named::F6, M::SHIFT),
-    ] {
+    for (key, mods) in [(Named::F6, M::empty()), (Named::F6, M::SHIFT)] {
         let status = rig.press(key, mods);
         assert_eq!(
             status,
@@ -719,48 +700,60 @@ fn the_engine_binds_neither_tab_nor_f6() {
         );
         assert!(rig.messages.is_empty(), "{:?}", rig.messages);
     }
-    // The premise: the same page, with the application's routing, does move focus.
-    let mut rig = Rig::new(three());
-    traverse(&mut rig, false);
+    // The key beside them: Tab is taken and moves focus (the probe can see a press that does something), and Shift+Tab goes back.
+    let status = rig.press(Named::Tab, M::empty());
+    assert_eq!(status, iced_runtime::core::event::Status::Captured, "Tab");
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
-        "the premise"
+        "Tab moves focus"
     );
+    let status = rig.press(Named::Tab, M::SHIFT);
+    assert_eq!(
+        status,
+        iced_runtime::core::event::Status::Captured,
+        "Shift+Tab"
+    );
+    assert_eq!(
+        focused_of(&mut rig),
+        vec![false, false, false],
+        "Shift+Tab from the first leaves the group"
+    );
+    assert!(rig.messages.is_empty(), "{:?}", rig.messages);
 }
 
-/// **R-043, A-017: Tab does not wrap, at either end, through `traverse`.** From a control focused
+/// **R-043, A-017: Tab does not wrap, at either end.** From a control focused
 /// by Tab (not by a click): past the last one, nothing is focused for one press, and the next starts
 /// at the top. Shift+Tab from the first: nothing, then the last.
 #[test]
-fn tab_past_either_end_leaves_the_group_through_traverse() {
-    let mut rig = Rig::new(three());
+fn tab_past_either_end_leaves_the_group() {
+    let mut rig = Rig::new(answered(three()));
     for _ in 0..3 {
-        traverse(&mut rig, false);
+        key_tab(&mut rig, false);
     }
     assert_eq!(
         focused_of(&mut rig),
         vec![false, false, true],
         "the premise: Tab walked to the last"
     );
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(focused_of(&mut rig), vec![false, false, false], "no wrap");
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
         "then from the top"
     );
 
-    let mut rig = Rig::new(three());
-    traverse(&mut rig, false);
-    traverse(&mut rig, true);
+    let mut rig = Rig::new(answered(three()));
+    key_tab(&mut rig, false);
+    key_tab(&mut rig, true);
     assert_eq!(
         focused_of(&mut rig),
         vec![false, false, false],
         "Shift+Tab before the first"
     );
-    traverse(&mut rig, true);
+    key_tab(&mut rig, true);
     assert_eq!(
         focused_of(&mut rig),
         vec![false, false, true],
@@ -916,24 +909,24 @@ fn pressed_after(rig: &mut Rig) -> Vec<Msg> {
 /// The controls Tab visits, in order, named by what Enter publishes on each; then the Tab after the last (nothing focused: no
 /// wrap), and Shift+Tab back through all of them from there.
 fn tab_walk(build: impl Fn() -> Element<'static, Msg>, stops: &[&str]) {
-    let mut rig = Rig::new(build());
+    let mut rig = Rig::new(answered(build()));
     assert_eq!(rig.targets().len(), stops.len(), "the tree's focus targets");
     let mut forward = Vec::new();
     for _ in stops {
-        traverse(&mut rig, false);
+        key_tab(&mut rig, false);
         forward.push(pressed_after(&mut rig));
     }
     let want: Vec<Vec<Msg>> = stops.iter().map(|s| vec![Msg((*s).to_owned())]).collect();
     assert_eq!(forward, want, "Tab, one control at a time, in tree order");
     // Past the end: nothing is focused (iced's `focus_next` does not wrap), and the next Shift+Tab is the bottom.
-    traverse(&mut rig, false);
+    key_tab(&mut rig, false);
     assert!(
         focused_of(&mut rig).iter().all(|f| !f),
         "the Tab after the last control left something focused: a control trapped Tab"
     );
     let mut back = Vec::new();
     for _ in stops {
-        traverse(&mut rig, true);
+        key_tab(&mut rig, true);
         back.push(pressed_after(&mut rig));
     }
     let mut want_back = want.clone();

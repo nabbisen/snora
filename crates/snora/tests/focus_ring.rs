@@ -674,8 +674,8 @@ fn ring_frames(width: f32) -> (Vec<u8>, Vec<u8>) {
         .padding(40)
         .into()
     };
-    let rest = common::removal::Rig::new(build()).frame();
-    let mut rig = common::removal::Rig::new(build());
+    let rest = common::removal::Rig::new(common::removal::answered(build())).frame();
+    let mut rig = common::removal::Rig::new(common::removal::answered(build()));
     rig.tab(false);
     assert_eq!(
         rig.focused(),

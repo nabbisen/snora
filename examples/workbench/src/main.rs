@@ -10,8 +10,8 @@
 //! - Toasts: all five intents, all six positions, TTL lifecycle.
 //! - Direction: live LTR ↔ RTL toggle (ABDD demonstration).
 //! - Navigation: tab bar, breadcrumb.
-//! - Keyboard: Tab and Shift+Tab move focus between controls, routed with
-//!   `snora::keyboard::traverse`; Escape closes overlays with no listener.
+//! - Keyboard: Tab and Shift+Tab move focus between controls, and Escape closes overlays, with
+//!   no listener: `render` answers both.
 //!
 //! Run with:
 //!
@@ -21,7 +21,7 @@
 
 use iced::{
     Alignment::Center,
-    Element, Length, Subscription, Task,
+    Element, Length, Task,
     widget::{column, container, row, scrollable, space, text},
 };
 use snora::{
@@ -86,8 +86,6 @@ pub(crate) enum Message {
     AddToast(ToastIntent),
     DismissToast(u64),
     SetToastPosition(ToastPosition),
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    Ignored,
 }
 
 // ---------------------------------------------------------------------------
@@ -182,31 +180,8 @@ impl Workbench {
             }
             Message::DismissToast(id) => self.toasts.retain(|t| t.id != id),
             Message::SetToastPosition(pos) => self.toast_position = pos,
-            // iced moves focus only when something runs `focus_next`;
-            // `traverse` is that something, for Tab and Shift+Tab
-            // (RFC-116). Without this arm no control can be reached by key.
-            Message::KeyPressed(key, modifiers) => {
-                if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-                    return task;
-                }
-            }
-            Message::Ignored => {}
         }
         Task::none()
-    }
-
-    fn subscription(&self) -> Subscription<Message> {
-        Subscription::batch([
-            // Tab does need a listener: iced binds no Tab of its own, so the
-            // application routes it (see `update`). Escape does not: the engine
-            // answers it, above.
-            iced::keyboard::listen().map(|event| match event {
-                iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                    Message::KeyPressed(key, modifiers)
-                }
-                _ => Message::Ignored,
-            }),
-        ])
     }
 }
 
@@ -635,7 +610,5 @@ fn btn_id<'a>(
 // ---------------------------------------------------------------------------
 
 fn main() -> iced::Result {
-    iced::application(Workbench::default, Workbench::update, Workbench::view)
-        .subscription(Workbench::subscription)
-        .run()
+    iced::application(Workbench::default, Workbench::update, Workbench::view).run()
 }

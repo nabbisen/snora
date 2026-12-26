@@ -12,7 +12,7 @@ mod common;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use common::removal::{Rig, key_event};
+use common::removal::{Rig, answered, key_event};
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named::{ArrowDown, ArrowLeft, ArrowUp, End, Home};
 use iced::widget::{column, text, text_input};
@@ -1499,7 +1499,12 @@ fn a_letter_with_a_menu_open_is_ignored() {
 /// nowhere and nothing is published.
 #[test]
 fn a_bare_render_menu_ignores_the_arrows_with_nothing_focused() {
-    let mut rig = Rig::new(snora::widget::render_menu(menu(3), &ON_MENU, true, LTR));
+    let mut rig = Rig::new(answered(snora::widget::render_menu(
+        menu(3),
+        &ON_MENU,
+        true,
+        LTR,
+    )));
     assert_eq!(
         rig.targets().len(),
         4,

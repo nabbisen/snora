@@ -261,31 +261,24 @@ impl Rig {
         }
     }
 
-    /// Tab **as the router hands it to the runtime**: `snora::keyboard::traverse`, whose task is taken apart and the operation inside
-    /// run on this interface. `tab` is iced's own `focus_next`; an application that wires `traverse` (the book's recipe) is moved by
-    /// this one, and a control that `traverse` skips is reached by the other and not by this.
-    fn traverse_tab(&mut self, times: usize) {
-        use iced::futures::StreamExt;
+    /// Tab **as the key** (RFC-161): the press, delivered as the window loop delivers it. `tab` is iced's own `focus_next`; this is what
+    /// snora does for the reader, and a control that Tab's own walk skipped (a ghost button, say) would be reached by the one and not by
+    /// this. The subject is built with `answer_tab` around it ([`Tabbing::Key`]), as an application wraps a window with no `render`.
+    fn key_tab(&mut self, times: usize) {
         for _ in 0..times {
-            let task = snora::keyboard::traverse::<Msg>(
-                iced::keyboard::Key::Named(iced::keyboard::key::Named::Tab),
-                iced::keyboard::Modifiers::empty(),
-            )
-            .expect("Tab is claimed");
-            let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
-            let Some(iced_runtime::Action::Widget(op)) =
-                iced::futures::executor::block_on(stream.next())
-            else {
-                panic!("traverse did not produce a widget operation");
-            };
-            let _ = self.run(op);
+            let status = self.press(iced::keyboard::key::Named::Tab);
+            assert_eq!(
+                status,
+                iced_runtime::core::event::Status::Captured,
+                "Tab was not taken"
+            );
         }
     }
 
     fn tab_by(&mut self, how: Tabbing, times: usize) {
         match how {
             Tabbing::FocusNext => self.tab(times),
-            Tabbing::Traverse => self.traverse_tab(times),
+            Tabbing::Key => self.key_tab(times),
         }
     }
 }
@@ -295,9 +288,9 @@ impl Rig {
 enum Tabbing {
     /// iced's `focus_next`: every focusable in the tree.
     FocusNext,
-    /// `snora::keyboard::traverse`: what the router hands the runtime for Tab. Built by the design-gated test only.
+    /// The Tab key, answered by `snora::keyboard::answer_tab` around the subject. Built by the design-gated test only.
     #[cfg_attr(not(feature = "design"), allow(dead_code))]
-    Traverse,
+    Key,
 }
 
 struct Target {
@@ -335,7 +328,10 @@ fn keyboard_failures_by(context: &str, subject: &Subject, how: Tabbing) -> Vec<S
 
     let mut failures = Vec::new();
     let n = subject.publishes.len();
-    let fresh = || Rig::new(subject.element());
+    let fresh = || match how {
+        Tabbing::FocusNext => Rig::new(subject.element()),
+        Tabbing::Key => Rig::new(common::removal::answered(subject.element())),
+    };
 
     let mut rig = fresh();
     let targets = rig.targets();
@@ -995,20 +991,20 @@ fn every_design_control_is_reached_and_pressed_from_the_keyboard() {
     assert_no_failures("keyboard", failures);
 }
 
-/// **Every design control is reached and pressed through `traverse`**, the Tab an application wires (B3-008, B3-018, B3-041): the
-/// test above drives iced's `focus_next`, which walks every focusable in the tree. `snora::keyboard::traverse` is a different
+/// **Every design control is reached and pressed by the Tab key** (B3-008, B3-018, B3-041): the
+/// test above drives iced's `focus_next`, which walks every focusable in the tree. snora's Tab is a different
 /// operation, and a control it skipped (a ghost button, say) would be reached by the one and not by the other. Every subject, every
 /// preset: Tab lands on target k, and Enter, Space and a click publish what a click publishes.
 #[cfg(feature = "design")]
 #[test]
-fn every_design_control_is_reached_and_pressed_through_traverse() {
+fn every_design_control_is_reached_and_pressed_by_the_tab_key() {
     let mut failures = Vec::new();
     for (preset, tokens) in presets() {
         for s in designed(tokens) {
-            failures.extend(keyboard_failures_by(preset, &s, Tabbing::Traverse));
+            failures.extend(keyboard_failures_by(preset, &s, Tabbing::Key));
         }
     }
-    assert_no_failures("keyboard through traverse", failures);
+    assert_no_failures("keyboard by the Tab key", failures);
 }
 
 /// **A notice's and a chip's controls are snora controls** (B2-063, B2-064, B2-069): `design_control` is what makes a control a

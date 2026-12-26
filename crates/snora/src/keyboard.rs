@@ -230,6 +230,55 @@ mod tests {
 }
 
 // ---------------------------------------------------------------------
+// Tab for a window that holds more than `render` (RFC-161)
+// ---------------------------------------------------------------------
+
+/// Makes Tab and Shift+Tab move focus in a window's whole view. **You need it only if the window holds more than `render`, or no
+/// `render` at all.** A window that is only `render` (or `design::render`, or `responsive_render`) answers Tab with nothing from you.
+///
+/// Wrap the **whole** view of the window, once, in the function that builds it. It needs no subscription, no message and no handler:
+///
+/// ```
+/// use iced::widget::{container, stack, text};
+/// use iced::{Element, Length};
+/// use snora::AppLayout;
+///
+/// #[derive(Clone)]
+/// enum Message {}
+///
+/// fn view<'a>() -> Element<'a, Message> {
+///     // A layer of the application's own, stacked over `render`. `render` fills the window here, and cannot see the layer: only the
+///     // wrapper reaches the controls on both.
+///     let page = snora::render(AppLayout::new(text("the page").into()));
+///     let layer = container(text("a layer of the application's own"))
+///         .width(Length::Fill)
+///         .height(Length::Fill);
+///     snora::keyboard::answer_tab(stack![page, layer])
+/// }
+/// # let _ = view();
+/// ```
+///
+/// What it does, in the order of a window's focus stops:
+///
+/// - **The same move as `render`'s**, over everything in the view and the menus and lists it has open: Tab to the next control, Shift+Tab
+///   to the previous one, in the same order and with the same ends. A `Tab` held down moves one stop for each repeat.
+/// - **Plain Tab and Shift+Tab only.** Ctrl, Alt or the logo key with Tab is not Tab: `Ctrl+Tab` is still the shortcut router's, and
+///   reaches your application when no route has it.
+/// - **Only when nothing else took the key.** A widget that takes Tab (an iced `text_editor` with a key binding for it) keeps it.
+/// - **Around a window that is only `render` it changes nothing**, and so does a second one inside it: only the outermost answers.
+/// - **The ring and the scroll into view come with the press,** with no other event after it.
+/// - **In the window the key reached, and in no other.**
+///
+/// Without it, a window that holds more than `render` leaves Tab to the application, as before: a debug build says so, once, the
+/// first time Tab is pressed and nothing takes it, and names this function.
+#[must_use]
+pub fn answer_tab<'a, Message: Clone + 'a>(
+    view: impl Into<iced::Element<'a, Message>>,
+) -> iced::Element<'a, Message> {
+    snora_interaction::TabKeys::whole_view(view).into()
+}
+
+// ---------------------------------------------------------------------
 // Focus traversal (RFC-116 Unit 0)
 // ---------------------------------------------------------------------
 

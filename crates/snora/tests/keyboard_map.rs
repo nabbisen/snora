@@ -7,8 +7,8 @@
 //! |---|---|
 //! | the shortcuts router (`Shortcuts::routes()` and its keys), both platforms | the engine's own router, through the runtime's interface: **every key in a wide candidate grid, with every one of the 16 modifier combinations**, is pressed; a key is bound if it publishes a route |
 //! | `↓ ↑ Home End` in an open menu (`MenuKeys`) | the same grid, on an open `app_header` dropdown: a key is bound if the menu captures it |
-//! | `Tab`, `Shift+Tab` (`snora::keyboard::traverse`) | the public function, over the grid, with no modifier and with Shift |
-//! | `F6`, `Shift+F6` (`snora::keyboard::cycle_zones`) | the same |
+//! | `Tab`, `Shift+Tab` (`render`'s own answer, RFC-161) | the same grid with every modifier combination, on a rendered page with two controls: a key is bound if it is taken and focus moves |
+//! | `F6`, `Shift+F6` (`snora::keyboard::cycle_zones`) | the public function, over the grid, with no modifier and with Shift |
 //! | `Enter`, `Space` (a press) | the same grid with a `snora::control` focused: a key is bound if the control publishes its message |
 //! | `Escape` | the same grid with a dialog open and an escape message: a key is bound if it publishes it |
 //!
@@ -237,24 +237,32 @@ fn crumbs() -> Vec<Crumb<u8>> {
 
 /// The router's keys on `platform`. Nine tabs, so each digit reaches its own tab; the crumbs give the parent route.
 fn router_keys(platform: Platform) -> BTreeSet<String> {
-    let body: Element<'static, Msg> = column![
-        snora::widget::app_tab_bar(tab_bar(9), &ON_TAB, snora::LayoutDirection::Ltr),
-        snora::widget::app_breadcrumb(crumbs(), &ON_CRUMB, snora::LayoutDirection::Ltr),
-        text("page"),
-    ]
-    .into();
-    let shortcuts = Shortcuts::new()
-        .platform(platform)
-        .tabs(&tab_bar(9), &ON_TAB)
-        .crumbs(&crumbs(), &ON_CRUMB)
-        .digits(Digits::Tabs);
-    let mut rig = Rig::new(snora::render(AppLayout::new(body).shortcuts(shortcuts)));
+    let build = || {
+        let body: Element<'static, Msg> = column![
+            snora::widget::app_tab_bar(tab_bar(9), &ON_TAB, snora::LayoutDirection::Ltr),
+            snora::widget::app_breadcrumb(crumbs(), &ON_CRUMB, snora::LayoutDirection::Ltr),
+            text("page"),
+        ]
+        .into();
+        let shortcuts = Shortcuts::new()
+            .platform(platform)
+            .tabs(&tab_bar(9), &ON_TAB)
+            .crumbs(&crumbs(), &ON_CRUMB)
+            .digits(Digits::Tabs);
+        Rig::new(snora::render(AppLayout::new(body).shortcuts(shortcuts)))
+    };
+    let mut rig = build();
     let mut found = BTreeSet::new();
     for cand in grid() {
         for modifiers in combos() {
-            press(&mut rig, cand, modifiers);
+            let status = press(&mut rig, cand, modifiers);
             if !rig.messages.is_empty() {
                 found.insert(chord(modifiers, &key_name(cand)));
+            }
+            if status == Status::Captured {
+                // A captured key may have moved focus (Tab does), and a focused control answers Enter and Space with a message that is
+                // not a route: start again from the same state.
+                rig = build();
             }
         }
     }
@@ -290,6 +298,10 @@ fn menu_keys() -> BTreeSet<String> {
     let mut rig = Rig::new(view());
     let mut found = BTreeSet::new();
     for cand in grid() {
+        // Tab is the page's and not the menu's (RFC-161): `tab_keys` asks about it.
+        if matches!(cand, Cand::Named(Named::Tab)) {
+            continue;
+        }
         for modifiers in combos() {
             let status = press(&mut rig, cand, modifiers);
             if status == Status::Captured {
@@ -302,17 +314,42 @@ fn menu_keys() -> BTreeSet<String> {
     found
 }
 
-/// What `traverse` and `cycle_zones` answer, asked directly, with no modifier and with Shift.
+/// What `cycle_zones` answers, asked directly, with no modifier and with Shift.
 fn function_keys() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for cand in grid() {
         let Cand::Named(named) = cand else { continue };
         for modifiers in [Modifiers::empty(), Modifiers::SHIFT] {
-            let key = Key::Named(named);
-            if snora::keyboard::traverse::<()>(key.clone(), modifiers).is_some()
-                || snora::keyboard::cycle_zones(key, modifiers).is_some()
-            {
+            if snora::keyboard::cycle_zones(Key::Named(named), modifiers).is_some() {
                 found.insert(chord(modifiers, &key_name(cand)));
+            }
+        }
+    }
+    found
+}
+
+/// What moves focus on a rendered page (RFC-161: **`render` answers Tab**, asked through the interface like the others, and not the
+/// function that was once the application's route for it): the key is taken, and the focus targets that hold focus change. The probe
+/// sees both answers: a key nothing takes is `Ignored` and moves nothing, and `Ctrl+Tab` is the router's, not Tab.
+fn tab_keys() -> BTreeSet<String> {
+    let view = || {
+        let body: Element<'static, Msg> = column![
+            snora::control(text("One"), snora::LayoutDirection::Ltr).on_press(Msg::Pressed),
+            snora::control(text("Two"), snora::LayoutDirection::Ltr).on_press(Msg::Pressed),
+        ]
+        .into();
+        snora::render(AppLayout::new(body))
+    };
+    let mut rig = Rig::new(view());
+    let mut found = BTreeSet::new();
+    for cand in grid() {
+        for modifiers in combos() {
+            let before = rig.focused();
+            let status = press(&mut rig, cand, modifiers);
+            if status == Status::Captured && rig.focused() != before {
+                found.insert(chord(modifiers, &key_name(cand)));
+                // Start again from the same state: focus moved.
+                rig = Rig::new(view());
             }
         }
     }
@@ -325,10 +362,11 @@ fn press_keys() -> BTreeSet<String> {
         .on_press(Msg::Pressed)
         .into();
     let mut rig = Rig::new(snora::render(AppLayout::new(body)));
-    rig.focus_at(0);
     let mut found = BTreeSet::new();
     for cand in grid() {
         for modifiers in combos() {
+            // The control has focus for each key: a key that moves it (Tab) must not hide the keys after it.
+            rig.focus_at(0);
             press(&mut rig, cand, modifiers);
             if rig.messages == vec![Msg::Pressed] {
                 found.insert(chord(modifiers - Modifiers::SHIFT, &key_name(cand)));
@@ -364,6 +402,7 @@ fn the_code_binds(platform: Platform) -> BTreeSet<String> {
     let mut all = router_keys(platform);
     all.extend(menu_keys());
     all.extend(function_keys());
+    all.extend(tab_keys());
     all.extend(press_keys());
     all.extend(escape_keys());
     all

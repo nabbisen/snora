@@ -21,7 +21,7 @@
 #![cfg(all(feature = "widgets", feature = "design"))]
 mod common;
 
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use iced::widget::{container, row, text};
 use iced::{Element, Length, Rectangle, Size};
 use snora::LayoutDirection::{self, Ltr, Rtl};
@@ -888,8 +888,11 @@ fn tab_and_shift_tab_follow_the_lines_of_a_wrapped_header_and_trail() {
             for dir in [Ltr, Rtl] {
                 let cx = cx_for(path, dir, TextScale::Percent150, PROSE);
                 let here = format!("{what}, {path:?} {dir:?}");
-                let mut rig =
-                    Rig::sized_hosted(page(build(&cx)), Size::new(320.0, HEIGHT), host_for(&cx));
+                let mut rig = Rig::sized_hosted(
+                    answered(page(build(&cx))),
+                    Size::new(320.0, HEIGHT),
+                    host_for(&cx),
+                );
                 let targets: Vec<Rectangle> = rig.targets().into_iter().map(|t| t.bounds).collect();
                 let mut lines: Vec<f32> = Vec::new();
                 for t in &targets {

@@ -213,7 +213,8 @@ fn view(m: &Model, p: Path, t: &'static Tokens, dir: LayoutDirection) -> Element
                 .on_close_menus(Msg::Open(false)),
         )
     } else {
-        page
+        // No `render`: an application whose window is its own page asks for Tab with `answer_tab` (RFC-161).
+        common::removal::answered(page)
     }
 }
 

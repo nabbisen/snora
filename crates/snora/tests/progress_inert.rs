@@ -9,7 +9,7 @@
 
 mod common;
 
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use iced::widget::{column, container};
 use iced::{Element, Point};
 use snora::LayoutDirection;
@@ -86,7 +86,7 @@ fn a_progress_indicator_takes_no_focus_and_no_press() {
                     );
 
                     // Tab goes past it: the first Tab is the control after it, and Enter presses that one.
-                    let mut rig = Rig::new(page(tokens, card, value, direction));
+                    let mut rig = Rig::new(answered(page(tokens, card, value, direction)));
                     rig.tab(false);
                     assert_eq!(
                         rig.focused(),

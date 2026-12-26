@@ -477,6 +477,7 @@ fn only_hints_of_scripts_with_an_italic_are_italic() {
 // ---- the keyboard and the pointer ------------------------------------------------------------------------------------------
 
 use common::field::{Img, cell_of, iced_field};
+use common::removal::answered;
 use iced::keyboard::key::{Code, Physical};
 use iced::keyboard::{Key, Modifiers};
 use iced::{Element, Point};
@@ -542,7 +543,7 @@ fn tab_reaches_an_enabled_field_and_not_a_disabled_one() {
                 1,
                 "{tag}: the reader is blind: iced's own disabled field is not seen as a Tab stop"
             );
-            let mut on = cell(&spec);
+            let mut on = cell_of(&spec, answered(field(&spec)));
             assert_eq!(
                 on.rig.targets().len(),
                 1,
@@ -554,7 +555,10 @@ fn tab_reaches_an_enabled_field_and_not_a_disabled_one() {
                 vec![0],
                 "{tag}: Tab did not land on the field"
             );
-            let mut off = cell(&spec.clone().disabled());
+            let mut off = cell_of(
+                &spec.clone().disabled(),
+                answered(field(&spec.clone().disabled())),
+            );
             assert!(
                 off.rig.targets().is_empty(),
                 "{tag}: a disabled field is a stop"

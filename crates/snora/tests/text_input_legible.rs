@@ -414,7 +414,10 @@ fn the_focused_edge_is_palette_focus() {
                 let premise = px_of(snora::design::style::color::to_iced_color(color));
                 let spec = Spec::design(t.clone()).value("Holiday plans");
                 let page_px = px_of(spec.page());
-                let mut c = cell(&spec);
+                let mut c = cell_of(
+                    &spec,
+                    common::removal::answered(common::field::field(&spec)),
+                );
                 if by_tab {
                     c.tab();
                 } else {

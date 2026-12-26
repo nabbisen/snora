@@ -455,7 +455,7 @@ mod audit {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use common::removal::Rig;
+    use common::removal::{Rig, answered};
 
     /// **R-120: the builder methods reach the control on the design path too.** `builder` above runs
     /// them on `snora::control`; "everything else is `snora::control`'s" is a claim about
@@ -1128,9 +1128,9 @@ mod audit {
         let layout = |labels: &[&'static str]| snora::render(snora::AppLayout::new(row_of(labels)));
 
         // The last is pressed and removed: raw, nowhere; through the engine, the previous one.
-        let mut raw = Rig::new(row_of(&all));
+        let mut raw = Rig::new(answered(row_of(&all)));
         focus_then_press(&mut raw, 2, "three");
-        let mut raw = raw.rebuilt(row_of(&["one", "two"]));
+        let mut raw = raw.rebuilt(answered(row_of(&["one", "two"])));
         raw.redraw();
         assert!(
             raw.focused().is_empty(),

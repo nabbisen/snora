@@ -24,9 +24,9 @@
 //! - 14 to 18: after that flip, by the screen's own sides (left or right), not as a mirror of the other direction.
 //!
 //! **Limits, stated and not built** (so that "held end to end" is not read as more than it is):
-//! - **The subscription (F-9).** These tests send `Message::KeyPressed` to the example's `update`. A headless rig cannot run a
-//!   `Subscription`, so the mapping from a real key event (`iced::keyboard::listen()`) to that message is held by nothing: if the
-//!   example dropped `.subscription(..)`, every keyboard test here would still pass.
+//! - **The subscription (F-9) is gone for Tab (RFC-161).** The example has no key listener now: Tab is pressed here as the key
+//!   itself, into the interface, and `render` answers it, so the path a reader's key takes is the path these tests take. (Before
+//!   RFC-161 they sent a message to `update`, and a dropped `.subscription(..)` would have passed every keyboard test.)
 //! - **Item 8, each intent drawing its own pair (F-5).** What is held here is that each button adds a toast of its own name; that the
 //!   five intents draw five different, readable pairs is the register's row A2-042 (RFC-155 request C, batch B2).
 //! - **Item 12's "8 s" is the example's own message length** (31 to 34 characters: 2 s plus one per six, rounded up); lengthen
@@ -163,8 +163,7 @@ impl Flow {
         self.deliver();
     }
 
-    /// Tab (through the application's own `update`, which asks `snora::keyboard::traverse`) until the focused control
-    /// says `label`.
+    /// Tab (the key, into the interface, which `render` answers) until the focused control says `label`.
     fn tab_to(&mut self, label: &str) {
         let mut visited: Vec<String> = Vec::new();
         for _ in 0..60 {
@@ -178,12 +177,10 @@ impl Flow {
         panic!("Tab never reached {label:?}; it visited {visited:?}");
     }
 
-    /// One Tab, as the application gets it.
+    /// One Tab, as the reader presses it: the key itself, which `render` answers.
     fn tab(&mut self) {
-        self.send(Message::KeyPressed(
-            Key::Named(Named::Tab),
-            Modifiers::empty(),
-        ));
+        self.rig().press(Key::Named(Named::Tab), Modifiers::empty());
+        self.deliver();
     }
 
     /// Enter on the focused control.
@@ -192,7 +189,7 @@ impl Flow {
         self.deliver();
     }
 
-    /// Escape, which the engine answers (it needs no listener).
+    /// Escape, which the engine answers (it needs no listener, and neither does Tab).
     fn escape(&mut self) {
         self.rig()
             .press(Key::Named(Named::Escape), Modifiers::empty());
@@ -257,8 +254,8 @@ fn the_direction_button_flips_its_label_and_back_by_the_pointer() {
     assert!(f.drawn("→ RTL") && !f.drawn("→ LTR"), "after two");
 }
 
-/// **Item 13 by the keyboard alone:** Tab until the focused control says "→ RTL", then Enter. Would not catch: the key mapping
-/// of the subscription (F-9 above): the Tab here is sent to `update`.
+/// **Item 13 by the keyboard alone:** Tab until the focused control says "→ RTL", then Enter. The Tab here is the key itself (the
+/// example wires none).
 #[test]
 fn the_direction_button_flips_its_label_by_the_keyboard() {
     let mut f = Flow::new();

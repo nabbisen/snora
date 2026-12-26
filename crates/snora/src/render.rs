@@ -360,7 +360,14 @@ where
     // application that renders through `snora::render` gets them with no wiring, as it gets
     // Escape. **Outermost: a command chord never types** (`ChordText`), in every layer and in
     // any overlay of theirs.
-    snora_interaction::ChordText::new(snora_interaction::MenuKeys::new(layers)).into()
+    //
+    // Tab and Shift+Tab (RFC-161) are answered here too, **inside** the menu keys: the content is offered the key first, so a widget that
+    // takes Tab keeps it, and the move is `traverse`'s, over the page and then the overlay, so a header menu's items and a select's list
+    // are reached. A `render` answers only when it is the whole window; `keyboard::answer_tab` is for a window that holds more.
+    snora_interaction::ChordText::new(snora_interaction::MenuKeys::new(
+        snora_interaction::TabKeys::new(layers),
+    ))
+    .into()
 }
 
 // -----------------------------------------------------------------------

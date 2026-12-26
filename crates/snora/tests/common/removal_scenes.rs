@@ -60,8 +60,11 @@ impl Case {
     /// The view for `ids`, in the engine's page unless `raw`.
     pub fn view(&self, ids: &[u8], raw: bool) -> Element<'static, Msg> {
         let scene = (self.scene)(ids);
-        if raw || self.engine_only {
+        if self.engine_only {
             scene
+        } else if raw {
+            // No `render` around it: an application in this position asks for Tab with `answer_tab` (RFC-161).
+            super::removal::answered(scene)
         } else {
             page(scene, self.direction)
         }

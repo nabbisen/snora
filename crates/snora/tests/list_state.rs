@@ -19,7 +19,7 @@ mod common;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 
-use common::removal::{Rig, key_event};
+use common::removal::{Rig, answered, key_event};
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
 use iced::widget::{column, keyed_column, row, scrollable, text, text_input};
@@ -296,7 +296,7 @@ fn type_x(rig: &mut Rig<Msg>) -> Option<(u32, String)> {
 
 /// The row the reader chose, focused by Tab, with its caret (or selection) set by keys, its scrollable scrolled and its toggle open.
 fn chosen(how: How, selection: bool) -> Rig<Msg> {
-    let mut rig = Rig::new(page(how, None));
+    let mut rig = Rig::new(answered(page(how, None)));
     // The first Tab target of each row is its input: rows 0..=CHOSEN.
     for _ in 0..=CHOSEN {
         rig.tab(false);
@@ -332,7 +332,7 @@ struct After {
 }
 
 fn after(how: How, change: Option<Change>, selection: bool) -> After {
-    let mut rig = chosen(how, selection).rebuilt(page(how, change));
+    let mut rig = chosen(how, selection).rebuilt(answered(page(how, change)));
     rig.redraw();
     let seen = probe(&mut rig, None);
     After {
@@ -442,7 +442,7 @@ fn dup_page(keys: &[u32]) -> Element<'static, Msg> {
 type Typed = Option<(u32, String)>;
 
 fn dup_case(before: &[u32], keys_after: &[u32], at: usize) -> (Typed, Typed) {
-    let mut rig = Rig::new(dup_page(before));
+    let mut rig = Rig::new(answered(dup_page(before)));
     for _ in 0..=at {
         rig.tab(false);
         rig.redraw();
@@ -451,7 +451,7 @@ fn dup_case(before: &[u32], keys_after: &[u32], at: usize) -> (Typed, Typed) {
     key(&mut rig, Named::ArrowRight, Modifiers::empty());
     key(&mut rig, Named::ArrowRight, Modifiers::empty());
     let premise = type_x(&mut rig);
-    let mut rig = rig.rebuilt(dup_page(keys_after));
+    let mut rig = rig.rebuilt(answered(dup_page(keys_after)));
     rig.redraw();
     (premise, type_x(&mut rig))
 }
@@ -556,7 +556,7 @@ fn dup_controls(keys: &[u32], dialog: bool) -> Element<'static, Msg> {
 fn a_dialog_that_closes_over_a_repeated_key_focuses_no_row_that_shares_it() {
     let keys = [0, 1, 2, 3, 3, 5, 6];
     for (at, want) in [(4usize, None), (3, None), (6, Some(6)), (2, Some(2))] {
-        let mut rig = Rig::new(dup_controls(&keys, false));
+        let mut rig = Rig::new(answered(dup_controls(&keys, false)));
         for _ in 0..=at {
             rig.tab(false);
             rig.redraw();
@@ -567,8 +567,8 @@ fn a_dialog_that_closes_over_a_repeated_key_focuses_no_row_that_shares_it() {
             "premise: Tab reached row {at}"
         );
         let mut rig = rig
-            .rebuilt(dup_controls(&keys, true))
-            .rebuilt(dup_controls(&keys, false));
+            .rebuilt(answered(dup_controls(&keys, true)))
+            .rebuilt(answered(dup_controls(&keys, false)));
         rig.redraw();
         assert_eq!(
             enter(&mut rig),
@@ -668,7 +668,7 @@ fn focused_in_view(rig: &mut Rig<Msg>) -> bool {
 #[test]
 fn a_long_list_in_a_scrolled_page_keeps_focus_by_key_and_tab_goes_on_into_view() {
     for direction in [snora::LayoutDirection::Ltr, snora::LayoutDirection::Rtl] {
-        let mut rig = Rig::new(long_page(1000, 300, direction));
+        let mut rig = Rig::new(answered(long_page(1000, 300, direction)));
         // Row 1150 is the 151st control (the list starts at 1000).
         for _ in 0..151 {
             rig.tab(false);
@@ -684,7 +684,7 @@ fn a_long_list_in_a_scrolled_page_keeps_focus_by_key_and_tab_goes_on_into_view()
             "{direction:?}: premise: Tab scrolled it into view"
         );
         // 20 rows arrive above it (keys 980..1000).
-        let mut rig = rig.rebuilt(long_page(980, 320, direction));
+        let mut rig = rig.rebuilt(answered(long_page(980, 320, direction)));
         rig.redraw();
         assert_eq!(
             enter(&mut rig),

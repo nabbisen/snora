@@ -145,6 +145,13 @@ pub fn warm(n: usize) {
     drop(held);
 }
 
+/// A scene that `snora::render` does not draw (a bare control, a bar, a menu, a notice), wrapped as an application wraps the whole view of
+/// such a window: with `snora::keyboard::answer_tab`, so that the key has something to answer it (RFC-161). The wrapper takes the
+/// size of what it holds, so the frame is the one the bare scene had.
+pub fn answered<M: Clone + 'static>(root: Element<'static, M>) -> Element<'static, M> {
+    snora::keyboard::answer_tab(root)
+}
+
 pub struct Rig<M: 'static> {
     ui: UserInterface<'static, M, Theme, iced::Renderer>,
     renderer: Lent,
@@ -577,25 +584,26 @@ impl<M: Clone + 'static> Rig<M> {
         }
     }
 
-    /// Tab, or Shift+Tab, **through `snora::keyboard::traverse`**: the task it
-    /// returns is taken apart and the operation inside run on this interface.
+    /// Tab, or Shift+Tab, **as the key** (RFC-161): the press, delivered to the interface as the window loop delivers it, which is what
+    /// `render` answers. A scene that `render` does not draw (a bare control, a bar, a menu) has no one to answer it: build it with
+    /// [`answered`], which is what an application does with `snora::keyboard::answer_tab`.
+    ///
+    /// **Panics if nothing took the press:** a Tab that no one answers moves nothing, and a test that then asserts "focus did not land
+    /// here" would pass for that reason and not for the one it names.
     pub fn tab(&mut self, shift: bool) {
-        use iced::futures::StreamExt;
-        let modifiers = if shift {
-            iced::keyboard::Modifiers::SHIFT
-        } else {
-            iced::keyboard::Modifiers::empty()
-        };
-        let task =
-            snora::keyboard::traverse::<M>(iced::keyboard::Key::Named(Named::Tab), modifiers)
-                .expect("Tab is claimed");
-        let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
-        let Some(iced_runtime::Action::Widget(op)) =
-            iced::futures::executor::block_on(stream.next())
-        else {
-            panic!("traverse did not produce a widget operation");
-        };
-        self.run(op);
+        let status = self.press(
+            iced::keyboard::Key::Named(Named::Tab),
+            if shift {
+                iced::keyboard::Modifiers::SHIFT
+            } else {
+                iced::keyboard::Modifiers::empty()
+            },
+        );
+        assert_eq!(
+            status,
+            iced_runtime::core::event::Status::Captured,
+            "nothing answered the Tab key: this scene has no `render` and no `answered(..)` around it (RFC-161)"
+        );
     }
 
     /// The application focusing a control itself, as a focus task does: every

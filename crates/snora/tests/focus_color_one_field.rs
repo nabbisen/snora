@@ -25,7 +25,7 @@
 mod common;
 
 use common::par;
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use common::subjects::{self, Msg, Subject};
 use iced::{Element, Length};
 use snora::design::contrast::contrast_ratio;
@@ -76,10 +76,10 @@ fn on_page(tokens: &Tokens, element: Element<'static, Msg>) -> Element<'static, 
 /// did not focus the first target.
 fn ring_by_tab(tokens: &'static Tokens, build: &dyn Fn() -> Element<'static, Msg>) -> [u8; 3] {
     let theme = snora::design::theme(tokens);
-    let mut plain = Rig::new(on_page(tokens, build()));
+    let mut plain = Rig::new(answered(on_page(tokens, build())));
     let bounds = plain.targets()[0].bounds;
     let plain = plain.frame_scaled(&theme, S as f32);
-    let mut focused = Rig::new(on_page(tokens, build()));
+    let mut focused = Rig::new(answered(on_page(tokens, build())));
     focused.tab(false);
     focused.redraw();
     assert_eq!(

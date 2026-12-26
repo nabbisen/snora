@@ -369,37 +369,26 @@ impl Rig {
         let _ = self.run(focusable::focus_next::<()>());
     }
 
-    /// Tab, or Shift+Tab, **through `snora::keyboard::traverse`**: the task it returns is taken
-    /// apart and the operation inside run on this interface (as `common::removal::Rig::tab`
-    /// does). `tab` above is iced's own `focus_next`; this is the operation snora's router
-    /// hands the runtime, so a cover is tested against both.
-    fn traverse_tab(&mut self, shift: bool) {
-        use iced::futures::StreamExt;
-        let modifiers = if shift {
-            iced::keyboard::Modifiers::SHIFT
-        } else {
-            iced::keyboard::Modifiers::empty()
-        };
-        let task = snora::keyboard::traverse::<Msg>(
-            iced::keyboard::Key::Named(iced::keyboard::key::Named::Tab),
-            modifiers,
-        )
-        .expect("Tab is claimed");
-        let mut stream = iced_runtime::task::into_stream(task).expect("a task with work in it");
-        let Some(iced_runtime::Action::Widget(op)) =
-            iced::futures::executor::block_on(stream.next())
-        else {
-            panic!("traverse did not produce a widget operation");
-        };
-        let mut current = op;
-        loop {
-            self.ui
-                .operate(&self.renderer, &mut operation::black_box(current.as_mut()));
-            match current.finish() {
-                Outcome::None | Outcome::Some(()) => return,
-                Outcome::Chain(next) => current = next,
-            }
-        }
+    /// Tab, or Shift+Tab, **as the key** (RFC-161): the press, delivered as the window loop delivers it, which `render` answers.
+    /// `tab` above is iced's own `focus_next`; this is what snora does for the reader, so a cover is tested against both.
+    fn key_tab(&mut self, shift: bool) {
+        let _ = self.deliver(&[iced_runtime::core::Event::Keyboard(
+            iced::keyboard::Event::KeyPressed {
+                key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Tab),
+                modified_key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Tab),
+                physical_key: iced::keyboard::key::Physical::Unidentified(
+                    iced::keyboard::key::NativeCode::Unidentified,
+                ),
+                location: iced::keyboard::Location::Standard,
+                modifiers: if shift {
+                    iced::keyboard::Modifiers::SHIFT
+                } else {
+                    iced::keyboard::Modifiers::empty()
+                },
+                repeat: false,
+                text: Some("\t".into()),
+            },
+        )]);
     }
 
     /// The focus targets the tree **reports**, in tree order.
@@ -869,7 +858,7 @@ fn character(c: &str) -> Event {
 /// Shift+Tab from the first control does the same the other way.
 ///
 /// Driven both ways Tab reaches a window: iced's own `focus_next` (an application that routes
-/// nothing) and `snora::keyboard::traverse` (the router, which counts from the last click when
+/// nothing) and the Tab key (which snora answers, and which counts from the last click when
 /// nothing has focus). **The first is iced's behaviour and no snora code runs in it**, so no
 /// snora change can fail that half but one that adds a focus target; it is here because the guides
 /// state the gap for both and a change to either would otherwise pass every other test. The second
@@ -879,7 +868,7 @@ fn tab_past_the_last_control_leaves_the_group_for_one_press_then_starts_again() 
     for router in [false, true] {
         let step = |rig: &mut Rig, shift: bool| {
             if router {
-                rig.traverse_tab(shift);
+                rig.key_tab(shift);
             } else if shift {
                 let _ = rig.run(focusable::focus_previous::<()>());
             } else {
@@ -990,7 +979,7 @@ fn escape_closes_a_context_menu_with_a_backdrop_once_and_is_captured() {
     assert_eq!(statuses, vec![Status::Captured]);
 }
 
-/// **R-033: the cover holds under `snora::keyboard::traverse`**, the operation the router hands the
+/// **R-033: the cover holds under the Tab key**, the operation snora hands the
 /// runtime, and not only under iced's `focus_next` (which the tests above drive). For each thing
 /// that covers the page: Tab all the way round and Enter on each stop reaches no page control.
 #[test]
@@ -1014,7 +1003,7 @@ fn the_cover_holds_under_the_routers_own_tab() {
             "{what}: the tree reports only the overlay's one control"
         );
         for _ in 0..4 {
-            rig.traverse_tab(false);
+            rig.key_tab(false);
             rig.enter();
         }
         assert!(
@@ -1151,14 +1140,14 @@ fn two_control_dialog(page: Page) -> Element<'static, Msg> {
 
 /// **G1 (O-017, O-018, O-065): a dialog over a focused control sets focus aside at once, and the first Tab reaches the dialog's first
 /// control.** Tab to a page control, rebuild with a two-control dialog: the tree reports the dialog's two controls and the toast-less
-/// layout's nothing else, none focused, and the page control is not a target; one Tab (iced's `focus_next`, and `traverse`) lands on
+/// layout's nothing else, none focused, and the page control is not a target; one Tab (iced's `focus_next`, and the key) lands on
 /// the dialog's first. On a rebuild that is **redrawn** (what the runtime does before a draw) and on one that is **not** (an
 /// operation arriving first), because the cover must hold in both.
 #[test]
 fn a_dialog_over_a_focused_control_sets_focus_aside_and_tab_reaches_its_first_control() {
     for redraw in [true, false] {
         for routed in [false, true] {
-            let what = format!("redraw {redraw}, traverse {routed}");
+            let what = format!("redraw {redraw}, key {routed}");
             let mut rig = Rig::new(window(Scene::buttons()));
             rig.tab(); // "Delete"
             assert_eq!(rig.flags(), vec![true, false], "{what}: the premise");
@@ -1182,7 +1171,7 @@ fn a_dialog_over_a_focused_control_sets_focus_aside_and_tab_reaches_its_first_co
                 );
             }
             if routed {
-                rig.traverse_tab(false);
+                rig.key_tab(false);
             } else {
                 rig.tab();
             }
@@ -1244,7 +1233,7 @@ fn no_overlay_control_has_focus_when_an_overlay_opens() {
 
 /// **G3 (O-058, A-079): focus returns to the opener only if the page is the same, and "nowhere" starts from the top.** Tab to
 /// "Search" on a two-control page, open a dialog, close it **onto a page of three controls**: nothing is focused (the count
-/// changed, which is the rule `inert.rs` states); then one `focus_next` and one `traverse` Tab each reach the first control. And
+/// changed, which is the rule `inert.rs` states); then one `focus_next` and one Tab key each reach the first control. And
 /// the application's own focus (on the middle control, by its `Id`) then Tab continues from it, to the last.
 #[test]
 fn focus_returns_to_the_opener_only_if_the_page_is_the_same() {
@@ -1258,17 +1247,17 @@ fn focus_returns_to_the_opener_only_if_the_page_is_the_same() {
         assert_eq!(
             rig.flags(),
             vec![false, false, false],
-            "traverse {routed}: focus was restored onto a page of a different count"
+            "key {routed}: focus was restored onto a page of a different count"
         );
         if routed {
-            rig.traverse_tab(false);
+            rig.key_tab(false);
         } else {
             rig.tab();
         }
         assert_eq!(
             rig.flags(),
             vec![true, false, false],
-            "traverse {routed}: nowhere starts from the top"
+            "key {routed}: nowhere starts from the top"
         );
 
         // The application's own focus, then Tab continues from it.
@@ -1280,14 +1269,14 @@ fn focus_returns_to_the_opener_only_if_the_page_is_the_same() {
             "premise: the application focused the middle control"
         );
         if routed {
-            rig.traverse_tab(false);
+            rig.key_tab(false);
         } else {
             rig.tab();
         }
         assert_eq!(
             rig.flags(),
             vec![false, false, true],
-            "traverse {routed}: Tab continues from the application's focus"
+            "key {routed}: Tab continues from the application's focus"
         );
     }
 }

@@ -661,19 +661,33 @@ fn named_keys_match_the_logical_key() {
 }
 
 /// **Every binding has a modifier.** A plain `1`, an arrow or Tab fires no route; nor
-/// does a binding with the wrong modifier.
+/// does a binding with the wrong modifier. (Tab is answered, as of RFC-161, and **moves focus**: it is taken, and it publishes
+/// nothing. Every other key here is left alone.)
 #[test]
 fn a_key_without_its_modifier_fires_no_route() {
     let mut rig = Rig::new(window(&Scene::tabs()));
-    for (name, status) in [
-        ("1", digit(&mut rig, 1, Modifiers::empty())),
-        ("Tab", named(&mut rig, Named::Tab, Modifiers::empty())),
-        ("↑", named(&mut rig, Named::ArrowUp, Modifiers::empty())),
-        ("Shift+1", digit(&mut rig, 1, Modifiers::SHIFT)),
-        ("Alt+1", digit(&mut rig, 1, Modifiers::ALT)),
+    for (name, status, expected) in [
+        ("1", digit(&mut rig, 1, Modifiers::empty()), Status::Ignored),
+        (
+            "Tab",
+            named(&mut rig, Named::Tab, Modifiers::empty()),
+            Status::Captured,
+        ),
+        (
+            "↑",
+            named(&mut rig, Named::ArrowUp, Modifiers::empty()),
+            Status::Ignored,
+        ),
+        (
+            "Shift+1",
+            digit(&mut rig, 1, Modifiers::SHIFT),
+            Status::Ignored,
+        ),
+        ("Alt+1", digit(&mut rig, 1, Modifiers::ALT), Status::Ignored),
         (
             "Ctrl+Alt+↑",
             named(&mut rig, Named::ArrowUp, CTRL | Modifiers::ALT),
+            Status::Ignored,
         ),
     ] {
         assert!(
@@ -681,7 +695,7 @@ fn a_key_without_its_modifier_fires_no_route() {
             "{name} published {:?}",
             rig.messages
         );
-        assert_eq!(status, Status::Ignored, "{name}");
+        assert_eq!(status, expected, "{name}");
     }
 }
 
@@ -1192,11 +1206,12 @@ fn a_disabled_target_does_nothing() {
     assert_eq!(rig.messages, vec![Msg::Tab(2)]);
 }
 
-/// **R-005: snora installs no other key binding.** On an unfocused page with the router and the
-/// Escape field set, F6, Shift+F6, Tab, Shift+Tab, Enter, Space and an arrow are `Ignored`, publish
-/// nothing and focus nothing.
+/// **R-005: snora installs no other key binding** than Tab and Shift+Tab (RFC-161). On an unfocused page with the router and the
+/// Escape field set, F6, Shift+F6, Enter, Space and an arrow are `Ignored`, publish nothing and focus nothing. **Tab and Shift+Tab are
+/// answered:** `Captured`, they publish nothing, and they move focus, which is all they do. (Those two are pressed last: after them a
+/// control has focus, and Enter would press it.)
 #[test]
-fn the_engine_answers_no_key_that_was_not_routed() {
+fn the_engine_answers_no_key_that_was_not_routed_but_tab() {
     let mut rig = Rig::new(window(&Scene {
         escape: Escape {
             modal: Some(Msg::EscapeModal),
@@ -1208,8 +1223,6 @@ fn the_engine_answers_no_key_that_was_not_routed() {
     for (key, mods) in [
         (Named::F6, Modifiers::empty()),
         (Named::F6, Modifiers::SHIFT),
-        (Named::Tab, Modifiers::empty()),
-        (Named::Tab, Modifiers::SHIFT),
         (Named::Enter, Modifiers::empty()),
         (Named::Space, Modifiers::empty()),
         (Named::ArrowDown, Modifiers::empty()),
@@ -1226,6 +1239,18 @@ fn the_engine_answers_no_key_that_was_not_routed() {
     assert!(
         off.is_empty(),
         "keys the engine answered by itself: {off:?}"
+    );
+    // Tab: taken, moves focus, publishes nothing.
+    let status = press_key(&mut rig, Named::Tab, Modifiers::empty());
+    assert_eq!(status, Status::Captured, "Tab");
+    assert!(!rig.focused().is_empty(), "Tab moved no focus");
+    assert!(rig.messages.is_empty(), "Tab published {:?}", rig.messages);
+    let status = press_key(&mut rig, Named::Tab, Modifiers::SHIFT);
+    assert_eq!(status, Status::Captured, "Shift+Tab");
+    assert!(
+        rig.messages.is_empty(),
+        "Shift+Tab published {:?}",
+        rig.messages
     );
 }
 
@@ -1495,7 +1520,7 @@ fn a_shortcut_works_in_a_field_that_does_not_use_its_key() {
 
 /// **H11 (R-136): no key without a modifier fires a route, on either platform's table**, through the rendered router. Every
 /// key either table binds (Tab, PageUp and PageDown, the arrows, the bracket keys, the nine digits), pressed bare and with
-/// Shift only, is `Ignored` and publishes nothing, with nothing focused. (The table itself is checked key by key, in
+/// Shift only, publishes nothing, and is `Ignored` with nothing focused, **except Tab, which is answered** (RFC-161: it moves focus). (The table itself is checked key by key, in
 /// `render::tests::every_shortcut_binding_has_a_modifier_on_both_platforms`.)
 #[test]
 fn a_bare_or_shift_only_key_fires_no_route_on_either_platform() {
@@ -1538,7 +1563,13 @@ fn a_bare_or_shift_only_key_fires_no_route_on_either_platform() {
             }
             for (name, status) in statuses {
                 tried += 1;
-                if status != Status::Ignored {
+                // Tab is answered (RFC-161): it moves focus and publishes nothing, which the check on `rig.messages` above holds.
+                let expected = if name == "Tab" {
+                    Status::Captured
+                } else {
+                    Status::Ignored
+                };
+                if status != expected {
                     caught.push(format!("{platform:?} {modifiers:?}+{name}: {status:?}"));
                 }
             }

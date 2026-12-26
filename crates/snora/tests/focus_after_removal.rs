@@ -26,7 +26,7 @@
 #![cfg(all(feature = "widgets", feature = "design"))]
 
 mod common;
-use common::removal::{Rig, backend};
+use common::removal::{Rig, answered, backend};
 use common::removal_scenes::{Case, cases, chips, list, names, press_and_rebuild, read, without};
 
 fn raw_cases() -> Vec<Case> {
@@ -111,7 +111,7 @@ fn a_removal_elsewhere_in_an_applications_list_moves_focus_l7() {
     println!("|---|---|---|");
     for e in rows {
         let ids: &[u8] = &[0, 1, 2];
-        let view = |ids: &[u8]| (e.scene)(ids);
+        let view = |ids: &[u8]| answered((e.scene)(ids));
         let at = names(view, ids)
             .iter()
             .position(|n| n == e.focus)

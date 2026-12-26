@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use iced::keyboard::key::Named;
 use iced::widget::{column, container, text};
 use iced::{Element, Length, Padding, Point};
@@ -78,7 +78,9 @@ fn a_slider_with_an_unusable_range_is_drawn_disabled_and_is_disabled() {
         for (name, start, end) in UNUSABLE {
             for value in [50.0, f32::NAN, f32::INFINITY] {
                 // `disabled(false)` does not make such a range usable.
-                let mut rig = Rig::new(page(slider(path, start..=end, value).disabled(false)));
+                let mut rig = Rig::new(answered(page(
+                    slider(path, start..=end, value).disabled(false),
+                )));
                 assert_eq!(
                     rig.frame(),
                     expected,
@@ -101,7 +103,7 @@ fn a_slider_with_an_unusable_range_is_drawn_disabled_and_is_disabled() {
 fn a_slider_whose_value_is_nan_is_drawn_disabled_and_is_disabled() {
     for path in [Path::Engine, Path::Design] {
         let expected = Rig::new(page(slider(path, 0.0..=1.0, 0.0).disabled(true))).frame();
-        let mut rig = Rig::new(page(slider(path, 0.0..=100.0, f32::NAN)));
+        let mut rig = Rig::new(answered(page(slider(path, 0.0..=100.0, f32::NAN))));
         assert_eq!(
             rig.frame(),
             expected,
@@ -126,7 +128,7 @@ fn a_slider_whose_value_is_nan_is_drawn_disabled_and_is_disabled() {
 #[test]
 fn a_reversed_range_is_swapped() {
     for path in [Path::Engine, Path::Design] {
-        let mut rig = Rig::new(page(slider(path, 100.0..=0.0, 50.0)));
+        let mut rig = Rig::new(answered(page(slider(path, 100.0..=0.0, 50.0))));
         rig.tab(false);
         rig.key(Named::ArrowRight);
         rig.key(Named::Home);
@@ -143,7 +145,7 @@ fn a_reversed_range_is_swapped() {
 fn a_step_that_is_not_a_positive_number_is_as_if_unset() {
     for path in [Path::Engine, Path::Design] {
         for step in [-5.0, 0.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
-            let mut rig = Rig::new(page(slider(path, 0.0..=100.0, 50.0).step(step)));
+            let mut rig = Rig::new(answered(page(slider(path, 0.0..=100.0, 50.0).step(step))));
             rig.tab(false);
             for key in [
                 Named::ArrowRight,
@@ -167,7 +169,7 @@ fn a_step_that_is_not_a_positive_number_is_as_if_unset() {
             assert_eq!(v, v.round(), "{path:?}, step {step}: a click off the grid");
         }
         // A good step is still taken.
-        let mut rig = Rig::new(page(slider(path, 0.0..=100.0, 50.0).step(5.0)));
+        let mut rig = Rig::new(answered(page(slider(path, 0.0..=100.0, 50.0).step(5.0))));
         rig.tab(false);
         rig.key(Named::ArrowRight);
         assert_eq!(rig.messages, [Msg::Moved(55.0)], "{path:?}: a step of 5");

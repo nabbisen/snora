@@ -18,7 +18,7 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
 use iced::widget::{column, container, row, scrollable, text};
@@ -949,7 +949,7 @@ fn tab_visits_the_same_controls_in_the_same_order_under_both_directions() {
     ];
     for (what, make, want) in scenes {
         for dir in DIRS {
-            let mut rig = Rig::new(make(dir));
+            let mut rig = Rig::new(answered(make(dir)));
             let walk = tab_walk(&mut rig);
             // The labelled rail names its content in tree order, icon first under LTR and name first under RTL if reordered.
             assert_eq!(walk, want, "{what}, {dir:?}: Tab order");

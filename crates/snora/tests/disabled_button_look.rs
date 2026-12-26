@@ -25,7 +25,7 @@
 mod common;
 
 use common::par;
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use iced::widget::{column, row, text};
 use iced::{Element, Point, Rectangle, Size, mouse};
 use snora::LayoutDirection::{self, Ltr, Rtl};
@@ -121,7 +121,7 @@ fn scene(
         text("below"),
     ]
     .into();
-    Rig::sized(root, size(big))
+    Rig::sized(answered(root), size(big))
 }
 
 fn run(rig: &mut Rig<Msg>, what: &str) -> Rectangle {

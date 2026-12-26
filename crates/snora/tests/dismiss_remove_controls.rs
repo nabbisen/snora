@@ -26,7 +26,7 @@ use iced_test::selector::Candidate;
 
 mod common;
 use common::marks::{ANY, Ink, SOLID, Shape};
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use common::{MIN_TARGET, frame_hash, pointer_target, simulator as ui};
 
 use snora::design::style::text::label_size;
@@ -543,7 +543,7 @@ fn a_notice_publishes_its_dismissal_and_holds_no_visibility_state_of_its_own() {
     };
     let drawn = |rig: &mut Rig<Msg>| rig.text_runs().iter().any(|(t, _)| t == "Saved");
 
-    let mut rig = Rig::new(view());
+    let mut rig = Rig::new(answered(view()));
     assert!(
         drawn(&mut rig),
         "the control: the notice's text is found before anything is pressed"
@@ -556,7 +556,7 @@ fn a_notice_publishes_its_dismissal_and_holds_no_visibility_state_of_its_own() {
         "Tab, then Enter on the dismiss control publishes exactly the dismiss message"
     );
     // The application did not change its state: it builds the same view, around the same tree.
-    let mut rig = rig.rebuilt(view());
+    let mut rig = rig.rebuilt(answered(view()));
     assert!(
         drawn(&mut rig),
         "after the press, with no state change, the same view still draws the notice: it does not hide itself"

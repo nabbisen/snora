@@ -19,7 +19,7 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
-use common::removal::Rig;
+use common::removal::{Rig, answered};
 use common::sweep::Msg;
 use iced::widget::{container, row};
 use iced::{Background, Color, Element, Length, Point, Rectangle};
@@ -186,7 +186,7 @@ fn a_tag_is_not_a_tab_stop() {
             chip::tag::<Msg>(&t, "Shared"),
         ]
         .into();
-        let mut rig = Rig::new(mixed);
+        let mut rig = Rig::new(answered(mixed));
         let targets = rig.targets();
         assert_eq!(
             targets.len(),

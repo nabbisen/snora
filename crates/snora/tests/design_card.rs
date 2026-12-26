@@ -22,7 +22,7 @@ mod removal;
 use iced::Element;
 use iced::keyboard::key::Named;
 use iced::widget::text;
-use removal::Rig;
+use removal::{Rig, answered};
 use snora::design::{Tokens, card};
 
 /// `Default` only so that a plant giving a card a message of its own (`Message::default()`) compiles, and is then
@@ -130,7 +130,7 @@ fn a_card_is_no_tab_stop_and_publishes_nothing() {
     ];
     for (preset, tokens) in par::presets() {
         for (name, make) in cards {
-            let mut rig = Rig::new(make(&tokens, text("Card").into()));
+            let mut rig = Rig::new(answered(make(&tokens, text("Card").into())));
             assert!(
                 rig.targets().is_empty(),
                 "{preset} {name}: the card is a focus target"
