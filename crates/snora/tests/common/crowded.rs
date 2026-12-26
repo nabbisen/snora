@@ -408,6 +408,56 @@ pub fn surfaces() -> Vec<Surface> {
             .collect();
         page_of(t, AppLayout::new(sweep::page()).toasts(toasts).direction(d))
     }));
+    // The page under toasts that are long (RFC-160 R-4): the toast stack stands aside from the control the keyboard is on, in every window and
+    // at every text size. (An application's own page: the buttons it has are the application's.)
+    v.push(s(
+        "page of 30 buttons under a long toast (an application's own layout)",
+        |t, d| {
+            let mut col = column![].spacing(6);
+            for i in 0..30 {
+                col = col.push(ctl(t, &format!("Page button {i}"), d));
+            }
+            let toasts = vec![
+                Toast::new(
+                    0,
+                    ToastIntent::Error,
+                    "Could not save the report",
+                    words(80),
+                    Msg::Go,
+                )
+                .persistent(),
+            ];
+            page_of(t, AppLayout::new(col.into()).toasts(toasts).direction(d))
+        },
+    ));
+    v.push(s(
+        "page of 8 buttons under 3 long toasts at the bottom (an application's own layout)",
+        |t, d| {
+            let mut col = column![].spacing(6);
+            for i in 0..8 {
+                col = col.push(ctl(t, &format!("Page button {i}"), d));
+            }
+            let toasts: Vec<Toast<Msg>> = (0..3)
+                .map(|i| {
+                    Toast::new(
+                        i,
+                        ToastIntent::Error,
+                        format!("Could not save {i}"),
+                        words(40),
+                        Msg::Go,
+                    )
+                    .persistent()
+                })
+                .collect();
+            page_of(
+                t,
+                AppLayout::new(col.into())
+                    .toasts(toasts)
+                    .toast_position(snora::ToastPosition::BottomStart)
+                    .direction(d),
+            )
+        },
+    ));
     // A card of 20 controls in the page, a notice, a radio group of 30 and a list in the page.
     v.push(s("card of 20 buttons in the page", |t, d| {
         let mut col = column![].spacing(6);
@@ -546,6 +596,8 @@ fn kind_of(name: &str) -> Kind {
         // An application's own layout: nothing snora draws is crowded here; R-3 is all there is.
         "card of 20 buttons in the page"
         | "list of 40 rows in the page"
+        | "page of 30 buttons under a long toast (an application's own layout)"
+        | "page of 8 buttons under 3 long toasts at the bottom (an application's own layout)"
         | "page of 30 buttons (an application's own layout)" => Kind::Own,
         // A strip of snora's whose content is the application's: 14 lines in a footer give the last of them no room. **Not named by the RFC**
         // (R-1 is the dialog, R-2 the side bar): a question in the Unit 3 README.

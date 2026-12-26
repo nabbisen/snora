@@ -14,6 +14,9 @@
 //!    in a window far larger than any of them. An application's own layout (`Kind::Own`) is held to 1 and 2 only: R-3 takes what has
 //!    no room from the keyboard, and that is all snora can promise there.
 //!
+//! 4. **no control the keyboard is on is under a toast, and nor is its focus ring** (RFC-160 R-4: the toast stack stands aside); the scenes
+//!    with a long toast over a page of buttons are what this reads, and every other scene has no toast in it to cover anything.
+//!
 //! The probe is validated first (`the_reading_sees_what_it_is_for`): a strip of controls with no room is read as having controls with no
 //! size or lost stops, a roomy one as clean.
 //!
@@ -25,6 +28,7 @@ use common::crowded::{Kind, STEPS, Surface, WINDOWS, rig_for, surfaces};
 use common::removal::Rig;
 use common::shown::seen;
 use common::sweep::Msg;
+use common::toasts::{clear_with_reach, ring_reach};
 use iced::Size;
 use snora::LayoutDirection;
 
@@ -59,9 +63,16 @@ fn read_cell(
     }
     let mut unseen = 0;
     let mut first = None;
-    for _ in 0..all.len() {
+    // The ring reaches the tokens' offset from the control on the design path, and 4 px on the engine's.
+    let reach = if engine { 4.0 } else { ring_reach(step) };
+    let (mut under, mut first_under) = (0, None);
+    for i in 0..all.len() {
         rig.tab(false);
         rig.redraw();
+        if !clear_with_reach(&mut rig, window, reach) {
+            under += 1;
+            first_under.get_or_insert(i);
+        }
         let now = seen(&mut rig, window);
         if let Some(at) = now.iter().position(|c| c.focused) {
             let c = now[at];
@@ -74,6 +85,11 @@ fn read_cell(
                 first.get_or_insert(c);
             }
         }
+    }
+    if under > 0 {
+        faults.push(format!(
+            "{under} controls under a toast when Tab reached them (or their rings), the first stop {first_under:?}"
+        ));
     }
     if unseen > 0 {
         faults.push(format!(
