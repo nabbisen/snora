@@ -15,9 +15,11 @@
 //! - **Only the outermost one acts.** A `render` inside a `render`, or inside [`TabKeys::whole_view`], is walked from the outside, so that
 //!   it covers what the outer layers hold (their overlays, toasts and dialog). The depth is kept per thread and given back on `Drop`.
 //! - **A `render` acts only when it is the whole window** ([`TabKeys::new`]). It cannot see what the application put beside it or over
-//!   it, and walking only its own tree would reach some of the controls and hide that it did not reach the rest. Where it is not the
-//!   whole window the key goes on to the application, as it did before, and **a debug build says so once** (RFC-161, "Amended after
-//!   Unit 0"). The view that the application has wrapped itself ([`TabKeys::whole_view`]) acts wherever it is.
+//!   it, and walking only its own tree would reach some of the controls and hide that it did not reach the rest. Where it does not fill
+//!   the window (controls beside it, padding around it) the key goes on to the application, as it did before, and **a debug build says
+//!   so once** (RFC-161, "Amended after Unit 0"). **A layer stacked over it is the one case that nothing can say:** `render` fills the
+//!   window there, so it takes the key and does not reach the layer. That window wraps its view in [`TabKeys::whole_view`], which acts
+//!   wherever it is.
 
 use iced::{Element, Length, Rectangle, Size, Theme, Vector};
 use iced_core::keyboard::{self, key::Named};

@@ -267,8 +267,11 @@ mod tests {
 /// - **The ring and the scroll into view come with the press,** with no other event after it.
 /// - **In the window the key reached, and in no other.**
 ///
-/// Without it, a window that holds more than `render` leaves Tab to the application, as before: a debug build says so, once, the
-/// first time Tab is pressed and nothing takes it, and names this function.
+/// **If you stack a layer of your own over `render`, wrap the view in `answer_tab`.** `render` fills the window there and takes Tab, and
+/// it cannot see your layer: without the wrapper Tab does not reach the layer's controls, and nothing warns you when it runs.
+///
+/// Where `render` does not fill the window (controls beside it, padding around it), the key is left to the application, as before, and
+/// a debug build says so once: the first time Tab is pressed and nothing takes it, naming this function.
 #[must_use]
 pub fn answer_tab<'a, Message: Clone + 'a>(
     view: impl Into<iced::Element<'a, Message>>,
@@ -283,9 +286,10 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
 /// Moves focus with Tab and Shift+Tab, as the application's own `update` runs it.
 ///
 /// **Deprecated since 0.77.0, and removed in 0.80.0: delete this call if `render` is the whole window; wrap the view in
-/// [`answer_tab`] if it holds more.** `render` now answers Tab and Shift+Tab itself, so an application that calls this on every key
-/// moves focus **once** per press, not twice: the key is taken before the application's listener hears it. Where the key is not taken
-/// (a window that is not `render`), this still moves focus as it always did, until it is removed.
+/// [`answer_tab`] if it holds more.** `render` now answers Tab and Shift+Tab itself. An application that calls this from
+/// `iced::keyboard::listen()` moves focus **once** per press: the key is taken before that listener hears it. **One that calls it from
+/// `iced::event::listen_with` and ignores the event's status moves focus twice; delete the call.** Where the key is not taken (a window
+/// that is not `render`), this still moves focus as it always did, until it is removed.
 ///
 /// # What Tab reaches while an overlay is open (RFC-119)
 ///

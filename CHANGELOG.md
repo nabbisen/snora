@@ -42,12 +42,19 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   **Now Tab works with no wiring.** The move is the one `traverse` made: the same stops in the same order, through an open header menu, a
   context menu and a select's list, under a dialog or a sheet, and on to the toasts; the focused control is drawn, ringed and scrolled into
   view by the press. Only plain Tab and Shift+Tab are taken: `Ctrl+Tab` is still the shortcut router's, and a widget that takes Tab (an
-  iced `text_editor` with a binding for it) keeps it. **`render` answers only when it is the whole window**; where it is not (your own
-  layer over it, controls beside it, padding around it), the key is left to the application, and **a debug build says so once**, naming
-  `answer_tab`. F6 and shortcuts are unchanged: they are the application's to ask for.
+  iced `text_editor` with a binding for it) keeps it. F6 and shortcuts are unchanged: they are the application's to ask for.
 
-  **An application that still calls `traverse` on every key keeps working, and moves focus once per press**, not twice: the key is taken
-  before the application's listener hears it. Its listener and message can be deleted. The examples no longer have them.
+  **If you stack a layer of your own over `render`, wrap the view in `answer_tab`.** `render` fills the window there and takes Tab, and it
+  cannot see your layer: without the wrapper Tab does not reach the layer's controls, and nothing warns you when it runs. Where `render`
+  does not fill the window (controls beside it, padding around it), the key is left to the application, as before, and a debug build says
+  so once, naming `answer_tab`.
+
+  **An application that used Tab for something else, heard through `iced::keyboard::listen()`, no longer hears it,** also in a window with
+  nothing to focus: `render` takes the key. A widget that takes the key keeps it.
+
+  **An application that still calls `traverse` on every key keeps working.** From `iced::keyboard::listen()` it moves focus once per
+  press: the key is taken before that listener hears it. **From `iced::event::listen_with`, ignoring the event's status, it moves focus
+  twice: delete the call.** Its listener and message can be deleted. The examples no longer have them.
 
 ### Deprecated
 
