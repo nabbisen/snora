@@ -362,7 +362,7 @@ where
     // any overlay of theirs.
     //
     // Tab and Shift+Tab (RFC-161) are answered here too, **inside** the menu keys: the content is offered the key first, so a widget that
-    // takes Tab keeps it, and the move is `traverse`'s, over the page and then the overlay, so a header menu's items and a select's list
+    // takes Tab keeps it, and the move is the one `traverse` made, over the page and then the overlay, so a header menu's items and a select's list
     // are reached. A `render` answers only when it is the whole window; `keyboard::answer_tab` is for a window that holds more.
     snora_interaction::ChordText::new(snora_interaction::MenuKeys::new(
         snora_interaction::TabKeys::new(layers),

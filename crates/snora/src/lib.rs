@@ -273,8 +273,8 @@ pub use snora_widgets::lucide;
 /// close mark) is a `control` (RFC-116): a focus target that Enter and
 /// Space press, publishing the message a click publishes, with a focus ring
 /// drawn from [`design::Tokens::focus`]. The ring is the control's own, and
-/// is not a button status. iced binds no Tab: route it with
-/// [`keyboard::traverse`]. See the book's
+/// is not a button status. `render` answers Tab
+/// (a window that holds more than `render` wraps its view in [`keyboard::answer_tab`]). See the book's
 /// [Semantic accessibility](https://nabbisen.github.io/snora/contributing/semantic-accessibility.html)
 /// for detail.
 ///

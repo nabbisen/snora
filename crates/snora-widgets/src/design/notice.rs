@@ -9,8 +9,8 @@
 //!
 //! - Action and dismiss controls are **focusable**: they are `control`s
 //!   (RFC-116), not iced buttons, and iced 0.14's `button` registers no
-//!   focus target. Tab reaches them once the application routes the key
-//!   with `snora::keyboard::traverse`; Enter and Space press the focused
+//!   focus target. Tab reaches them (`render` answers the key;
+//!   `snora::keyboard::answer_tab` is for a window that holds more); Enter and Space press the focused
 //!   one and publish the message a click publishes; a ring shows which has
 //!   focus. A notice with no action or no dismiss has no control for it,
 //!   so there is nothing to Tab to.

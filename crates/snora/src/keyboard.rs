@@ -1,4 +1,4 @@
-//! Keyboard navigation helpers ([`traverse`], [`cycle_zones`]), and the shortcuts router.
+//! Keyboard navigation helpers ([`answer_tab`], [`cycle_zones`]), and the shortcuts router.
 //!
 //! **Shortcuts (RFC-116 R-2).** [`Shortcuts`], passed with
 //! [`AppLayout::shortcuts`](snora_core::AppLayout::shortcuts), is the one router for
@@ -39,7 +39,7 @@
 //!
 //! Beyond those, Snora does not own application shortcut routing, but it provides
 //! small helpers for the patterns every multi-region application
-//! needs: cycling between frame-level zones, and Tab. Escape on an overlay is
+//! needs: cycling between frame-level zones, and (for a window that holds more than `render`) Tab. Escape on an overlay is
 //! `AppLayout::escape`, and an overlay of your own, outside `AppLayout`, writes
 //! the three-line `match` itself. See
 //! [overlay interaction semantics](https://nabbisen.github.io/snora/reference/overlay-interaction-semantics.html)
@@ -92,8 +92,7 @@ pub fn cycle_zones(key: Key, modifiers: Modifiers) -> Option<Cycle> {
 
 /// Moves focus to the first control of the next zone (`Cycle::Forward`) or the previous one
 /// (`Cycle::Backward`), counted from **the zone that holds focus when it runs**, read from the
-/// tree at that moment (RFC-126). The application routes the key, as it routes Tab
-/// ([`traverse`]):
+/// tree at that moment (RFC-126). The application routes the key:
 ///
 /// ```
 /// # use iced::keyboard::{Key, Modifiers};
@@ -108,8 +107,7 @@ pub fn cycle_zones(key: Key, modifiers: Modifiers) -> Option<Cycle> {
 ///
 /// snora does not answer F6 by itself: an application may already use F6 (a debugger's "step
 /// over"), and an upgrade must not take a key away silently. The rule a reader can predict:
-/// **snora answers keys inside its own controls and overlays (Enter, Space, the arrows in a menu,
-/// Escape). Keys that move between controls (Tab, F6) are routed to it by the application.**
+/// **snora answers Tab, Escape, and the keys inside its own controls and menus. F6 and shortcuts are the application's to ask for.**
 /// Enter and Space, in a control, are the plain keys: a chord with Ctrl, Alt or the logo key is
 /// not answered by the control and reaches the application (RFC-130).
 ///
@@ -149,7 +147,6 @@ pub fn cycle_zones(key: Key, modifiers: Modifiers) -> Option<Cycle> {
 /// It replaced `snora_core::focus::next_zone` (with `FocusZone` and `ZonePresence`), removed in
 /// 0.64.0: an application no longer passes a stale answer, and has nothing left to pass.
 ///
-/// [`traverse`]: crate::keyboard::traverse
 pub fn focus_zone<Message: 'static>(cycle: Cycle) -> iced::Task<Message> {
     use crate::identifiers::{BODY_REGION, FOOTER_REGION, HEADER_REGION, SIDEBAR_REGION};
     then_redraw(snora_interaction::zone_focus::<()>(
@@ -181,6 +178,7 @@ mod tests {
     /// RFC-147: a focus task is its operation and then a redraw, so that a move made with no message
     /// in front of it is drawn.
     #[test]
+    #[allow(deprecated)]
     fn a_focus_task_asks_for_a_redraw_after_its_operation() {
         use iced::futures::StreamExt;
         use iced_runtime::{Action, window};
@@ -282,7 +280,12 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
 // Focus traversal (RFC-116 Unit 0)
 // ---------------------------------------------------------------------
 
-/// Moves focus with Tab and Shift+Tab.
+/// Moves focus with Tab and Shift+Tab, as the application's own `update` runs it.
+///
+/// **Deprecated since 0.77.0, and removed in 0.80.0: delete this call if `render` is the whole window; wrap the view in
+/// [`answer_tab`] if it holds more.** `render` now answers Tab and Shift+Tab itself, so an application that calls this on every key
+/// moves focus **once** per press, not twice: the key is taken before the application's listener hears it. Where the key is not taken
+/// (a window that is not `render`), this still moves focus as it always did, until it is removed.
 ///
 /// # What Tab reaches while an overlay is open (RFC-119)
 ///
@@ -295,30 +298,13 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
 /// [`Control::id`](crate::Control::id) and return iced's
 /// `iced::widget::operation::focus(id)` from the same `update` that opens it.
 ///
-/// # Why an application has to call this at all
+/// # What this was for
 ///
-/// **iced binds no Tab.** Focus moves only when something runs
-/// `iced::widget::operation::focus_next()` or `focus_previous()`
-/// (`iced_runtime/src/widget/operation.rs:50,55`), and nothing in iced
-/// 0.14 does that for you. So a `control` that registers as a focus
-/// target is still unreachable until the application routes the key —
-/// which is one line in `update`, and is this function.
+/// iced binds no Tab: focus moves only when something runs `iced::widget::operation::focus_next()` or `focus_previous()`. Until
+/// RFC-161 the application ran this function from `update` for every key; now `render` (and [`answer_tab`] around a larger window)
+/// does the same move itself, and the application wires nothing.
 ///
-/// Returns `None` for anything that is not Tab, so an application can
-/// hand it every key event and let it decline.
-///
-/// `ignore` (RFC-064): a bare `match` arm fragment of the application's own
-/// `update`, not a standalone item.
-///
-/// ```rust,ignore
-/// // In your update:
-/// Message::KeyPressed(key, modifiers) => {
-///     if let Some(task) = snora::keyboard::traverse(key, modifiers) {
-///         return task;
-///     }
-///     Task::none()
-/// }
-/// ```
+/// Returns `None` for anything that is not Tab.
 ///
 /// # After a click, Tab carries on from the clicked control (RFC-121)
 ///
@@ -347,6 +333,10 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
 /// that cycles between *regions*, this moves between *controls*. The
 /// two are different axes and RFC-116 Unit 0 does not join them.
 #[must_use]
+#[deprecated(
+    since = "0.77.0",
+    note = "`render` answers Tab and Shift+Tab itself: delete this call if `render` is the whole window; wrap the view in `snora::keyboard::answer_tab` if it holds more. Removed in 0.80.0."
+)]
 pub fn traverse<Message: 'static>(key: Key, modifiers: Modifiers) -> Option<iced::Task<Message>> {
     // **Plain Tab and Shift+Tab only** (RFC-116 R-2). `Ctrl+Tab`, `Alt+Tab` and
     // `Cmd+Tab` are not Tab: `Ctrl+Tab` is "next tab" in the shortcuts router, and
@@ -366,6 +356,7 @@ pub fn traverse<Message: 'static>(key: Key, modifiers: Modifiers) -> Option<iced
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod traverse_tests {
     use super::*;
 

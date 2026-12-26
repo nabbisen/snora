@@ -96,8 +96,8 @@ impl TabGeometry {
 ///
 /// The active tab is rendered with a colored underline drawn from the
 /// theme's primary palette. Each tab is a focusable control (RFC-116):
-/// Tab and Shift+Tab move between tabs once the application routes the
-/// key with `snora::keyboard::traverse`, Enter and Space press the focused
+/// Tab and Shift+Tab move between tabs (`render` answers the
+/// key; `snora::keyboard::answer_tab` is for a window that holds more), Enter and Space press the focused
 /// one and publish `TabAction::Pressed`, and a ring shows which has focus.
 /// Tab past the last tab leaves the bar rather than wrapping to the first.
 pub fn app_tab_bar<'a, Message, TabId, F>(

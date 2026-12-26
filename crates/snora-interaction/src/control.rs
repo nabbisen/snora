@@ -459,7 +459,7 @@ impl Focusable for State {
 ///   shortcuts (RFC-130; the predicate is `press::is_press`, read by
 ///   this widget and by `Inert`'s removal observer);
 /// - **a click presses it and does not focus it** (RFC-121). Focus moves
-///   only by the keyboard (Tab, through `snora::keyboard::traverse`) or by
+///   only by the keyboard (Tab, which `render` answers) or by
 ///   the application, so a ring means the keyboard is there, and no key
 ///   answers for a control the reader only clicked. A press anywhere else
 ///   takes focus away from a focused control, so at most one holds it;

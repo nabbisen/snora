@@ -13,8 +13,8 @@
 //! Every **control** on a chip is **focusable** (RFC-116), and a tag is not a
 //! control: they are `control`s,
 //! not iced buttons, and iced 0.14's `button` registers no focus target.
-//! Tab reaches the label and, on a removable chip, the remove button, once
-//! the application routes the key with `snora::keyboard::traverse`; Enter
+//! Tab reaches the label and, on a removable chip, the remove button, (`render`
+//! answers the key; `snora::keyboard::answer_tab` is for a window that holds more); Enter
 //! and Space press the focused one and publish the message a click
 //! publishes; a ring shows which has focus. A control given `None` is
 //! disabled and is skipped.

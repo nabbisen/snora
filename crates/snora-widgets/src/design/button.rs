@@ -16,8 +16,8 @@
 //!
 //! iced 0.14's `button` takes no keyboard input and registers no focus
 //! target (its `Status` has no `Focused` variant), which is why these are
-//! not iced buttons. Each is a focus target: Tab reaches it once the
-//! application routes the key with `snora::keyboard::traverse`, Enter and
+//! not iced buttons. Each is a focus target: Tab reaches it (`render`
+//! answers the key; `snora::keyboard::answer_tab` is for a window that holds more), Enter and
 //! Space press it and publish the message a click publishes, and a ring
 //! drawn from `Tokens::focus` shows which has focus. A disabled button
 //! (`*_maybe(.., None)`) is not a focus target, so Tab skips it. The
@@ -301,8 +301,8 @@ pub fn ghost_maybe<'a, Message: Clone + 'a>(
 ///
 /// # Keyboard
 ///
-/// A link is a `control` like every other: Tab reaches it (once the
-/// application routes the key with `snora::keyboard::traverse`), Enter and
+/// A link is a `control` like every other: Tab reaches it (`render`
+/// answers the key; `snora::keyboard::answer_tab` is for a window that holds more), Enter and
 /// Space press it, and the focus ring shows where it is.
 pub fn link<'a, Message: Clone + 'a>(
     tokens: &Tokens,

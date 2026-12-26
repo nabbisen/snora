@@ -21,7 +21,7 @@
 //!
 //! A click marks the control in its **own state** (and a press anywhere else
 //! clears the mark, as it clears focus). The runtime's own `focus_next` knows
-//! nothing of marks, so `snora::keyboard::traverse` runs [`sequential_focus`]
+//! nothing of marks, so `render`'s Tab answer runs [`sequential_focus`]
 //! instead: the same two passes (count, then act), except that **when nothing
 //! has focus** it starts from the marked control rather than from the top. When
 //! something has focus, it behaves exactly as `focus_next` and
@@ -263,9 +263,9 @@ fn target(survey: &Survey) -> Option<usize> {
 
 /// Moves focus one control forward or back, **starting from the control last
 /// clicked** when nothing has focus (RFC-121 R-2). Run it where `focus_next`
-/// and `focus_previous` would be: `snora::keyboard::traverse` does.
+/// and `focus_previous` would be: `render`'s Tab answer does.
 ///
-/// **Not for applications:** public because `snora::keyboard::traverse` runs it.
+/// **Not for applications:** public because `snora::keyboard::answer_tab` and `snora::keyboard::traverse` (deprecated) run it.
 pub fn sequential_focus<T>(forward: bool) -> impl Operation<T>
 where
     T: Send + 'static,

@@ -75,8 +75,8 @@ pub mod card;
 ///
 /// Builder-style wrapper: tone, optional title, body, optional action
 /// button, optional dismiss button. The action and dismiss buttons are
-/// focusable: Tab reaches them (once the application routes the key with
-/// `snora::keyboard::traverse`), Enter and Space press them, and a ring
+/// focusable: Tab reaches them (`render` answers the key; see
+/// `snora::keyboard::answer_tab` for a window that holds more), Enter and Space press them, and a ring
 /// shows which has focus.
 pub mod notice;
 

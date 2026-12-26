@@ -97,8 +97,8 @@ const _: () = assert!(
 ///
 /// An item is a `control`, not an iced `button`: it registers as a focus
 /// target, Enter and Space press it (publishing the item's `on_press`),
-/// and a ring shows which has focus. iced binds no Tab, so the
-/// application routes it with `snora::keyboard::traverse`; Tab past the
+/// and a ring shows which has focus. `render` answers Tab, so the
+/// application wires nothing (`snora::keyboard::answer_tab` is for a window that holds more); Tab past the
 /// last item leaves the rail, and does not wrap to the first. Where the
 /// names are drawn changes none of this (RFC-116).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

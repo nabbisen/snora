@@ -12,8 +12,9 @@
 //! The engine's rail is reachable by keyboard in every form it draws
 //! (RFC-116): each item is a focus target, Enter and Space press the
 //! focused one and publish the item's `on_press`, and a ring shows which
-//! has focus. iced binds no Tab of its own, so the application routes the
-//! key (`snora::keyboard::traverse`); Tab past the last item leaves the
+//! has focus. `render` answers Tab, so the application wires nothing (a
+//! window that holds more than `render` wraps its view in
+//! `snora::keyboard::answer_tab`); Tab past the last item leaves the
 //! rail rather than wrapping to the first.
 //!
 //! That is a property of the engine's rail. An application that supplies
