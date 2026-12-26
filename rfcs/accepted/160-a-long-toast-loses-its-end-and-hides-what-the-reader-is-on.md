@@ -79,6 +79,8 @@ Unit 0 found that R-1 and R-2 work, and that moving aside alone is not enough: a
    - **A space is room only if a toast can be read in it:** the title and two lines of the message, with the padding, or the whole toast if that is less. **If neither space is, the stack stands at its own place, no taller than half the window.**
      *(Made exact 2026-12-26, from the review of Unit 2.)* The case is ordinary, and not rare as Unit 0 took it to be: a text editor that fills the page is one control as tall as the page. Without this, a short error became 0 to 9 px tall for as
      long as the person typed. Such a control is partly covered, as it is today, and never wholly.
+   - **The limit is never more than half the room less the ring's reach.** *(Added 2026-12-26, from the second review of Unit 2.)* In a low window with large text (360 px high at 200 %), a readable toast is taller than that half; the stack at its own place then
+     covered the whole control. With this limit one side of the control's ring is always seen (0 of 29 232 readings hidden; 541 of 26 352 before).
 3. **It moves at once, with the press. While a key is held down it stays, and moves when the key is released.** There is no timer.
 4. **The pointer holds the stack still, in place and in height, from when it moves on it until it leaves or a key is pressed.** While a pointer button is down on it, nothing moves it.
 
