@@ -50,8 +50,9 @@ contributor-facing documents linked below, not duplicated here.
 - **Focus that moves without the pointer is scrolled into view** (0.69, RFC-147), your own
   `focus(id)` included, with nothing to call. Rows added around the focused control never move the
   page. The one exception: a `keeps_focus` control you press from the keyboard is in view
-  afterwards. This answers the common case of WCAG 2.4.11, which is **not claimed in full**: a toast
-  or a menu can still cover a focused control. [The rule and its limits](keyboard.md#focus-is-scrolled-into-view).
+  afterwards. This answers the common case of WCAG 2.4.11, which is **not claimed in full**: a menu can
+  still cover a focused control. **Toasts stand aside from it** (0.77, RFC-160), with
+  [three exceptions](../getting-started/04-toasts.md#a-toast-does-not-cover-what-the-keyboard-is-on). [The rule and its limits](keyboard.md#focus-is-scrolled-into-view).
 - **Focus stays on the control the reader chose when rows arrive, if it has an id that stays the same,
   or if the rows are a `snora::list`** (0.70, RFC-149; the list, RFC-149 part 2; WCAG 2.4.3, focus order). A
   feed or a background load can put rows in above the focused control with no action of the reader's, and
@@ -93,8 +94,8 @@ contributor-facing documents linked below, not duplicated here.
   room do not expire, and each then has its whole time again (RFC-148). Use
   `.persistent()` for anything that must not be missed. From 0.69 a stack that
   does not fit the window shows the newest toasts that fit whole and never
-  pushes out one the reader is on
-  ([Toasts](../getting-started/04-toasts.md#while-a-toast-is-being-read)).
+  pushes out one the reader is on. From 0.77 a toast grows with the text, and a message too long for
+  the window scrolls ([Toasts](../getting-started/04-toasts.md#while-a-toast-is-being-read)).
 - **The sidebar names its items on the rail (RFC-114).** It no longer
   relies on a hover tooltip that touch users and anyone with an unsteady
   hand cannot use. The icon-only form remains as
@@ -174,8 +175,8 @@ notice's `Neutral` and `Accent` tones say no status, and take no mark.
 
 - **On by default.** One switch each, `AppLayout::toast_marks(false)` and
   `Notice::mark(false)`, **for an application that already supplies its own non-color
-  channel**, so that it does not show two. A toast is 360 px wide with its mark and 340 px
-  without.
+  channel**, so that it does not show two. At 100 % text a toast is 360 px wide with its
+  mark and 340 px without; it grows with the text (0.77).
 - **Asserted, not only stated.** The channel registers
   (`crates/snora/src/toast/channel_register.rs`,
   `crates/snora-widgets/src/design/channel_register.rs`) fail if the mark stops depending on

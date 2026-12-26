@@ -261,7 +261,8 @@ glyphs drawn for those characters are iced's and cosmic-text's, and are not asse
   word is silently cut off:** a 400-character unbroken string in a toast
   measured as one line clipped at the 288 px message column, and nothing marks
   the cut. File names, paths, URLs and hashes are the usual cases. *(Dated 2026-11-28: the
-  cut-off was fixed by RFC-105 in 0.52.0.)*
+  cut-off was fixed by RFC-105 in 0.52.0. Dated 2026-12-27: from 0.77 the column grows with the text, and a message too tall
+  for the window scrolls, RFC-160.)*
 
 ### REQ-004: Never color alone
 

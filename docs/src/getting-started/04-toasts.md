@@ -137,11 +137,38 @@ toasts to the back of the queue in chronological order.
   waiting. If the window shrinks until the toast under the pointer and the one
   with the keyboard no longer fit together, the keyboard's stays.
 - **At least one toast is always shown:** the one the reader is on, else the
-  newest. **A toast taller than the window is cut at the bottom of its box,** and its end
-  cannot be read; its ×, half way down the box, stays whole. At 200 % text in an 800 × 600
-  window, that is a message of more than about 20 words: keep a toast's message to a sentence.
+  newest. **A toast too tall for the window scrolls** (0.77, RFC-160): see
+  [A long message](#a-long-message).
 - **A waiting toast's time does not run** (0.70). When it is shown, it has its
   whole time.
+
+## A long message
+
+*(0.77, RFC-160.)* **A toast grows with the text.** It is 340 px wide at 100 % text, 360 with its
+mark, and wider in proportion at larger text, up to the window less its margins.
+
+**What still does not fit scrolls:** the title and the message together, with a scroll bar, while
+the mark and the × stay where they are. The wheel scrolls it. So do Page Up, Page Down, Home and
+End while the keyboard is on its ×. The toast does not run out while the reader is on it. A
+sentence is still easier to read than a page: put a long text in a dialog.
+
+## A toast does not cover what the keyboard is on
+
+*(0.77, RFC-160.)* **When focus lands on a control under the toasts, they stand aside,** with
+nothing to wire. They move down from the top, or up from the bottom, only as far as the control
+and its focus ring need. If there is not room for all of them, the space beside the control holds
+what fits: a long message scrolls, and the older toasts wait. All of it comes back when focus leaves.
+
+**They keep still while the reader is on them:** from when the pointer moves on a toast until it
+leaves or a key is pressed, and while a key is held down, they do not move.
+
+**Three cases where a control can still be under a toast:**
+
+- **A control that fills the page,** such as a text editor. The toasts then stay at their own
+  place, no taller than half the window. They cover part of the control and never all of it.
+- **A control that focus passes while Tab is held down.** The toasts move when the key is let go.
+- **A control your application focuses while the pointer holds the toasts,** until the pointer
+  leaves or a key is pressed.
 
 ## Testing
 

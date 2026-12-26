@@ -279,7 +279,8 @@ The limits:
 - **A widget of your own that moves focus between its own states in `update`, with no operation and no
   press, may be moved back** by the follow, if the control it moved focus from has an id that stays the same
   (0.70, RFC-149). snora cannot tell that move from rows arriving. Move focus with `focus(id)`, which wins.
-- **A toast or a menu can still cover a focused control,** so WCAG 2.4.11 is not claimed in full.
+- **A menu can still cover a focused control,** so WCAG 2.4.11 is not claimed in full. Toasts stand aside from it (0.77), with
+  [three exceptions](../getting-started/04-toasts.md#a-toast-does-not-cover-what-the-keyboard-is-on).
 - **A widget that is not snora's reports no ring,** so a ring it draws outside its bounds is cut at
   the edge of the scrollable. A control flush with the edge of the scrolled content cannot show that
   side of its ring either: give the content some padding. snora's own
