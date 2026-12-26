@@ -73,6 +73,7 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
+mod aside;
 mod chord_text;
 pub mod contrast;
 mod control;
@@ -106,6 +107,7 @@ mod underlined;
 mod yielding_row;
 mod zones;
 
+pub use aside::{ControlSeen, Watch};
 pub use chord_text::ChordText;
 pub use control::{
     Control, KeyAnswer, Ring, StyleFn, has_no_size, say_no_size, target_floor, unwarned,

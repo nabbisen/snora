@@ -85,6 +85,9 @@ impl ToastIntentColors {
 /// (RFC-160 R-1), up to the window less its margins, as a sheet's width does: at 100 % text a toast is this wide and no more.
 const TOAST_WIDTH: f32 = 340.0;
 
+/// What the toast layer leaves round the stack, on every side.
+const LAYER_MARGIN: f32 = 24.0;
+
 /// The space between two toasts.
 const TOAST_SPACING: f32 = 8.0;
 
@@ -172,6 +175,7 @@ pub(crate) fn render_toasts<'a, Message>(
     direction: LayoutDirection,
     style: ToastStyle,
     marks: bool,
+    focus: snora_interaction::ControlSeen,
 ) -> Element<'a, Message>
 where
     Message: Clone + 'a,
@@ -205,6 +209,17 @@ where
         .width_with_text(toast_width(marks), style.message_size.map(iced::Pixels));
 
     let horizontal_anchor = horizontal_align(position, direction);
+    // **The stack stands aside from the control the keyboard is on** (RFC-160 R-3), and from its ring, which reaches the ring offset from
+    // the control: the same offset the toast's own ring has, on both paths.
+    let stack = stack.stands_aside_from(
+        focus,
+        style
+            .ring
+            .map_or(CLOSE_RING_UNSTYLED.1, |(_, offset)| offset),
+        LAYER_MARGIN,
+        horizontal_anchor,
+        position.is_top(),
+    );
     let vertical_anchor = if position.is_top() {
         Vertical::Top
     } else {
@@ -214,7 +229,7 @@ where
     let layer = container(stack)
         .width(Length::Fill)
         .height(Length::Fill)
-        .padding(24)
+        .padding(LAYER_MARGIN)
         .align_x(horizontal_anchor)
         .align_y(vertical_anchor);
     // The identifier says there is a stack of toasts to find.

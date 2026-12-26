@@ -19,6 +19,20 @@
 //! that toast's text: the stack answers them, because the close control is not inside the scroll
 //! area and a scroll area that answers only for focus inside it would never hear them.
 //!
+//! **The stack stands aside from the control the keyboard is on** (RFC-160 R-3), when it is told what to stand aside
+//! from ([`ToastStack::stands_aside_from`]):
+//!
+//! 1. it moves down, or up, along the side it stands on, **by the least distance that clears the control and its focus
+//!    ring**;
+//! 2. only if no move clears it, **the stack is laid out again no taller than the larger of the two spaces above and
+//!    below the control**, and then it moves: its text scrolls, and a toast that no longer fits waits (its time does not
+//!    run) and comes back when focus leaves;
+//! 3. it moves **at once** with the press that moved focus; **while a key is held** (repeat) it stays, and moves at
+//!    the release; a window that loses focus ends the hold. **No timer**;
+//! 4. **the pointer holds it in place and in height**, from when the pointer moves on it until the pointer leaves or a
+//!    key is pressed; while a pointer button is down on it nothing moves it, so that a press that lands is a press on
+//!    what the pointer was on.
+//!
 //! A waiting toast is not drawn, takes no event and reports nothing to an
 //! operation, so it is no focus target.
 //!
@@ -58,6 +72,7 @@
 
 use std::time::Duration;
 
+use iced::alignment::Horizontal;
 use iced::{Element, Length, Pixels, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
 use iced_core::time::Instant;
@@ -65,6 +80,7 @@ use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Point, Shell, Widget};
 use iced_core::{mouse, overlay, renderer, window};
 
+use crate::aside::ControlSeen;
 use crate::inert::Refocus;
 use crate::keyed::{Flags, belongs_on};
 
@@ -87,6 +103,60 @@ struct State {
     timers: Vec<Timer>,
     /// What the pointer and the keyboard were on when the timers were last counted.
     counted: (Option<u64>, Option<u64>),
+    /// Where the stack stood, and how tall it was, when it was last laid out freely.
+    place: Place,
+    /// A key is being held: the last key press said it repeats.
+    repeating: bool,
+    /// The pointer moved on the stack, and no key has been pressed since.
+    pointer: bool,
+    /// A pointer button or a finger is down on the stack.
+    pressed: bool,
+}
+
+impl State {
+    /// Whether the stack is held where it is, and as tall as it is.
+    fn holds(&self) -> bool {
+        self.repeating || self.pressed || (self.pointer && self.hovered.is_some())
+    }
+}
+
+/// How the stack stands: how far it has moved from its own place, along its height, toward the middle of the window, and how tall it was
+/// laid out. **Both are kept while the stack is held** (a stack that kept its place and not its height grew back under the pointer).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Place {
+    by: f32,
+    /// The room it was laid out in when no move cleared the control; `None`: all the room it has.
+    shorter: Option<f32>,
+}
+
+/// What the stack stands aside from, and where it stands.
+struct Aside {
+    focus: ControlSeen,
+    /// How far outside a control its focus ring reaches.
+    reach: f32,
+    /// The margin the layer leaves round the stack.
+    margin: f32,
+    /// Which side of the window the stack stands against, across.
+    horizontal: Horizontal,
+    /// Whether it stands at the top (and moves down) or at the bottom (and moves up).
+    top: bool,
+}
+
+/// The least `s >= 0` and no more than `room`, by which `boxes` moved `sign * s` along an axis stop meeting `f`; `boxes` and `f` are
+/// `(start, end)` on that axis. `None` if there is none.
+fn clear(boxes: &[(f32, f32)], f: (f32, f32), sign: f32, room: f32) -> Option<f32> {
+    let meets = |s: f32| {
+        boxes
+            .iter()
+            .any(|(lo, hi)| lo + sign * s < f.1 - 0.01 && hi + sign * s > f.0 + 0.01)
+    };
+    let mut candidates = vec![0.0f32];
+    for (lo, hi) in boxes {
+        candidates.push(if sign > 0.0 { f.1 - lo } else { hi - f.0 });
+    }
+    candidates.retain(|c| *c >= 0.0 && *c <= room + 0.01);
+    candidates.sort_by(f32::total_cmp);
+    candidates.into_iter().find(|c| !meets(*c))
 }
 
 /// One toast's countdown.
@@ -126,6 +196,7 @@ pub struct ToastStack<'a, Message> {
     expiries: Vec<Option<Expiry<Message>>>,
     /// The width at 16 px body text, and the body text it grows with (`None`: the host's). `None` gives each toast the room.
     grows: Option<(f32, Option<Pixels>)>,
+    aside: Option<Aside>,
 }
 
 impl<'a, Message> ToastStack<'a, Message> {
@@ -142,7 +213,30 @@ impl<'a, Message> ToastStack<'a, Message> {
             newest_first,
             spacing,
             grows: None,
+            aside: None,
         }
+    }
+
+    /// The stack stands aside from the control `focus` says the keyboard is on, and from the ring `reach` px round it (RFC-160 R-3).
+    /// `margin` is what the layer leaves round the stack, `horizontal` the side it stands against across the window, and `top`
+    /// whether it stands at the top. A stack not told this does not move.
+    #[must_use]
+    pub fn stands_aside_from(
+        mut self,
+        focus: ControlSeen,
+        reach: f32,
+        margin: f32,
+        horizontal: Horizontal,
+        top: bool,
+    ) -> Self {
+        self.aside = Some(Aside {
+            focus,
+            reach,
+            margin,
+            horizontal,
+            top,
+        });
+        self
     }
 
     /// Each toast is `base` wide at 16 px body text, and wider in proportion to `body` (`None`: the host's text size) above
@@ -300,6 +394,114 @@ impl<'a, Message> ToastStack<'a, Message> {
         }
     }
 
+    /// The distance, along the side the stack stands on, by which it clears the control and its ring: `Some(0.0)` if it is clear where
+    /// it is (or has nothing to stand aside from), `None` if no distance within the room does it. `nodes` are the toasts' boxes in the
+    /// stack's own coordinates, `size` the stack's, `avail` the room it has.
+    fn clearing_move(
+        &self,
+        nodes: &[layout::Node],
+        shown: &[bool],
+        size: Size,
+        avail: Size,
+    ) -> Option<f32> {
+        let Some(aside) = &self.aside else {
+            return Some(0.0);
+        };
+        let Some(control) = aside.focus.get() else {
+            return Some(0.0);
+        };
+        let ring = Rectangle {
+            x: control.x - aside.reach,
+            y: control.y - aside.reach,
+            width: control.width + 2.0 * aside.reach,
+            height: control.height + 2.0 * aside.reach,
+        };
+        let sign = if aside.top { 1.0 } else { -1.0 };
+        let left = aside.margin
+            + match aside.horizontal {
+                Horizontal::Left => 0.0,
+                Horizontal::Center => (avail.width - size.width) / 2.0,
+                Horizontal::Right => avail.width - size.width,
+            };
+        let top = aside.margin
+            + if aside.top {
+                0.0
+            } else {
+                avail.height - size.height
+            };
+        // The toasts that are over the control's columns: the others cannot cover it.
+        let across: Vec<(f32, f32)> = nodes
+            .iter()
+            .zip(shown)
+            .filter(|(_, shown)| **shown)
+            .map(|(node, _)| node.bounds())
+            .filter(|b| {
+                left + b.x < ring.x + ring.width - 0.01 && left + b.x + b.width > ring.x + 0.01
+            })
+            .map(|b| (top + b.y, top + b.y + b.height))
+            .collect();
+        clear(
+            &across,
+            (ring.y, ring.y + ring.height),
+            sign,
+            (avail.height - size.height).max(0.0),
+        )
+    }
+
+    /// The larger of the two spaces above and below the control and its ring, in the window less the layer's margins: how tall the stack
+    /// may be when no move clears the control (RFC-160 R-3, 2).
+    fn space_beside(&self, avail: Size) -> f32 {
+        let Some(aside) = &self.aside else {
+            return avail.height;
+        };
+        let Some(control) = aside.focus.get() else {
+            return avail.height;
+        };
+        let above = control.y - aside.reach - aside.margin;
+        let below = aside.margin + avail.height - (control.y + control.height + aside.reach);
+        above.max(below).clamp(0.0, avail.height)
+    }
+
+    /// Lays the shown toasts out one above the next, each in what is left of `room`: their boxes, the widest, and the height.
+    fn stack_up(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &iced::Renderer,
+        shown: &[bool],
+        room: f32,
+        width: f32,
+    ) -> (Vec<layout::Node>, f32, f32) {
+        // As a column does for a child that does not fill.
+        let child_limits = |height: f32| {
+            layout::Limits::with_compression(
+                Size::ZERO,
+                Size::new(width, height),
+                Size::new(false, true),
+            )
+        };
+        let mut nodes = Vec::with_capacity(self.children.len());
+        let mut widest = 0.0f32;
+        let mut y = 0.0f32;
+        for (i, (child, tree)) in self.children.iter_mut().zip(&mut tree.children).enumerate() {
+            if !shown[i] {
+                nodes.push(layout::Node::new(Size::ZERO));
+                continue;
+            }
+            if y > 0.0 {
+                y += self.spacing;
+            }
+            let left = (room - y).max(0.0);
+            let node = child
+                .as_widget_mut()
+                .layout(tree, renderer, &child_limits(left));
+            widest = widest.max(node.bounds().width);
+            let height = node.bounds().height;
+            nodes.push(node.move_to(Point::new(0.0, y)));
+            y += height;
+        }
+        (nodes, widest, y)
+    }
+
     /// Which children to show in `room`, given their heights and the ones the
     /// reader is on (focus first).
     fn choose(&self, heights: &[f32], held: &[usize], room: f32) -> Vec<bool> {
@@ -338,6 +540,14 @@ impl<'a, Message> ToastStack<'a, Message> {
         }
         shown
     }
+}
+
+/// Whether `position` is on a toast that is shown.
+fn on_stack(tree: &Tree, layout: Layout<'_>, position: Point) -> bool {
+    layout
+        .children()
+        .enumerate()
+        .any(|(i, layout)| is_shown(tree, i) && layout.bounds().contains(position))
 }
 
 fn is_shown(tree: &Tree, i: usize) -> bool {
@@ -455,34 +665,53 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
             .hovered
             .and_then(|key| self.keys.iter().position(|k| *k == key));
         let held: Vec<usize> = focused.into_iter().chain(hovered).collect();
-        let shown = self.choose(&heights, &held, max.height);
 
-        let mut nodes = Vec::with_capacity(self.children.len());
-        let mut width = 0.0f32;
-        let mut y = 0.0f32;
-        for (i, (child, tree)) in self.children.iter_mut().zip(&mut tree.children).enumerate() {
-            if !shown[i] {
-                nodes.push(layout::Node::new(Size::ZERO));
-                continue;
+        // **Where the stack stands** (RFC-160 R-3). Held, it keeps its place and its height. Free, it moves by the least distance that
+        // clears the control and its ring; if none does, it is laid out again no taller than the larger of the spaces beside the control,
+        // and moves then.
+        let (holding, kept) = (state.holds(), state.place);
+        let mut shorter = if holding { kept.shorter } else { None };
+        let (shown, mut nodes, widest, height, by) = loop {
+            let room = shorter.unwrap_or(max.height);
+            let shown = self.choose(&heights, &held, room);
+            let (nodes, widest, y) = self.stack_up(tree, renderer, &shown, room, width);
+            let size = Size::new(widest, y.min(room));
+            let by = if holding {
+                Some(kept.by.min((max.height - size.height).max(0.0)))
+            } else {
+                self.clearing_move(&nodes, &shown, size, max)
+            };
+            match by {
+                Some(by) => break (shown, nodes, widest, size.height, by),
+                None if shorter.is_none() => shorter = Some(self.space_beside(max)),
+                None => break (shown, nodes, widest, size.height, 0.0),
             }
-            if y > 0.0 {
-                y += self.spacing;
-            }
-            let room = (max.height - y).max(0.0);
-            let node = child
-                .as_widget_mut()
-                .layout(tree, renderer, &child_limits(room));
-            width = width.max(node.bounds().width);
-            let height = node.bounds().height;
-            nodes.push(node.move_to(Point::new(0.0, y)));
-            y += height;
+        };
+
+        // A stack at the top moves down inside its own box; one at the bottom grows its box upward, and its toasts stay at the top of it.
+        let at_top = self.aside.as_ref().is_some_and(|aside| aside.top);
+        if at_top && by > 0.0 {
+            nodes = nodes
+                .into_iter()
+                .map(|node| {
+                    let at = node.bounds();
+                    node.move_to(Point::new(at.x, at.y + by))
+                })
+                .collect();
         }
 
+        // The watch looks at the page only while there is a toast to stand aside.
+        if let Some(aside) = &self.aside {
+            aside.focus.want(shown.iter().any(|shown| *shown));
+        }
         let state = tree.state.downcast_mut::<State>();
+        if !holding {
+            state.place = Place { by, shorter };
+        }
         state.shown = shown;
         state.focused = focused.map(|at| self.keys[at]);
 
-        layout::Node::with_children(Size::new(width, y.min(max.height)), nodes)
+        layout::Node::with_children(Size::new(widest, height + by), nodes)
     }
 
     fn operate(
@@ -522,6 +751,8 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
+        // Whether the stack was held before this event: a hold that ends needs the layout again.
+        let was_held = tree.state.downcast_ref::<State>().holds();
         // The toast the pointer is on, for the next layout.
         let hovered = layout
             .children()
@@ -535,9 +766,47 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
                 self.remember(tree, layout, renderer);
                 self.count_down(tree.state.downcast_mut::<State>(), *now, shell);
             }
-            // Where focus is when a key is pressed, before the key acts.
-            Event::Keyboard(iced_core::keyboard::Event::KeyPressed { .. }) => {
+            // Where focus is when a key is pressed, before the key acts. **A key moves the stack at once**; one that is held (the
+            // repeat) holds it where it is until the release, and the pointer's hold ends.
+            Event::Keyboard(iced_core::keyboard::Event::KeyPressed { repeat, .. }) => {
                 self.remember(tree, layout, renderer);
+                let state = tree.state.downcast_mut::<State>();
+                state.repeating = *repeat;
+                state.pointer = false;
+            }
+            Event::Keyboard(iced_core::keyboard::Event::KeyReleased { .. }) => {
+                tree.state.downcast_mut::<State>().repeating = false;
+            }
+            // A window that is not given the release must not leave the stack waiting for it.
+            Event::Window(window::Event::Unfocused) => {
+                let state = tree.state.downcast_mut::<State>();
+                state.repeating = false;
+                state.pressed = false;
+            }
+            // **The pointer holds the stack from when it moves on it** (not from where it happens to rest: a stack that arrives under
+            // a resting pointer is not held), until it leaves or a key is pressed.
+            Event::Mouse(mouse::Event::CursorMoved { position }) => {
+                let on = on_stack(tree, layout, *position);
+                tree.state.downcast_mut::<State>().pointer = on;
+            }
+            Event::Mouse(mouse::Event::CursorLeft) => {
+                tree.state.downcast_mut::<State>().pointer = false;
+            }
+            // While a button or a finger is down on it nothing moves it: a press that lands is a press on what the pointer was on.
+            Event::Mouse(mouse::Event::ButtonPressed(_)) => {
+                let on = hovered.is_some();
+                tree.state.downcast_mut::<State>().pressed |= on;
+            }
+            Event::Touch(iced_core::touch::Event::FingerPressed { position, .. }) => {
+                let on = on_stack(tree, layout, *position);
+                tree.state.downcast_mut::<State>().pressed |= on;
+            }
+            Event::Mouse(mouse::Event::ButtonReleased(_))
+            | Event::Touch(
+                iced_core::touch::Event::FingerLifted { .. }
+                | iced_core::touch::Event::FingerLost { .. },
+            ) => {
+                tree.state.downcast_mut::<State>().pressed = false;
             }
             _ => {}
         }
@@ -557,6 +826,12 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
         }
 
         self.page_keys(tree, event, layout, renderer, shell);
+
+        // A hold that ended with this event: the stack moves now (the release, the pointer leaving, a key after the pointer).
+        if was_held && !tree.state.downcast_ref::<State>().holds() {
+            shell.invalidate_layout();
+            shell.request_redraw();
+        }
 
         if self.expiries.iter().all(Option::is_none) {
             return;

@@ -10,15 +10,21 @@
 
 use std::sync::{Arc, Mutex};
 
-use super::crowded::{El, T, rig_for};
-use super::removal::Rig;
+use super::crowded::{El, T, rig_for, tokens};
+use super::removal::{Rig, key_event};
 use super::shown::seen;
-use super::sweep::Msg;
-use iced::widget::text;
-use iced::{Point, Rectangle, Size, Vector};
+use super::sweep::{self, Msg};
+use iced::keyboard::key::Named;
+use iced::widget::{column, container, row, scrollable, text};
+use iced::{Length, Point, Rectangle, Size, Vector};
 use iced_runtime::core::widget::Id;
 use iced_runtime::core::widget::operation::{self, Operation};
-use snora::{AppLayout, LayoutDirection, Toast, ToastIntent, ToastPosition};
+use snora::design::{button, widget as dw};
+use snora::widget::SideBarLabels;
+use snora::{
+    AppLayout, Dialog, Icon, LayoutDirection, SideBar, SideBarItem, Toast, ToastIntent,
+    ToastPosition,
+};
 
 /// A window as tall as nothing a test draws, to read how tall a text really is.
 pub const TALL: f32 = 9000.0;
@@ -446,4 +452,295 @@ pub fn region(frame: &[u8], width: u32, r: Rectangle) -> Vec<u8> {
 pub fn frame_of(r: &mut Rig<Msg>) -> Vec<u8> {
     r.redraw();
     r.frame()
+}
+
+// ---- the page under the stack (R-3) -----------------------------------------------------------------------------------------------
+
+pub const POSITIONS: [ToastPosition; 6] = [
+    ToastPosition::TopEnd,
+    ToastPosition::TopStart,
+    ToastPosition::TopCenter,
+    ToastPosition::BottomEnd,
+    ToastPosition::BottomStart,
+    ToastPosition::BottomCenter,
+];
+
+fn bar(names: &[&str]) -> SideBar<Msg, u8> {
+    SideBar {
+        items: names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| SideBarItem {
+                view_id: i as u8,
+                icon: Icon::Text(format!("{}", i + 1)),
+                tooltip: (*n).into(),
+                on_press: Msg::Go,
+            })
+            .collect(),
+        active: 0,
+    }
+}
+
+/// The architect's page: a header with two menus and two buttons, a side bar of three items, and `rows` rows of two buttons (with four
+/// rows, 15 Tab stops), under `k` toasts of `words` words at `position`. With `dialog`, a dialog is open over it.
+#[allow(clippy::too_many_arguments)]
+pub fn page_under(
+    t: T,
+    d: LayoutDirection,
+    k: u64,
+    words: usize,
+    position: ToastPosition,
+    rows: usize,
+    dialog: Option<El>,
+) -> El {
+    let t = t.expect("this page is the design path's");
+    let mut col = column![text("Report").size(t.typography.title.size)]
+        .spacing(8)
+        .padding(12);
+    for i in 0..rows {
+        col = col.push(
+            row![
+                text(format!("Row {i}"))
+                    .size(t.typography.body.size)
+                    .width(Length::Fill),
+                button::secondary(t, "Open", Msg::Go),
+                button::secondary(t, "Delete", Msg::Go)
+            ]
+            .spacing(8),
+        );
+    }
+    let body: El = scrollable(col)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into();
+    let end: El = row![
+        button::secondary(t, "Share", Msg::Go),
+        button::secondary(t, "Account", Msg::Go)
+    ]
+    .spacing(8)
+    .into();
+    let h = dw::app_header(
+        t,
+        "Quarterly reports",
+        vec![sweep::menu(0, "File", 4), sweep::menu(1, "Edit", 4)],
+        &sweep::ON_MENU,
+        None,
+        Some(end),
+        d,
+    );
+    let s = dw::app_side_bar_with(
+        t,
+        bar(&["Home", "Files", "Search"]),
+        d,
+        SideBarLabels::Beneath,
+    );
+    let toasts: Vec<Toast<Msg>> = (0..k)
+        .map(|i| {
+            Toast::new(
+                i,
+                ToastIntent::Error,
+                "Could not save",
+                message(Kind::English, words),
+                Msg::Go,
+            )
+            .persistent()
+        })
+        .collect();
+    let mut a = AppLayout::new(body)
+        .header(h)
+        .side_bar(s)
+        .direction(d)
+        .toasts(toasts)
+        .toast_position(position);
+    if let Some(content) = dialog {
+        a = a.dialog(Dialog::new(content)).on_close_modals(Msg::Go);
+    }
+    snora::design::render(a, t)
+}
+
+/// A rig of [`page_under`] with four rows, on the design path, at `step`.
+pub fn rig_under(
+    k: u64,
+    words: usize,
+    position: ToastPosition,
+    d: LayoutDirection,
+    size: Size,
+    step: f32,
+) -> Rig<Msg> {
+    rig_for(
+        &move |t, d| page_under(t, d, k, words, position, 4, None),
+        false,
+        step,
+        d,
+        size,
+    )
+}
+
+/// How far a focus ring reaches outside its control, at `step`.
+pub fn ring_reach(step: f32) -> f32 {
+    tokens(step).focus.ring_offset
+}
+
+/// How much of the focused page control the toasts cover (0 to 1), and whether they touch its ring. A toast's own close control is
+/// not a page control: `None`. A control wholly out of sight (a scroll area, the window) is not covered by a toast: `None` too.
+pub fn covered(r: &mut Rig<Msg>, size: Size, step: f32) -> Option<(f32, bool)> {
+    covered_by_reach(r, size, ring_reach(step))
+}
+
+/// The same, with the ring's reach given: the design path's is the tokens', the engine's is 4 px.
+pub fn covered_by_reach(r: &mut Rig<Msg>, size: Size, reach: f32) -> Option<(f32, bool)> {
+    if focused_id(r).is_some_and(|id| id.contains("-close")) {
+        return None;
+    }
+    let boxes: Vec<Rectangle> = look(r).boxes.iter().map(|(_, b)| *b).collect();
+    let shown = seen(r, size)
+        .into_iter()
+        .find(|s| s.focused)
+        .and_then(|s| s.shown)?;
+    let area: f32 = boxes
+        .iter()
+        .filter_map(|b| b.intersection(&shown))
+        .filter(|x| x.width > 0.01 && x.height > 0.01)
+        .map(|x| x.width * x.height)
+        .sum::<f32>()
+        / (shown.width * shown.height);
+    let ring = Rectangle {
+        x: shown.x - reach,
+        y: shown.y - reach,
+        width: shown.width + 2.0 * reach,
+        height: shown.height + 2.0 * reach,
+    };
+    // **Touching is not covering**: the stack clears a ring by the least distance, to within a hundredth of a pixel, which is what a
+    // float sum of heights can hold.
+    let touches = |b: &Rectangle| {
+        b.intersection(&ring)
+            .is_some_and(|x| x.width > 0.01 && x.height > 0.01)
+    };
+    Some((area, boxes.iter().any(touches)))
+}
+
+/// Whether the control is clear: not covered, and its ring not touched. A control that is not a page control is clear.
+pub fn clear_of_toasts(r: &mut Rig<Msg>, size: Size, step: f32) -> bool {
+    covered(r, size, step).is_none_or(|(area, ring)| area == 0.0 && !ring)
+}
+
+/// [`clear_of_toasts`] with the ring's reach given.
+pub fn clear_with_reach(r: &mut Rig<Msg>, size: Size, reach: f32) -> bool {
+    covered_by_reach(r, size, reach).is_none_or(|(area, ring)| area == 0.0 && !ring)
+}
+
+/// A key press the window delivers, `repeat` for a held key.
+pub fn key_down(r: &mut Rig<Msg>, key: Named, repeat: bool) {
+    r.batch(&[key_event(key, repeat, iced::keyboard::Modifiers::empty())]);
+}
+
+/// The release of a key, and the redraw after it.
+pub fn key_up(r: &mut Rig<Msg>, key: Named) {
+    key_released(r, key);
+    r.redraw();
+}
+
+/// The release of a key, with no redraw (for a test that chooses the time of the next).
+pub fn key_released(r: &mut Rig<Msg>, key: Named) {
+    let key = iced::keyboard::Key::Named(key);
+    r.batch(&[iced::Event::Keyboard(iced::keyboard::Event::KeyReleased {
+        key: key.clone(),
+        modified_key: key,
+        physical_key: iced::keyboard::key::Physical::Unidentified(
+            iced::keyboard::key::NativeCode::Unidentified,
+        ),
+        location: iced::keyboard::Location::Standard,
+        modifiers: iced::keyboard::Modifiers::empty(),
+    })]);
+}
+
+/// Tab, as a reader presses it: the key reaches the interface (`repeat` for a held key), the application moves focus, and the window
+/// draws. **`Rig::tab` alone sends no key, and a stack that is held by a key would not know there was one.**
+pub fn press_tab(r: &mut Rig<Msg>, shift: bool, repeat: bool) {
+    key_down(r, Named::Tab, repeat);
+    r.tab(shift);
+    r.redraw();
+}
+
+/// A page with a control so tall that neither space beside it has room for the stack: a button, a radio group of `options` (one Tab stop,
+/// as tall as its options), and another button, in a window under `k` toasts of `words` words.
+pub fn tall_control_page(
+    t: T,
+    d: LayoutDirection,
+    k: u64,
+    words: usize,
+    position: ToastPosition,
+    options: usize,
+) -> El {
+    let t = t.expect("this page is the design path's");
+    let options: Vec<String> = (0..options).map(|i| format!("Option {i}")).collect();
+    // In the middle of the window, where every position of the stack passes: the group is one Tab stop and as tall as its options.
+    let group: El = container(snora::design::radio_group(
+        t,
+        options,
+        Some(&"Option 0".to_owned()),
+        |_| Msg::Go,
+        d,
+    ))
+    .width(Length::Fill)
+    .center_x(Length::Fill)
+    .into();
+    let body: El = column![
+        button::secondary(t, "First", Msg::Go),
+        group,
+        button::secondary(t, "Last", Msg::Go)
+    ]
+    .spacing(8)
+    .padding(12)
+    .into();
+    let toasts: Vec<Toast<Msg>> = (0..k)
+        .map(|i| {
+            Toast::new(
+                i,
+                ToastIntent::Error,
+                "Could not save",
+                message(Kind::English, words),
+                Msg::Go,
+            )
+            .persistent()
+        })
+        .collect();
+    snora::design::render(
+        AppLayout::new(body)
+            .direction(d)
+            .toasts(toasts)
+            .toast_position(position),
+        t,
+    )
+}
+
+pub fn rig_tall(
+    k: u64,
+    words: usize,
+    position: ToastPosition,
+    d: LayoutDirection,
+    size: Size,
+    step: f32,
+    options: usize,
+) -> Rig<Msg> {
+    rig_for(
+        &move |t, d| tall_control_page(t, d, k, words, position, options),
+        false,
+        step,
+        d,
+        size,
+    )
+}
+
+/// Every toast's box (a toast that waits has none).
+pub fn boxes(r: &mut Rig<Msg>) -> Vec<Rectangle> {
+    look(r).boxes.iter().map(|(_, b)| *b).collect()
+}
+
+/// Whether two boxes are in the same place and are as tall (to a hundredth of a pixel).
+pub fn same(a: Rectangle, b: Rectangle) -> bool {
+    (a.x - b.x).abs() < 0.01
+        && (a.y - b.y).abs() < 0.01
+        && (a.width - b.width).abs() < 0.01
+        && (a.height - b.height).abs() < 0.01
 }

@@ -345,14 +345,19 @@ where
     // go with menus and modals. As a later layer of the same stack, the toasts
     // would be built anew whenever one did, losing their focus and their
     // times. Here they are always the second layer.
+    //
+    // **Watched** (RFC-160 R-3): the toasts stand aside from the control the keyboard is on, and the watch beneath them tells them where it
+    // is, as a reader sees it.
+    let focus = snora_interaction::ControlSeen::default();
     let layers = stack![
-        layers,
+        snora_interaction::Watch::new(layers, focus.clone()),
         render_toasts(
             layout.toasts,
             layout.toast_position,
             layout.direction,
             style.toast,
             layout.toast_marks,
+            focus,
         )
     ];
 
