@@ -42,6 +42,30 @@
 
 Unit 0 compares the ways, and the owner rules. **The aim does not change:** an open list closes by a press outside it and by Escape, with nothing to wire.
 
+## The final rule, proposed after Unit 0 (2026-12-28). **It waits for the owner**
+
+**What Unit 0 found** (`.git-exclude/review-request/rfc164-unit0/`): the select can do this with the message it has. A header menu with `MenuPressed` cannot: an application whose title only opens, or that ignores the message, keeps its menu open, and with the page now
+covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
+
+> **F-1. A list that is left asks its application to close it.** A press outside it and Escape both ask.
+> **F-2. If a press asked and the list is still open in the next view, the page is no longer covered,** until that list has closed. Escape goes on asking. So nobody is locked in.
+> **F-3. A select asks with `on_open_change(false)`,** as it does today for Escape.
+> **F-4. A menu asks with a new `MenuAction::MenuCloseRequested(menu_id)`,** in the header and in a menu of snora's own in a layer (`render_menu`).
+> **F-5. Where the application has said what closes a menu, that is published instead:** `on_close_menus`, or `escape.menu` for Escape. Nothing changes there.
+
+- **Why a new name.** It is true, it says that the application decides, and saying it twice changes nothing. `MenuDismissed`, the prototype's name, says that the menu is gone, and it is not until the application closes it.
+- **`MenuAction` stays exhaustive on purpose.** A `match` with no wildcard stops compiling, and that tells its author. The answer is one line, `MenuAction::MenuCloseRequested(_) => state.active_menu = None`. One with a wildcard compiles, and F-2 keeps its reader as free as today.
+- **One way to teach.** The menus guide teaches F-4, and an application whose menus are all snora's needs no `on_close_menus`. That stays for menu content of the application's own.
+
+**What an application without `on_close_menus` loses while a list is open.** All of it is what the guide already says of one that has it:
+- a press on another menu's title closes the open one, and a second press opens the other (today one press switches);
+- Enter on the menu's own title does not close it, and the title shows no ring, since the header is covered. Escape closes it;
+- the page beneath takes no press and does not scroll.
+
+**What everybody gains:** in a dialog or a sheet, a press outside an open select closes the list, and the dialog stays. Today that press closes the dialog. **This holds where `on_close_menus` is set too,** since that message does not reach under a dialog.
+
+**Not in this RFC:** one press that switches from an open menu to another, with the header left in reach. It would change what `on_close_menus` does as well. *Reopened by:* a consumer that asks, or a reader who is reported to lose a press there.
+
 ## What was weighed and not chosen
 
 - **A warning in a debug build.** It leaves the trap in place. RFC-148 and RFC-161 refused the same.

@@ -202,14 +202,14 @@ iced 0.14.
 
 | Behavior | Owner |
 |---|---|
-| Moving focus between controls (Tab / Shift+Tab) | **Snora**, from 0.77 (RFC-161): `render` answers the key. **The application, in one line,** for a window that holds more than `render`: it wraps the view in `snora::keyboard::answer_tab`. Tab past the last control leaves the group; it does not wrap |
+| Moving focus between controls (Tab / Shift+Tab) | **Snora**, from 0.77 (RFC-161): `render` answers the key. **The application, in one line,** for a window that holds more than `render`: it wraps the view in `snora::keyboard::answer_tab`. Tab goes round at both ends (0.78, RFC-163) |
 | Activation via Enter / Space | **Snora**, for every control it draws (`control`, from 0.55). **Nobody** for an application's own iced `button`, which takes no keyboard input in iced 0.14. *(Corrected 2026-11-04: this row said "iced (inherited)".)* |
 | Frame-level zone navigation (Header/SideBar/Body/Footer) | **Snora**, from 0.61 (RFC-126): `snora::keyboard::focus_zone(cycle)` moves focus, from the zone that holds focus, read from the tree. The application routes the key (`cycle_zones`, F6 / Shift+F6), and keeps no zone state. Snora installs no subscription. |
 | Snora visual focus ring | **Snora**: `control` draws it, from `Tokens::focus` (its width and offset) and `palette.focus` (its color, from 0.75) on the design path, at ≥ 3:1 (0.55; 4.5:1 or black and white, RFC-114). An application that owns focus as its own state can still style its own `container` with `FocusTokens` (RFC-059). |
 | Application keyboard shortcuts | Application |
 | Escape-key overlay dismissal | **Snora**: the overlay's escape message (`AppLayout::escape`, 0.57), or else its click-outside close message (Law 7, RFC-119). |
 | Keyboard shortcuts for snora's controls | **Snora, opt-in** (RFC-116 R-2): `Shortcuts`, through `AppLayout::shortcuts`. A shortcut does what a click does. See the [Keyboard map](../guides/keyboard.md) |
-| Keyboard beneath an overlay; modal focus | **Snora**, from 0.55 (RFC-119, Law 8): the keyboard reaches only what the pointer can press. Tab inside a modal is bounded to the modal and the toasts (with iced's one empty press before it starts again), focus returns to the opener on closing, and the page's state survives. A strict trap with no gap is not built (RFC-060 Q-1, restated). Where focus starts in a modal is the application's |
+| Keyboard beneath an overlay; modal focus | **Snora**, from 0.55 (RFC-119, Law 8): the keyboard reaches only what the pointer can press. Tab inside a modal is bounded to the modal and the toasts and goes round there with no gap (0.78, RFC-163: what RFC-060 Q-1 called a strict trap), focus returns to the opener on closing, and the page's state survives. Where focus starts in a modal is the application's |
 | Screen-reader announcements | **None.** iced 0.14 has no accessibility tree and no AccessKit integration ([accessibility](../guides/accessibility.md)). *(Corrected 2026-11-04: this row named an "iced accessibility layer", which does not exist.)* |
 
 ---

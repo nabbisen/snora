@@ -55,7 +55,7 @@ A route you leave out answers nothing. Without `.digits(…)`, no digit key does
 
 | Keys (Windows, Linux) | Keys (macOS) | What it does | Needs |
 |---|---|---|---|
-| `Tab` / `Shift+Tab` | the same | Moves focus to the next / previous control. **Past the last, focus leaves the group**: it does not wrap | nothing (0.77); [one line](#tab) in a window that holds more than `render` |
+| `Tab` / `Shift+Tab` | the same | Moves focus to the next / previous control. **Goes round** (0.78, RFC-163): after the last comes the first, and before the first the last | nothing (0.77); [one line](#tab) in a window that holds more than `render` |
 | `Enter`, `Space` | the same | Presses the focused control, publishing exactly what a click publishes. **Held, it presses once.** With Ctrl, Alt or the logo key (`Cmd` on macOS) held it is not a press, and reaches your shortcuts; Shift does not count (0.62, RFC-130) | nothing |
 | `Escape` (with or without modifiers) | the same | Closes the open overlay (a dialog, a sheet, then a menu) | a close message (below) |
 | `F6` / `Shift+F6` | the same | Moves focus to the first control of the next / previous **zone** (header, sidebar, body, footer), from the zone that holds focus; wraps; nothing under a cover ([Accessibility](accessibility.md)) | `cycle_zones` and `focus_zone` (0.61) |
@@ -64,10 +64,10 @@ A route you leave out answers nothing. Without `.digits(…)`, no digit key does
 | `Ctrl+1`…`Ctrl+9` | `Cmd+1`…`Cmd+9` | Tab *n*, or sidebar item *n*: whichever you chose with `.digits(…)`. `9` is the last; a digit beyond the count does nothing | `.digits(…)` and that destination |
 | `Alt+↑` | `Cmd+↑` | The breadcrumb's parent: the crumb just before the current page | `.crumbs(…)` |
 
-**Tab does not wrap, and Ctrl+Tab does.** They are different things. Tab moves *focus*
-through the controls, and leaves the group at its end so a keyboard user is never trapped.
-Ctrl+Tab changes the *selected tab*, and wraps, as every browser does. **↓ and ↑ inside a menu wrap too:** they move within one
-list, and wrapping means a reader can never get stuck at an end.
+**Tab and Ctrl+Tab are different things, and both go round.** Tab moves *focus* through the controls; Ctrl+Tab changes the
+*selected tab*. **↓ and ↑ inside a menu go round too.** So a reader is never stuck at an end, and never left with nothing focused: while
+anything in the window can take focus, a press of Tab leaves something focused. With one control, focus stays on it. *(Until 0.78, Tab on
+the last control took focus away and gave it to nothing, and the next Tab began at the first.)*
 
 **The digits are the number row's physical keys,** so they work on every keyboard layout.
 On a French AZERTY keyboard, `Ctrl+&`, the key marked 1, goes to destination 1. Named keys
@@ -109,7 +109,7 @@ plan, L-8).
    the toasts. Nothing beneath is reachable, as a click cannot reach it either.
 5. **A click presses a control, and does not focus it.** The next Tab carries on from the
    control you clicked. **So it does from a control that was disabled while it had focus** (0.75): focus
-   is let go, nothing is focused, Tab goes to the control after it and Shift+Tab to the one before.
+   is let go, nothing is focused, Tab goes to the control after it and Shift+Tab to the one before, going round at the ends (0.78).
    There is one starting point at a time, the latest.
 
 ## Escape
@@ -145,7 +145,7 @@ yourself:
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the target (rule 1) |
 | a click | unchanged by the click; Tab carries on from the clicked control |
-| the focused control is disabled (by you, or by its own press) | **nothing is focused**; Tab carries on from it, Shift+Tab goes back from it, F6 counts from its zone; enabling it again gives nothing back (0.75, RFC-157) |
+| the focused control is disabled (by you, or by its own press) | **nothing is focused**; Tab carries on from it, Shift+Tab goes back from it, both going round at the ends (0.78); F6 counts from its zone; enabling it again gives nothing back (0.75, RFC-157) |
 
 **A pressed tab, side bar item or menu title keeps focus, even when its own label changes. If the press
 changes the bar itself, focus stays on the item with the same name, or nowhere.** snora knows them by

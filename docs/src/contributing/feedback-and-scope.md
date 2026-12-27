@@ -35,7 +35,7 @@ Snora's value is in these areas:
 | Translation / locale formatting beyond direction | Out of scope |
 | `snora-test` public crate | Firm non-goal — `pub` fields + `iced_test` cover it |
 | Game-loop / real-time rendering | Out of scope |
-| Focus trap | **Tab is bounded to an open modal since 0.55** (RFC-119), built on `snora-interaction`'s `Inert`. The strict trap (a wrap with no empty press between the last control and the first) is not built |
+| Focus trap | **Tab is bounded to an open modal since 0.55** (RFC-119), built on `snora-interaction`'s `Inert`, and goes round there with no empty press since 0.78 (RFC-163). Nothing more is planned |
 
 ## Real applications, and the 1.0 gates
 

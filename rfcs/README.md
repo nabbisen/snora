@@ -220,7 +220,7 @@ state.
 |----|-------|--------|
 | 162 | [An open list lets clicks through between its items](./accepted/162-an-open-list-lets-clicks-through.md) | 0.78 if ready — a row is as wide as the card, and the card keeps every press on it — **accepted 2026-12-27**, amended the same day |
 | 163 | [One press of Tab leaves the window with nothing focused](./accepted/163-tab-leaves-the-window-without-focus.md) | 0.78 if ready — Tab goes round at both ends — **accepted 2026-12-27** |
-| 164 | [An open menu closes only if the application remembers to say how](./accepted/164-an-open-menu-closes-only-if-the-application-remembers.md) | 0.78 if ready — an open list closes by a press outside it and by Escape, with nothing to wire; the rule returns to the owner after Unit 0 — **accepted 2026-12-27** |
+| 164 | [An open menu closes only if the application remembers to say how](./accepted/164-an-open-menu-closes-only-if-the-application-remembers.md) | 0.78 if ready — an open list closes by a press outside it and by Escape, with nothing to wire; Unit 0 is done, and the final rule waits for the owner — **accepted 2026-12-27** |
 
 ## Proposed
 

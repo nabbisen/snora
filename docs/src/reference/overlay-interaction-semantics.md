@@ -167,7 +167,7 @@ semantics are not provided: iced 0.14 has no accessibility tree.
 | **Where focus goes** | **When a modal closes, focus returns to the control that had it**, unless the page now has a different number of controls, or the application has focused something itself. Then focus is wherever the application put it, or **nowhere** (not the first control): the next Tab starts from the top. **snora's own header menu titles and tab and side bar items** are found by their place and name instead, so the page's controls are not counted (0.69, `bars_keep_focus.rs`); an item renamed alone is still found; moved, gone, or renamed while others of its bar changed, nothing is focused. While the dim is up, a covered control shows no focus ring, and a covered `text_input` has no cursor; both come back on closing |
 | **The page's state** | **Kept.** Opening and closing a modal or a menu does not rebuild the page: scroll offsets, a text input's focus and text, and every widget's state survive. When the cover goes, the page scrolls only as far as it takes to show the control focus returns to (0.69, RFC-147). **A text input's cursor comes back at the end of its text**: the page's focus is set aside under the cover and given back by iced's `focus`, which moves the cursor to the end, and iced has no way to read where it was. Guarded in `modal_keyboard.rs` (`opening_and_closing_any_overlay_keeps_the_pages_state`), which also fails the day iced keeps the cursor. *(Corrected in 0.68: this said the cursor survives.)* |
 | Frame-level zone navigation | **yes, from 0.61 (RFC-126):** `snora::keyboard::focus_zone(cycle)`, routed by the application with `cycle_zones` (F6 / Shift+F6). It moves focus to the first control of the next or previous zone, counted from the zone that holds focus, and skips a zone with nothing to focus. **F6 lands only on a zone's own controls, never inside an open menu.** **Under a cover it does nothing:** a dialog, a sheet, a menu with its backdrop, an open `app_header` dropdown with a close message. That is this law's rule, since `Inert` hides the zones' controls. *(Until 0.61 this was a decision only (`next_zone`), which moved no focus and ignored a covering menu. It is deprecated, and removed in 0.64.0.)* |
-| Tab inside an open modal | **bounded (RFC-119):** Tab moves through the dialog, the sheet and the toasts, in that order. Past the last, nothing is focused for one press, then Tab starts again from the modal's first control. This meets the need focus trapping was for; RFC-060 Q-1's strict trap (a wrap with no gap) is not built |
+| Tab inside an open modal | **bounded (RFC-119):** Tab moves through the dialog, the sheet and the toasts, in that order. **It goes round** (0.78, RFC-163): past the last comes the modal's first control, and Shift+Tab goes the other way. This is what RFC-060 Q-1 called a strict trap. *(Until 0.78, nothing was focused for one press at each end.)* |
 
 ABDD is a **layout discipline**, not a complete accessibility or
 localization stack.
@@ -263,10 +263,8 @@ in your `update`; the [Keyboard map](../guides/keyboard.md#escape) shows it.
   or opts into them (RFC-116 R-2, the [Keyboard map](../guides/keyboard.md)). Every other key is
   the application's, and snora installs no subscription. *(Corrected 2026-11-13, from the 0.62
   audit: this listed Escape, Tab and the shortcuts only.)*
-- **A strict focus trap** — Tab inside an open modal is bounded to the modal
-  and the toasts (Law 8, RFC-119), with one empty press between the last
-  control and the first, which is iced's `focus_next`. A wrap with no gap is
-  not built. Where focus *starts* when a modal opens stays the application's:
+- **The first focus in a modal** — Tab inside an open modal goes round within the modal
+  and the toasts (Law 8, RFC-119, RFC-163). Where focus *starts* when a modal opens stays the application's:
   `.id(…)` on a control and iced's `operation::focus(id)` (0.61, RFC-127).
 - **Per-overlay close hooks** — There is no `on_close` on `Dialog` or
   `Sheet`. Use `AppLayout::on_close_modals` (Law 4).

@@ -34,12 +34,12 @@ These constrain what *can* be on the roadmap:
 
 Scoped by the owner on 2026-12-27. No RFC here holds the cut.
 
-- **What 0.75 deprecated is removed** (below; [handoff](rfcs/handoffs/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another/removal-0.78-handoff.md)).
+- **What 0.75 deprecated is removed: landed** (below; [handoff](rfcs/handoffs/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another/removal-0.78-handoff.md)).
 - **[RFC-162](rfcs/accepted/162-an-open-list-lets-clicks-through.md)**: an open list lets clicks through between its items. It ships in 0.78 if it is ready
   ([handoff](rfcs/handoffs/162-an-open-list-lets-clicks-through/unit1-handoff.md)).
-- **[RFC-163](rfcs/accepted/163-tab-leaves-the-window-without-focus.md)**: one press of Tab leaves the window with nothing focused. It ships in 0.78 if it is ready, and before 0.80
+- **[RFC-163](rfcs/accepted/163-tab-leaves-the-window-without-focus.md)**: one press of Tab leaves the window with nothing focused. **Landed,** with the book
   ([handoff](rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md)).
-- **[RFC-164](rfcs/accepted/164-an-open-menu-closes-only-if-the-application-remembers.md)**: an open menu closes only if the application remembers to say how. Measured first, and the owner rules on what is found. It ships in 0.78 if it is ready, after RFC-162
+- **[RFC-164](rfcs/accepted/164-an-open-menu-closes-only-if-the-application-remembers.md)**: an open menu closes only if the application remembers to say how. Measured, and the final rule waits for the owner. It ships in 0.78 if it is ready, after RFC-162
   ([handoff](rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit0-handoff.md)).
 
 ## Next

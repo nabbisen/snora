@@ -446,6 +446,9 @@ feature-gating. (4) Does it affect binary size? Measure.
 
 ## Why focus trapping is deferred (v0.14)
 
+**Settled in 0.78 (RFC-163): Tab goes round,** inside a modal as everywhere, so the wrap with no gap exists. It needed no field and no
+`advanced`. What follows is the decision as it stood until then.
+
 Snora's modal dim provides visual modality, pointer blocking and keyboard blocking beneath it (Law 8,
 RFC-119), and Tab inside a modal is bounded to the modal and the toasts. It does not build a strict focus trap (a
 wrap with no gap).

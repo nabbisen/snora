@@ -78,7 +78,7 @@ contributor-facing documents linked below, not duplicated here.
   ```
 
   Tab
-  past the last control leaves the group; it does not wrap. **A click presses
+  goes round (0.78, RFC-163): after the last control comes the first. **A click presses
   a control and does not focus it** (0.56, RFC-121): no ring appears from a
   click, and no key answers for a control the reader only clicked. The next
   Tab carries on from the clicked control, as in a browser. **A held key
@@ -460,11 +460,10 @@ graph.** On Windows it adds mundy's `windows` crates, on macOS its `objc2` crate
   snora-rendered surfaces (RFC-047, where implemented) are labels for
   external observation, not accessibility roles or names — an `Id` is
   not a role.
-- **No strict modal focus trap.** Tab inside an open modal moves through the
-  modal and the toasts only (Law 8), but past the last control there is one
-  press where nothing is focused before Tab starts again from the modal's
-  first control. That is iced's `focus_next`. Where focus *starts* when a
-  modal opens is your application's to set.
+- **No first focus in a modal.** Tab inside an open modal goes round through the
+  modal and the toasts only (Law 8; with no gap from 0.78), but where focus
+  *starts* when a modal opens is your application's to set
+  ([Overlays](overlays.md#where-focus-starts-in-a-dialog-061-rfc-127)).
 
 ## What "ABDD" means, precisely
 
