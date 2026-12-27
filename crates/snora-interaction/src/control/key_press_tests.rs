@@ -171,7 +171,7 @@ impl Kind {
             Kind::Disabled => "disabled",
             Kind::FocusOnly => "focus_only",
             Kind::Keeps => "keeps_focus",
-            Kind::Place => "keeps_place",
+            Kind::Place => "item_place_keep",
         }
     }
 }
@@ -1005,7 +1005,7 @@ fn the_release_is_told_by_the_physical_key_when_both_have_one_and_by_the_key_oth
 // ---------------------------------------------------------------------------------------------------------------------
 
 /// **The tracker takes focus off the pressed control at the redraw after the rebuild, and gives it straight back, and the
-/// key is still down.** A control that declares it keeps focus (`keeps_focus`, `keeps_place`: a toggle, a disclosure, a menu
+/// key is still down.** A control that declares it keeps focus (`keeps_focus`, `ItemPlace::keep`: a toggle, a disclosure, a menu
 /// title) must still look pressed through that, and end with its key. (Without the exception in `Unfocus`, every hold on
 /// a control inside `snora::render` ended at its first frame, and nothing showed.)
 #[test]

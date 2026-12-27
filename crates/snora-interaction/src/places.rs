@@ -1,7 +1,7 @@
 //! A bar names its items **once** (RFC-157 R-3): one value per bar, made in one pass, and one place per item handed out in order.
 //!
 //! The side bar, the tab bar and the header's menu titles are bars whose items keep focus after a press, and are found again by
-//! what the items are called ([`ItemPlace`]). Until 0.75 each item was given the whole bar and its own index ([`keeps_place`](crate::keeps_place)),
+//! what the items are called ([`ItemPlace`]). Until 0.75 each item was given the whole bar and its own index,
 //! and named every other item of the bar: n names, n times, so 10x the items took 68x the time (RFC-157 F-2). Here the bar's items are named
 //! once, in linear time, and **an item takes its place and nothing else: no bar and no index** (A-2), so there is no number to get wrong
 //! and nothing here can panic on one.
@@ -85,7 +85,7 @@ impl Places {
             .enumerate()
             .map(|(index, item)| {
                 let place = Place {
-                    name: name_hash(Some(item.as_ref())),
+                    name: name_hash(item.as_ref()),
                     index,
                     before,
                     after: after[index + 1],
@@ -117,7 +117,7 @@ impl ExactSizeIterator for Places {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::control::{Place, PressEffect};
+    use crate::control::PressEffect;
     use crate::{Control, Ring, StyleFn};
 
     /// Every bar of up to four items over three names, repeated names included, the empty bar too: 1 + 3 + 9 + 27 + 81 = 121 bars.
@@ -220,25 +220,34 @@ mod tests {
         Control::new(iced::widget::text(name), style, ring)
     }
 
-    /// **`keeps_place` (deprecated in 0.75, removed in 0.78) gives the place the new way gives:** for every item of every short
-    /// bar, the control it declares carries the same place as `Places` hands that item, and `Place::of` is the same value. The two
-    /// are one computation, so a bar given either way is found again the same way until the old one goes.
+    /// **`ItemPlace::keep` gives the control the place of the item it was made for, and no other item's:** for every item of every
+    /// short bar (121 bars), the control declares exactly that item's place, and no two items of one bar declare the same. A `keep`
+    /// that gave every item one place, or the next item's, would find the wrong control again after a rebuild (RFC-157 R-3). **Would
+    /// not catch** a fault that only shows in a bar of more than four items, or in how the engine reads the place after a press
+    /// (`inert`'s tests do that).
     #[test]
-    #[allow(deprecated)]
-    fn the_deprecated_keeps_place_gives_the_place_the_new_way_gives() {
+    fn keep_declares_the_place_of_its_own_item_and_no_other() {
         for bar in every_short_bar() {
-            for (index, place) in Places::new(&bar).enumerate() {
-                let old = crate::keeps_place(control(bar[index]), &bar, index);
-                let new = place.keep(control(bar[index]));
+            let places = places_of(&bar);
+            let declared: Vec<PressEffect> = places
+                .iter()
+                .enumerate()
+                .map(|(index, place)| place.keep(control(bar[index])).press_effect())
+                .collect();
+            for (index, place) in places.iter().enumerate() {
                 assert_eq!(
-                    old.press_effect(),
-                    new.press_effect(),
-                    "item {index} of {bar:?}"
+                    declared[index],
+                    PressEffect::KeepsPlace(place.0),
+                    "item {index} of {bar:?} declares its own place"
                 );
-                assert_eq!(
-                    old.press_effect(),
-                    PressEffect::KeepsPlace(Place::of(&bar, index))
-                );
+                for (other, effect) in declared.iter().enumerate() {
+                    if other != index {
+                        assert_ne!(
+                            declared[index], *effect,
+                            "items {index} and {other} of {bar:?} declare one place"
+                        );
+                    }
+                }
             }
         }
     }

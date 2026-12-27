@@ -236,7 +236,7 @@ impl Default for PressEffect {
 ///
 /// **What the item is called, where it is, and what comes before it and what comes after it** (each in order): which says the same
 /// as "what all the other items are called, in order", and can be made for every item of a bar in one pass ([`Places`](crate::Places),
-/// RFC-157 R-3). The one way to make a `Place` for one item, [`Place::of`], is the same computation, so the two cannot differ.
+/// RFC-157 R-3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Place {
     /// What the item is called.
@@ -260,36 +260,16 @@ pub(crate) fn chain(so_far: u64, name: &str) -> u64 {
     hasher.finish()
 }
 
-/// What an item is called, as its own hash. `None` is no item (a `bar` too short for its `index`): it has a name of its own.
-pub(crate) fn name_hash(name: Option<&str>) -> u64 {
+/// What an item is called, as its own hash.
+pub(crate) fn name_hash(name: &str) -> u64 {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
     let mut hasher = DefaultHasher::new();
-    name.hash(&mut hasher);
+    Some(name).hash(&mut hasher);
     hasher.finish()
 }
 
 impl Place {
-    /// The item at `index` of a bar whose items are called `bar`. **Linear in the bar, so linear per item and quadratic per bar:**
-    /// [`Places`](crate::Places) makes every item's place in one pass, and is what snora's own bars use.
-    pub(crate) fn of(bar: &[impl AsRef<str>], index: usize) -> Self {
-        let before = bar
-            .iter()
-            .take(index)
-            .fold(0, |so_far, item| chain(so_far, item.as_ref()));
-        let after = bar
-            .iter()
-            .skip(index + 1)
-            .rev()
-            .fold(0, |so_far, item| chain(so_far, item.as_ref()));
-        Self {
-            name: name_hash(bar.get(index).map(AsRef::as_ref)),
-            index,
-            before,
-            after,
-        }
-    }
-
     /// Is the control that now holds this item's state, saying `now`, still this item? It is if it
     /// has the same name, or if it is at the same place and every other item is named as before: the
     /// item alone was renamed. Otherwise the bar was reshaped and it cannot be told.
@@ -297,39 +277,6 @@ impl Place {
         now.name == self.name
             || (now.index == self.index && now.before == self.before && now.after == self.after)
     }
-}
-
-/// Declares that `control` keeps focus after what it does, **for a control whose place does not
-/// move**: an item of snora's own tab bar or side bar, or a header menu's title. **Not for
-/// applications**, whose own navigation declares [`Control::keeps_focus`].
-///
-/// `bar` is what every item of the control's bar shows, in order, and `index` is this control's
-/// place in it. After a press from the keyboard, and when a menu or a modal it led to closes, focus
-/// is on the control that now holds this one's state, however many controls the page added or
-/// removed meanwhile, **if that control is still this item:** it shows the same name, or it is at
-/// the same place and every other item shows what it did. Otherwise (the bar or the header is gone,
-/// an item was put in or taken out before it, the bar was reshaped) nothing is focused: a state
-/// slot is a position, so the names are what tell one item from the next.
-///
-/// A function and not a method, and in no re-export of `snora`: an item that moves, which an
-/// application's own control may, would lose its focus whenever it did.
-///
-/// **Deprecated since 0.75.0, and still slow:** it names every other item of `bar` for each control it is given, so a bar of n
-/// items names its items n times n (10x the items took 68x the time, RFC-157 F-2). It gives **the same place** as the new way, and
-/// its signature and result do not change until it is removed in 0.78.0. Use [`Places`](crate::Places): `Places::new(&names)` names
-/// the bar's items once, and each item takes its own place from it with [`ItemPlace::keep`](crate::ItemPlace::keep). Nothing in
-/// snora calls this function.
-#[deprecated(
-    since = "0.75.0",
-    note = "names every other item of the bar for each control, so n items cost n times n; use `Places::new(&names)` once per bar and `ItemPlace::keep(control)` for each item. Removed in 0.78.0."
-)]
-pub fn keeps_place<'a, Message>(
-    mut control: Control<'a, Message>,
-    bar: &[impl AsRef<str>],
-    index: usize,
-) -> Control<'a, Message> {
-    control.effect = PressEffect::KeepsPlace(Place::of(bar, index));
-    control
 }
 
 impl<Message> Control<'_, Message> {

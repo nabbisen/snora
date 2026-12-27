@@ -319,7 +319,7 @@ where
         // RFC-116: `control` in place of `button`, so an ancestor crumb is a
         // focus target and Enter and Space press it.
         //
-        // **Not `keeps_place`** (RFC-149 round 2): pressing an ancestor removes the crumbs deeper than
+        // **Not `ItemPlace::keep`** (RFC-149 round 2): pressing an ancestor removes the crumbs deeper than
         // it (`removes` below), and a control that goes away cannot also keep focus. The trail is
         // snora's own and an application cannot name a crumb, so the warning never asks for an id.
         snora_interaction::unwarned(

@@ -1,10 +1,11 @@
-//! The rule a pressed bar item or menu title is found again by (`ItemPlace::keep`, and the deprecated `keeps_place`).
+//! The rule a pressed bar item or menu title is found again by (`ItemPlace::keep`).
 
-use super::Place;
+use crate::Places;
 
 /// The item that was `index` of `was`, and the one that is now `at` of `now`.
 fn is_still(was: &[&str], index: usize, now: &[&str], at: usize) -> bool {
-    Place::of(was, index).is_still(Place::of(now, at))
+    let place = |bar: &[&str], at: usize| Places::new(bar).nth(at).expect("the item is in its bar");
+    place(was, index).is_still(place(now, at))
 }
 
 #[test]

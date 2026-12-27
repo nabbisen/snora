@@ -479,7 +479,7 @@ fn header_prep() -> Box<Prep> {
 }
 
 /// **RFC-157 R-4, "a bar names its items once": the side bar is linear in its items.** 1,000 to 10,000 items take under 20x as long.
-/// Before RFC-157 each item named every other item of its bar (0.69, `keeps_place`), so n items said n names, n times: 68x (F-2; 0.041 ms
+/// Before RFC-157 each item named every other item of its bar (0.69), so n items said n names, n times: 68x (F-2; 0.041 ms
 /// at 10 items, 11 ms at 1,000, 755 ms at 10,000). **Would not catch** an `n log n`, a cost that only grows past 10,000 items, or a
 /// cost in the first press after the build (the build and the layout are timed, not an event). The tab bar and the header's titles
 /// are the next two tests, each its own so that a failure says which bar.

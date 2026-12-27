@@ -15,8 +15,7 @@
 //! API snora commits to keeping stable. This crate is published only because
 //! `snora` and `snora-widgets` cannot be, without it; it is **versioned in
 //! lockstep with them**, and its public items are there for those two crates.
-//! (`contrast`'s `AA_TEXT` and `relative_luminance` are used by neither; nor is `keeps_place`, deprecated in 0.75.0 and
-//! removed in 0.78.0.)
+//! (`contrast`'s `AA_TEXT` and `relative_luminance` are used by neither.)
 //!
 //! **Not for applications: every public item says so on its own page,** in a line that
 //! names who uses it, so that a reader who arrives at `Control` from a search, and never
@@ -112,9 +111,6 @@ pub use chord_text::ChordText;
 pub use control::{
     Control, KeyAnswer, Ring, StyleFn, has_no_size, say_no_size, target_floor, unwarned,
 };
-// Re-exported until it is removed in 0.78.0 (RFC-157 A-3): the deprecation is on the function, and a `use` of it is not a call.
-#[allow(deprecated)]
-pub use control::keeps_place;
 pub use em::{EmBox, Glyph, MarkGlyph, SLASH_ADVANCE_EM, marks_font};
 pub use engine_unavailable::{
     engine_behind, engine_outline, engine_unavailable_label, held_against,

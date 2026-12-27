@@ -37,8 +37,8 @@ const PAGES_FLOOR: usize = 45;
 const USES_FLOOR: usize = 30;
 
 /// A public item that neither `snora` nor `snora-widgets` imports, **with the reason**. Each entry is live: the item is
-/// public, and still unused; the day a crate uses it, or it goes, its entry fails and is removed. (`lib.rs`'s page lists them: no crate will use these three.)
-const ALLOWED_UNUSED: [(&str, &str); 3] = [
+/// public, and still unused; the day a crate uses it, or it goes, its entry fails and is removed. (`lib.rs`'s page lists them: no crate will use these two.)
+const ALLOWED_UNUSED: [(&str, &str); 2] = [
     (
         "contrast::AA_TEXT",
         "read by `readable_text` inside its own module; neither crate names it (snora's CI checks that it agrees with the other copies of the number)",
@@ -46,10 +46,6 @@ const ALLOWED_UNUSED: [(&str, &str); 3] = [
     (
         "contrast::relative_luminance",
         "read by `contrast_ratio` inside its own module; neither crate names it",
-    ),
-    (
-        "keeps_place",
-        "deprecated in 0.75.0 and removed in 0.78.0 (RFC-157 A-3): nothing in snora calls it since 0.75, when the three bars took `Places` and `ItemPlace::keep`, which name a bar's items once; it stays, with the same signature and result, for the policy's window",
     ),
 ];
 
