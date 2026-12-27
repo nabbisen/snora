@@ -40,6 +40,8 @@ Scoped by the owner on 2026-12-27. Neither RFC holds the cut.
 - **[RFC-163](rfcs/accepted/163-tab-leaves-the-window-without-focus.md)**: one press of Tab leaves the window with nothing focused. It ships in 0.78 if it is ready, and before 0.80
   ([handoff](rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md)).
 
+**Proposed, for the owner to rule:** [RFC-164](rfcs/proposed/164-an-open-menu-closes-only-if-the-application-remembers.md), an open menu closes only if the application remembers to say how.
+
 ## Next
 
 - **0.78:** `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` are removed (deprecated in 0.75).

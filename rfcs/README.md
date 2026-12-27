@@ -225,8 +225,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 164 | [An open menu closes only if the application remembers to say how](./proposed/164-an-open-menu-closes-only-if-the-application-remembers.md) | 0.78 if ready |
 
 ## Archive
 
