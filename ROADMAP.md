@@ -32,8 +32,10 @@ These constrain what *can* be on the roadmap:
 
 ## Now: 0.78
 
-**0.78 removes what 0.75 deprecated** (below). Nothing else is scoped for it yet, and no accepted RFC is waiting to be built. The scope is the owner's
-to rule, and each item is written here before it is built.
+**0.78 removes what 0.75 deprecated** (below). No accepted RFC is waiting to be built. The scope is the owner's
+to rule, and each item is written here before it is built. **Two RFCs are proposed for it** (knotra, 2026-12-27):
+[RFC-162](rfcs/proposed/162-an-open-list-lets-clicks-through.md), an open list lets clicks through between its items, and
+[RFC-163](rfcs/proposed/163-tab-leaves-the-window-without-focus.md), one press of Tab leaves the window with nothing focused.
 
 ## Next
 

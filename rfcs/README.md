@@ -225,8 +225,8 @@ _(none)_
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 162 | [An open list lets clicks through between its items](./proposed/162-an-open-list-lets-clicks-through.md) | 0.78 if ready |
+| 163 | [One press of Tab leaves the window with nothing focused](./proposed/163-tab-leaves-the-window-without-focus.md) | 0.78 if ready |
 
 ## Archive
 
