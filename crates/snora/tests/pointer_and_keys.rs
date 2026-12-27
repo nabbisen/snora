@@ -538,20 +538,44 @@ fn tab_after_a_press_elsewhere_starts_from_the_top() {
     assert_eq!(focused_of(&mut rig), vec![true, false, false]);
 }
 
-/// **After a click on the last control, Tab leaves the group** (no wrap, as
-/// iced's `focus_next`), and the next Tab starts from the top.
+/// **After a click on the last control, Tab goes round** (RFC-163): the first control is focused, and the next Tab goes on to the
+/// second. (Before: nothing was focused for one press, and the next Tab started from the top.)
 #[test]
-fn tab_after_a_click_on_the_last_control_leaves_the_group() {
+fn tab_after_a_click_on_the_last_control_goes_round() {
     let mut rig = Rig::new(answered(three()));
     let c = centre(&mut rig, 2);
     rig.click(c);
     key_tab(&mut rig, false);
-    assert_eq!(focused_of(&mut rig), vec![false, false, false], "no wrap");
-    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
-        "then from the top"
+        "round to the first"
+    );
+    key_tab(&mut rig, false);
+    assert_eq!(
+        focused_of(&mut rig),
+        vec![false, true, false],
+        "then on from there"
+    );
+}
+
+/// **After a click on the first control, Shift+Tab goes round** (RFC-163) to the last, and the next goes back to the one before it.
+#[test]
+fn shift_tab_after_a_click_on_the_first_control_goes_round() {
+    let mut rig = Rig::new(answered(three()));
+    let a = centre(&mut rig, 0);
+    rig.click(a);
+    key_tab(&mut rig, true);
+    assert_eq!(
+        focused_of(&mut rig),
+        vec![false, false, true],
+        "round to the last"
+    );
+    key_tab(&mut rig, true);
+    assert_eq!(
+        focused_of(&mut rig),
+        vec![false, true, false],
+        "then back from there"
     );
 }
 
@@ -578,22 +602,29 @@ fn a_focused_control_beats_a_clicked_one() {
     );
 }
 
-/// **A Tab run forgets the click**: click B, Tab to C, Tab past the end, and
-/// the next Tab is the top, not C again. (The mark is cleared when the keyboard
-/// takes over.)
+/// **A Tab run goes round and forgets the click** (RFC-163): click B, Tab to C, Tab past the end to A, and the next Tab is B: it goes on
+/// from A, not from the click's starting point (B would then be reached from the click, and C after it). Before RFC-163 the press past
+/// the end left nothing focused, and the next Tab was the top, not C again. (The mark is cleared when the keyboard takes over, and
+/// since no press leaves nothing focused now, a mark that outlived the run could no longer be seen from the keys alone: this is what
+/// the keys can still show.)
 #[test]
-fn a_tab_run_forgets_the_click() {
+fn a_tab_run_goes_round_and_forgets_the_click() {
     let mut rig = Rig::new(answered(three()));
     let b = centre(&mut rig, 1);
     rig.click(b);
     key_tab(&mut rig, false); // C
-    key_tab(&mut rig, false); // past the end: nothing
-    assert_eq!(focused_of(&mut rig), vec![false, false, false]);
+    assert_eq!(
+        focused_of(&mut rig),
+        vec![false, false, true],
+        "from the click"
+    );
+    key_tab(&mut rig, false); // past the end: round to A
+    assert_eq!(focused_of(&mut rig), vec![true, false, false], "round");
     key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
-        vec![true, false, false],
-        "the click's starting point outlived the Tab run"
+        vec![false, true, false],
+        "on from A, not from the click"
     );
 }
 
@@ -716,17 +747,16 @@ fn the_engine_answers_tab_and_not_f6() {
     );
     assert_eq!(
         focused_of(&mut rig),
-        vec![false, false, false],
-        "Shift+Tab from the first leaves the group"
+        vec![false, false, true],
+        "Shift+Tab from the first goes round to the last"
     );
     assert!(rig.messages.is_empty(), "{:?}", rig.messages);
 }
 
-/// **R-043, A-017: Tab does not wrap, at either end.** From a control focused
-/// by Tab (not by a click): past the last one, nothing is focused for one press, and the next starts
-/// at the top. Shift+Tab from the first: nothing, then the last.
+/// **R-043, A-017, as RFC-163 changed it: Tab goes round, at either end.** From a control focused by Tab (not by a click): past the last
+/// one, the first is focused, and the next goes on to the second. Shift+Tab from the first: the last, then the one before it.
 #[test]
-fn tab_past_either_end_leaves_the_group() {
+fn tab_past_either_end_goes_round() {
     let mut rig = Rig::new(answered(three()));
     for _ in 0..3 {
         key_tab(&mut rig, false);
@@ -737,12 +767,16 @@ fn tab_past_either_end_leaves_the_group() {
         "the premise: Tab walked to the last"
     );
     key_tab(&mut rig, false);
-    assert_eq!(focused_of(&mut rig), vec![false, false, false], "no wrap");
-    key_tab(&mut rig, false);
     assert_eq!(
         focused_of(&mut rig),
         vec![true, false, false],
-        "then from the top"
+        "past the last: the first"
+    );
+    key_tab(&mut rig, false);
+    assert_eq!(
+        focused_of(&mut rig),
+        vec![false, true, false],
+        "and on from there"
     );
 
     let mut rig = Rig::new(answered(three()));
@@ -750,14 +784,14 @@ fn tab_past_either_end_leaves_the_group() {
     key_tab(&mut rig, true);
     assert_eq!(
         focused_of(&mut rig),
-        vec![false, false, false],
-        "Shift+Tab before the first"
+        vec![false, false, true],
+        "Shift+Tab before the first: the last"
     );
     key_tab(&mut rig, true);
     assert_eq!(
         focused_of(&mut rig),
-        vec![false, false, true],
-        "then the last"
+        vec![false, true, false],
+        "and back from there"
     );
 }
 
@@ -906,8 +940,8 @@ fn pressed_after(rig: &mut Rig) -> Vec<Msg> {
     std::mem::take(&mut rig.messages)
 }
 
-/// The controls Tab visits, in order, named by what Enter publishes on each; then the Tab after the last (nothing focused: no
-/// wrap), and Shift+Tab back through all of them from there.
+/// The controls Tab visits, in order, named by what Enter publishes on each; then the Tab after the last (it goes round to the first:
+/// nothing traps Tab, and focus is never left on nothing), and Shift+Tab back through all of them from there.
 fn tab_walk(build: impl Fn() -> Element<'static, Msg>, stops: &[&str]) {
     let mut rig = Rig::new(answered(build()));
     assert_eq!(rig.targets().len(), stops.len(), "the tree's focus targets");
@@ -918,11 +952,12 @@ fn tab_walk(build: impl Fn() -> Element<'static, Msg>, stops: &[&str]) {
     }
     let want: Vec<Vec<Msg>> = stops.iter().map(|s| vec![Msg((*s).to_owned())]).collect();
     assert_eq!(forward, want, "Tab, one control at a time, in tree order");
-    // Past the end: nothing is focused (iced's `focus_next` does not wrap), and the next Shift+Tab is the bottom.
+    // Past the end: the first again (RFC-163), and from there Shift+Tab goes to the bottom, and on back.
     key_tab(&mut rig, false);
-    assert!(
-        focused_of(&mut rig).iter().all(|f| !f),
-        "the Tab after the last control left something focused: a control trapped Tab"
+    assert_eq!(
+        pressed_after(&mut rig),
+        want[0],
+        "the Tab after the last control did not come round to the first: a control trapped Tab"
     );
     let mut back = Vec::new();
     for _ in stops {

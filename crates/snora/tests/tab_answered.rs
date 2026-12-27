@@ -212,6 +212,9 @@ struct Compared {
     presses: usize,
     first_difference: Option<String>,
     most_stops: usize,
+    /// The first press that moved focus other than **one stop around the circle** in the direction pressed (RFC-163: a wrap is one
+    /// stop, a press answered twice is two, and a press that moved nothing among several is none).
+    miscounted: Option<String>,
     statuses: std::collections::BTreeSet<String>,
 }
 
@@ -227,6 +230,7 @@ fn compare(
         presses: 0,
         first_difference: None,
         most_stops: 0,
+        miscounted: None,
         statuses: Default::default(),
     };
     for shift in [false, true] {
@@ -244,7 +248,19 @@ fn compare(
                 ));
             }
             if let (Some(x), Some(y)) = (before, b.first().copied()) {
-                out.most_stops = out.most_stops.max(x.abs_diff(y));
+                // Stops moved around the circle, in the direction of the press: from the last, one stop forward is the first.
+                let moved = if shift {
+                    (x + targets - y) % targets
+                } else {
+                    (y + targets - x) % targets
+                };
+                out.most_stops = out.most_stops.max(moved);
+                if targets > 1 && moved != 1 && out.miscounted.is_none() {
+                    out.miscounted = Some(format!(
+                        "press {} (shift {shift}): {x} -> {y} is {moved} stops around {targets}",
+                        out.presses
+                    ));
+                }
             }
         }
     }
@@ -278,6 +294,7 @@ fn tab_by_key_goes_through_menus_lists_and_covers_as_the_task_does() {
             c.statuses
         );
         all_same &= c.first_difference.is_none();
+        assert_eq!(c.miscounted, None, "{name}");
     }
     assert!(all_same, "the key and the operation differ somewhere");
 }
@@ -339,6 +356,7 @@ fn a_window_that_holds_more_than_render_is_answered_once_it_is_wrapped() {
             c.most_stops
         );
         assert_eq!(c.first_difference, None, "{name}");
+        assert_eq!(c.miscounted, None, "{name}");
         assert!(
             c.most_stops <= 1,
             "{name}: a press moved {} stops",
@@ -398,6 +416,114 @@ fn without_the_wrapper_each_window_keeps_the_limit_it_had() {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Tab goes round (RFC-163)
+// ---------------------------------------------------------------------------------------------
+
+/// What the key leaves focused, press by press, counted without the operation (which goes round by the same code): from nothing, the
+/// `k`th press of Tab is on target `(k - 1) % n` and of Shift+Tab on `(n - k % n) % n`; and from the first, Shift+Tab is the last, and
+/// from the last, Tab is the first. **After every press exactly one target has focus,** and every press is taken.
+fn goes_round(name: &str, scene: &dyn Fn() -> Element<'static, Msg>) {
+    let mut rig = Rig::new(scene());
+    let n = rig.targets().len();
+    assert!(n >= 1, "{name}: no target to go round");
+    for k in 1..=2 * n + 1 {
+        assert_eq!(by_key(&mut rig, false), Status::Captured, "{name}: Tab {k}");
+        assert_eq!(
+            rig.focused(),
+            vec![(k - 1) % n],
+            "{name}: Tab, press {k} of {n} targets"
+        );
+    }
+    let mut rig = Rig::new(scene());
+    for k in 1..=2 * n + 1 {
+        assert_eq!(
+            by_key(&mut rig, true),
+            Status::Captured,
+            "{name}: Shift+Tab {k}"
+        );
+        assert_eq!(
+            rig.focused(),
+            vec![(2 * n - k % n) % n],
+            "{name}: Shift+Tab, press {k} of {n} targets"
+        );
+    }
+    // From the first, Shift+Tab is the last; from the last, Tab is the first.
+    let mut rig = Rig::new(scene());
+    by_key(&mut rig, false);
+    by_key(&mut rig, true);
+    assert_eq!(
+        rig.focused(),
+        vec![n - 1],
+        "{name}: Shift+Tab from the first"
+    );
+    by_key(&mut rig, false);
+    assert_eq!(rig.focused(), vec![0], "{name}: Tab from the last");
+}
+
+/// **A page, a dialog, a sheet, an open menu, a select's list, and toasts: Tab goes round at both ends, with something focused after
+/// every press.** The dialog and the sheet go round within what covers the page (the page is not in it), and the toasts are in the
+/// circle (RFC-119). Counted by the target's place, not by the operation.
+#[test]
+fn tab_goes_round_in_a_page_a_dialog_a_sheet_a_menu_a_list_and_toasts() {
+    for (name, scene) in scenes() {
+        goes_round(name, &scene);
+    }
+}
+
+/// **A window in `answer_tab`** goes round too: the five windows of the amendment, wrapped, count their circle by the place of the
+/// target, with the layer of the application's own and the controls beside `render` in it.
+#[test]
+fn a_window_in_answer_tab_goes_round_too() {
+    for (name, scene) in five() {
+        goes_round(name, &|| snora::keyboard::answer_tab(scene()));
+    }
+}
+
+/// **One control: Tab and Shift+Tab stay on it,** and every press is taken.
+#[test]
+fn with_one_control_both_keys_stay_on_it() {
+    let one = || snora::render(AppLayout::new(button("only")));
+    let mut rig = Rig::new(one());
+    assert_eq!(rig.targets().len(), 1, "premise: one target");
+    for shift in [false, true, false, true] {
+        assert_eq!(by_key(&mut rig, shift), Status::Captured, "shift {shift}");
+        assert_eq!(
+            rig.focused(),
+            vec![0],
+            "shift {shift}: it stays on the only control"
+        );
+    }
+    // From a clicked control too.
+    let mut rig = Rig::new(one());
+    let at = rig.targets()[0].bounds.center();
+    rig.click_at(at);
+    assert_eq!(by_key(&mut rig, false), Status::Captured);
+    assert_eq!(rig.focused(), vec![0], "from the click");
+}
+
+/// **No control: the press is still taken and nothing happens** (and nothing panics): no focus, no message.
+#[test]
+fn with_no_control_the_press_is_taken_and_nothing_moves() {
+    let mut rig = Rig::new(snora::render(AppLayout::new(
+        text("nothing to focus").into(),
+    )));
+    assert_eq!(rig.targets().len(), 0, "premise: no target");
+    for shift in [false, true] {
+        assert_eq!(
+            by_key(&mut rig, shift),
+            Status::Captured,
+            "shift {shift}: taken"
+        );
+        assert_eq!(
+            rig.focused(),
+            Vec::<usize>::new(),
+            "shift {shift}: nothing focused"
+        );
+    }
+    assert!(rig.messages.is_empty(), "{:?}", rig.messages);
+}
+
 /// **A window that is only `render` is not changed by the wrapper:** around it, one press still moves one stop, in the same order
 /// (only the outermost answers).
 #[test]
@@ -405,6 +531,7 @@ fn around_a_window_that_is_only_render_the_wrapper_changes_nothing() {
     for (name, scene) in scenes() {
         let c = compare(&scene, &|| snora::keyboard::answer_tab(scene()));
         assert_eq!(c.first_difference, None, "{name}");
+        assert_eq!(c.miscounted, None, "{name}");
         assert!(c.most_stops <= 1, "{name}");
     }
 }
@@ -810,6 +937,7 @@ fn a_render_inside_a_render_and_a_responsive_render() {
     ] {
         let c = compare(scene, scene);
         assert_eq!(c.first_difference, None, "{name}");
+        assert_eq!(c.miscounted, None, "{name}");
         assert!(
             c.most_stops <= 1,
             "{name}: one press moved {} stops",

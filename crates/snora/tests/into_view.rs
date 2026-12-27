@@ -456,6 +456,62 @@ fn a_tab_onto_a_control_in_view_changes_nothing() {
     assert_eq!(focused(&mut rig).map(|f| f.index), Some(1), "premise");
 }
 
+/// **Tab goes round, and the control it comes round to is in view** (RFC-163), at both ends of a page that scrolls: past the last of forty
+/// items the first is focused and the page is back at the top; Shift+Tab from the first lands on the last, at the bottom.
+#[test]
+fn the_control_tab_comes_round_to_is_in_view_at_both_ends() {
+    for kind in KINDS {
+        let reach = kind.reach();
+        let mut rig = Rig::new(page(kind, 0));
+        for _ in 0..40 {
+            rig.tab(false);
+            rig.redraw();
+        }
+        let last = focused(&mut rig).expect("premise: Tab walked to the last item");
+        assert_eq!(last.index, 39, "{kind:?}: premise: the last item");
+        assert!(
+            last.in_view(reach),
+            "{kind:?}: premise: the last item is in view"
+        );
+        let bottom = offset(&mut rig);
+        assert!(
+            bottom > 100.0,
+            "{kind:?}: premise: the page scrolled down, to {bottom}"
+        );
+
+        rig.tab(false);
+        rig.redraw();
+        let first = focused(&mut rig).expect("something is focused past the last");
+        assert_eq!(first.index, 0, "{kind:?}: round to the first");
+        assert!(
+            first.in_view(reach),
+            "{kind:?}: the first item is in view after the round"
+        );
+        let top = offset(&mut rig);
+        assert!(
+            top < bottom / 2.0,
+            "{kind:?}: the page is back at the top: {top} against {bottom} at the bottom"
+        );
+
+        rig.tab(true);
+        rig.redraw();
+        let back = focused(&mut rig).expect("something is focused before the first");
+        assert_eq!(
+            back.index, 39,
+            "{kind:?}: Shift+Tab from the first: the last"
+        );
+        assert!(
+            back.in_view(reach),
+            "{kind:?}: the last item is in view after the round back"
+        );
+        let again = offset(&mut rig);
+        assert!(
+            again > bottom - 20.0,
+            "{kind:?}: the page is at the bottom again: {again} against {bottom}"
+        );
+    }
+}
+
 /// F6 is one of the movers: it lands on the body's first control, which the reader had scrolled past.
 #[test]
 fn f6_lands_in_view() {

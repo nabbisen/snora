@@ -8,8 +8,8 @@
 //!
 //! **A control that is disabled while it has focus is a starting point too** (RFC-157 Q-3): focus is let go, nothing is focused,
 //! and Tab carries on from the control, to the one after it, Shift+Tab to the one before. It is the same starting point, and
-//! **there is one at a time: the latest made wins** (a click, or a control letting go). At the ends there is nothing to go to, as
-//! after a click on the first or the last control. Enabling the control again gives focus back to nobody.
+//! **there is one at a time: the latest made wins** (a click, or a control letting go). At the ends it goes round, as from a
+//! focused control (RFC-163). Enabling the control again gives focus back to nobody.
 //!
 //! A click does not focus a control (RFC-121 R-1), but the pointer user who
 //! then reaches for the keyboard should not start again from the top. Browsers
@@ -24,8 +24,9 @@
 //! nothing of marks, so `render`'s Tab answer runs [`sequential_focus`]
 //! instead: the same two passes (count, then act), except that **when nothing
 //! has focus** it starts from the marked control rather than from the top. When
-//! something has focus, it behaves exactly as `focus_next` and
-//! `focus_previous` do: Tab past the last control leaves the group, with no wrap.
+//! something has focus, it moves to the next control, and **goes round** (RFC-163): after the last comes the first, and before the
+//! first comes the last, where `focus_next` and `focus_previous` would let focus go. While there is a focus target a press leaves
+//! something focused.
 //!
 //! The mark is reported to an operation as a [`custom`] value keyed by the
 //! control's `Id`, so a control whose focus target is hidden (a covered layer,
@@ -239,9 +240,11 @@ impl<T> Operation<T> for Act {
 
 /// Where focus goes, from what the first pass found.
 ///
-/// A focused control wins (this is `focus_next` / `focus_previous`, which do not
-/// wrap); otherwise a marked one is the starting point; otherwise the top (or,
-/// backwards, the bottom).
+/// **Tab goes round** (RFC-163): while there is a focus target there is an answer. After the last comes the first, and before the
+/// first comes the last, from a focused control, a clicked one, and one that was disabled while it had focus. With one control it
+/// stays on it. With no target there is none.
+///
+/// A focused control wins; otherwise a marked one is the starting point; otherwise the top (or, backwards, the bottom).
 fn target(survey: &Survey) -> Option<usize> {
     let Survey {
         forward,
@@ -249,16 +252,20 @@ fn target(survey: &Survey) -> Option<usize> {
         focused,
         marked,
     } = *survey;
-    // A starting point on a target is that target. One in a gap is between two: forward is the target after the gap, back the one
-    // before it. Either way the ends do what a clicked first or last control does: nothing.
-    match (focused.map(At::On).or(marked), forward) {
-        (Some(At::On(from)), true) => (from + 1 < total).then_some(from + 1),
-        (Some(At::Gap(gap)), true) => (gap < total).then_some(gap),
-        (Some(At::On(from)), false) => from.checked_sub(1),
-        (Some(At::Gap(gap)), false) => gap.checked_sub(1),
-        (None, true) => (total > 0).then_some(0),
-        (None, false) => total.checked_sub(1),
+    if total == 0 {
+        return None;
     }
+    // A starting point on a target is that target. One in a gap is between two: forward is the target after the gap, back the one
+    // before it. At the ends the move goes round: the gap after the last target is before the first, and the gap before the first
+    // is after the last.
+    Some(match (focused.map(At::On).or(marked), forward) {
+        (Some(At::On(from)), true) => (from + 1) % total,
+        (Some(At::Gap(gap)), true) => gap % total,
+        (Some(At::On(from)), false) => (from + total - 1) % total,
+        (Some(At::Gap(gap)), false) => (gap + total - 1) % total,
+        (None, true) => 0,
+        (None, false) => total - 1,
+    })
 }
 
 /// Moves focus one control forward or back, **starting from the control last

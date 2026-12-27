@@ -181,29 +181,101 @@ fn a_toast_under_the_pointer_stays_and_then_has_its_whole_time() {
     assert_eq!(heard(&mut rig), vec![Msg::Dismiss(1)]);
 }
 
+/// A window with a control on the page beside the toast: Tab goes to the page's control, then to the toast's ×, and the next goes round
+/// to the page's control (RFC-163). The toast waits while its × has focus, and has its whole time when focus leaves.
+fn view_with_a_page_control(toasts: Vec<Toast<Msg>>) -> Element<'static, Msg> {
+    let page: Element<'static, Msg> = column![
+        snora::control(iced::widget::text("page"), LayoutDirection::Ltr).on_press(Msg::Close),
+        space().width(800).height(560),
+    ]
+    .into();
+    snora::render(
+        AppLayout::new(page)
+            .toasts(toasts)
+            .toast_position(ToastPosition::BottomEnd),
+    )
+}
+
 #[test]
 fn a_toast_with_keyboard_focus_on_its_close_control_stays_and_then_has_its_whole_time() {
     let clock = Clock::new();
-    let mut rig = shown(vec![toast(1, 6)], clock);
+    let mut rig = Rig::at(
+        view_with_a_page_control(vec![toast(1, 6)]),
+        WINDOW,
+        clock.at(0),
+    );
     rig.tab(false);
     assert!(
-        rig.targets().iter().any(|t| t.focused),
+        rig.targets().iter().any(|t| t.focused) && rig.targets().len() == 2,
+        "premise: the page's control is focused, and the × is the other stop"
+    );
+    rig.tab(false);
+    assert_eq!(
+        rig.targets().iter().map(|t| t.focused).collect::<Vec<_>>(),
+        vec![false, true],
         "premise: the × is focused"
     );
     rig.redraw_at(clock.at(3_000));
     rig.redraw_at(clock.at(60_000));
     assert_eq!(heard(&mut rig), vec![], "held");
 
+    // The next Tab goes round to the page's control: focus leaves the ×.
     rig.tab(false);
-    assert!(
-        rig.targets().iter().all(|t| !t.focused),
-        "premise: focus left"
+    assert_eq!(
+        rig.targets().iter().map(|t| t.focused).collect::<Vec<_>>(),
+        vec![true, false],
+        "premise: focus went round and left the ×"
     );
     rig.redraw_at(clock.at(61_000));
     rig.redraw_at(clock.at(66_999));
     assert_eq!(heard(&mut rig), vec![], "the whole time again");
     rig.redraw_at(clock.at(67_000));
     assert_eq!(heard(&mut rig), vec![Msg::Dismiss(1)]);
+}
+
+/// **A toast alone in its window** (RFC-163, A-1): its × is the only focus target, so Tab stays on it, and the toast waits until it is
+/// closed or the reader clicks elsewhere. Before, a second Tab let go of it and the toast then ran out.
+#[test]
+fn a_toast_alone_in_its_window_keeps_focus_on_its_close_control_and_waits() {
+    let clock = Clock::new();
+    for shift in [false, true] {
+        let mut rig = shown(vec![toast(1, 6)], clock);
+        rig.tab(shift);
+        assert_eq!(rig.targets().len(), 1, "premise: the × is the only stop");
+        assert!(rig.targets()[0].focused, "premise: the × is focused");
+        // Press by press: a count of presses that ended on the × could be a Tab that let go and a Tab that took hold again.
+        for press in 2..=4 {
+            rig.tab(shift);
+            assert!(
+                rig.targets()[0].focused,
+                "shift {shift}: press {press}: Tab stays on the only control"
+            );
+        }
+        rig.redraw_at(clock.at(3_000));
+        rig.redraw_at(clock.at(60_000));
+        assert_eq!(
+            heard(&mut rig),
+            vec![],
+            "shift {shift}: held, and not run out"
+        );
+
+        // A click elsewhere lets go of it, and the toast has its whole time from then.
+        let away = Point::new(5.0, 5.0);
+        rig.click_at(away);
+        assert!(
+            !rig.targets()[0].focused,
+            "shift {shift}: premise: a click elsewhere let go"
+        );
+        rig.redraw_at(clock.at(61_000));
+        rig.redraw_at(clock.at(66_999));
+        assert_eq!(
+            heard(&mut rig),
+            vec![],
+            "shift {shift}: the whole time again"
+        );
+        rig.redraw_at(clock.at(67_000));
+        assert_eq!(heard(&mut rig), vec![Msg::Dismiss(1)], "shift {shift}");
+    }
 }
 
 /// Nine toasts in a window that holds seven: the two that wait are not dismissed, and have their

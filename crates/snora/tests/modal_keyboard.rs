@@ -852,19 +852,15 @@ fn character(c: &str) -> Event {
     })
 }
 
-/// **K-005, L-063/L-069, A-096: Tab does not wrap.** Past the last control focus leaves the group:
-/// one press with nothing focused, then Tab starts again from the first. On a page, and inside a
-/// modal (where "the group" is the dialog and the toasts, and the page is not in it).
-/// Shift+Tab from the first control does the same the other way.
+/// **K-005, L-063/L-069, A-096, as RFC-163 changed it: Tab goes round.** Past the last control the first is focused, on a page and inside a
+/// modal (where "the group" is the dialog and the toasts, and the page is not in it). Shift+Tab from the first control goes to the last.
 ///
-/// Driven both ways Tab reaches a window: iced's own `focus_next` (an application that routes
-/// nothing) and the Tab key (which snora answers, and which counts from the last click when
-/// nothing has focus). **The first is iced's behaviour and no snora code runs in it**, so no
-/// snora change can fail that half but one that adds a focus target; it is here because the guides
-/// state the gap for both and a change to either would otherwise pass every other test. The second
-/// half fails if `sequential_focus` wraps.
+/// Driven both ways Tab reaches a window: iced's own `focus_next` (an application that routes nothing) and the Tab key (which snora
+/// answers). **The first is iced's behaviour and no snora code runs in it**: it still lets focus go at the ends, for one press, and
+/// the test says so, because the guides state the difference and a change to either would otherwise pass every other test. The second
+/// half fails if `sequential_focus` does not go round.
 #[test]
-fn tab_past_the_last_control_leaves_the_group_for_one_press_then_starts_again() {
+fn tab_past_the_last_control_goes_round_and_iceds_own_focus_next_still_lets_go() {
     for router in [false, true] {
         let step = |rig: &mut Rig, shift: bool| {
             if router {
@@ -903,35 +899,61 @@ fn tab_past_the_last_control_leaves_the_group_for_one_press_then_starts_again() 
             let none = vec![false; controls];
             assert_eq!(seen[0], first, "{what}: the first press");
             assert_eq!(seen[controls - 1], last, "{what}: the last control");
-            assert_eq!(
-                seen[controls], none,
-                "{what}: past the last, nothing is focused"
-            );
-            assert_eq!(
-                seen[controls + 1],
-                first,
-                "{what}: and then it starts again"
-            );
+            if router {
+                assert_eq!(
+                    seen[controls], first,
+                    "{what}: past the last, round to the first"
+                );
+                assert_eq!(
+                    seen[controls + 1],
+                    {
+                        let mut f = vec![false; controls];
+                        f[1 % controls] = true;
+                        f
+                    },
+                    "{what}: and on from there"
+                );
+            } else {
+                assert_eq!(
+                    seen[controls], none,
+                    "{what}: iced's own focus_next lets focus go past the last"
+                );
+                assert_eq!(seen[controls + 1], first, "{what}: and then starts again");
+            }
 
-            // Enter on the empty press presses nothing: it is not a hidden focus.
+            // Enter on the press past the last: with the key it presses the first control (focus is there), with iced's own
+            // `focus_next` nothing is focused and it presses nothing.
             let mut rig = Rig::new(window(scene));
             for _ in 0..controls + 1 {
                 step(&mut rig, false);
             }
             rig.enter();
-            assert!(
-                rig.messages.is_empty(),
-                "{what}: Enter with nothing focused published {:?}",
-                rig.messages
-            );
+            if router {
+                assert_eq!(
+                    rig.messages.len(),
+                    1,
+                    "{what}: Enter after the round pressed {:?}, the first control",
+                    rig.messages
+                );
+            } else {
+                assert!(
+                    rig.messages.is_empty(),
+                    "{what}: Enter with nothing focused published {:?}",
+                    rig.messages
+                );
+            }
 
-            // Shift+Tab from the first control: nothing, then the last.
+            // Shift+Tab from the first control: the last with the key; nothing, then the last, with iced's own.
             let mut rig = Rig::new(window(scene));
             step(&mut rig, false);
             step(&mut rig, true);
-            assert_eq!(rig.flags(), none, "{what}: Shift+Tab before the first");
-            step(&mut rig, true);
-            assert_eq!(rig.flags(), last, "{what}: and then the last");
+            if router {
+                assert_eq!(rig.flags(), last, "{what}: Shift+Tab before the first");
+            } else {
+                assert_eq!(rig.flags(), none, "{what}: Shift+Tab before the first");
+                step(&mut rig, true);
+                assert_eq!(rig.flags(), last, "{what}: and then the last");
+            }
         }
     }
 }

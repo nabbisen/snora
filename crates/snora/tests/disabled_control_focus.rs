@@ -306,10 +306,11 @@ fn a_disabled_text_input_does_not_keep_focus_either() {
     }
 }
 
-/// **The ends.** The first control disabled while focused and Shift+Tab, the last and Tab: nothing, as after a click on the first or
-/// the last control (before: Shift+Tab went to the last control and Tab to the first, as if nothing had been chosen).
+/// **The ends.** The first control disabled while focused and Shift+Tab, the last and Tab: Tab **goes round** (RFC-163), from the place of
+/// the control that let go, as it does from a focused control. Before RFC-163 it went nowhere, as after a click on the first or the last
+/// control; and before RFC-157, Shift+Tab went to the last control and Tab to the first, as if nothing had been chosen.
 #[test]
-fn at_the_ends_tab_goes_nowhere_as_after_a_click() {
+fn at_the_ends_tab_goes_round_from_the_place_of_the_control_that_let_go() {
     let mut failures = Vec::new();
     for (name, at, on) in [
         ("first", 0usize, [false, true, true, true]),
@@ -326,9 +327,10 @@ fn at_the_ends_tab_goes_nowhere_as_after_a_click() {
                 }
                 r.tab(shift);
                 let got = who(&mut r, on);
-                // Past the end there is nothing to go to; towards the middle, the neighbour.
+                // Past the end it goes round to the other end; towards the middle, the neighbour.
                 let wanted = match (name, shift) {
-                    ("first", true) | ("last", false) => "-",
+                    ("first", true) => "D",
+                    ("last", false) => "A",
                     ("first", false) => "B",
                     _ => "C",
                 };
@@ -506,10 +508,11 @@ fn a_press_that_disables_its_own_control_and_others() {
     let cases = [
         ("Save only", (false, true, true), "ANC", "C", "N"),
         (
+            // Save was the last control and is disabled with the others: only A is left, and Tab goes round to it (RFC-163).
             "Save, Cancel and the name",
             (false, false, false),
             "A",
-            "-",
+            "A",
             "A",
         ),
     ];
