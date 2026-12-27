@@ -27,7 +27,16 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Removed
+
+- **`FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place`,** deprecated in 0.75.0 and announced for this release
+  (RFC-153, RFC-157). Nothing drawn changes: the focus ring has been drawn from `palette.focus` since 0.75, and no snora crate has called
+  `keeps_place` since then.
+  - **`FocusTokens`** is now its width and offset, `ring_width` and `ring_offset`. It is still built by a struct literal, and still not
+    `#[non_exhaustive]`. **If you built one with `FocusTokens::new(width, offset, color)` or named `ring_color`:** set `palette.focus` for the
+    ring's color, and build the group by copying a preset's `focus` and setting its fields: `let mut focus = Tokens::light().focus;`.
+  - **`keeps_place`** was for `snora-interaction`'s direct users only, and was not in `snora`'s facade. Take the places of a bar's items
+    once with `Places::new(&names)`, and give each item its own with `ItemPlace::keep(control)`.
 
 ## [0.77.0] — 2026-12-27
 

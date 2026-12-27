@@ -15,9 +15,8 @@ future minor releases without breaking downstream code. So is
 `TargetTokens`. The other token sub-types (`Spacing`, `Radius`,
 `Typography`, `FocusTokens`) are constructible by struct literal and are not
 marked `#[non_exhaustive]`.
-(**From 0.75, a literal of `FocusTokens` must still name the deprecated `ring_color` until 0.78**, and says so as a warning:
-build one by copying a preset's `focus` and setting its fields, `let mut focus = Tokens::light().focus;`. The ring's color is
-`palette.focus`.)
+(`FocusTokens` is the ring's width and offset, and has no color: the ring's color is `palette.focus`. Build one by copying a preset's
+`focus` and setting its fields, `let mut focus = Tokens::light().focus;`.)
 
 This entire surface is under a contractual additive-only covenant — see
 [Stability](stability.md) for what is and is not frozen.
@@ -69,7 +68,7 @@ that names each pair that falls short. It changes nothing: warn, refuse or accep
 - **It does not cover** hovered and pressed states, or the dim behind a dialog. snora's own tests hold those for the
   presets, not for a palette it has never seen. **The focus ring's color is `palette.focus` (from 0.75), and it is covered:** the color
   `check` approves is the color drawn, and a focus color under 4.5:1 is reported (it was drawn as black or white before, and nothing said
-  so). `FocusTokens::ring_color` is deprecated since 0.75 and removed in 0.78: it is no longer drawn.
+  so). `FocusTokens` has no color field: the ring is drawn from `palette.focus` alone.
 - For a pair of your own, such as your text on your card, use
   `snora::design::contrast::contrast_ratio(text, background)`.
 
