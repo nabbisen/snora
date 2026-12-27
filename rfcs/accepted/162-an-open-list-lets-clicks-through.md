@@ -1,6 +1,6 @@
 # RFC-162 — An open list lets clicks through between its items
 
-**Status.** Proposed 2026-12-27 (architect).
+**Status.** Accepted 2026-12-27 (owner): "Accepted." Q-1 and Q-2 as suggested. Unit 0: `rfcs/handoffs/162-an-open-list-lets-clicks-through/unit0-handoff.md`. Proposed the same day (architect).
 
 **Raised.** By knotra, 2026-12-27, on 0.72, for the select. Reproduced the same day on 0.77.0, for the select and for a header's menu.
 

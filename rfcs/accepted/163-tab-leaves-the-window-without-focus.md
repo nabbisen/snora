@@ -1,6 +1,6 @@
 # RFC-163 — One press of Tab leaves the window with nothing focused
 
-**Status.** Proposed 2026-12-27 (architect).
+**Status.** Accepted 2026-12-27 (owner): "Accepted." Q-1 and Q-2 as suggested. Unit 1: `rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md`. Proposed the same day (architect).
 
 **Raised.** By knotra, 2026-12-27: it keeps its own Tab because snora's stops at the ends, and asks for `traverse`, which goes in 0.80, to stay under some name.
 
@@ -32,6 +32,10 @@
 **R-3. `traverse` goes in 0.80 as planned.** It runs the same operation, so it goes round too until then.
 
 **Nobody is trapped.** Leaving a dialog is Escape's work and does not change. A widget that takes Tab for itself still keeps it. The window's own way out is the system's.
+
+**A-1, found by a trial of R-1 on 0.77.0 (architect, 2026-12-27): a toast that is alone in its window.** A toast waits while its × has focus. Until now a second Tab let go of it, and the toast then ran out. When the × is the only control
+in the window, Tab now stays on it, and the toast waits until it is closed or the reader clicks elsewhere. That is the rule for one control, and it is the safe side: nothing goes away while a reader is on it. With any other
+control in the window, Tab moves on as before. Nothing else that was tested depends on the press that focused nothing.
 
 ## What was weighed and not chosen
 
