@@ -10,9 +10,11 @@ use std::fmt::Debug;
 use iced::{
     Alignment::Center,
     Element,
+    alignment::Horizontal,
     widget::{column, container, scrollable, text},
 };
 
+use crate::whole_rows::{StartPinned, WholeRows};
 use snora_core::{LayoutDirection, Menu, MenuAction};
 pub(crate) use snora_interaction::scrollbar_style;
 use snora_interaction::{ItemPlace, MenuAnchor, MenuPart};
@@ -171,6 +173,15 @@ where
                 item_label = item_label.size(size);
             }
             btn_content = btn_content.push(item_label);
+            // The row is as wide as the card (RFC-162 R-1), and the label stays where it was: against the start edge of a menu in a
+            // layer of its own, and at the left of a header's dropdown.
+            let btn_content = StartPinned::new(
+                btn_content,
+                match direction {
+                    LayoutDirection::Rtl if geometry.anchored.is_none() => Horizontal::Right,
+                    _ => Horizontal::Left,
+                },
+            );
 
             let msg = on_action(MenuAction::MenuItemPressed {
                 menu_id: item.menu_id.clone(),
@@ -214,7 +225,7 @@ where
                     ring_reach: geometry.control.ring_offset,
                 };
                 stack = stack.push(MenuPart::items(snora_interaction::scrolling_layer(
-                    column(items).align_x(start).into(),
+                    WholeRows::new(items).into(),
                     |scroller| scroller,
                     measure,
                     snora_interaction::ScrollKeys::WhenFocusInside,
@@ -238,7 +249,7 @@ where
                 container(
                     // `spacing`: when the list overflows, the scrollbar is beside the items, not over the end side of their
                     // rings; a list that fits is laid out as before.
-                    scrollable(container(column(items)).padding(reach))
+                    scrollable(container(WholeRows::new(items)).padding(reach))
                         .spacing(0)
                         .style(scrollbar_style),
                 )

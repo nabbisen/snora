@@ -46,6 +46,7 @@ mod sidebar;
 mod sound;
 pub mod style;
 mod tab;
+mod whole_rows;
 
 /// Widget-layer contrast suite (RFC-085). See this module's own doc
 /// comment for what it measures, how the set under test is derived, and

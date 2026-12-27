@@ -55,6 +55,7 @@ use snora_interaction::{
 use crate::direction::LogicalRow;
 use crate::menu::{dropdown_card, scrollbar_style};
 use crate::style::{BUTTON_DEFAULT_PADDING, ControlGeometry, control, page_background};
+use crate::whole_rows::{StartPinned, WholeRows};
 
 use snora_interaction::contrast::readable_text;
 use snora_interaction::{engine_behind, engine_outline, engine_unavailable_label, held_against};
@@ -1632,20 +1633,23 @@ where
                     .align_y(Alignment::Center)
                     .push(skin.square(1.0, tick))
                     .push(skin.label(option.to_string()));
+                // The row is as wide as the card (RFC-162 R-1), and the label stays against the start edge of it.
+                let content = StartPinned::new(
+                    content,
+                    match direction {
+                        LayoutDirection::Ltr => Horizontal::Left,
+                        LayoutDirection::Rtl => Horizontal::Right,
+                    },
+                );
                 skin.control(content)
                     .on_press((s.on_select)(option.clone()))
                     .into()
             });
             let items: Vec<Element<'a, Message>> = items.collect();
-            // The items hug the start edge, as a menu's do.
-            let start = match direction {
-                LayoutDirection::Ltr => Alignment::Start,
-                LayoutDirection::Rtl => Alignment::End,
-            };
             let card: Element<'a, Message> = container(
                 // `spacing` puts the scrollbar **beside** the items when the list overflows (iced draws it over them otherwise, over
                 // the end side of an item's ring); a list that fits is laid out as before.
-                scrollable(container(column(items).align_x(start)).padding(reach))
+                scrollable(container(WholeRows::new(items)).padding(reach))
                     .spacing(0)
                     .style(scrollbar_style),
             )

@@ -1,0 +1,437 @@
+//! An open list, in a page, as the interface sees it (RFC-162): a select, a header's menu, and a menu in a layer of its own, with and
+//! without `on_close_menus`, in either direction, on either path.
+//!
+//! **How it reads.** Never from the widget tree's shape: the card is the list's own scrollable viewport (read by an operation), a
+//! row is a focus target inside it, a click is a click, and its outcome is what the interface published; the pointer's shape is what
+//! the interface answered for the point before the click.
+#![cfg(all(feature = "widgets", feature = "design"))]
+
+use std::collections::BTreeMap;
+
+use super::removal::Rig;
+use iced::widget::{button, column, container, scrollable, text, tooltip};
+use iced::{Alignment, Element, Length, Padding, Point, Rectangle, Size};
+use snora::design::{Tokens, widget as dw};
+use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Msg {
+    Page,
+    CloseMenus,
+    Picked(String),
+    Menu(MenuAction<u8, u8>),
+    Open(bool),
+    Tip,
+}
+pub static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind {
+    /// `snora::select`, in the page.
+    Select,
+    /// `app_header`'s menu, open.
+    Header,
+    /// `render_menu` in `AppLayout::context_menu`.
+    ContextLayer,
+    /// `render_menu` in `AppLayout::header_menu`.
+    HeaderLayer,
+}
+
+#[derive(Clone, Debug)]
+pub struct Case {
+    pub kind: Kind,
+    pub close: bool,
+    pub dir: LayoutDirection,
+    pub labels: Vec<String>,
+    pub size: Size,
+    pub host: f32,
+    /// Where the trigger sits: 0 = start, top; 1 = end edge; 2 = bottom (opens above).
+    pub place: u8,
+    /// Page rows under the list: a tall scrollable page.
+    pub page_scroll: bool,
+    /// Wheel/tooltip probes: a tooltip button as the page's first row.
+    pub with_tip: bool,
+}
+
+pub fn labels(v: &[&str]) -> Vec<String> {
+    v.iter().map(|s| (*s).to_owned()).collect()
+}
+pub fn three() -> Vec<String> {
+    labels(&["Light", "A much longer option label", "Dark"])
+}
+pub fn many(n: usize) -> Vec<String> {
+    (0..n)
+        .map(|i| {
+            if i % 3 == 0 {
+                format!("Item {i}")
+            } else {
+                format!("Item number {i} with a longer name")
+            }
+        })
+        .collect()
+}
+pub fn japanese() -> Vec<String> {
+    labels(&["明るい", "とても長い選択肢のラベルです", "暗い"])
+}
+pub fn huge() -> Vec<String> {
+    labels(&[
+        "Short",
+        "A label that is a good deal longer than the window it is shown in, so that it has to wrap onto several lines inside the card",
+        "Mid size",
+    ])
+}
+
+impl Case {
+    pub fn new(kind: Kind, close: bool) -> Self {
+        Self {
+            kind,
+            close,
+            dir: LayoutDirection::Ltr,
+            labels: three(),
+            size: Size::new(800.0, 600.0),
+            host: 16.0,
+            place: 0,
+            page_scroll: false,
+            with_tip: false,
+        }
+    }
+    pub fn dir(mut self, d: LayoutDirection) -> Self {
+        self.dir = d;
+        self
+    }
+    pub fn labels(mut self, l: Vec<String>) -> Self {
+        self.labels = l;
+        self
+    }
+    pub fn size(mut self, w: f32, h: f32) -> Self {
+        self.size = Size::new(w, h);
+        self
+    }
+    pub fn host(mut self, h: f32) -> Self {
+        self.host = h;
+        self
+    }
+    pub fn place(mut self, p: u8) -> Self {
+        self.place = p;
+        self
+    }
+    pub fn scroll(mut self) -> Self {
+        self.page_scroll = true;
+        self
+    }
+    pub fn tip(mut self) -> Self {
+        self.with_tip = true;
+        self
+    }
+    pub fn name(&self) -> String {
+        format!(
+            "{:?} close={} {} n={} {}x{} host={} place={}{}{}",
+            self.kind,
+            self.close,
+            if self.dir == LayoutDirection::Ltr {
+                "ltr"
+            } else {
+                "rtl"
+            },
+            self.labels.len(),
+            self.size.width,
+            self.size.height,
+            self.host,
+            self.place,
+            if self.page_scroll { " pagescroll" } else { "" },
+            if self.with_tip { " tip" } else { "" },
+        )
+    }
+}
+
+pub fn menu(l: &[String], id: u8) -> Menu<u8, u8> {
+    Menu {
+        id,
+        label: "File".into(),
+        icon: None,
+        items: l
+            .iter()
+            .enumerate()
+            .map(|(i, s)| MenuItem {
+                menu_id: id,
+                id: i as u8,
+                label: s.clone(),
+                icon: None,
+            })
+            .collect(),
+    }
+}
+
+/// Rows of page controls that fill the width, so that any click that reaches the page is on one.
+pub fn page_rows(c: &Case) -> Element<'static, Msg> {
+    let mut col = column![];
+    // The page's tooltip control is the first row, or the fourth where the menu is a layer of its own (so that the list covers it).
+    let tip_at = if matches!(c.kind, Kind::ContextLayer | Kind::HeaderLayer) {
+        3
+    } else {
+        0
+    };
+    for i in 0..14 {
+        if c.with_tip && i == tip_at {
+            col = col.push(
+                tooltip(
+                    button(text("page tip control").width(Length::Fill))
+                        .width(Length::Fill)
+                        .on_press(Msg::Page),
+                    text("TIPTEXT"),
+                    tooltip::Position::Bottom,
+                )
+                .delay(std::time::Duration::ZERO),
+            );
+        }
+        col = col.push(
+            button(text(format!("page control {i}")).width(Length::Fill))
+                .width(Length::Fill)
+                .on_press(Msg::Page),
+        );
+    }
+    if c.page_scroll {
+        scrollable(col.push(text("tail\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nend")))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    } else {
+        col.into()
+    }
+}
+
+pub fn place_in_page(c: &Case, trigger: Element<'static, Msg>) -> Element<'static, Msg> {
+    let (ax, ay) = match (c.place, c.dir) {
+        (1, LayoutDirection::Ltr) => (Alignment::End, Alignment::Start),
+        (1, LayoutDirection::Rtl) => (Alignment::Start, Alignment::Start),
+        (2, LayoutDirection::Ltr) => (Alignment::Start, Alignment::End),
+        (2, LayoutDirection::Rtl) => (Alignment::End, Alignment::End),
+        (_, LayoutDirection::Ltr) => (Alignment::Start, Alignment::Start),
+        (_, LayoutDirection::Rtl) => (Alignment::End, Alignment::Start),
+    };
+    container(trigger)
+        .width(Length::Fill)
+        .height(if c.place == 2 {
+            Length::Fixed(c.size.height - 8.0)
+        } else {
+            Length::Shrink
+        })
+        .align_x(ax)
+        .align_y(ay)
+        .padding(Padding::new(4.0))
+        .into()
+}
+
+pub fn build(c: &Case, design: Option<&'static Tokens>) -> Element<'static, Msg> {
+    let dir = c.dir;
+    let l = c.labels.clone();
+    let mut layout: AppLayout<Element<'static, Msg>, Msg>;
+    match c.kind {
+        Kind::Select => {
+            let sel: Element<'static, Msg> = match design {
+                None => snora::select(l.clone(), None::<&String>, Msg::Picked, dir)
+                    .on_open_change(Msg::Open)
+                    .opened(true)
+                    .into(),
+                Some(t) => snora::design::select(t, l.clone(), None::<&String>, Msg::Picked, dir)
+                    .on_open_change(Msg::Open)
+                    .opened(true)
+                    .into(),
+            };
+            let body: Element<'static, Msg> = if c.place == 2 {
+                // the trigger at the bottom of the window, over the page rows
+                iced::widget::stack![page_rows(c), place_in_page(c, sel)].into()
+            } else {
+                column![place_in_page(c, sel), page_rows(c)].into()
+            };
+            layout = AppLayout::new(body);
+        }
+        Kind::Header => {
+            let menus: Vec<Menu<u8, u8>> = (0..4)
+                .map(|i| {
+                    let mut m = menu(&l, i);
+                    m.label = ["File", "Edit", "View", "Help"][i as usize].into();
+                    m
+                })
+                .collect();
+            let active = if c.place == 1 { 3u8 } else { 0u8 };
+            let header = match design {
+                None => snora::widget::app_header("App", menus, &ON_MENU, Some(&active), None, dir),
+                Some(t) => dw::app_header(t, "App", menus, &ON_MENU, Some(&active), None, dir),
+            };
+            layout = AppLayout::new(page_rows(c)).header(header);
+        }
+        Kind::ContextLayer | Kind::HeaderLayer => {
+            let m = snora::widget::render_menu(menu(&l, 0), &ON_MENU, true, dir);
+            let ax = if dir == LayoutDirection::Ltr {
+                Alignment::Start
+            } else {
+                Alignment::End
+            };
+            let slot: Element<'static, Msg> = container(m)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(ax)
+                .padding(Padding::new(60.0))
+                .into();
+            layout = AppLayout::new(page_rows(c));
+            layout = if c.kind == Kind::ContextLayer {
+                layout.context_menu(slot)
+            } else {
+                layout.header_menu(slot)
+            };
+        }
+    }
+    layout = layout.direction(dir);
+    if c.close {
+        layout = layout.on_close_menus(Msg::CloseMenus);
+    }
+    match design {
+        None => snora::render(layout),
+        Some(t) => snora::design::render(layout, t),
+    }
+}
+
+pub fn rig(c: &Case) -> Rig<Msg> {
+    rig_on(c, None)
+}
+
+/// The same, on the design path when `design` is given.
+pub fn rig_on(c: &Case, design: Option<&'static Tokens>) -> Rig<Msg> {
+    let mut r = Rig::sized_hosted(build(c, design), c.size, c.host);
+    // The first update of the interface makes its overlay.
+    r.point_at(Some(Point::new(c.size.width - 1.0, c.size.height - 1.0)));
+    r.redraw();
+    r.messages.clear();
+    r
+}
+
+pub fn fmt_rect(r: Rectangle) -> String {
+    format!("({:.1},{:.1} {:.1}x{:.1})", r.x, r.y, r.width, r.height)
+}
+
+pub fn outcome(msgs: &[Msg]) -> &'static str {
+    let item = msgs.iter().any(|m| {
+        matches!(
+            m,
+            Msg::Picked(_) | Msg::Menu(MenuAction::MenuItemPressed { .. })
+        )
+    });
+    let page = msgs.contains(&Msg::Page);
+    let close = msgs
+        .iter()
+        .any(|m| matches!(m, Msg::CloseMenus | Msg::Open(false)));
+    match (item, page, close) {
+        (true, false, false) => "item",
+        (false, true, false) => "page",
+        (false, false, true) => "close",
+        (false, false, false) => "none",
+        _ => "mixed",
+    }
+}
+
+/// The list's area: its own scrollable's viewport, the smallest if the page has one too.
+pub fn card_of(r: &mut Rig<Msg>) -> Option<Rectangle> {
+    r.scrollable_viewports()
+        .into_iter()
+        .min_by(|a, b| (a.width * a.height).total_cmp(&(b.width * b.height)))
+}
+
+/// The rows (focus targets) inside the card, and the box they span: what the architect's table clicks on.
+pub fn rows_in(r: &mut Rig<Msg>, card: Rectangle) -> Vec<Rectangle> {
+    r.targets()
+        .into_iter()
+        .map(|t| t.bounds)
+        .filter(|b| {
+            b.y >= card.y - 1.0
+                && b.y + b.height <= card.y + card.height + 1.0
+                && b.x >= card.x - 1.0
+                && b.width > 2.0
+        })
+        .collect()
+}
+
+pub fn span_of(rows: &[Rectangle]) -> Option<Rectangle> {
+    let first = rows.first()?;
+    let (mut x0, mut y0, mut x1, mut y1) = (
+        first.x,
+        first.y,
+        first.x + first.width,
+        first.y + first.height,
+    );
+    for b in rows {
+        x0 = x0.min(b.x);
+        y0 = y0.min(b.y);
+        x1 = x1.max(b.x + b.width);
+        y1 = y1.max(b.y + b.height);
+    }
+    Some(Rectangle {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
+    })
+}
+
+/// One click on every `step` px of `area`: `(outcome, shape)` -> count.
+pub fn grid(
+    r: &mut Rig<Msg>,
+    area: Rectangle,
+    step: f32,
+) -> BTreeMap<(&'static str, String), usize> {
+    let mut out = BTreeMap::new();
+    let mut y = area.y + 1.0;
+    while y < area.y + area.height {
+        let mut x = area.x + 1.0;
+        while x < area.x + area.width {
+            let p = Point::new(x, y);
+            let shape = format!("{:?}", r.interaction_at(p));
+            r.messages.clear();
+            r.click_at(p);
+            let msgs = std::mem::take(&mut r.messages);
+            *out.entry((outcome(&msgs), shape)).or_insert(0) += 1;
+            x += step;
+        }
+        y += step;
+    }
+    out
+}
+
+/// What an open list looks like to the interface: the card, each row, each label's run, in the order of `Case::labels`.
+pub struct Shape {
+    pub card: Rectangle,
+    pub rows: Vec<Rectangle>,
+    pub labels: Vec<Rectangle>,
+}
+
+/// [`Shape`] of `c`, on the design path when `design` is given.
+pub fn shape_on(c: &Case, design: Option<&'static Tokens>) -> Shape {
+    let mut r = rig_on(c, design);
+    let card = card_of(&mut r).expect("an open list has a card");
+    let rows = rows_in(&mut r, card);
+    let runs = r.text_runs();
+    let labels = c
+        .labels
+        .iter()
+        .map(|l| {
+            runs.iter()
+                .find(|(t, b)| t == l && b.y >= card.y - 1.0 && b.y <= card.y + card.height)
+                .unwrap_or_else(|| panic!("{}: no text run for {l:?} in the card", c.name()))
+                .1
+        })
+        .collect();
+    Shape { card, rows, labels }
+}
+
+/// The design path's tokens for a preset by name (leaked: a test's tokens live as long as the process).
+pub fn tokens_of(name: &str) -> &'static Tokens {
+    let (_, t) = super::par::presets()
+        .into_iter()
+        .find(|(n, _)| *n == name)
+        .unwrap_or_else(|| panic!("no preset {name}"));
+    Box::leak(Box::new(t))
+}
+
+pub fn right(r: Rectangle) -> f32 {
+    r.x + r.width
+}

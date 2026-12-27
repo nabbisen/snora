@@ -1402,3 +1402,156 @@ fn a_flipped_list_works_under_the_menu_cover() {
         "a click on the cover outside the list closes the menus once"
     );
 }
+
+// ---------------------------------------------------------------------------
+// RFC-162 R-1: an open list's item is the whole row.
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "design")]
+mod whole_rows {
+    use super::common::open_list::{
+        Case, Kind, Shape, japanese, labels, many, right, shape_on, three, tokens_of,
+    };
+    use super::*;
+    use iced::Size;
+
+    const EPS: f32 = 0.06;
+
+    const KINDS: [Kind; 4] = [
+        Kind::Select,
+        Kind::Header,
+        Kind::ContextLayer,
+        Kind::HeaderLayer,
+    ];
+
+    /// Which side of the list the labels stand against: **the start edge** (RFC-162 A-2 put the header's there under RTL too).
+    fn labels_on_the_right(kind: Kind, dir: LayoutDirection) -> bool {
+        dir == LayoutDirection::Rtl && kind != Kind::Header
+    }
+
+    /// How far label `i` is from the list's start edge.
+    fn offset(s: &Shape, i: usize, on_the_right: bool) -> f32 {
+        if on_the_right {
+            right(s.card) - right(s.labels[i])
+        } else {
+            s.labels[i].x - s.card.x
+        }
+    }
+
+    /// **Each row is as wide as the card (one width, with the same room at both sides), the card is as wide as the longest label's
+    /// row would have been alone, and every label stands where it would stand alone** (RFC-162 R-1). The oracle for "where it was"
+    /// is the list of that one label: its row has nothing to grow into, so it is today's layout, whatever the fonts.
+    #[test]
+    fn an_item_is_the_whole_row_and_nothing_moves() {
+        let mut cases = 0;
+        for kind in KINDS {
+            for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+                for host in [16.0, 32.0] {
+                    for (ls, size) in [
+                        (three(), Size::new(800.0, 600.0)),
+                        (japanese(), Size::new(800.0, 600.0)),
+                        (many(8), Size::new(800.0, 600.0)),
+                        (three(), Size::new(320.0, 480.0)),
+                    ] {
+                        let c = Case::new(kind, true)
+                            .dir(dir)
+                            .host(host)
+                            .labels(ls.clone())
+                            .size(size.width, size.height);
+                        let s = shape_on(&c, None);
+                        let name = c.name();
+                        assert_eq!(s.rows.len(), ls.len(), "{name}: one row per item");
+                        let width = s.rows[0].width;
+                        let on_right = labels_on_the_right(kind, dir);
+                        for (i, row) in s.rows.iter().enumerate() {
+                            assert!(
+                                (row.width - width).abs() < EPS,
+                                "{name}: row {i} is {} wide, row 0 {width}",
+                                row.width
+                            );
+                            assert!(
+                                ((row.x - s.card.x) - (right(s.card) - right(*row))).abs() < EPS,
+                                "{name}: row {i} {row:?} does not fill the card {:?}",
+                                s.card
+                            );
+                        }
+                        let mut widest_alone = 0.0_f32;
+                        for (i, l) in ls.iter().enumerate() {
+                            let alone = shape_on(&c.clone().labels(vec![l.clone()]), None);
+                            widest_alone = widest_alone.max(alone.card.width);
+                            assert!(
+                                (offset(&s, i, on_right) - offset(&alone, 0, on_right)).abs() < EPS
+                                    && (s.labels[i].width - alone.labels[0].width).abs() < EPS,
+                                "{name}: label {i} {:?} is not where it is alone ({:?} in {:?})",
+                                s.labels[i],
+                                alone.labels[0],
+                                alone.card
+                            );
+                        }
+                        assert!(
+                            (s.card.width - widest_alone).abs() < EPS,
+                            "{name}: the card is {} wide, the longest label's own card {widest_alone}",
+                            s.card.width
+                        );
+                        cases += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(cases, 4 * 2 * 2 * 4);
+    }
+
+    /// The same on the design path, for every preset this target runs (the row's padding and the ring are the tokens').
+    #[test]
+    fn an_item_is_the_whole_row_on_the_design_path() {
+        for (name, _) in super::common::par::presets() {
+            let t = tokens_of(name);
+            for kind in KINDS {
+                for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+                    let c = Case::new(kind, true).dir(dir).labels(labels(&[
+                        "Light",
+                        "A much longer option label",
+                        "Dark",
+                    ]));
+                    let s = shape_on(&c, Some(t));
+                    let width = s.rows[0].width;
+                    for row in &s.rows {
+                        assert!(
+                            (row.width - width).abs() < EPS,
+                            "{name} {}: rows differ in width",
+                            c.name()
+                        );
+                        assert!(
+                            ((row.x - s.card.x) - (right(s.card) - right(*row))).abs() < EPS,
+                            "{name} {}: a row does not fill the card",
+                            c.name()
+                        );
+                    }
+                    let on_right = labels_on_the_right(kind, dir);
+                    let alone = shape_on(
+                        &c.clone().labels(vec!["A much longer option label".into()]),
+                        Some(t),
+                    );
+                    assert!(
+                        (s.card.width - alone.card.width).abs() < EPS,
+                        "{name} {}: the card grew",
+                        c.name()
+                    );
+                    assert!(
+                        (offset(&s, 1, on_right) - offset(&alone, 0, on_right)).abs() < EPS
+                            && (offset(&s, 0, on_right)
+                                - offset(
+                                    &shape_on(&c.clone().labels(vec!["Light".into()]), Some(t)),
+                                    0,
+                                    on_right
+                                ))
+                            .abs()
+                                < EPS,
+                        "{name} {}: a label moved",
+                        c.name()
+                    );
+                }
+            }
+        }
+    }
+}

@@ -43,6 +43,12 @@ static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
 const LTR: LayoutDirection = LayoutDirection::Ltr;
 
 fn menu(items: u8) -> Menu<u8, u8> {
+    menu_with(items, false)
+}
+
+/// `long`: every third item's label is a good deal longer than the others', so that the rows of the list are of two widths
+/// before RFC-162 makes them one.
+fn menu_with(items: u8, long: bool) -> Menu<u8, u8> {
     Menu {
         id: 0,
         label: "File".into(),
@@ -51,7 +57,11 @@ fn menu(items: u8) -> Menu<u8, u8> {
             .map(|i| MenuItem {
                 menu_id: 0,
                 id: i,
-                label: format!("Item {i}"),
+                label: if long && i % 3 == 1 {
+                    format!("Item {i}, which has a label much longer than its neighbours'")
+                } else {
+                    format!("Item {i}")
+                },
                 icon: None,
             })
             .collect(),
@@ -150,6 +160,8 @@ struct Scene {
     /// `on_close_menus` set (the backdrop; the page is covered).
     close: bool,
     items: u8,
+    /// Some labels long (see [`menu_with`]).
+    long: bool,
     dir: LayoutDirection,
     toast: bool,
     dialog: bool,
@@ -217,6 +229,7 @@ impl Scene {
             open: true,
             close,
             items: 3,
+            long: false,
             dir: LTR,
             toast: false,
             dialog: false,
@@ -230,7 +243,7 @@ impl Scene {
                 let active = self.open.then_some(&0u8);
                 let header = snora::widget::app_header(
                     "App",
-                    vec![menu(self.items)],
+                    vec![menu_with(self.items, self.long)],
                     &ON_MENU,
                     active,
                     None,
@@ -243,7 +256,7 @@ impl Scene {
             }
             Host::Context => {
                 l = l.context_menu(snora::widget::render_menu(
-                    menu(self.items),
+                    menu_with(self.items, self.long),
                     &ON_MENU,
                     self.open,
                     // **The scene's own direction** (0.69 tranche 3): this was a fixed `Ltr`, so a `Scene { dir: Rtl, .. }`
@@ -702,12 +715,29 @@ fn shot(rig: &mut Rig<Msg>) -> Vec<u8> {
 /// the whole ring, by pixels.
 #[test]
 fn forty_items_end_then_down_wraps_and_each_focused_item_is_in_view() {
+    forty_items(Host::Dropdown, false);
+}
+
+/// The same with rows of two widths (RFC-162 R-1 makes them one, laid out in two passes): **the arrows' walk lays the list out with
+/// the function the overlay does, so it sees the rows the overlay draws**, and each focused item is in view with its whole ring,
+/// in the dropdown (the walk of `MenuAnchor`) and in the context menu (the walk of the engine's layer).
+#[test]
+fn forty_items_of_two_widths_are_walked_as_they_are_drawn() {
+    forty_items(Host::Dropdown, true);
+    forty_items(Host::Context, true);
+}
+
+fn forty_items(host: Host, long: bool) {
     const ITEMS: u8 = 40;
     let (mut rig, _) = Scene {
         items: ITEMS,
-        ..Scene::new(Host::Dropdown, true)
+        long,
+        ..Scene::new(host, true)
     }
     .rig();
+    // How many targets come before the first item (none in the dropdown's overlay; the trigger in a layer's menu).
+    rig.named(Home, false);
+    let base = focused(&mut rig)[0];
     let ring_height = {
         // Item 0's ring, not near an edge.
         rig.named(Home, false);
@@ -723,7 +753,8 @@ fn forty_items_end_then_down_wraps_and_each_focused_item_is_in_view() {
         // The frame as the key left it, before any operation (an operation on the overlay
         // brings the focused item into view again, which would hide a walk that did not).
         let as_left = shot(rig);
-        let at = focused(rig)[0];
+        let target = focused(rig)[0];
+        let at = target - base;
         assert_eq!(at, want, "{label}: item {at}, wanted {want}");
         let shown = shot(rig);
         assert!(
@@ -732,7 +763,7 @@ fn forty_items_end_then_down_wraps_and_each_focused_item_is_in_view() {
         );
         rig.focus_at(usize::MAX);
         let plain = shot(rig);
-        rig.focus_at(at);
+        rig.focus_at(target);
         let (centre, height) = changed_box(&shown, &plain)
             .unwrap_or_else(|| panic!("{label}: item {at} is focused and no ring is drawn"));
         assert!(
@@ -744,6 +775,15 @@ fn forty_items_end_then_down_wraps_and_each_focused_item_is_in_view() {
             "{label}: ring at y = {:.0}",
             centre.y
         );
+        // The walk scrolls by the least that shows the item: the last one, reached with End, is at the foot of the list, which only holds
+        // if the walk laid the list out in the room the overlay has (a walk in another room scrolls to another place).
+        if long && (label == "End" || (label.starts_with("held") && want >= 20)) {
+            assert!(
+                centre.y > 400.0,
+                "{label}: the focused item's ring is at y = {:.0}, not at the foot of the list",
+                centre.y
+            );
+        }
         println!("- {label}: item {at}, ring at y = {:.0}", centre.y);
     };
     let last = usize::from(ITEMS) - 1;
@@ -763,7 +803,7 @@ fn forty_items_end_then_down_wraps_and_each_focused_item_is_in_view() {
     // Enter presses the focused one.
     rig.messages.clear();
     rig.enter();
-    let pressed = focused(&mut rig)[0] as u8;
+    let pressed = (focused(&mut rig)[0] - base) as u8;
     assert_eq!(rig.messages, vec![item_pressed(pressed)]);
 }
 

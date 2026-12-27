@@ -53,6 +53,8 @@ pub mod field;
 pub mod mark_sites;
 pub mod marks;
 #[cfg(all(feature = "widgets", feature = "design"))]
+pub mod open_list;
+#[cfg(all(feature = "widgets", feature = "design"))]
 pub mod par;
 #[cfg(feature = "widgets")]
 pub mod removal;

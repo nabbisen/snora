@@ -41,6 +41,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   **A toast that is alone in its window** keeps focus on its × when Tab is pressed again, and waits until it is closed or the reader clicks
   elsewhere (before, a second Tab let go of it, and the toast then ran out). With any other control in the window, Tab moves on as before.
 
+- **In an open list, an item is the whole row (RFC-162).** A select's list, a header's dropdown and a menu in a layer of its own drew each
+  item as wide as its own label, so beside a short label there was no item. **Every row is now as wide as the list, and the list is
+  no wider than before:** it is as wide as its longest label's row, and no label moves. Nothing is set and nothing is called: the
+  rows are different.
+
 ### Removed
 
 - **`FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place`,** deprecated in 0.75.0 and announced for this release
