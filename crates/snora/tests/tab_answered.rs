@@ -421,7 +421,7 @@ fn without_the_wrapper_each_window_keeps_the_limit_it_had() {
 // ---------------------------------------------------------------------------------------------
 
 /// What the key leaves focused, press by press, counted without the operation (which goes round by the same code): from nothing, the
-/// `k`th press of Tab is on target `(k - 1) % n` and of Shift+Tab on `(n - k % n) % n`; and from the first, Shift+Tab is the last, and
+/// `k`th press of Tab is on target `(k - 1) % n` and of Shift+Tab on `(2 * n - k % n) % n`; and from the first, Shift+Tab is the last, and
 /// from the last, Tab is the first. **After every press exactly one target has focus,** and every press is taken.
 fn goes_round(name: &str, scene: &dyn Fn() -> Element<'static, Msg>) {
     let mut rig = Rig::new(scene());
