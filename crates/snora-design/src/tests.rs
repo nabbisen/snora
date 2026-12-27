@@ -990,13 +990,6 @@ fn light_aaa_focus_is_its_own_accent() {
         aaa.palette.focus, light.palette.focus,
         "light_aaa's focus is Light's own, but its accent darkened: they have diverged"
     );
-    // The deprecated field is still filled by the preset (0.75 to 0.78), so a read of it returns the color drawn.
-    #[allow(deprecated)]
-    let ring_color = aaa.focus.ring_color;
-    assert_eq!(
-        ring_color, aaa.palette.focus,
-        "the focus-ring token does not follow the palette's focus"
-    );
 }
 
 /// `dark_aaa` is untouched: its focus is Dark's, and was never its accent.

@@ -306,7 +306,7 @@ fn edge_pixels(img: &Img, b: Rectangle) -> (usize, [u8; 3]) {
 /// the design path (the high-contrast presets draw it wider, for low vision) and the theme's text color at 2 px on the engine path;
 /// the field's focused edge is that ring's color and that ring's width, so a focused field shows no less than any focused control.
 /// The color is `palette.focus` where it holds 4.5:1 against the page, and black or white where it does not (the ring's own rule,
-/// RFC-114 Unit 3b; the color is `palette.focus` from 0.75, RFC-153, and was `focus.ring_color` before), and the edge is as wide as `ring_width`, which grows with the text scale.
+/// RFC-114 Unit 3b; the color is `palette.focus` from 0.75, RFC-153, and was a color field of `FocusTokens` before), and the edge is as wide as `ring_width`, which grows with the text scale.
 ///
 /// **The reader is shown able to fail** by `a_focused_edge_of_two_px_fails_the_ring_width` (below): the old 2 px accent edge reads
 /// 2 px on a 3 px preset, and the color of the accent on a preset whose ring is not the accent.

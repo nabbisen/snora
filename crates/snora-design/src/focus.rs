@@ -1,7 +1,5 @@
 //! Visible-focus styling tokens ([`FocusTokens`]).
 
-use crate::Color;
-
 /// Tokens describing a focus ring.
 ///
 /// These are design *vocabulary*, with a **present-day audience**: any
@@ -13,7 +11,7 @@ use crate::Color;
 /// is **drawn and checked** there at 4.5:1). That is not blocked by iced 0.14.
 ///
 /// **The geometry is here; the color is `palette.focus`.** [`FocusTokens::ring_width`] and [`FocusTokens::ring_offset`] are the
-/// ring's width and offset. (`ring_color` is deprecated since 0.75 and removed in 0.78.)
+/// ring's width and offset.
 ///
 /// **[`FocusTokens::ring_width`] maps directly; [`FocusTokens::ring_offset`] does not.** `iced::Border` carries exactly `color`, `width` and `radius` — there
 /// is no offset — so a ring drawn *outside* the control's edge is not
@@ -56,36 +54,4 @@ pub struct FocusTokens {
     /// as its fill is the same button, a little larger. Measured in a frame, on both paths,
     /// by snora's own tests.
     pub ring_offset: f32,
-    /// Focus-ring color. **Deprecated since 0.75, and not drawn: the ring is [`Palette::focus`](crate::Palette::focus).**
-    ///
-    /// The presets still fill it with `palette.focus`, so a read of it on a preset returns the color drawn; setting it changes
-    /// nothing. It is removed in 0.78.
-    #[deprecated(
-        since = "0.75.0",
-        note = "Not drawn from 0.75: the ring is `palette.focus`. Removed in 0.78."
-    )]
-    pub ring_color: Color,
 }
-
-impl FocusTokens {
-    /// Constructs focus tokens from a width, offset, and ring color.
-    ///
-    /// **Deprecated since 0.75:** the color is `palette.focus`, and the ring's color given here is not drawn.
-    #[deprecated(
-        since = "0.75.0",
-        note = "Copy a preset's `focus` and set its fields; the color is `palette.focus`. Removed in 0.78."
-    )]
-    #[must_use]
-    pub const fn new(ring_width: f32, ring_offset: f32, ring_color: Color) -> Self {
-        // The deprecated field is still filled until it is removed.
-        #[allow(deprecated)]
-        Self {
-            ring_width,
-            ring_offset,
-            ring_color,
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests;

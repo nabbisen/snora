@@ -64,8 +64,8 @@ pub struct Palette {
     /// Foreground used on top of `info`.
     pub info_text: Color,
 
-    /// The focus ring's color: **drawn, and checked at 4.5:1** (from 0.75; `FocusTokens::ring_color` was drawn until then, and this
-    /// was only checked).
+    /// The focus ring's color: **drawn, and checked at 4.5:1** (from 0.75; until then the ring was drawn from a color field of
+    /// `FocusTokens`, and this was only checked).
     ///
     /// Every snora control's ring and the text input's focused edge are this color where it holds 4.5:1 against what is behind
     /// them, and black or white where it does not; [`Palette::check`] holds it to that 4.5:1 on the three neutral surfaces, so the

@@ -134,8 +134,8 @@ pub(crate) use snora_interaction::contrast::readable_text;
 /// unstyled path and the design path build a control by the same call and
 /// differ only in what they hand it. The unstyled path has no tokens, so
 /// it has no minimum token (`0` means none: 24 px and 1.5 x text still
-/// apply) and the ring's literals, which match `FocusTokens::new(2.0,
-/// 2.0, ..)`. The design path reads all four from `Tokens`.
+/// apply) and the ring's literals, which match a `FocusTokens` of width
+/// 2.0 and offset 2.0. The design path reads all four from `Tokens`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ControlGeometry {
     /// `Tokens::targets.min`; `0.0` on the unstyled path.

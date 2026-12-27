@@ -4,7 +4,7 @@
 //!
 //! * **T-1, the ring is the color set.** A design control's ring (a design button of each kind, a notice's action, a filter chip,
 //!   and `snora::design::control`) is drawn in the color of `palette.focus`, on every preset, where that color reads against what
-//!   is behind it (4.5:1: the draw rule, `readable_text`). Until 0.75 the ring was drawn from `focus.ring_color` and `palette.focus`
+//!   is behind it (4.5:1: the draw rule, `readable_text`). Until 0.75 the ring was drawn from a color field of `FocusTokens` and `palette.focus`
 //!   was read only by the presets, to fill it.
 //! * **T-2, the check and the drawing agree.** A focus color at about 4.0:1 is **reported** by `Palette::check` (`focus`) and **not
 //!   drawn** (black or white is drawn in its place); one at about 4.6:1 is **not reported** and **is drawn**. Until 0.75 the check

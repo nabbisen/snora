@@ -98,10 +98,7 @@ fn text_roles() -> Vec<Field> {
     v
 }
 
-/// The colors: each channel of every palette role (the focus ring's color is `palette.focus`, from 0.75), and of the deprecated
-/// `focus.ring_color`, which is set here to show that a bad number in it still draws (it is not read: `NEVER_READ`).
-// `ring_color` is deprecated since 0.75 (RFC-153) and removed in 0.78: this list names it so that a bad value in it is still tried.
-#[allow(deprecated)]
+/// The colors: each channel of every palette role (the focus ring's color is `palette.focus`, from 0.75).
 fn color_channels() -> Vec<Field> {
     let mut v: Vec<Field> = Vec::new();
     macro_rules! color {
@@ -136,7 +133,6 @@ fn color_channels() -> Vec<Field> {
     color!(palette.info);
     color!(palette.info_text);
     color!(palette.focus);
-    color!(focus.ring_color);
     v
 }
 
@@ -162,9 +158,8 @@ const TEXT_BAD: [(&str, f32); 6] = [
 
 /// The fields no snora crate reads, so that no frame can show them: `no_snora_crate_reads_the_fields_no_frame_shows` holds that to
 /// the source. (`palette.text_muted` left this list in 0.71: an unavailable radio option's label is drawn from it, RFC-146.
-/// `palette.focus` left it in 0.75, RFC-153: the ring and the text input's focused edge are drawn from it, and `focus.ring_color`,
-/// deprecated and not drawn, took its place.)
-const NEVER_READ: [&str; 3] = ["spacing.xl", "spacing.xxl", "focus.ring_color"];
+/// `palette.focus` left it in 0.75, RFC-153: the ring and the text input's focused edge are drawn from it.)
+const NEVER_READ: [&str; 2] = ["spacing.xl", "spacing.xxl"];
 
 // ---- the drawn steps ---------------------------------------------------------------------------------------------------------------
 
@@ -600,7 +595,7 @@ fn no_snora_crate_reads_the_fields_no_frame_shows() {
                             break;
                         }
                         let code = line.split("//").next().unwrap_or("");
-                        for needle in [".spacing.xl", ".spacing.xxl", "focus.ring_color"] {
+                        for needle in [".spacing.xl", ".spacing.xxl"] {
                             let hit = code.match_indices(needle).any(|(at, _)| {
                                 // `.spacing.xl` must not match `.spacing.xl` inside `.spacing.xxl`'s neighbour: the next character
                                 // ends the name.
