@@ -45,6 +45,11 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   item as wide as its own label, so beside a short label there was no item. **Every row is now as wide as the list, and the list is
   no wider than before:** it is as wide as its longest label's row, and no label moves (but one under RTL, see Fixed). Nothing is set and nothing is called: the
   rows are different.
+- **A menu's row shows a highlight under the pointer and while it is pressed, as a select's row does (RFC-162).** A header's dropdown and a
+  menu in a layer of its own drew an item the same at rest, under the pointer and pressed, so the pointer on a row showed nothing. The
+  item now takes the look of a select's row, from one function that both lists use: the theme's own tiers on the engine path, the tokens'
+  tint (`snora_style::form::row`) on the design path. The row with keyboard focus keeps its ring, and a pointer on another row shows
+  its highlight at the same time. The public `menu_button_style` is unchanged, and a menu's title still uses it.
 
 ### Removed
 

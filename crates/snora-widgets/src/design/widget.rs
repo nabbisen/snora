@@ -187,6 +187,7 @@ fn header_geometry(tokens: &Tokens) -> HeaderGeometry {
         menu_gap: crate::sound::length(tokens.spacing.sm),
         menu_label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
+        menu_row: crate::row_look::RowLook::of_tokens(tokens),
     }
 }
 

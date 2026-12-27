@@ -41,6 +41,7 @@ mod form;
 mod header;
 mod icon;
 mod menu;
+mod row_look;
 mod sidebar;
 #[cfg(feature = "design")]
 mod sound;

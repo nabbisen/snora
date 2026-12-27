@@ -54,6 +54,7 @@ use snora_interaction::{
 
 use crate::direction::LogicalRow;
 use crate::menu::{dropdown_card, scrollbar_style};
+use crate::row_look::RowLook;
 use crate::style::{BUTTON_DEFAULT_PADDING, ControlGeometry, control, page_background};
 use crate::whole_rows::{StartPinned, WholeRows};
 
@@ -153,7 +154,7 @@ impl Skin {
                 let page = page_background(theme);
                 let ep = theme.extended_palette();
                 // What a mark is drawn against: the page, and the tints a hovered and a pressed row
-                // put behind it (the theme's own `weak` and `strong` tiers, as `unstyled_row` draws).
+                // put behind it (the theme's own `weak` and `strong` tiers, as `RowLook` draws).
                 let behind = engine_behind(theme);
                 // Each held against **all three** by the rule the ring uses: the theme's own color
                 // where it reads, and the stronger of black and white where it does not. The outline is
@@ -200,12 +201,9 @@ impl Skin {
     /// The control's row style: nothing at rest, a tint of the label's own color hovered and pressed.
     fn row_style(&self) -> RowStyle {
         match &self.look {
-            Look::Unstyled => Box::new(unstyled_row),
+            Look::Unstyled => Box::new(RowLook::Theme.style()),
             #[cfg(feature = "design")]
-            Look::Designed(t) => {
-                let t = Rc::clone(t);
-                Box::new(move |_theme, status| snora_style::form::row(&t, status))
-            }
+            Look::Designed(t) => Box::new(RowLook::of_tokens(t).style()),
         }
     }
 
@@ -450,32 +448,6 @@ fn designed_unavailable_label(t: &snora_design::Tokens) -> Color {
         .map(|step| mix(muted, primary, step as f32 / 100.0))
         .find(|c| holds(&behind, *c))
         .unwrap_or_else(|| stronger_pole(hardest(&behind, primary)))
-}
-
-/// The engine path's row style: nothing at rest, the theme's own `weak` and `strong` tiers (with
-/// the text iced pairs with them) hovered and pressed.
-fn unstyled_row(theme: &Theme, status: button::Status) -> button::Style {
-    let ep = theme.extended_palette();
-    let (background, text_color) = match status {
-        button::Status::Active => (None, ep.background.base.text),
-        button::Status::Hovered => (
-            Some(Background::Color(ep.background.weak.color)),
-            ep.background.weak.text,
-        ),
-        button::Status::Pressed => (
-            Some(Background::Color(ep.background.strong.color)),
-            ep.background.strong.text,
-        ),
-        // Not faded (RFC-150 R-4): the five draw a disabled label at its own level, and nothing here is dimmed.
-        button::Status::Disabled => (None, ep.background.base.text),
-    };
-    button::Style {
-        background,
-        text_color,
-        border: Border::default().rounded(4.0),
-        shadow: iced::Shadow::default(),
-        snap: true,
-    }
 }
 
 /// The outline every mark has: 1 px in `border`.

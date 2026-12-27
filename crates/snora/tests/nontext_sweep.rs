@@ -2390,11 +2390,22 @@ const CHANGED_ON_PURPOSE: [&str; 5] = [
 /// pressed cell held. The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
 const CHANGED_BY_THE_PRESSED_RING: [&str; 1] = ["selected chip vs its surface"];
 
+/// **The hovered and pressed cells RFC-162 A-1 changes on purpose**, which the table leaves out: a menu's item now draws the highlight a
+/// select's row has under the pointer and pressed, so the icon of an item in an open header menu is read against that fill and not the
+/// page's. **12 cells moved** (the one subject, hovered and pressed, on the six presets that draw an icon there); every other cell held.
+/// The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
+const CHANGED_BY_THE_ROW_HIGHLIGHT: [&str; 1] = ["glyph (icon) \"@\" in header with an open menu"];
+
+fn changed_by_the_row_highlight(subject: &str, state: &str) -> bool {
+    (state == "hovered" || state == "pressed") && CHANGED_BY_THE_ROW_HIGHLIGHT.contains(&subject)
+}
+
 fn in_the_table(c: &Cell) -> bool {
     c.direction == LayoutDirection::Ltr
         && exception_of(&c.subject).is_none()
         && !CHANGED_ON_PURPOSE.iter().any(|p| c.subject.starts_with(p))
         && !(c.state == "pressed" && CHANGED_BY_THE_PRESSED_RING.contains(&c.subject.as_str()))
+        && !changed_by_the_row_highlight(&c.subject, c.state)
 }
 
 fn key(c: &Cell) -> String {
@@ -2429,7 +2440,9 @@ fn nothing_that_passes_moves() {
     for line in TABLE.lines() {
         let f: Vec<&str> = line.split('\t').collect();
         assert_eq!(f.len(), 6, "a row of the table: {line:?}");
-        if f[3] == "pressed" && CHANGED_BY_THE_PRESSED_RING.contains(&f[1]) {
+        if (f[3] == "pressed" && CHANGED_BY_THE_PRESSED_RING.contains(&f[1]))
+            || changed_by_the_row_highlight(f[1], f[3])
+        {
             continue;
         }
         before.insert(

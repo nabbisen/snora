@@ -28,6 +28,7 @@ use crate::flow_row::FlowRow;
 use snora_core::{LayoutDirection, Menu, MenuAction};
 
 use crate::menu::{MenuGeometry, build_menu};
+use crate::row_look::RowLook;
 use crate::style::{ControlGeometry, chrome_container_style_with_radius};
 
 /// Geometry parameters [`build_header`] takes, letting [`app_header`]
@@ -58,6 +59,8 @@ pub(crate) struct HeaderGeometry {
     pub(crate) menu_gap: f32,
     /// Forwarded to each menu's controls (RFC-116).
     pub(crate) control: ControlGeometry,
+    /// Forwarded to each menu's items (RFC-162 A-1).
+    pub(crate) menu_row: RowLook,
 }
 
 impl HeaderGeometry {
@@ -73,6 +76,7 @@ impl HeaderGeometry {
             menu_gap: MenuGeometry::unstyled().gap,
             menu_label_size: MenuGeometry::unstyled().label_size,
             control: ControlGeometry::unstyled(),
+            menu_row: RowLook::Theme,
         }
     }
 }
@@ -171,6 +175,7 @@ where
                 control: geometry.control,
                 anchored: Some(direction == LayoutDirection::Rtl),
                 direction,
+                row: geometry.menu_row,
             },
             Some(place),
         );

@@ -936,8 +936,11 @@ fn a_tall_dropdown_scrolls_and_the_focused_item_is_in_view() {
         // The whole ring is in view, not only part of it: the same height as item 0's,
         // which is not near an edge (a ring cut by the card's edge is shorter).
         let whole = *whole_ring.get_or_insert(height);
+        // Up to 2 px shorter than item 0's: an item that the walk has put flush with the foot of the card has its ring cut by the card's
+        // edge by a pixel or so (measured: 39 px against 40 with the item style of origin/main, 38 with a row's rounded ring, RFC-162 A-1).
+        // A ring cut by more than that is the fault this reads for.
         assert!(
-            height.abs_diff(whole) <= 1,
+            height.abs_diff(whole) <= 2,
             "item {k}: the ring is {height} px tall, item 0's is {whole}: part of it is cut off"
         );
         assert!(
@@ -1579,8 +1582,8 @@ mod whole_rows {
 #[cfg(feature = "design")]
 mod open_card {
     use super::common::open_list::{
-        Case, Kind, card_of, differing, frame_of, list_card_of, named_points, outcome, page_region,
-        rig, rig_on, right, rows_in, tokens_of,
+        Case, Kind, card_of, differing, differing_outside, frame_of, list_card_of, named_points,
+        outcome, page_region, rig, rig_on, right, rows_in, tokens_of,
     };
     use super::*;
     use iced::{Point, mouse};
@@ -1833,7 +1836,7 @@ mod open_card {
                     r.point_at(Some(Point::new(1.0, c.size.height - 1.0)));
                     let quiet = frame_of(&mut r);
                     r.point_at(Some(p));
-                    differing(&quiet, &frame_of(&mut r), c.size, region)
+                    differing_outside(&quiet, &frame_of(&mut r), c.size, region, card)
                 };
                 assert!(
                     opened(&c.clone().closed()) > 0,
@@ -1888,5 +1891,244 @@ mod open_card {
                 }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// RFC-162 A-1: a menu's row has the highlight a select's row has.
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "design")]
+mod highlight {
+    use super::common::open_list::{
+        Case, Kind, card_of, change_box, contrast_of, frame_with, pixel, rig_on, right,
+        row_targets, tokens_of,
+    };
+    use super::*;
+    use iced::{Point, Theme};
+
+    /// The two paths: the engine's, drawn with the host's theme, and the design path's, with a preset's tokens.
+    fn paths() -> Vec<(String, Option<&'static snora::design::Tokens>, Theme)> {
+        let mut out = vec![
+            ("engine light".to_owned(), None, Theme::Light),
+            ("engine dark".to_owned(), None, Theme::Dark),
+        ];
+        for (name, _) in super::common::par::presets() {
+            let t = tokens_of(name);
+            out.push((format!("design {name}"), Some(t), snora::design::theme(t)));
+        }
+        out
+    }
+
+    /// Which kinds draw on which path: the layer's menu has no design variant, the header's and the select's have both.
+    fn kinds_of(design: bool) -> Vec<Kind> {
+        if design {
+            vec![Kind::Select, Kind::Header]
+        } else {
+            vec![Kind::Select, Kind::Header, Kind::ContextLayer]
+        }
+    }
+
+    fn inside(b: Rectangle, row: Rectangle, slack: f32) -> bool {
+        b.x >= row.x - slack
+            && b.y >= row.y - slack
+            && right(b) <= right(row) + slack
+            && b.y + b.height <= row.y + row.height + slack
+    }
+
+    fn covers(b: Rectangle, row: Rectangle, slack: f32) -> bool {
+        b.x <= row.x + slack
+            && b.y <= row.y + slack
+            && right(b) >= right(row) - slack
+            && b.y + b.height >= row.y + row.height - slack
+    }
+
+    /// **What a click chooses, the highlight and the ring are one rectangle** (RFC-162 A-1), read from the frame. The pointer on the end
+    /// edge of a short label's row (beside the word) draws the highlight over the whole row, and only it; the keyboard's focus on
+    /// another row draws its ring around that row and no other; with both the two are seen; and where they are one row the ring reads
+    /// against the highlight (3:1).
+    #[test]
+    fn the_highlight_the_ring_and_what_a_click_chooses_are_one_rectangle() {
+        let mut ring_failures: Vec<String> = Vec::new();
+        for (path, design, theme) in paths() {
+            for kind in kinds_of(design.is_some()) {
+                for dir in [LayoutDirection::Ltr, LayoutDirection::Rtl] {
+                    let c = Case::new(kind, true).dir(dir);
+                    let name = format!("{path} {}", c.name());
+                    let mut r = rig_on(&c, design);
+                    let card = card_of(&mut r).expect("a card");
+                    let rows = row_targets(&mut r, card);
+                    assert_eq!(rows.len(), 3, "{name}: three rows");
+                    let away = Point::new(1.0, c.size.height - 1.0);
+                    let end_of =
+                        |row: Rectangle| Point::new(right(row) - 3.0, row.y + row.height / 2.0);
+                    let (_, row0) = rows[0];
+                    let (idx2, row2) = rows[2];
+                    r.point_at(Some(away));
+                    let rest = frame_with(&mut r, &theme);
+                    // The pointer beside the short label of row 0.
+                    r.point_at(Some(end_of(row0)));
+                    let hovered = frame_with(&mut r, &theme);
+                    let b = change_box(&rest, &hovered, c.size, card)
+                        .unwrap_or_else(|| panic!("{name}: the pointer on row 0 changed nothing"));
+                    assert!(
+                        covers(b, row0, 1.5) && inside(b, row0, 1.5),
+                        "{name}: the highlight {b:?} is not row 0 {row0:?}"
+                    );
+                    // Focus on row 2, the pointer away.
+                    r.point_at(Some(away));
+                    r.focus_at(idx2);
+                    let ringed = frame_with(&mut r, &theme);
+                    let b = change_box(&rest, &ringed, c.size, card)
+                        .unwrap_or_else(|| panic!("{name}: focus on row 2 draws no ring"));
+                    // A menu in a layer of its own is drawn in a scroller that clips the ring at its sides and its foot (as it did before this
+                    // RFC): there the ring is the strip above the row; elsewhere it surrounds the row.
+                    let at_row2 = if kind == Kind::ContextLayer {
+                        (b.y + b.height - row2.y).abs() <= 5.0 && b.y > row0.y + row0.height
+                    } else {
+                        covers(b, row2, 1.5)
+                    };
+                    assert!(
+                        at_row2 && b.y > row0.y + row0.height,
+                        "{name}: the ring {b:?} is not at row 2 {row2:?} alone"
+                    );
+                    let ring_at = (row2.x + row2.width / 2.0, b.y + 1.0);
+                    // Both at once, on two rows: both are seen.
+                    r.point_at(Some(end_of(row0)));
+                    let both = frame_with(&mut r, &theme);
+                    assert_ne!(
+                        pixel(&both, c.size, end_of(row0).x, end_of(row0).y),
+                        pixel(&rest, c.size, end_of(row0).x, end_of(row0).y),
+                        "{name}: the highlight is lost when another row has focus"
+                    );
+                    assert_eq!(
+                        pixel(&both, c.size, ring_at.0, ring_at.1),
+                        pixel(&ringed, c.size, ring_at.0, ring_at.1),
+                        "{name}: the ring is lost under the pointer on another row"
+                    );
+                    // One row: the pointer on the focused row. The ring against the highlight beside it.
+                    r.point_at(Some(end_of(row2)));
+                    let one = frame_with(&mut r, &theme);
+                    let ring = pixel(&one, c.size, ring_at.0, ring_at.1);
+                    let fill = pixel(&one, c.size, end_of(row2).x, end_of(row2).y);
+                    assert_ne!(
+                        fill,
+                        pixel(&rest, c.size, end_of(row2).x, end_of(row2).y),
+                        "{name}: the focused row under the pointer shows no highlight"
+                    );
+                    let against_fill = contrast_of(ring, fill);
+                    if against_fill < 3.0 {
+                        ring_failures.push(format!(
+                            "{name}: the ring {ring:?} reads {against_fill:.2}:1 against the highlight {fill:?}"
+                        ));
+                    }
+                }
+            }
+        }
+        assert!(
+            ring_failures.is_empty(),
+            "{} cells:\n{}",
+            ring_failures.len(),
+            ring_failures.join("\n")
+        );
+    }
+
+    /// The text on the highlight: **the label's ink holds the level of its preset on the row's own fill at rest, under the pointer and
+    /// pressed**, on both paths, for every preset (4.5, and 7 where the preset's own table says so) and every host theme the engine
+    /// path draws (4.5), and the highlight is a visible step from rest (the sum of the three channels moves by 12 or more).
+    #[test]
+    fn the_label_holds_its_level_on_the_highlight_in_every_state() {
+        const LEVELS: [(&str, f32); 8] = [
+            ("light", 4.5),
+            ("dark", 4.5),
+            ("light_aaa", 7.0),
+            ("dark_aaa", 7.0),
+            ("high_contrast_light", 7.0),
+            ("high_contrast_dark", 7.0),
+            ("soft_light", 4.5),
+            ("soft_dark", 4.5),
+        ];
+        let mut cells = 0;
+        let mut failures = Vec::new();
+        let mut run = |path: String,
+                       design: Option<&'static snora::design::Tokens>,
+                       theme: Theme,
+                       floor: f32| {
+            for kind in kinds_of(design.is_some()) {
+                let c = Case::new(kind, true);
+                let mut r = rig_on(&c, design);
+                let card = card_of(&mut r).expect("a card");
+                let (_, row) = row_targets(&mut r, card)[0];
+                let (inner, mid) = (
+                    Point::new(row.x + 6.0, row.y + 2.0),
+                    Point::new(right(row) - 6.0, row.y + row.height / 2.0),
+                );
+                let mut seen: Vec<[u8; 3]> = Vec::new();
+                for state in ["rest", "hovered", "pressed"] {
+                    // A menu in a layer of its own has no surface: at rest its text is on the application's page, not on a fill of its own.
+                    if state == "rest" && kind == Kind::ContextLayer {
+                        continue;
+                    }
+                    r.left_button(false);
+                    r.point_at(Some(Point::new(1.0, c.size.height - 1.0)));
+                    if state != "rest" {
+                        r.point_at(Some(mid));
+                    }
+                    if state == "pressed" {
+                        r.left_button(true);
+                    }
+                    let f = frame_with(&mut r, &theme);
+                    let fill = pixel(&f, c.size, inner.x + row.width / 2.0, inner.y);
+                    // The ink: the pixel furthest in contrast from the fill, inside the row and 3 px in.
+                    let mut best = (1.0_f32, fill);
+                    for y in (row.y + 3.0) as usize..(row.y + row.height - 3.0) as usize {
+                        for x in (row.x + 3.0) as usize..(right(row) - 3.0) as usize {
+                            let p = pixel(&f, c.size, x as f32, y as f32);
+                            let k = contrast_of(p, fill);
+                            if k > best.0 {
+                                best = (k, p);
+                            }
+                        }
+                    }
+                    cells += 1;
+                    if best.0 < floor - 0.05 {
+                        failures.push(format!("{path} {kind:?} {state}: ink {:?} on {fill:?} is {:.2}:1, floor {floor}", best.1, best.0));
+                    }
+                    seen.push(fill);
+                }
+                let step = |a: [u8; 3], b: [u8; 3]| {
+                    a.iter()
+                        .zip(b)
+                        .map(|(x, y)| (i32::from(*x) - i32::from(y)).abs())
+                        .sum::<i32>()
+                };
+                if seen.windows(2).any(|w| step(w[0], w[1]) < 12) {
+                    failures.push(format!("{path} {kind:?}: the fills {seen:?} (rest, hovered, pressed) are not visible steps"));
+                }
+            }
+        };
+        for (name, _) in super::common::par::presets() {
+            let floor = LEVELS
+                .iter()
+                .find(|(n, _)| *n == name)
+                .unwrap_or_else(|| panic!("`{name}` is a new preset: say its level in LEVELS"))
+                .1;
+            let t = tokens_of(name);
+            run(
+                format!("design {name}"),
+                Some(t),
+                snora::design::theme(t),
+                floor,
+            );
+        }
+        for theme in Theme::ALL {
+            run(format!("engine {theme}"), None, theme.clone(), 4.5);
+        }
+        assert!(
+            failures.is_empty(),
+            "{} of {cells} cells:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
     }
 }

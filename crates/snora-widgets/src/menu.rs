@@ -14,6 +14,7 @@ use iced::{
     widget::{column, container, scrollable, text},
 };
 
+use crate::row_look::RowLook;
 use crate::whole_rows::{StartPinned, WholeRows};
 use snora_core::{LayoutDirection, Menu, MenuAction};
 pub(crate) use snora_interaction::scrollbar_style;
@@ -46,6 +47,9 @@ pub(crate) struct MenuGeometry {
     /// is at the start edge. The header passes its own; a bare [`render_menu`] is given
     /// one (RFC-133).
     pub(crate) direction: LayoutDirection,
+    /// How an item's row is drawn under the pointer and pressed: the look a select's row has (RFC-162 A-1). The title of the menu
+    /// keeps `menu_button_style`.
+    pub(crate) row: RowLook,
 }
 
 impl MenuGeometry {
@@ -57,6 +61,7 @@ impl MenuGeometry {
             control: ControlGeometry::unstyled(),
             anchored: None,
             direction: LayoutDirection::Ltr,
+            row: RowLook::Theme,
         }
     }
 }
@@ -195,7 +200,7 @@ where
                 snora_interaction::unwarned(
                     control(
                         btn_content,
-                        menu_button_style,
+                        geometry.row.style(),
                         geometry.control,
                         geometry.label_size,
                         page_background,

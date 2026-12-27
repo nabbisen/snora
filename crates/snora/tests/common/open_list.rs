@@ -518,6 +518,36 @@ pub fn differing(a: &[u8], b: &[u8], size: Size, region: Rectangle) -> usize {
     n
 }
 
+/// [`differing`] without the pixels inside `hole`: where the open list's own rows draw their highlight under the pointer (RFC-162 A-1),
+/// which is the list's own change and not the page's.
+pub fn differing_outside(
+    a: &[u8],
+    b: &[u8],
+    size: Size,
+    region: Rectangle,
+    hole: Rectangle,
+) -> usize {
+    let w = size.width as usize;
+    let (x0, x1) = (
+        region.x.max(0.0) as usize,
+        ((region.x + region.width) as usize).min(w),
+    );
+    let (y0, y1) = (
+        region.y.max(0.0) as usize,
+        ((region.y + region.height) as usize).min(size.height as usize),
+    );
+    let mut n = 0;
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let i = (y * w + x) * 4;
+            if a[i..i + 3] != b[i..i + 3] && !hole.contains(Point::new(x as f32, y as f32)) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
 /// **Points of an open list, named by what is under them** (not by their place in the tree): a row's middle, a row's end edge
 /// level with the first row (beside the label: before RFC-162 R-1 no row was there), the card's bottom-left corner and the middle of
 /// its bottom edge (the card's own ring, where no row is).
@@ -552,4 +582,77 @@ pub fn page_region(c: &Case, card: Rectangle) -> Rectangle {
         width: c.size.width - 16.0,
         height: 200.0,
     }
+}
+
+/// The frame as `theme` draws it (the engine path takes the host's theme; the design path `snora::design::theme(tokens)`).
+pub fn frame_with(r: &mut Rig<Msg>, theme: &Theme) -> Vec<u8> {
+    r.redraw();
+    r.frame_scaled(theme, 1.0)
+}
+
+/// The pixel at (`x`, `y`) of a frame of `size`.
+pub fn pixel(frame: &[u8], size: Size, x: f32, y: f32) -> [u8; 3] {
+    let i = (y as usize * size.width as usize + x as usize) * 4;
+    [frame[i], frame[i + 1], frame[i + 2]]
+}
+
+/// The box that holds every pixel of `region` that differs between two frames, if any does.
+pub fn change_box(a: &[u8], b: &[u8], size: Size, region: Rectangle) -> Option<Rectangle> {
+    let w = size.width as usize;
+    let (x0, x1) = (
+        region.x.max(0.0) as usize,
+        ((region.x + region.width) as usize).min(w),
+    );
+    let (y0, y1) = (
+        region.y.max(0.0) as usize,
+        ((region.y + region.height) as usize).min(size.height as usize),
+    );
+    let (mut lx, mut ly, mut hx, mut hy) = (usize::MAX, usize::MAX, 0, 0);
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let i = (y * w + x) * 4;
+            if a[i..i + 3] != b[i..i + 3] {
+                (lx, ly, hx, hy) = (lx.min(x), ly.min(y), hx.max(x), hy.max(y));
+            }
+        }
+    }
+    (lx != usize::MAX).then(|| Rectangle {
+        x: lx as f32,
+        y: ly as f32,
+        width: (hx - lx + 1) as f32,
+        height: (hy - ly + 1) as f32,
+    })
+}
+
+/// WCAG contrast of two 8-bit colors, written here and not taken from the code under test.
+pub fn contrast_of(a: [u8; 3], b: [u8; 3]) -> f32 {
+    let lum = |c: [u8; 3]| {
+        let f = |v: u8| {
+            let v = f32::from(v) / 255.0;
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+    };
+    let (la, lb) = (lum(a), lum(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// The rows of an open list as `(index among the focus targets, bounds)`, in the order they are drawn.
+pub fn row_targets(r: &mut Rig<Msg>, card: Rectangle) -> Vec<(usize, Rectangle)> {
+    r.targets()
+        .into_iter()
+        .enumerate()
+        .filter(|(_, t)| {
+            let b = t.bounds;
+            b.y >= card.y - 1.0
+                && b.y + b.height <= card.y + card.height + 1.0
+                && b.x >= card.x - 1.0
+                && b.width > 2.0
+        })
+        .map(|(i, t)| (i, t.bounds))
+        .collect()
 }
