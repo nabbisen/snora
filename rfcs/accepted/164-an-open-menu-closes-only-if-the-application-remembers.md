@@ -1,6 +1,7 @@
 # RFC-164 — An open menu closes only if the application remembers to say how
 
-**Status.** Proposed 2026-12-27 (architect).
+**Status.** Accepted 2026-12-27 (owner): "Accepted as recommended." Q-1 as suggested: Unit 0 measures, and the final rule comes back to the owner. Unit 0: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
+**Amended the same day (architect),** by the check against the owner's principles: see A-1.
 
 **Raised.** By RFC-162's Unit 0, which measured what a press outside an open list does.
 
@@ -34,6 +35,13 @@
 
 **R-3. `on_close_menus` works as it does today where it is set,** and is what is published then. It stays the way to close a menu that the application draws in `header_menu` or `context_menu`, for which snora has no message of its own.
 
+**A-1. Which message a header menu publishes is open again.** R-1 says `MenuPressed`. The check found two things against it:
+- **It would not be true.** Its documentation says "the menu header was pressed", and an application would hear it when nobody pressed the header.
+- **It is not safe to send twice.** Applications answer it by toggling, as snora's own guide shows. Measured on 0.77.0, with `MenuPressed` as the close message: two Escapes that arrive before the application has rebuilt publish it twice, and the menu
+  is **open** again. A select's `on_open_change(false)` has neither fault: it says what is meant, and saying it twice changes nothing.
+
+Unit 0 compares the ways, and the owner rules. **The aim does not change:** an open list closes by a press outside it and by Escape, with nothing to wire.
+
 ## What was weighed and not chosen
 
 - **A warning in a debug build.** It leaves the trap in place. RFC-148 and RFC-161 refused the same.
@@ -47,7 +55,8 @@
   2. **An application that leaves the page live on purpose,** a menu opened by hovering for one (the menus guide allows it). What does it lose?
   3. How the engine learns that the open list has a message of its own. The overlay cannot see whether `on_close_menus` is set. No public name.
   4. Two lists open at once; a list in a dialog; the title of another menu pressed while one is open.
-  5. A context menu made by `render_menu`: does it have such a message too?
+  5. **The header menu's message (A-1).** `MenuPressed`, sent at most once until the application has rebuilt; a new `MenuAction` that says what it means; or a better way, if there is one.
+  6. A context menu made by `render_menu`: does it have such a message too?
 - **Unit 1:** R-1 to R-3, with the book.
 
 ## Checked against the owner's principles
@@ -55,7 +64,7 @@
 - **Accessible by default:** Escape closes every menu that snora draws, in every application.
 - **Safe:** a press meant to close a list never presses something else.
 - **No opt-in trap:** the last thing to remember for a menu goes away.
-- **Less is more:** no new name and no setting; most applications can drop a message.
+- **Less is more:** no setting. Whether a new name is needed for the header menu is A-1's question.
 - **No two ways to do one thing: a cost, named.** Where `on_close_menus` is set, it is published; where it is not, the list's own message is. The reader sees one behaviour either way.
 - **Correspondence:** the migration guide is enough, unless Unit 0 finds an application that loses something.
 

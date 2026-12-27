@@ -1,6 +1,7 @@
 # RFC-162 — An open list lets clicks through between its items
 
 **Status.** Accepted 2026-12-27 (owner): "Accepted." Q-1 and Q-2 as suggested. Unit 0: `rfcs/handoffs/162-an-open-list-lets-clicks-through/unit0-handoff.md`. Proposed the same day (architect).
+**Amended 2026-12-27 after Unit 0 (owner): "Accepted as recommended."** Unit 1: `rfcs/handoffs/162-an-open-list-lets-clicks-through/unit1-handoff.md`.
 
 **Raised.** By knotra, 2026-12-27, on 0.72, for the select. Reproduced the same day on 0.77.0, for the select and for a header's menu.
 
@@ -39,6 +40,15 @@ Right to left gives the same within 7 clicks.
 **R-3. It holds for every list snora draws,** with and without `on_close_menus`: the select, a header's menu, and a menu in a layer of its own.
 
 **There is no setting, and an application changes nothing.**
+
+## Amended after Unit 0 (2026-12-27)
+
+Unit 0 showed that R-1 holds: in 144 of 144 cases every row is as wide as the card, and no card and no label moved. R-2 holds too. A wheel turn over a menu in a layer of its own stops reaching the page with R-1 alone.
+
+**A-1. A menu's row shows the same highlight as a select's.** R-1 says that the highlight is the row, and a menu's row had none: it looked the same at rest, under the pointer and pressed. It takes the style that a select's row has, on both paths. A menu's
+**title** does not change.
+
+**A-2. Under right-to-left, a header menu's labels stand at the start edge,** which is the right, as a select's do and as RFC-133 put the items of a menu in a layer. The header's dropdown had been missed. **It is the one place where a label moves.**
 
 ## What was weighed and not chosen
 
