@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use super::removal::Rig;
 use iced::widget::{button, column, container, scrollable, text, tooltip};
-use iced::{Alignment, Element, Length, Padding, Point, Rectangle, Size};
+use iced::{Alignment, Element, Length, Padding, Point, Rectangle, Size, Theme};
 use snora::design::{Tokens, widget as dw};
 use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem};
 
@@ -18,6 +18,7 @@ use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem};
 pub enum Msg {
     Page,
     CloseMenus,
+    CloseModals,
     Picked(String),
     Menu(MenuAction<u8, u8>),
     Open(bool),
@@ -51,6 +52,10 @@ pub struct Case {
     pub page_scroll: bool,
     /// Wheel/tooltip probes: a tooltip button as the page's first row.
     pub with_tip: bool,
+    /// The list is open (`false` is the premise's scene: the same page with nothing over it).
+    pub open: bool,
+    /// The select is in a dialog (`Kind::Select` only).
+    pub dialog: bool,
 }
 
 pub fn labels(v: &[&str]) -> Vec<String> {
@@ -93,6 +98,8 @@ impl Case {
             place: 0,
             page_scroll: false,
             with_tip: false,
+            open: true,
+            dialog: false,
         }
     }
     pub fn dir(mut self, d: LayoutDirection) -> Self {
@@ -117,6 +124,14 @@ impl Case {
     }
     pub fn scroll(mut self) -> Self {
         self.page_scroll = true;
+        self
+    }
+    pub fn closed(mut self) -> Self {
+        self.open = false;
+        self
+    }
+    pub fn in_dialog(mut self) -> Self {
+        self.dialog = true;
         self
     }
     pub fn tip(mut self) -> Self {
@@ -231,20 +246,33 @@ pub fn build(c: &Case, design: Option<&'static Tokens>) -> Element<'static, Msg>
             let sel: Element<'static, Msg> = match design {
                 None => snora::select(l.clone(), None::<&String>, Msg::Picked, dir)
                     .on_open_change(Msg::Open)
-                    .opened(true)
+                    .opened(c.open)
                     .into(),
                 Some(t) => snora::design::select(t, l.clone(), None::<&String>, Msg::Picked, dir)
                     .on_open_change(Msg::Open)
-                    .opened(true)
+                    .opened(c.open)
                     .into(),
             };
-            let body: Element<'static, Msg> = if c.place == 2 {
-                // the trigger at the bottom of the window, over the page rows
-                iced::widget::stack![page_rows(c), place_in_page(c, sel)].into()
+            if c.dialog {
+                // The select is the dialog's content, over the page rows; a press beyond the dialog is the dialog's backdrop's.
+                layout = AppLayout::new(page_rows(c))
+                    .dialog(snora::Dialog::new(
+                        // as short as the trigger: the list hangs out of the dialog's surface, over its backdrop
+                        container(sel)
+                            .padding(Padding::new(8.0))
+                            .height(Length::Fixed(56.0))
+                            .into(),
+                    ))
+                    .on_close_modals(Msg::CloseModals);
             } else {
-                column![place_in_page(c, sel), page_rows(c)].into()
-            };
-            layout = AppLayout::new(body);
+                let body: Element<'static, Msg> = if c.place == 2 {
+                    // the trigger at the bottom of the window, over the page rows
+                    iced::widget::stack![page_rows(c), place_in_page(c, sel)].into()
+                } else {
+                    column![place_in_page(c, sel), page_rows(c)].into()
+                };
+                layout = AppLayout::new(body);
+            }
         }
         Kind::Header => {
             let menus: Vec<Menu<u8, u8>> = (0..4)
@@ -255,14 +283,15 @@ pub fn build(c: &Case, design: Option<&'static Tokens>) -> Element<'static, Msg>
                 })
                 .collect();
             let active = if c.place == 1 { 3u8 } else { 0u8 };
+            let active = c.open.then_some(&active);
             let header = match design {
-                None => snora::widget::app_header("App", menus, &ON_MENU, Some(&active), None, dir),
-                Some(t) => dw::app_header(t, "App", menus, &ON_MENU, Some(&active), None, dir),
+                None => snora::widget::app_header("App", menus, &ON_MENU, active, None, dir),
+                Some(t) => dw::app_header(t, "App", menus, &ON_MENU, active, None, dir),
             };
             layout = AppLayout::new(page_rows(c)).header(header);
         }
         Kind::ContextLayer | Kind::HeaderLayer => {
-            let m = snora::widget::render_menu(menu(&l, 0), &ON_MENU, true, dir);
+            let m = snora::widget::render_menu(menu(&l, 0), &ON_MENU, c.open, dir);
             let ax = if dir == LayoutDirection::Ltr {
                 Alignment::Start
             } else {
@@ -321,6 +350,9 @@ pub fn outcome(msgs: &[Msg]) -> &'static str {
     let close = msgs
         .iter()
         .any(|m| matches!(m, Msg::CloseMenus | Msg::Open(false)));
+    if msgs.contains(&Msg::CloseModals) {
+        return "modal";
+    }
     match (item, page, close) {
         (true, false, false) => "item",
         (false, true, false) => "page",
@@ -334,6 +366,27 @@ pub fn outcome(msgs: &[Msg]) -> &'static str {
 pub fn card_of(r: &mut Rig<Msg>) -> Option<Rectangle> {
     r.scrollable_viewports()
         .into_iter()
+        .min_by(|a, b| (a.width * a.height).total_cmp(&(b.width * b.height)))
+}
+
+/// The open list's own card: the smallest scrollable viewport that holds at least three focus targets (its rows). `card_of` takes the
+/// smallest of all, which in a dialog is the dialog's own scroller round the trigger, not the list.
+pub fn list_card_of(r: &mut Rig<Msg>) -> Option<Rectangle> {
+    let targets: Vec<Rectangle> = r.targets().into_iter().map(|t| t.bounds).collect();
+    r.scrollable_viewports()
+        .into_iter()
+        .filter(|v| {
+            targets
+                .iter()
+                .filter(|b| {
+                    b.x >= v.x - 1.0
+                        && b.y >= v.y - 1.0
+                        && right(**b) <= right(*v) + 1.0
+                        && b.y + b.height <= v.y + v.height + 1.0
+                })
+                .count()
+                >= 3
+        })
         .min_by(|a, b| (a.width * a.height).total_cmp(&(b.width * b.height)))
 }
 
@@ -434,4 +487,69 @@ pub fn tokens_of(name: &str) -> &'static Tokens {
 
 pub fn right(r: Rectangle) -> f32 {
     r.x + r.width
+}
+
+/// The frame, as bytes (RGBA), with the pointer where the rig holds it.
+pub fn frame_of(r: &mut Rig<Msg>) -> Vec<u8> {
+    r.redraw();
+    r.frame_scaled(&Theme::Light, 1.0)
+}
+
+/// How many pixels of `region` differ between two frames of `size`.
+pub fn differing(a: &[u8], b: &[u8], size: Size, region: Rectangle) -> usize {
+    let w = size.width as usize;
+    let (x0, x1) = (
+        region.x.max(0.0) as usize,
+        ((region.x + region.width) as usize).min(w),
+    );
+    let (y0, y1) = (
+        region.y.max(0.0) as usize,
+        ((region.y + region.height) as usize).min(size.height as usize),
+    );
+    let mut n = 0;
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let i = (y * w + x) * 4;
+            if a[i..i + 3] != b[i..i + 3] {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+/// **Points of an open list, named by what is under them** (not by their place in the tree): a row's middle, a row's end edge
+/// level with the first row (beside the label: before RFC-162 R-1 no row was there), the card's bottom-left corner and the middle of
+/// its bottom edge (the card's own ring, where no row is).
+pub fn named_points(card: Rectangle, rows: &[Rectangle]) -> Vec<(&'static str, Point)> {
+    let first = rows.first().copied().unwrap_or(card);
+    let mid_y = first.y + first.height / 2.0;
+    vec![
+        (
+            "on the first row, at its middle",
+            Point::new(card.x + card.width / 2.0, mid_y),
+        ),
+        (
+            "at the card's end edge, level with the first row",
+            Point::new(right(card) - 1.0, mid_y),
+        ),
+        (
+            "at the card's bottom-left corner",
+            Point::new(card.x + 1.0, card.y + card.height - 1.0),
+        ),
+        (
+            "at the middle of the card's bottom edge",
+            Point::new(card.x + card.width / 2.0, card.y + card.height - 1.0),
+        ),
+    ]
+}
+
+/// The page region that a scroll would change: the whole width, below the card.
+pub fn page_region(c: &Case, card: Rectangle) -> Rectangle {
+    Rectangle {
+        x: 8.0,
+        y: card.y + card.height + 4.0,
+        width: c.size.width - 16.0,
+        height: 200.0,
+    }
 }

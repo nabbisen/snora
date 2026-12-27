@@ -1555,3 +1555,322 @@ mod whole_rows {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// RFC-162 R-2: the card keeps every press on it.
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "design")]
+mod open_card {
+    use super::common::open_list::{
+        Case, Kind, card_of, differing, frame_of, list_card_of, named_points, outcome, page_region,
+        rig, rig_on, right, rows_in, tokens_of,
+    };
+    use super::*;
+    use iced::{Point, mouse};
+
+    const KINDS: [Kind; 4] = [
+        Kind::Select,
+        Kind::Header,
+        Kind::ContextLayer,
+        Kind::HeaderLayer,
+    ];
+    const BOTH: [LayoutDirection; 2] = [LayoutDirection::Ltr, LayoutDirection::Rtl];
+
+    /// The change in a page region that no cause but the pointer's arrival makes: the noise a verdict must clear.
+    const SCROLLED: usize = 1000;
+
+    /// The points 1 px inside the card's perimeter, one per 4 px, corners included.
+    fn strip(card: Rectangle) -> Vec<Point> {
+        let mut out = Vec::new();
+        let (x0, y0, x1, y1) = (
+            card.x + 1.0,
+            card.y + 1.0,
+            right(card) - 1.0,
+            card.y + card.height - 1.0,
+        );
+        let mut x = x0;
+        while x <= x1 {
+            out.push(Point::new(x, y0));
+            out.push(Point::new(x, y1));
+            x += 4.0;
+        }
+        out.push(Point::new(x1, y0));
+        out.push(Point::new(x1, y1));
+        let mut y = y0;
+        while y <= y1 {
+            out.push(Point::new(x0, y));
+            out.push(Point::new(x1, y));
+            y += 4.0;
+        }
+        out
+    }
+
+    /// **A press 1 px inside the card's edge, all round, chooses an item or nothing: it never reaches the page and never closes the
+    /// list** (RFC-162 R-2), with and without `on_close_menus`, in both directions, on both paths. The premise: a press a little
+    /// outside the card does reach the page, or close the list, so the probe sees a press that gets through.
+    #[test]
+    fn a_press_on_the_cards_edge_is_the_cards() {
+        for (path, design) in [("engine", None), ("design", Some(tokens_of("light")))] {
+            for kind in KINDS {
+                for close in [false, true] {
+                    for dir in BOTH {
+                        let c = Case::new(kind, close).dir(dir);
+                        let mut r = rig_on(&c, design);
+                        let card = card_of(&mut r).expect("a card");
+                        let name = format!("{path} {}", c.name());
+                        let mut none = 0;
+                        for p in strip(card) {
+                            r.messages.clear();
+                            r.click_at(p);
+                            let o = outcome(&std::mem::take(&mut r.messages));
+                            assert!(
+                                o == "item" || o == "none",
+                                "{name}: a press at {p:?} on the card's edge came out as {o:?}"
+                            );
+                            none += usize::from(o == "none");
+                        }
+                        if matches!(kind, Kind::Select | Kind::Header) {
+                            assert!(
+                                none > 0,
+                                "{name}: no press on the edge was kept: the strip is not on the card's ring"
+                            );
+                        }
+                        // Premise: just outside the card, a press gets through.
+                        let mid = card.y + card.height / 2.0;
+                        let outside = if right(card) + 6.0 < c.size.width {
+                            Point::new(right(card) + 6.0, mid)
+                        } else {
+                            Point::new(card.x - 6.0, mid)
+                        };
+                        r.messages.clear();
+                        r.click_at(outside);
+                        let o = outcome(&std::mem::take(&mut r.messages));
+                        assert_eq!(
+                            o,
+                            if close { "close" } else { "page" },
+                            "{name}: premise, a press outside the card at {outside:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// The same for a select in a dialog: a press on the card's edge neither closes the dialog (`on_close_modals`) nor the list.
+    #[test]
+    fn a_selects_card_in_a_dialog_keeps_its_presses() {
+        for close in [false, true] {
+            for dir in BOTH {
+                let c = Case::new(Kind::Select, close).dir(dir).in_dialog();
+                let mut r = rig(&c);
+                let card = list_card_of(&mut r).expect("the list's card");
+                let name = c.name();
+                let mut tally = std::collections::BTreeMap::new();
+                for p in strip(card) {
+                    r.messages.clear();
+                    r.click_at(p);
+                    let o = outcome(&std::mem::take(&mut r.messages));
+                    *tally.entry(o).or_insert(0usize) += 1;
+                    assert!(
+                        o == "item" || o == "none",
+                        "{name}: a press at {p:?} on the card's edge came out as {o:?}"
+                    );
+                }
+                println!("{name}: card {card:?}, presses on its edge {tally:?}");
+                // Premise: on the dialog's backdrop, a press is the dialog's.
+                r.messages.clear();
+                r.click_at(Point::new(c.size.width - 4.0, c.size.height - 4.0));
+                let o = outcome(&std::mem::take(&mut r.messages));
+                assert!(
+                    o != "none" && o != "item",
+                    "{name}: premise, a press on the backdrop came out as {o:?}"
+                );
+            }
+        }
+    }
+
+    /// The pointer's shape over the card is the arrow, never the page's, and a press that began on a row and ends on the edge is
+    /// the card's too. Premise: with nothing open the same point shows the page's.
+    #[test]
+    fn the_pointer_over_the_card_is_not_the_pages() {
+        for kind in [Kind::Select, Kind::Header] {
+            let c = Case::new(kind, false);
+            let mut r = rig(&c);
+            let card = card_of(&mut r).expect("a card");
+            let rows = rows_in(&mut r, card);
+            for (n, (what, p)) in named_points(card, &rows).into_iter().enumerate() {
+                let shape = r.interaction_at(p);
+                // The first two points are on a row (a row now fills the card's width), which asks for the hand; the other two are on
+                // the card's rim, where no row is: the arrow, and nothing the page beneath asks for.
+                let on_a_row = n < 2;
+                assert!(
+                    shape == mouse::Interaction::Idle
+                        || (on_a_row && shape == mouse::Interaction::Pointer),
+                    "{}: {what}: the pointer shows {shape:?}",
+                    c.name()
+                );
+            }
+            let mut quiet = rig(&c.clone().closed());
+            // Premise: the probe can see a shape that is not the arrow: the page's Pointer, over the same point of the page.
+            let (_, p) = named_points(card, &rows)[2];
+            assert_eq!(
+                quiet.interaction_at(p),
+                mouse::Interaction::Pointer,
+                "{}: premise, a page button there",
+                c.name()
+            );
+            // A press that began on a row and ends on the card's edge is nobody's.
+            let on_row = Point::new(card.x + card.width / 2.0, rows[0].y + rows[0].height / 2.0);
+            let edge = Point::new(card.x + 0.5, card.y + card.height - 0.5);
+            r.messages.clear();
+            r.point_at(Some(on_row));
+            r.left_button(true);
+            r.point_at(Some(edge));
+            r.left_button(false);
+            assert_eq!(r.messages, vec![], "{}: row to edge", c.name());
+        }
+    }
+
+    /// Hover: the page's button under the card is not hovered by a pointer on the card. Seen as the pixels of the page's row to the
+    /// right of the card; premise: with nothing open the same point hovers it.
+    #[test]
+    fn no_hover_beneath_the_card() {
+        for kind in KINDS {
+            for dir in BOTH {
+                let c = Case::new(kind, false).dir(dir);
+                let mut r = rig(&c);
+                let card = card_of(&mut r).expect("a card");
+                let rows = rows_in(&mut r, card);
+                for (what, p) in named_points(card, &rows) {
+                    let side = if right(card) + 12.0 < c.size.width {
+                        right(card) + 8.0
+                    } else {
+                        4.0
+                    };
+                    let region = Rectangle {
+                        x: side,
+                        y: p.y - 1.0,
+                        width: 3.0,
+                        height: 2.0,
+                    };
+                    let away = Point::new(1.0, c.size.height - 1.0);
+                    let hovered = |c: &Case| {
+                        let mut r = rig(c);
+                        r.point_at(Some(away));
+                        let quiet = frame_of(&mut r);
+                        r.point_at(Some(p));
+                        differing(&quiet, &frame_of(&mut r), c.size, region)
+                    };
+                    let (open, closed) = (hovered(&c), hovered(&c.clone().closed()));
+                    assert!(
+                        closed > 0,
+                        "{} {what}: premise, the page's row is hovered when nothing is open",
+                        c.name()
+                    );
+                    assert_eq!(
+                        open,
+                        0,
+                        "{} {what}: the page's row beside the card is hovered through it",
+                        c.name()
+                    );
+                }
+            }
+        }
+    }
+
+    /// Tooltip: the page's own tooltip does not open under the card. Seen as pixels below the page's tip control; premise: with
+    /// nothing open the same point opens it.
+    #[test]
+    fn no_tooltip_beneath_the_card() {
+        for kind in KINDS {
+            let c = Case::new(kind, false).tip();
+            let mut r = rig(&c);
+            let card = card_of(&mut r).expect("a card");
+            let tip = r
+                .text_runs()
+                .into_iter()
+                .find(|(t, _)| t.starts_with("page tip control"))
+                .map(|(_, b)| b)
+                .expect("the tip control");
+            let rows = rows_in(&mut r, card);
+            let region = Rectangle {
+                x: 300.0,
+                y: tip.y + tip.height + 1.0,
+                width: 200.0,
+                height: 40.0,
+            };
+            for (what, x) in [
+                ("on a row", card.x + card.width / 2.0),
+                ("at the card's end edge", right(card) - 1.0),
+            ] {
+                let p = Point::new(x, tip.y + tip.height / 2.0);
+                assert!(
+                    p.y >= card.y && p.y < card.y + card.height,
+                    "{}: the tip control is under the card at {p:?} ({:?}, rows {:?})",
+                    c.name(),
+                    card,
+                    rows.len()
+                );
+                let opened = |c: &Case| {
+                    let mut r = rig(c);
+                    r.point_at(Some(Point::new(1.0, c.size.height - 1.0)));
+                    let quiet = frame_of(&mut r);
+                    r.point_at(Some(p));
+                    differing(&quiet, &frame_of(&mut r), c.size, region)
+                };
+                assert!(
+                    opened(&c.clone().closed()) > 0,
+                    "{} {what}: premise, the tooltip opens with nothing over the control",
+                    c.name()
+                );
+                assert_eq!(
+                    opened(&c),
+                    0,
+                    "{} {what}: the page's tooltip opens under the card",
+                    c.name()
+                );
+            }
+        }
+    }
+
+    /// Wheel: a turn over the card does not scroll the page beneath. Seen as the pixels of the page below the card, with the noise of
+    /// the pointer's arrival taken off; premise: with nothing open the same turn at the same point scrolls it.
+    #[test]
+    fn no_wheel_beneath_the_card() {
+        for kind in KINDS {
+            for dir in BOTH {
+                let c = Case::new(kind, false).dir(dir).scroll();
+                let mut r = rig(&c);
+                let card = card_of(&mut r).expect("a card");
+                let rows = rows_in(&mut r, card);
+                let region = page_region(&c, card);
+                for (what, p) in named_points(card, &rows) {
+                    let turned = |c: &Case, wheel: bool| {
+                        let mut r = rig(c);
+                        let quiet = frame_of(&mut r);
+                        if wheel {
+                            r.wheel(p, 3);
+                        } else {
+                            r.point_at(Some(p));
+                        }
+                        differing(&quiet, &frame_of(&mut r), c.size, region)
+                    };
+                    let noise = turned(&c, false);
+                    let closed = turned(&c.clone().closed(), true);
+                    let open = turned(&c, true);
+                    assert!(
+                        closed > noise + SCROLLED,
+                        "{} {what}: premise, the page scrolls ({closed} px, noise {noise})",
+                        c.name()
+                    );
+                    assert!(
+                        open <= noise + SCROLLED,
+                        "{} {what}: the page scrolled under the card ({open} px, noise {noise})",
+                        c.name()
+                    );
+                }
+            }
+        }
+    }
+}

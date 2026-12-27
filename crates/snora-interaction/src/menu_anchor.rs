@@ -429,6 +429,12 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
         self.content.as_widget_mut().update(
             self.tree, event, layout, cursor, renderer, clipboard, shell, &window,
         );
+        // **The card keeps every press on it** (RFC-162 R-2). iced hands an event to the page beneath unless the overlay took it, and
+        // the list took only what an item did: a press on the card's edge, or beside the scrollbar, fell through to the page (or, with
+        // `on_close_menus`, closed the list and chose nothing). A press, a touch and a wheel turn on the card are the card's.
+        if !shell.is_event_captured() && presses_the_card(event, cursor, layout.bounds()) {
+            shell.capture_event();
+        }
     }
 
     fn mouse_interaction(
@@ -437,13 +443,33 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
         cursor: mouse::Cursor,
         renderer: &iced::Renderer,
     ) -> mouse::Interaction {
-        self.content.as_widget().mouse_interaction(
+        let own = self.content.as_widget().mouse_interaction(
             self.tree,
             layout,
             cursor,
             &self.window(),
             renderer,
-        )
+        );
+        // **No pointer shape and no hover beneath the card** (RFC-162 R-2): iced shows the page what is under the pointer whenever the
+        // overlay answers `None`, and the card answered `None` wherever no item is. Over the card it answers the plain arrow.
+        if own == mouse::Interaction::None && cursor.is_over(layout.bounds()) {
+            mouse::Interaction::Idle
+        } else {
+            own
+        }
+    }
+}
+
+/// Whether `event` is a press, a touch or a wheel turn that is on the card (`bounds`).
+fn presses_the_card(event: &Event, cursor: mouse::Cursor, bounds: Rectangle) -> bool {
+    match event {
+        Event::Mouse(mouse::Event::ButtonPressed(_) | mouse::Event::WheelScrolled { .. }) => {
+            cursor.is_over(bounds)
+        }
+        Event::Touch(iced_core::touch::Event::FingerPressed { position, .. }) => {
+            bounds.contains(*position)
+        }
+        _ => false,
     }
 }
 
@@ -682,10 +708,61 @@ impl<'a, Message: 'a> From<MenuAnchor<'a, Message>> for Element<'a, Message> {
 
 #[cfg(test)]
 mod tests {
-    use super::{AnchorState, MenuAnchor, Placed, offset_to_show};
+    use super::{AnchorState, MenuAnchor, Placed, offset_to_show, presses_the_card};
     use iced::widget::space;
     use iced::{Element, Size, Vector};
     use iced_core::widget::Tree;
+
+    /// **What the card keeps** (RFC-162 R-2): a press and a wheel turn by the cursor, a finger by its own position. The finger is the one
+    /// no scene can show here: iced's scroller inside the card takes any finger that is on it while the *cursor* is on it too, and every
+    /// widget beneath reads the cursor, so a finger whose position is on the card with the cursor elsewhere is the case this rule exists
+    /// for, and it is read as the rule's own answer.
+    #[test]
+    fn the_card_keeps_a_press_a_wheel_turn_and_a_finger_on_it() {
+        use iced::{Point, Rectangle, mouse};
+        use iced_core::{Event, touch};
+        let card = Rectangle::new(Point::new(10.0, 10.0), Size::new(100.0, 50.0));
+        let (on, off) = (Point::new(60.0, 30.0), Point::new(200.0, 200.0));
+        let (over, away) = (mouse::Cursor::Available(on), mouse::Cursor::Available(off));
+        let finger = |position| {
+            Event::Touch(touch::Event::FingerPressed {
+                id: touch::Finger(1),
+                position,
+            })
+        };
+        let wheel = Event::Mouse(mouse::Event::WheelScrolled {
+            delta: mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 },
+        });
+        let press = Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left));
+        assert!(presses_the_card(&press, over, card));
+        assert!(presses_the_card(&wheel, over, card));
+        assert!(
+            !presses_the_card(&press, away, card),
+            "a press with the cursor off the card is not the card's"
+        );
+        assert!(!presses_the_card(&wheel, away, card));
+        assert!(
+            presses_the_card(&finger(on), away, card),
+            "a finger on the card is the card's, whatever the cursor says"
+        );
+        assert!(
+            !presses_the_card(&finger(off), over, card),
+            "a finger off the card is not the card's"
+        );
+        let lifted = Event::Touch(touch::Event::FingerLifted {
+            id: touch::Finger(1),
+            position: on,
+        });
+        let released = Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left));
+        assert!(
+            !presses_the_card(&lifted, over, card),
+            "a lift is not a press"
+        );
+        assert!(
+            !presses_the_card(&released, over, card),
+            "a release is not a press"
+        );
+    }
 
     /// RFC-123 ruling 2: what the overlay was laid out in belongs to the build it was made for.
     /// (Nothing else makes a dialog over an open menu silent *alone*: the `Hide` boolean has its

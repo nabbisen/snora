@@ -57,6 +57,14 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   - **`keeps_place`** was for `snora-interaction`'s direct users only, and was not in `snora`'s facade. Take the places of a bar's items
     once with `Places::new(&names)`, and give each item its own with `ItemPlace::keep(control)`.
 
+### Fixed
+
+- **An open list keeps every press on it (RFC-162).** A press on a select's list, a header's dropdown or a menu's card that was not on an item
+  (the card's edge, the rim around the rows, the gap beside a short label) went through to the page beneath: it pressed a button there, or,
+  where the application had set `on_close_menus`, it closed the list and chose nothing. The same went for a touch and for a turn of the
+  wheel, and the page beneath showed its hover and its pointer shape and opened its tooltip through the card. **The card now takes them
+  all:** what is on it is the list's, and what is outside it is the page's, as before.
+
 ## [0.77.0] — 2026-12-27
 
 **Upgrading from 0.76:** read the [0.76 → 0.77 migration guide](docs/src/guides/migration-0.76-to-0.77.md).
