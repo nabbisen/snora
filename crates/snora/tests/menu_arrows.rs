@@ -766,9 +766,10 @@ fn forty_items(host: Host, long: bool) {
         rig.focus_at(target);
         let (centre, height) = changed_box(&shown, &plain)
             .unwrap_or_else(|| panic!("{label}: item {at} is focused and no ring is drawn"));
-        // Up to 2 px shorter than item 0's: an item that the walk has put flush with the foot of the card has its ring cut by the card's
-        // edge by a pixel or so (measured: 39 px against 40 with the item style of origin/main, 38 with a row's rounded ring, RFC-162 A-1).
-        // A ring cut by more than that is the fault this reads for.
+        // Up to 2 px shorter than item 0's: the ring's two lines are 2 px of ink each, and a line that stands on a half pixel spreads over
+        // three rows, so the ring counts taller; and at the foot of the card the ring lies on the card's own edge, which a frame difference
+        // does not see, so it counts a row less (read from the frames, with the item style of origin/main as with a row's rounded ring,
+        // RFC-162 A-1: no ring is cut). A ring cut by more than that is the fault this reads for.
         assert!(
             height.abs_diff(ring_height) <= 2,
             "{label}: ring {height} px tall, item 0's is {ring_height}"

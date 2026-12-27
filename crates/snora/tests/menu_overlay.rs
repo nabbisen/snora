@@ -934,11 +934,12 @@ fn a_tall_dropdown_scrolls_and_the_focused_item_is_in_view() {
             panic!("item {k} is focused and no ring is drawn: it is out of view")
         });
         // The whole ring is in view, not only part of it: the same height as item 0's,
-        // which is not near an edge (a ring cut by the card's edge is shorter).
+        // which is not near an edge (a ring cut off is shorter).
         let whole = *whole_ring.get_or_insert(height);
-        // Up to 2 px shorter than item 0's: an item that the walk has put flush with the foot of the card has its ring cut by the card's
-        // edge by a pixel or so (measured: 39 px against 40 with the item style of origin/main, 38 with a row's rounded ring, RFC-162 A-1).
-        // A ring cut by more than that is the fault this reads for.
+        // Up to 2 px shorter than item 0's: the ring's two lines are 2 px of ink each, and a line that stands on a half pixel spreads over
+        // three rows, so the ring counts taller; and at the foot of the card the ring lies on the card's own edge, which a frame difference
+        // does not see, so it counts a row less (read from the frames, with the item style of origin/main as with a row's rounded ring,
+        // RFC-162 A-1: no ring is cut). A ring cut by more than that is the fault this reads for.
         assert!(
             height.abs_diff(whole) <= 2,
             "item {k}: the ring is {height} px tall, item 0's is {whole}: part of it is cut off"
