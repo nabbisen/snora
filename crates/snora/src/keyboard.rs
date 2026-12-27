@@ -317,19 +317,20 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
 /// then reaches for the keyboard does not start again from the top: **the next
 /// Tab moves to the control after the one clicked, and Shift+Tab to the one
 /// before it.** After a press anywhere else, Tab starts from the top. Once
-/// anything has focus, Tab moves from that, as it always did. This function runs
+/// anything has focus, Tab moves from that, as it always did, and **goes round** at the ends (below). This function runs
 /// that operation rather than iced's `focus_next` and `focus_previous`; it needs
 /// nothing from you.
 ///
-/// # Tab at the end of a group leaves it
+/// # Tab goes round (RFC-163)
 ///
-/// **Tab on the last focus target does not wrap to the first.** Focus
-/// leaves: nothing is focused until the next Tab, which starts again from
-/// the first target in the window. That is iced's `focus_next`, and it is
-/// right for a window with other controls after the group (a rail, then
-/// the page): a wrap would trap a keyboard user inside whichever group
-/// they were in. Shift+Tab at the first target behaves the same way, in
-/// reverse. Observed in a real window on the `tab` example.
+/// **Tab on the last focus target goes to the first, and Shift+Tab on the first goes to the last.** While anything in the window can
+/// take focus, a press leaves something focused: nothing is ever left with no ring and no control to press. It holds from a focused
+/// control, a clicked one, and one that was disabled while it had focus. With one control, it stays on it; with none, nothing moves.
+/// In an open dialog or a sheet it goes round within what covers the page, as Tab is already limited to that.
+///
+/// This is not iced's `focus_next`, which lets focus go at the ends. The move is over the whole window (`render` answers when it
+/// fills the window, and `snora::keyboard::answer_tab` wraps the view of any other), so nothing in the window is outside the circle
+/// and there is nowhere for focus to leave to. Leaving a dialog is Escape's work, and the window's own way out is the system's.
 ///
 /// # What this does not do
 ///

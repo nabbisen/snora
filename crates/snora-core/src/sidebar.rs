@@ -14,8 +14,8 @@
 //! focused one and publish the item's `on_press`, and a ring shows which
 //! has focus. `render` answers Tab, so the application wires nothing (a
 //! window that holds more than `render` wraps its view in
-//! `snora::keyboard::answer_tab`); Tab past the last item leaves the
-//! rail rather than wrapping to the first.
+//! `snora::keyboard::answer_tab`); Tab goes round, so past the last item it
+//! comes to the first control of the window, and the rail is in the circle.
 //!
 //! That is a property of the engine's rail. An application that supplies
 //! its own `side_bar` element in the slot is responsible for its own

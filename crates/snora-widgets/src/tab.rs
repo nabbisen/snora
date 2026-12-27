@@ -99,7 +99,7 @@ impl TabGeometry {
 /// Tab and Shift+Tab move between tabs (`render` answers the
 /// key; `snora::keyboard::answer_tab` is for a window that holds more), Enter and Space press the focused
 /// one and publish `TabAction::Pressed`, and a ring shows which has focus.
-/// Tab past the last tab leaves the bar rather than wrapping to the first.
+/// Tab goes round (RFC-163): past the last tab it comes to the first control of the window, and the bar is in the circle.
 pub fn app_tab_bar<'a, Message, TabId, F>(
     bar: TabBar<TabId>,
     on_action: &'a F,
