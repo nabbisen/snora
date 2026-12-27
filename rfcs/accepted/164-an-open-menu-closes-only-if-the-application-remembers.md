@@ -1,7 +1,8 @@
 # RFC-164 — An open menu closes only if the application remembers to say how
 
 **Status.** Accepted 2026-12-27 (owner): "Accepted as recommended." Q-1 as suggested: Unit 0 measures, and the final rule comes back to the owner. Unit 0: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
-**Amended the same day (architect),** by the check against the owner's principles: see A-1.
+**The final rule accepted 2026-12-28 (owner): "Accepted as recommended."** Unit 1: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit1-handoff.md`.
+**Amended 2026-12-27 (architect),** by the check against the owner's principles: see A-1.
 
 **Raised.** By RFC-162's Unit 0, which measured what a press outside an open list does.
 
@@ -42,17 +43,22 @@
 
 Unit 0 compares the ways, and the owner rules. **The aim does not change:** an open list closes by a press outside it and by Escape, with nothing to wire.
 
-## The final rule, proposed after Unit 0 (2026-12-28). **It waits for the owner**
+## The final rule (accepted by the owner, 2026-12-28)
+
+**It replaces R-1 to R-3.**
 
 **What Unit 0 found** (`.git-exclude/review-request/rfc164-unit0/`): the select can do this with the message it has. A header menu with `MenuPressed` cannot: an application whose title only opens, or that ignores the message, keeps its menu open, and with the page now
 covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
 
-> **F-1. A list that is left asks its application to close it.** A press outside it and Escape both ask.
-> **F-2. If a press asked and the list is still open in the next view, the page is no longer covered,** until that list has closed. Escape goes on asking. So nobody is locked in.
+> **F-1. A list that is left asks its application to close it.** A press outside it and Escape both ask, once each time, and go no further. **What stands above the page is not "outside":** a toast takes its own press, and the list stays open.
+> **F-2. If the list asked, by a press or by Escape, and is still open in the next view, the page is no longer covered,** until that list has closed. Escape goes on asking. So nobody is locked in.
 > **F-3. A select asks with `on_open_change(false)`,** as it does today for Escape.
 > **F-4. A menu asks with a new `MenuAction::MenuCloseRequested(menu_id)`,** in the header and in a menu of snora's own in a layer (`render_menu`).
 > **F-5. Where the application has said what closes a menu, that is published instead:** `on_close_menus`, or `escape.menu` for Escape. Nothing changes there.
 
+- **Two corrections by the check against the owner's principles (2026-12-28, architect),** both measured on the prototype, and both making the rule keep what it promised:
+  - **F-2 said "if a press asked".** A reader who has only the keyboard asks by Escape, and would have been locked in: the page's controls stayed out of Tab's reach. Now either way of asking counts.
+  - **F-1 did not say what a toast does.** In the prototype a press on a toast's × closed the list and left the toast. With `on_close_menus` that press is the toast's (Law 6), and so it is here.
 - **Why a new name.** It is true, it says that the application decides, and saying it twice changes nothing. `MenuDismissed`, the prototype's name, says that the menu is gone, and it is not until the application closes it.
 - **`MenuAction` stays exhaustive on purpose.** A `match` with no wildcard stops compiling, and that tells its author. The answer is one line, `MenuAction::MenuCloseRequested(_) => state.active_menu = None`. One with a wildcard compiles, and F-2 keeps its reader as free as today.
 - **One way to teach.** The menus guide teaches F-4, and an application whose menus are all snora's needs no `on_close_menus`. That stays for menu content of the application's own.
@@ -73,6 +79,8 @@ covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
 - **The list's own message always, also where `on_close_menus` is set.** One rule fewer, but an application that closes several things on `CloseMenus` would stop hearing it, and nothing would tell it.
 
 ## Units
+
+*Unit 0 is done. Unit 1 builds F-1 to F-5.*
 
 - **Unit 0, measurement and prototype. Any of the first three may change the proposal:**
   1. **An application whose title only opens** (`open = Some(id)`, with no toggle). `MenuPressed` closes nothing there, and the page would now be covered. Can the reader always get out? If not, stop and report.
