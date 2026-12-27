@@ -1424,9 +1424,10 @@ mod whole_rows {
         Kind::HeaderLayer,
     ];
 
-    /// Which side of the list the labels stand against: **the start edge** (RFC-162 A-2 put the header's there under RTL too).
-    fn labels_on_the_right(kind: Kind, dir: LayoutDirection) -> bool {
-        dir == LayoutDirection::Rtl && kind != Kind::Header
+    /// Which side of the list the labels stand against: **the start edge**, in every kind (RFC-162 A-2 put the header's there under
+    /// RTL too: it had been missed, and its labels stood at the left).
+    fn labels_on_the_right(_kind: Kind, dir: LayoutDirection) -> bool {
+        dir == LayoutDirection::Rtl
     }
 
     /// How far label `i` is from the list's start edge.
@@ -1474,6 +1475,21 @@ mod whole_rows {
                                 "{name}: row {i} {row:?} does not fill the card {:?}",
                                 s.card
                             );
+                        }
+                        // A menu's items have no mark before the label: it stands one padding from the start edge of its row (under RTL
+                        // the right edge of it), and no more.
+                        if matches!(kind, Kind::Header | Kind::ContextLayer | Kind::HeaderLayer) {
+                            for (row, label) in s.rows.iter().zip(&s.labels) {
+                                let gap = if on_right {
+                                    right(*row) - right(*label)
+                                } else {
+                                    label.x - row.x
+                                };
+                                assert!(
+                                    (0.0..16.0).contains(&gap),
+                                    "{name}: a label is {gap} px from the start edge of its row {row:?}"
+                                );
+                            }
                         }
                         let mut widest_alone = 0.0_f32;
                         for (i, l) in ls.iter().enumerate() {

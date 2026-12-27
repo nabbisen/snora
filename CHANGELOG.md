@@ -43,7 +43,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 - **In an open list, an item is the whole row (RFC-162).** A select's list, a header's dropdown and a menu in a layer of its own drew each
   item as wide as its own label, so beside a short label there was no item. **Every row is now as wide as the list, and the list is
-  no wider than before:** it is as wide as its longest label's row, and no label moves. Nothing is set and nothing is called: the
+  no wider than before:** it is as wide as its longest label's row, and no label moves (but one under RTL, see Fixed). Nothing is set and nothing is called: the
   rows are different.
 
 ### Removed
@@ -64,6 +64,9 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   where the application had set `on_close_menus`, it closed the list and chose nothing. The same went for a touch and for a turn of the
   wheel, and the page beneath showed its hover and its pointer shape and opened its tooltip through the card. **The card now takes them
   all:** what is on it is the list's, and what is outside it is the page's, as before.
+- **Under right-to-left, a header menu's labels and icons stand at the start edge, which is the right (RFC-162).** A menu in a layer of its
+  own and a select's list already did; the header's dropdown had kept its items at the left of a card placed at the right. **This is the
+  one place where a label moves.**
 
 ## [0.77.0] — 2026-12-27
 

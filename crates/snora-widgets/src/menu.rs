@@ -173,13 +173,14 @@ where
                 item_label = item_label.size(size);
             }
             btn_content = btn_content.push(item_label);
-            // The row is as wide as the card (RFC-162 R-1), and the label stays where it was: against the start edge of a menu in a
-            // layer of its own, and at the left of a header's dropdown.
+            // The row is as wide as the card (RFC-162 R-1), and the label stands against the start edge of it: the left, or the right
+            // under RTL, in a header's dropdown as in a menu in a layer of its own and in a select (RFC-162 A-2; RFC-133 had left the
+            // header's at the left).
             let btn_content = StartPinned::new(
                 btn_content,
                 match direction {
-                    LayoutDirection::Rtl if geometry.anchored.is_none() => Horizontal::Right,
-                    _ => Horizontal::Left,
+                    LayoutDirection::Ltr => Horizontal::Left,
+                    LayoutDirection::Rtl => Horizontal::Right,
                 },
             );
 
