@@ -27,6 +27,20 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Tab goes round (RFC-163).** On the last control, Tab used to take focus away and give it to nothing: no ring was drawn anywhere, Enter
+  pressed nothing, and the next Tab started again at the first control; Shift+Tab on the first did the same the other way. **Now after
+  the last control comes the first, and Shift+Tab on the first goes to the last,** whether focus is on a control, the reader clicked
+  one, or a control was disabled while it had focus. While anything in the window can take focus, a press leaves something focused.
+  With one control it stays on it; with none, nothing moves. In a dialog or a sheet it goes round within what covers the page. The order
+  and the starting points do not change, and there is no setting. **If your application has its own Tab to wrap at the ends, delete
+  it.** `snora::keyboard::traverse` (deprecated) goes round too until it is removed. iced's own `focus_next` is iced's, and still lets
+  focus go at the ends.
+
+  **A toast that is alone in its window** keeps focus on its × when Tab is pressed again, and waits until it is closed or the reader clicks
+  elsewhere (before, a second Tab let go of it, and the toast then ran out). With any other control in the window, Tab moves on as before.
+
 ### Removed
 
 - **`FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place`,** deprecated in 0.75.0 and announced for this release
