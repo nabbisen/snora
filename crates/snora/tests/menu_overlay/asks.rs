@@ -967,33 +967,64 @@ fn a_header_menu_and_a_select_open_together_each_ask() {
     );
 }
 
-/// **Where the application set `escape.menu`, that is what Escape publishes** (F-5), for a header menu and for a select, with or without
-/// `on_close_menus`; a press outside still asks with the list's own message when `on_close_menus` is not set. And after an ask the
-/// application ignored, Escape still publishes it.
+/// **`escape.menu` alone does not silence a list** (F-5, corrected after the first review): an application that sets it for its context
+/// menu still hears the list's own ask for Escape, for a header menu and for a select, round after round, and a reader with only the
+/// keyboard is not locked in: after **one unanswered Escape, Tab reaches the page** (the architect's `zz_kb.rs`).
 #[test]
-fn where_escape_menu_is_set_it_is_published_for_escape() {
+fn escape_menu_alone_does_not_silence_a_list_and_the_keyboard_reader_is_not_locked_in() {
     let at = header_places(false);
-    let mut run = {
-        let mut app = App::new(Place::Page, false)
-            .with_header(Kind::Ignore)
-            .menu_open(0);
-        app.escape_menu = true;
-        Run::new(app)
-    };
-    assert_eq!(
-        run.click(at.page_control),
-        vec![CLOSE],
-        "a press still asks"
-    );
+    // A header menu whose application ignores the ask.
+    let mut app = App::new(Place::Page, false)
+        .with_header(Kind::Ignore)
+        .menu_open(0);
+    app.escape_menu = true;
+    let mut run = Run::new(app);
     for round in 0..3 {
         assert_eq!(
             run.escape().1,
-            vec![Msg::EscapeMenu],
-            "Escape publishes `escape.menu`, round {round} (the page is released after the first ask)"
+            vec![CLOSE],
+            "header: Escape asks with the menu's own message, round {round}"
         );
     }
-    let mut app = App::new(Place::Page, false).open();
+    assert!(
+        run.rig()
+            .targets()
+            .iter()
+            .any(|t| t.bounds.center() == at.page_control),
+        "header: after one unanswered Escape the page's control is a target"
+    );
+    // The same for a select, in a scene where the page's control is found before and after.
+    let page = places(Place::Page, false).page_control;
+    let mut app = App::new(Place::Page, false).ignoring().open();
     app.escape_menu = true;
     let mut run = Run::new(app);
-    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "a select");
+    let reaches = |run: &mut Run| {
+        run.rig()
+            .targets()
+            .iter()
+            .any(|t| t.bounds.center() == page)
+    };
+    assert!(!reaches(&mut run), "select: premise, the page is covered");
+    assert_eq!(run.escape().1, vec![Msg::ListOpen(false)], "select asks");
+    assert!(run.app.list_open, "premise: ignored");
+    assert!(
+        reaches(&mut run),
+        "select: Tab reaches the page after one Escape"
+    );
+    assert_eq!(run.escape().1, vec![Msg::ListOpen(false)], "and asks again");
+}
+
+/// **Together with `on_close_menus`, `escape.menu` goes first, as today** (F-5): Escape publishes it, and the list says nothing.
+#[test]
+fn with_on_close_menus_escape_menu_is_what_escape_publishes() {
+    let mut app = App::new(Place::Page, true)
+        .with_header(Kind::Ignore)
+        .menu_open(0);
+    app.escape_menu = true;
+    let mut run = Run::new(app);
+    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "header");
+    let mut app = App::new(Place::Page, true).open();
+    app.escape_menu = true;
+    let mut run = Run::new(app);
+    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "select");
 }

@@ -76,10 +76,8 @@ pub(crate) struct OpenMenu {
     pub(crate) own: bool,
     /// The list asked, and was still open in the next view: the page is not covered for it (RFC-164 F-2).
     pub(crate) released: bool,
-    /// The application set a message for a press outside (`on_close_menus`): the list stays quiet and the layer publishes it.
+    /// The application set `on_close_menus`: the list stays quiet, for a press and for Escape, and the layer publishes it (RFC-164 F-5).
     pub(crate) app_press: bool,
-    /// The application set a message for Escape (`on_close_menus`, or `escape.menu`): the list stays quiet and the layer publishes it.
-    pub(crate) app_escape: bool,
     /// The layer is about to hand the list a press it did not take: this one is for the list to answer.
     pub(crate) press_now: bool,
 }
@@ -138,7 +136,6 @@ struct AnchorState {
 #[derive(Clone, Copy, Default)]
 struct Told {
     app_press: bool,
-    app_escape: bool,
 }
 
 /// Reports which of the dropdown's items hold focus, in order.
@@ -615,13 +612,11 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
                 own: self.ask.is_some(),
                 released: state.released,
                 app_press: state.told.app_press,
-                app_escape: state.told.app_escape,
                 press_now: false,
             };
             operation.custom(None, layout.bounds(), &mut mark);
             state.told = Told {
                 app_press: mark.app_press,
-                app_escape: mark.app_escape,
             };
             state.press_now |= mark.press_now;
         }
@@ -728,7 +723,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             translation,
         ));
         let anchor_state = state.downcast_mut::<AnchorState>();
-        let asks_on_escape = self.ask.clone().filter(|_| !anchor_state.told.app_escape);
+        let asks_on_escape = self.ask.clone().filter(|_| !anchor_state.told.app_press);
         let AnchorState { placed, asked, .. } = anchor_state;
         if let Some(content) = rest.first_mut() {
             let b = layout.bounds();

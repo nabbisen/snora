@@ -14,7 +14,8 @@ pub(super) struct Cover<Message> {
     /// A press the menu did not take, if the application set a message for it (`on_close_menus`). `None`: a list that has a message of
     /// its own asks with that (RFC-164).
     pub(super) close: Option<Message>,
-    /// Escape: the application's escape message, else `close`; `None` if neither is set (RFC-164: the list asks with its own).
+    /// Escape: the application's escape message, else `close`. `None` where there is no `close`: `escape.menu` alone does not silence a
+    /// list, which asks with its own message (RFC-164 F-5).
     pub(super) escape: Option<Message>,
 }
 
@@ -31,10 +32,8 @@ pub(super) struct Seen {
 
 /// Is a menu open in the content that the layer covers for? Tells each one what the application set (RFC-164).
 struct FindOpenMenu {
-    /// The application set a message for a press outside.
+    /// The application set `on_close_menus`: for a press and for Escape alike (RFC-164 F-5).
     app_press: bool,
-    /// The application set a message for Escape.
-    app_escape: bool,
     /// A menu is open that this layer is covered for.
     open: bool,
     /// A menu is open.
@@ -49,7 +48,6 @@ impl Operation for FindOpenMenu {
     fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
         if let Some(mark) = state.downcast_mut::<crate::menu_anchor::OpenMenu>() {
             mark.app_press = self.app_press;
-            mark.app_escape = self.app_escape;
             self.any = true;
             // Covered for a list whose press somebody answers: the application, or the list itself, **unless it asked and was not
             // answered** (RFC-164 F-2): then the page is as live as it was.
@@ -126,7 +124,9 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     #[must_use]
     pub fn beneath_menus(mut self, close: Option<Message>, escape: Option<Message>) -> Self {
         self.menu = Some(Cover {
-            escape: escape.or_else(|| close.clone()),
+            escape: close
+                .as_ref()
+                .map(|close| escape.unwrap_or_else(|| close.clone())),
             close,
         });
         self
@@ -156,7 +156,6 @@ impl<Message: Clone> Inert<'_, Message> {
         let cover = self.menu.as_ref().expect("checked above");
         let mut find = FindOpenMenu {
             app_press: cover.close.is_some(),
-            app_escape: cover.escape.is_some(),
             open: false,
             any: false,
         };

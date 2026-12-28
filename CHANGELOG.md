@@ -34,7 +34,7 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   closes: `MenuAction::MenuCloseRequested(_) => state.active_menu = None,`. The enum is exhaustive on purpose, so a `match` that
   misses the new variant stops compiling and tells you. A `match` with a wildcard compiles, ignores the ask, and loses nothing a reader
   could do before (see Changed). It can arrive more than once. A menu in a layer of its own (`render_menu` in `AppLayout::header_menu` or
-  `context_menu`) does not send it: `on_close_menus` and `escape.menu` close it, as before.
+  `context_menu`) does not send it: it is closed as before.
 
 ### Changed
 
