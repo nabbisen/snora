@@ -1132,6 +1132,14 @@ impl Which {
         }
     }
 
+    /// What a click on the closed trigger publishes.
+    fn open_message_for_click(self) -> Msg {
+        match self {
+            Which::Header => Msg::Menu(MenuAction::MenuPressed(0)),
+            Which::Select(_) => Msg::ListOpen(true),
+        }
+    }
+
     /// What the application publishes to open the list itself (a shortcut, a task).
     fn open_message(self) -> Msg {
         match self {
@@ -1516,4 +1524,40 @@ fn a_closed_lists_trigger_is_covered_with_the_page() {
     );
     // The header's title, the menu's three items: not the page's control, not the closed select's trigger.
     assert_eq!(run.rig().targets().len(), 4);
+}
+
+/// **After a click on the trigger that opened the list, Tab goes to the first item** (the handoff's line: the press leaves the Tab start on
+/// the trigger, which is a stop again, so the first Tab is the first item and the second the next). Nothing is focused after the click.
+#[test]
+fn after_a_click_on_the_trigger_that_opened_the_list_tab_goes_to_the_first_item() {
+    for which in ALL {
+        for wired in [false, true] {
+            let name = format!("{which:?}, wired {wired}");
+            let mut run = Run::new(which.app(wired));
+            let at = run.rig().targets()[which.trigger_index()].bounds.center();
+            assert_eq!(
+                run.click(at),
+                vec![which.open_message_for_click()],
+                "{name}"
+            );
+            assert!(which.is_open(&run.app), "{name}: premise, open");
+            assert_eq!(
+                run.rig().focused(),
+                Vec::<usize>::new(),
+                "{name}: a click focuses nothing"
+            );
+            run.rig().tab(false);
+            assert_eq!(
+                run.rig().focused(),
+                vec![1],
+                "{name}: first Tab, the first item"
+            );
+            run.rig().tab(false);
+            assert_eq!(
+                run.rig().focused(),
+                vec![2],
+                "{name}: second Tab, the second item"
+            );
+        }
+    }
 }
