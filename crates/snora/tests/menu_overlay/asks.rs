@@ -22,6 +22,8 @@ enum Msg {
     Page,
     Toast,
     ListOpen(bool),
+    /// The second select's.
+    List2Open(bool),
     Fruit(&'static str),
     CloseMenus,
     Modal,
@@ -45,6 +47,13 @@ struct App {
     modal_up: bool,
     pages: u32,
     toasts_pressed: u32,
+    /// The application hears the select's ask and does nothing (`ListOpen(false)` is ignored).
+    ignores_ask: bool,
+    /// A second select beside the first, on the page, and whether it is open.
+    second: bool,
+    list2_open: bool,
+    /// The second select's asks are ignored too.
+    ignores_ask2: bool,
 }
 
 impl App {
@@ -57,7 +66,16 @@ impl App {
             modal_up: place != Place::Page,
             pages: 0,
             toasts_pressed: 0,
+            ignores_ask: false,
+            second: false,
+            list2_open: false,
+            ignores_ask2: false,
         }
+    }
+
+    fn ignoring(mut self) -> Self {
+        self.ignores_ask = true;
+        self
     }
 
     fn with_toast(mut self) -> Self {
@@ -72,7 +90,10 @@ impl App {
 
     fn update(&mut self, msg: &Msg) {
         match msg {
+            Msg::ListOpen(false) if self.ignores_ask => {}
             Msg::ListOpen(open) => self.list_open = *open,
+            Msg::List2Open(false) if self.ignores_ask2 => {}
+            Msg::List2Open(open) => self.list2_open = *open,
             Msg::Fruit(_) => self.list_open = false,
             Msg::CloseMenus => self.list_open = false,
             Msg::Modal => self.modal_up = false,
@@ -99,6 +120,13 @@ impl App {
         let mut page = column![snora::control(text("page"), LTR).on_press(Msg::Page)];
         if self.place == Place::Page {
             page = page.push(select());
+        }
+        if self.second {
+            page = page.push(
+                snora::select(["Plum", "Pear"], Some(&"Plum"), Msg::Fruit, LTR)
+                    .opened(self.list2_open)
+                    .on_open_change(Msg::List2Open),
+            );
         }
         let mut layout = AppLayout::new(page.into());
         if self.wired {
@@ -176,6 +204,12 @@ impl Run {
             position: at,
         }));
         self.settle()
+    }
+
+    /// The view built again with no event (the application changed its state on its own).
+    fn settle_view(&mut self) {
+        let rig = self.rig.take().expect("rig");
+        self.rig = Some(rig.rebuilt(self.app.view()));
     }
 
     fn escape(&mut self) -> (Status, Vec<Msg>) {
@@ -397,4 +431,156 @@ fn escape_closes_the_list_in_a_dialog_and_the_modal_stays() {
         assert_eq!(run.escape().1, vec![Msg::ListOpen(false)], "{place:?}");
         assert!(run.app.modal_up, "{place:?}");
     }
+}
+
+// ---------------------------------------------------------------------------
+// F-2: an ask that is not answered lets the page go.
+// ---------------------------------------------------------------------------
+
+/// **After an ask the application does not answer, the page is as live as today,** for the pointer: a press on its control reaches it,
+/// and the next press too; and **Escape goes on asking**, every time.
+#[test]
+fn after_an_unanswered_ask_the_page_is_live_and_escape_goes_on_asking() {
+    let at = places(Place::Page, false);
+    let mut run = Run::new(App::new(Place::Page, false).ignoring().open());
+    assert_eq!(
+        run.click(at.page_control),
+        vec![Msg::ListOpen(false)],
+        "the first press asks"
+    );
+    assert!(
+        run.app.list_open,
+        "premise: the application did not close it"
+    );
+    assert_eq!(run.app.pages, 0, "the asking press pressed nothing");
+    assert_eq!(
+        run.click(at.page_control),
+        vec![Msg::Page],
+        "the next press is the page's, as today"
+    );
+    assert_eq!(run.click(at.page_control), vec![Msg::Page], "and the next");
+    for round in 0..3 {
+        let (status, heard) = run.escape();
+        assert_eq!(
+            (status, heard),
+            (Status::Captured, vec![Msg::ListOpen(false)]),
+            "Escape asks again, round {round}"
+        );
+    }
+    assert!(run.app.list_open);
+}
+
+/// **The reader who has only the keyboard:** the application ignores the ask. Before it, Tab never reaches the page; after one Escape, it
+/// does.
+#[test]
+fn after_one_unanswered_escape_tab_reaches_the_page() {
+    let at = places(Place::Page, false);
+    let mut run = Run::new(App::new(Place::Page, false).ignoring().open());
+    let page_at = |run: &mut Run| -> Option<usize> {
+        run.rig()
+            .targets()
+            .iter()
+            .position(|t| t.bounds.center() == at.page_control)
+    };
+    assert_eq!(
+        page_at(&mut run),
+        None,
+        "premise: the page's control is out of reach while the list is open"
+    );
+    run.rig().tab(false);
+    let first = run.rig().focused();
+    assert_eq!(
+        first.len(),
+        1,
+        "premise: Tab reaches something (the list's rows)"
+    );
+    assert_eq!(run.escape().1, vec![Msg::ListOpen(false)]);
+    assert!(run.app.list_open, "premise: ignored");
+    let reached = page_at(&mut run);
+    assert!(reached.is_some(), "the page's control is a target again");
+    // Tab from the start of a fresh press of Tab: the page's control is among what Tab visits.
+    let mut visited = Vec::new();
+    for _ in 0..6 {
+        run.rig().tab(false);
+        visited.extend(run.rig().focused());
+    }
+    assert!(
+        visited.contains(&reached.unwrap()),
+        "Tab visits the page's control after the ignored Escape: {visited:?}"
+    );
+}
+
+/// **It ends when that list closes.** After the application closes it, opening it again covers the page again, and the first press asks.
+#[test]
+fn the_release_ends_when_the_list_closes() {
+    let at = places(Place::Page, false);
+    let mut run = Run::new(App::new(Place::Page, false).ignoring().open());
+    run.click(at.page_control);
+    assert_eq!(run.click(at.page_control), vec![Msg::Page], "released");
+    // The application answers later (a `Task`'s message arrives): the list closes.
+    run.rig().messages.push(Msg::ListOpen(false));
+    run.app.ignores_ask = false;
+    run.settle();
+    assert!(!run.app.list_open, "premise: closed");
+    run.app.list_open = true;
+    let mut run2 = run;
+    run2.settle_view();
+    assert_eq!(
+        run2.click(at.page_control),
+        vec![Msg::ListOpen(false)],
+        "opened again, the page is covered again and the first press asks"
+    );
+}
+
+/// **An application that answers later, by a `Task`:** between the ask and the answer the list is open and the page is live (the reader
+/// sees the list, and can press the page, and a press there is the page's); when the answer comes the list closes. Nothing is asked
+/// again by itself.
+#[test]
+fn an_answer_that_comes_later_closes_the_list_and_the_page_is_live_between() {
+    let at = places(Place::Page, false);
+    let mut run = Run::new(App::new(Place::Page, false).ignoring().open());
+    assert_eq!(run.escape().1, vec![Msg::ListOpen(false)]);
+    assert!(run.app.list_open);
+    assert_eq!(run.click(at.page_control), vec![Msg::Page], "live between");
+    run.app.ignores_ask = false;
+    run.rig().messages.push(Msg::ListOpen(false));
+    assert_eq!(run.settle(), vec![Msg::ListOpen(false)]);
+    assert!(!run.app.list_open, "the answer closed it");
+    assert_eq!(
+        run.log
+            .iter()
+            .filter(|m| **m == Msg::ListOpen(false))
+            .count(),
+        2
+    );
+}
+
+/// **Two lists open at once:** each asks; when only one answers, the page is live.
+#[test]
+fn two_open_lists_each_ask_and_the_page_is_live_when_only_one_answers() {
+    let mut app = App::new(Place::Page, false).open();
+    app.second = true;
+    app.list2_open = true;
+    app.ignores_ask2 = true;
+    let mut closed = Run::new({
+        let mut a = App::new(Place::Page, false);
+        a.second = true;
+        a
+    });
+    let t = closed.rig().targets();
+    let page_control = t[0].bounds.center();
+    let mut run = Run::new(app);
+    let heard = run.click(page_control);
+    assert_eq!(
+        heard,
+        vec![Msg::ListOpen(false), Msg::List2Open(false)],
+        "each list asks, once"
+    );
+    assert!(!run.app.list_open && run.app.list2_open, "one answered");
+    assert_eq!(run.app.pages, 0, "the asking press pressed nothing");
+    assert_eq!(
+        run.click(page_control),
+        vec![Msg::Page],
+        "the page is live while the unanswered list is open"
+    );
 }

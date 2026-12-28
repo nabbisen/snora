@@ -74,6 +74,8 @@ use crate::menu_keys::{Part, Reach, Wants, marked};
 pub(crate) struct OpenMenu {
     /// The list has a message of its own to ask with (`MenuAnchor::asks_with`).
     pub(crate) own: bool,
+    /// The list asked, and was still open in the next view: the page is not covered for it (RFC-164 F-2).
+    pub(crate) released: bool,
     /// The application set a message for a press outside (`on_close_menus`): the list stays quiet and the layer publishes it.
     pub(crate) app_press: bool,
     /// The application set a message for Escape (`on_close_menus`, or `escape.menu`): the list stays quiet and the layer publishes it.
@@ -125,6 +127,11 @@ struct AnchorState {
     told: Told,
     /// The next press that reaches this anchor is the layer's hand-over: ask for the list to be closed.
     press_now: bool,
+    /// The list asked, and the view has not been rebuilt since (RFC-164 F-2).
+    asked: bool,
+    /// The list asked and was still open in the next view: **the page is no longer covered for it**, until it has closed. Escape goes on
+    /// asking (RFC-164 F-2).
+    released: bool,
 }
 
 /// What the survey of the layer found out about the application's messages for the lists in it.
@@ -338,6 +345,8 @@ struct Dropdown<'a, 'b, Message> {
     placed: &'b mut Option<Placed>,
     /// Escape asks for the list to be closed (RFC-164): the list has a message of its own and the application set none for Escape.
     asks_on_escape: Option<Rc<dyn Fn() -> Message + 'a>>,
+    /// Set when Escape asked: the anchor's state, so that the next view knows whether the list was left open after it.
+    asked: &'b mut bool,
 }
 
 /// The dropdown's node: **below the trigger** (`anchor`, in window coordinates) and one ring's reach beyond it, **or above it**
@@ -483,6 +492,7 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
             )
         {
             shell.publish(ask());
+            *self.asked = true;
             shell.capture_event();
             return;
         }
@@ -558,7 +568,17 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
 
     fn diff(&self, tree: &mut Tree) {
         // What the overlay was laid out in belongs to the build it was made for.
-        tree.state.downcast_mut::<AnchorState>().placed = None;
+        let state = tree.state.downcast_mut::<AnchorState>();
+        state.placed = None;
+        // **A list that asked and is still open in this view has not been answered** (RFC-164 F-2): the page is no longer covered for it,
+        // until it has closed. A closed one starts again.
+        if self.elements.len() > 1 {
+            state.released |= state.asked;
+        } else {
+            state.released = false;
+        }
+        state.asked = false;
+        state.press_now = false;
         tree.diff_children(&self.elements);
     }
 
@@ -593,6 +613,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             let state = tree.state.downcast_mut::<AnchorState>();
             let mut mark = OpenMenu {
                 own: self.ask.is_some(),
+                released: state.released,
                 app_press: state.told.app_press,
                 app_escape: state.told.app_escape,
                 press_now: false,
@@ -642,6 +663,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             state.press_now = false;
             if let Some(ask) = &self.ask {
                 shell.publish(ask());
+                state.asked = true;
             }
         }
     }
@@ -705,10 +727,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             viewport,
             translation,
         ));
-        let asks_on_escape = self
-            .ask
-            .clone()
-            .filter(|_| !state.downcast_ref::<AnchorState>().told.app_escape);
+        let anchor_state = state.downcast_mut::<AnchorState>();
+        let asks_on_escape = self.ask.clone().filter(|_| !anchor_state.told.app_escape);
+        let AnchorState { placed, asked, .. } = anchor_state;
         if let Some(content) = rest.first_mut() {
             let b = layout.bounds();
             found.push(overlay::Element::new(Box::new(Dropdown {
@@ -723,8 +744,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
                 gap: self.gap,
                 viewport: *viewport,
                 translation,
-                placed: &mut state.downcast_mut::<AnchorState>().placed,
+                placed,
                 asks_on_escape,
+                asked,
             })));
         }
         match found.len() {

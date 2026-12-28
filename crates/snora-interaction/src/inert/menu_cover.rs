@@ -47,8 +47,9 @@ impl Operation for FindOpenMenu {
         if let Some(mark) = state.downcast_mut::<crate::menu_anchor::OpenMenu>() {
             mark.app_press = self.app_press;
             mark.app_escape = self.app_escape;
-            // Covered for a list whose press somebody answers: the application, or the list itself.
-            if self.app_press || mark.own {
+            // Covered for a list whose press somebody answers: the application, or the list itself, **unless it asked and was not
+            // answered** (RFC-164 F-2): then the page is as live as it was.
+            if (self.app_press || mark.own) && !mark.released {
                 self.open = true;
             }
         }
