@@ -1498,7 +1498,9 @@ fn two_open_lists_keep_both_triggers_and_nothing_else_beneath() {
 }
 
 /// **A list left open in the page when a dialog opens:** its trigger is out of reach, as today: the dialog has no control here, so
-/// nothing is a target.
+/// nothing is a target. **This reads the targets, which are read through a cover, so it cannot see a ring left beneath the dim** (it
+/// passed on the tip with that defect); `a_modal_over_an_open_list_leaves_no_ring_beneath_the_dim` reads the frame and is the test of
+/// that. This one stays for the reach of the keys and Tab: it says what a reader cannot get to.
 #[test]
 fn a_page_list_left_open_under_a_dialog_is_out_of_reach() {
     let mut app = App::new(Place::Page, false)
@@ -1557,6 +1559,232 @@ fn after_a_click_on_the_trigger_that_opened_the_list_tab_goes_to_the_first_item(
                 run.rig().focused(),
                 vec![2],
                 "{name}: second Tab, the second item"
+            );
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Round 3: a modal that opens over an open list lets go of the trigger's focus (RFC-164 F-6, the architect's defect).
+//
+// `focused()` and `targets()` are read **through** a cover, so they cannot see the ring of a control the cover left focused. These
+// read the frame: the pixels beneath the dim, against a scene where nothing ever had focus.
+// ---------------------------------------------------------------------------
+
+mod dim {
+    use super::*;
+    use iced_runtime::core::Event;
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub enum Over {
+        Dialog,
+        Sheet,
+    }
+
+    /// A header (with a File menu, or none) and a page (with a select, or none); the trigger is target 0 either way. `over` is the
+    /// modal the application has put over it.
+    pub fn view(
+        header: bool,
+        open: bool,
+        wired: bool,
+        over: Option<Over>,
+    ) -> Element<'static, Msg> {
+        let menus = if header {
+            vec![menu(0, "File")]
+        } else {
+            vec![]
+        };
+        let header_bar = snora::widget::app_header(
+            "App",
+            menus,
+            &ON_MENU,
+            (open && header).then_some(&0u8),
+            None,
+            LTR,
+        );
+        let mut page = iced::widget::column![];
+        if !header {
+            page = page.push(
+                snora::select(["Apple", "Banana"], Some(&"Apple"), Msg::Fruit, LTR)
+                    .opened(open)
+                    .on_open_change(Msg::ListOpen),
+            );
+        }
+        page = page.push(snora::control(text("page"), LTR).on_press(Msg::Page));
+        let mut layout = AppLayout::new(page.into()).header(header_bar);
+        if wired {
+            layout = layout.on_close_menus(Msg::CloseMenus);
+        }
+        let card = || -> Element<'static, Msg> {
+            snora::control(text("OK"), LTR).on_press(Msg::Modal).into()
+        };
+        match over {
+            Some(Over::Dialog) => {
+                layout = layout
+                    .dialog(Dialog::new(card()))
+                    .on_close_modals(Msg::Modal)
+            }
+            Some(Over::Sheet) => {
+                layout = layout.sheet(Sheet::new(card())).on_close_modals(Msg::Modal)
+            }
+            None => {}
+        }
+        snora::render(layout)
+    }
+
+    fn enter_up() -> Event {
+        Event::Keyboard(keyboard::Event::KeyReleased {
+            key: keyboard::Key::Named(Named::Enter),
+            modified_key: keyboard::Key::Named(Named::Enter),
+            physical_key: keyboard::key::Physical::Code(keyboard::key::Code::Enter),
+            location: keyboard::Location::Standard,
+            modifiers: Modifiers::empty(),
+        })
+    }
+
+    /// The list opened by Enter on its trigger, and Enter released: the state of a reader with the keyboard.
+    pub fn opened(header: bool, wired: bool) -> Rig<Msg> {
+        let mut rig = Rig::new(view(header, false, wired, None));
+        rig.focus_at(0);
+        rig.enter();
+        let mut rig = rig.rebuilt(view(header, true, wired, None));
+        rig.batch(&[enter_up()]);
+        rig.redraw();
+        rig.messages.clear();
+        rig
+    }
+
+    /// Pixels that differ between two frames.
+    pub fn differ(a: &[u8], b: &[u8]) -> usize {
+        assert_eq!(a.len(), b.len(), "the frames are the same size");
+        a.chunks(4).zip(b.chunks(4)).filter(|(x, y)| x != y).count()
+    }
+
+    /// The scene the pixels are measured against: the same view, built from nothing, where no control ever had focus.
+    pub fn clean(header: bool, list_open: bool, wired: bool, over: Option<Over>) -> Rig<Msg> {
+        Rig::new(view(header, list_open, wired, over))
+    }
+}
+
+/// **A modal that opens over an open list leaves nothing of the trigger's focus drawn beneath the dim,** and the pointer's and the keys'
+/// rules are the modal's: for a header menu and a select, with and without `on_close_menus`, with the list closed by the application as
+/// the modal opens and with it left open, under a dialog and under a sheet, before and after Tab in the modal. Premise first: before the
+/// modal the ring *is* drawn on the trigger (F-6), so the measure can see a ring.
+#[test]
+fn a_modal_over_an_open_list_leaves_no_ring_beneath_the_dim() {
+    for header in [true, false] {
+        for wired in [false, true] {
+            for over in [dim::Over::Dialog, dim::Over::Sheet] {
+                for list_stays in [false, true] {
+                    let name = format!(
+                        "{} wired {wired} {over:?}, list {}",
+                        if header { "header menu" } else { "select" },
+                        if list_stays {
+                            "left open"
+                        } else {
+                            "closed with it"
+                        }
+                    );
+                    // The premise: the open list, trigger focused, draws a ring that a never-focused scene does not.
+                    let mut rig = dim::opened(header, wired);
+                    let mut never = dim::clean(header, true, wired, None);
+                    assert!(
+                        dim::differ(&rig.frame(), &never.frame()) > 0,
+                        "{name}: premise, the trigger's ring is drawn under its open list"
+                    );
+                    // The modal comes.
+                    let mut rig = rig.rebuilt(dim::view(header, list_stays, wired, Some(over)));
+                    let mut never = dim::clean(header, list_stays, wired, Some(over));
+                    assert_eq!(
+                        dim::differ(&rig.frame(), &never.frame()),
+                        0,
+                        "{name}: pixels beneath the dim differ from a page where nothing had focus"
+                    );
+                    // Tab goes into the modal: still one focus ring in the window, the modal's.
+                    rig.tab(false);
+                    never.tab(false);
+                    assert_eq!(
+                        dim::differ(&rig.frame(), &never.frame()),
+                        0,
+                        "{name}: after Tab in the modal, a second ring is drawn beneath the dim"
+                    );
+                    // Enter is the modal's: nothing of the page or the list is pressed.
+                    rig.messages.clear();
+                    rig.enter();
+                    assert_eq!(rig.messages, vec![Msg::Modal], "{name}: Enter after Tab");
+                }
+            }
+        }
+    }
+}
+
+/// **The modal closes and the list is still open: where focus is** (measured, the architect's open question). Nothing is focused and no ring is
+/// drawn: the trigger lets go when the modal comes (above), and **gets focus back only when the list closes**, not when the modal does.
+/// Giving it back earlier needs the cover to know it changed hands again (modal gone, list's cover back) and to refocus what it parked:
+/// not small, so it is left (README, round 3). The reader is not locked in: Tab from nothing reaches the trigger first.
+#[test]
+fn when_the_modal_closes_with_the_list_still_open_nothing_is_ringed_and_focus_returns_with_the_list()
+ {
+    for header in [true, false] {
+        for wired in [false, true] {
+            for over in [dim::Over::Dialog, dim::Over::Sheet] {
+                let name = format!(
+                    "{} wired {wired} {over:?}",
+                    if header { "header menu" } else { "select" }
+                );
+                let up = |header, wired, over| {
+                    dim::opened(header, wired).rebuilt(dim::view(header, true, wired, Some(over)))
+                };
+                // The modal closes; the list is still open.
+                let mut rig = up(header, wired, over).rebuilt(dim::view(header, true, wired, None));
+                rig.redraw();
+                let mut never = dim::clean(header, true, wired, None);
+                assert_eq!(
+                    dim::differ(&rig.frame(), &never.frame()),
+                    0,
+                    "{name}: a ring is drawn after the modal closed"
+                );
+                assert_eq!(
+                    rig.focused(),
+                    Vec::<usize>::new(),
+                    "{name}: nothing is focused until the list closes (not given back earlier, see the comment)"
+                );
+                // The reader's route: Tab from nothing reaches the trigger first.
+                rig.tab(false);
+                assert_eq!(rig.focused(), vec![0], "{name}: Tab reaches the trigger");
+                // And focus is back on the trigger when the list closes.
+                let mut rig = up(header, wired, over)
+                    .rebuilt(dim::view(header, true, wired, None))
+                    .rebuilt(dim::view(header, false, wired, None));
+                assert_eq!(
+                    rig.focused(),
+                    vec![0],
+                    "{name}: focus is on the trigger when the list closes"
+                );
+            }
+        }
+    }
+}
+
+/// **After Enter is released, the open list's trigger looks as it does with focus alone:** 0 px against a fresh focus on the same target (the
+/// second ring in Unit 2's pictures was Enter not yet released). The release is offered through the cover.
+#[test]
+fn after_enter_is_released_the_open_triggers_look_is_the_focused_look() {
+    for header in [true, false] {
+        for wired in [false, true] {
+            let name = format!(
+                "{} wired {wired}",
+                if header { "header menu" } else { "select" }
+            );
+            let mut rig = dim::opened(header, wired);
+            let released = rig.frame();
+            rig.focus_at(usize::MAX);
+            rig.focus_at(0);
+            rig.redraw();
+            assert_eq!(
+                dim::differ(&released, &rig.frame()),
+                0,
+                "{name}: the pressed look stayed after Enter was released"
             );
         }
     }

@@ -206,6 +206,8 @@ struct State {
     engaged: bool,
     /// What held focus.
     parked: Option<Parked>,
+    /// The cover it was made inert by let the trigger of an open list keep its focus (RFC-164 F-6).
+    trigger_kept: bool,
     /// A press of the focused control, waiting for the application's rebuild
     /// (RFC-120).
     pending: Option<Pending>,
@@ -1333,6 +1335,16 @@ impl<Message: Clone> Inert<'_, Message> {
                 place: survey.place.map(|(_, item)| item),
             });
             state.engaged = true;
+            state.trigger_kept = self.menu.is_some();
+        } else if inert && state.trigger_kept && self.menu.is_none() {
+            // A modal has come over a page that an open list covered already: the trigger lets go too.
+            state.trigger_kept = false;
+            self.content.as_widget_mut().operate(
+                &mut tree.children[0],
+                layout,
+                renderer,
+                &mut Unfocus::ending(),
+            );
         } else if !inert && state.engaged {
             let parked = state.parked.take();
             state.engaged = false;
