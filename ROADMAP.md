@@ -35,7 +35,7 @@ These constrain what *can* be on the roadmap:
 Scoped by the owner on 2026-12-27. No RFC here holds the cut.
 
 - **What 0.75 deprecated is removed: landed** (below; [handoff](rfcs/handoffs/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another/removal-0.78-handoff.md)).
-- **[RFC-162](rfcs/accepted/162-an-open-list-lets-clicks-through.md)**: an open list lets clicks through between its items. It ships in 0.78 if it is ready
+- **[RFC-162](rfcs/accepted/162-an-open-list-lets-clicks-through.md)**: an open list lets clicks through between its items. **Landed,** with the book
   ([handoff](rfcs/handoffs/162-an-open-list-lets-clicks-through/unit1-handoff.md)).
 - **[RFC-163](rfcs/accepted/163-tab-leaves-the-window-without-focus.md)**: one press of Tab leaves the window with nothing focused. **Landed,** with the book
   ([handoff](rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md)).

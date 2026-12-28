@@ -159,7 +159,7 @@ In `snora::style`:
 - `chrome_container_style(theme)` — the bordered chrome look used by
   `app_header` and `app_footer`.
 - `menu_button_style(theme, status)` — text-only button styling for
-  menu entries.
+  a header menu's title. An open menu's rows are drawn as a select's are (0.78).
 - `sidebar_active_color(theme)` — the highlight color used for the
   active sidebar item.
 

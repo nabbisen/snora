@@ -44,6 +44,9 @@ the window. **If it does not fit below and there is more room above, it opens ab
 instead.** Either way it is no taller than the room on its side, and the rest scrolls. The
 select's list follows the same rule.
 - **It takes no room,** so opening it moves nothing.
+- **A row is as wide as the card** (0.78, RFC-162), so a click beside a short label chooses that item. The row under the
+  pointer is highlighted, as in a select's list, and what is highlighted is what a click chooses.
+- **The card keeps every press on it.** On its edge, a press does nothing and the menu stays open.
 - **A dropdown taller than the window scrolls,** and the item with keyboard focus is kept
   in view.
 - **While it is open,** the page beneath it, the header included, is covered for the
