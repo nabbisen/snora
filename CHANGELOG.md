@@ -43,11 +43,18 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
   Escape is the ask, and nothing under it is pressed. Where `on_close_menus` is set nothing changes: that message, once, and the list says
   nothing. **A list that asked and is still open in the next view lets the page go:** the page is as live as it was, the pointer and the
   keyboard reach it, and Escape goes on asking until the list closes. So an application that ignores the ask is not locked in, and one
-  that answers loses nothing. **Three things a reader loses, where `on_close_menus` was not set** (they are what `on_close_menus` has
-  always done): a press on another menu's title closes the open menu, and a second press opens the other (it was one press);
-  Enter on a menu's own title does not close it, and the title shows no ring while the menu is open (Escape closes it); and the page takes
-  no press while the list is open, and does not scroll. **A gain:** in a dialog or a sheet, a press outside an open select closes the list
+  that answers loses nothing. **Two things a reader loses, where `on_close_menus` was not set** (they are what `on_close_menus` has
+  always done): a press on another menu's title closes the open menu, and a second press opens the other (it was one press); and the
+  page takes no press while the list is open, and does not scroll. **A gain:** in a dialog or a sheet, a press outside an open select closes the list
   and the dialog stays, where `on_close_menus` is set too (it closed the dialog before, or both).
+
+- **The title or trigger of an open list stays in the keyboard's reach (RFC-164).** A select's trigger and a header menu's title keep their
+  focus and their ring while their list is open, and Enter or Space on them publishes what it publishes today (it closes the list). Everything
+  else beneath stays covered: no other control is focused or pressed, F6 does nothing, and a press on the trigger is a press outside the
+  list. **Where `on_close_menus` is set, the trigger now keeps both too** (an open menu's cover took both from it). **It is one
+  more stop for Tab while its list is open:** Tab goes round the trigger, the items and the toasts, and when the application opens a list by
+  itself, the first Tab goes to the trigger and the first item comes next. ↓ still goes to the first item. Under a dialog or a sheet, the
+  trigger of a list left open in the page is out of reach, as before.
 
 - **Tab goes round (RFC-163).** On the last control, Tab used to take focus away and give it to nothing: no ring was drawn anywhere, Enter
   pressed nothing, and the next Tab started again at the first control; Shift+Tab on the first did the same the other way. **Now after
