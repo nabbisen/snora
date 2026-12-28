@@ -11,10 +11,12 @@ use super::{Inert, State};
 
 /// What a covered-by-menu layer publishes.
 pub(super) struct Cover<Message> {
-    /// A press the menu did not take.
-    pub(super) close: Message,
-    /// Escape: the application's escape message, else `close`.
-    pub(super) escape: Message,
+    /// A press the menu did not take, if the application set a message for it (`on_close_menus`). `None`: a list that has a message of
+    /// its own asks with that (RFC-164).
+    pub(super) close: Option<Message>,
+    /// Escape: the application's escape message, else `close`. `None` where there is no `close`: an application that set an escape
+    /// message and no close message gets today's answer to Escape (a list asks with its own, RFC-164).
+    pub(super) escape: Option<Message>,
 }
 
 /// What the last survey found.
@@ -26,9 +28,15 @@ pub(super) struct Seen {
     pub(super) current: bool,
 }
 
-/// Is a menu open in the content?
-#[derive(Default)]
-struct FindOpenMenu(bool);
+/// Is a menu open in the content that the layer covers for? Tells each one what the application set (RFC-164).
+struct FindOpenMenu {
+    /// The application set a message for a press outside.
+    app_press: bool,
+    /// The application set a message for Escape.
+    app_escape: bool,
+    /// A menu is open that this layer is covered for.
+    open: bool,
+}
 
 impl Operation for FindOpenMenu {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
@@ -36,8 +44,28 @@ impl Operation for FindOpenMenu {
     }
 
     fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
-        if state.is::<crate::menu_anchor::OpenMenu>() {
-            self.0 = true;
+        if let Some(mark) = state.downcast_mut::<crate::menu_anchor::OpenMenu>() {
+            mark.app_press = self.app_press;
+            mark.app_escape = self.app_escape;
+            // Covered for a list whose press somebody answers: the application, or the list itself.
+            if self.app_press || mark.own {
+                self.open = true;
+            }
+        }
+    }
+}
+
+/// Tells every open list that the press about to go through is for it to answer (RFC-164).
+struct HandOver;
+
+impl Operation for HandOver {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn std::any::Any) {
+        if let Some(mark) = state.downcast_mut::<crate::menu_anchor::OpenMenu>() {
+            mark.press_now = mark.own;
         }
     }
 }
@@ -46,8 +74,8 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     /// While a menu is open in the content, this layer is covered by it. `close` is what a press outside the menu publishes; `escape`
     /// is what Escape publishes if the application set one, else `close` is.
     ///
-    /// `None` for `close` switches the cover off, which is what a modal above does,
-    /// and what an application with no close message gets: the page stays live.
+    /// **With neither** (RFC-164), a list that has a message of its own asks with that, for a press outside and for Escape: see
+    /// [`MenuAnchor::asks_with`](crate::MenuAnchor::asks_with). A list that has none leaves the layer uncovered, as it was.
     ///
     /// # The cover (RFC-124)
     ///
@@ -69,7 +97,7 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     ///   layer is hidden. `Inert` is handed an overlay it cannot look into, so it cannot
     ///   pick the menu's out of a group; it relies on the page having no cursor instead.
     ///
-    /// **A modal switches this off** (the engine passes `None`): nothing of a covered layer
+    /// **A modal switches this off** (the engine builds the page's layer without it): nothing of a covered layer
     /// floats above the dim.
     ///
     /// # A known limit
@@ -92,8 +120,10 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     /// dropdown a frame late.
     #[must_use]
     pub fn beneath_menus(mut self, close: Option<Message>, escape: Option<Message>) -> Self {
-        self.menu = close.map(|close| Cover {
-            escape: escape.unwrap_or_else(|| close.clone()),
+        self.menu = Some(Cover {
+            escape: close
+                .as_ref()
+                .map(|close| escape.unwrap_or_else(|| close.clone())),
             close,
         });
         self
@@ -120,12 +150,17 @@ impl<Message: Clone> Inert<'_, Message> {
         if self.menu.is_none() || tree.state.downcast_ref::<State>().menu.current {
             return;
         }
-        let mut find = FindOpenMenu::default();
+        let cover = self.menu.as_ref().expect("checked above");
+        let mut find = FindOpenMenu {
+            app_press: cover.close.is_some(),
+            app_escape: cover.escape.is_some(),
+            open: false,
+        };
         self.content
             .as_widget_mut()
             .operate(&mut tree.children[0], layout, renderer, &mut find);
         let seen = &mut tree.state.downcast_mut::<State>().menu;
-        seen.open = find.0;
+        seen.open = find.open;
         seen.current = true;
     }
 
@@ -150,9 +185,46 @@ impl<Message: Clone> Inert<'_, Message> {
             | Event::Touch(touch::Event::FingerPressed { .. }) => &cover.close,
             _ => return false,
         };
+        // No message of the application's: the open list asks with its own (the overlay for Escape, the hand-over for a press).
+        let Some(message) = message.as_ref() else {
+            return false;
+        };
         shell.publish(message.clone());
         shell.capture_event();
         true
+    }
+
+    /// Is this press **the list's** (RFC-164)? It is, while a list that asks with a message of its own covers the page and the
+    /// application set no `on_close_menus`: the press is handed to the list and goes no further. This layer is where today's cover
+    /// answers, beneath what stands above the page (a toast, a dialog's own layer): those had the press first.
+    pub(super) fn press_is_the_lists(&self, tree: &Tree, event: &Event) -> bool {
+        let is_press = matches!(
+            event,
+            Event::Mouse(mouse::Event::ButtonPressed(_))
+                | Event::Touch(touch::Event::FingerPressed { .. })
+        );
+        is_press
+            && self.covered_by_menu(tree)
+            && self
+                .menu
+                .as_ref()
+                .is_some_and(|cover| cover.close.is_none())
+    }
+
+    /// Tells the lists that ask that the press now being delivered is theirs. The content is then given the press **without a cursor**,
+    /// as a covered layer always is, so that nothing in it is pressed.
+    pub(super) fn hand_over(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+    ) {
+        self.content.as_widget_mut().operate(
+            &mut tree.children[0],
+            layout,
+            renderer,
+            &mut HandOver,
+        );
     }
 
     /// The pointer the content is given: **none, while the layer is covered**, by a modal, by

@@ -1630,12 +1630,17 @@ where
             card
         });
 
-        let anchored = MenuAnchor::new(
+        let mut anchored = MenuAnchor::new(
             trigger,
             dropdown,
             direction == LayoutDirection::Rtl,
             skin.geometry_ring_offset(),
         );
+        // A press outside the open list and Escape ask for it to be closed, with the message the select already has (RFC-164 F-1, F-3).
+        if let Some(on_open_change) = s.on_open_change.as_ref().filter(|_| open) {
+            let publish = Rc::clone(on_open_change);
+            anchored = anchored.asks_with(move || publish(false));
+        }
         let close = s.on_open_change.as_ref().map(|f| f(false));
         OnEscape::maybe(anchored, close.filter(|_| open)).into()
     }

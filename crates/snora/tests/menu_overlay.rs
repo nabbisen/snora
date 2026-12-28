@@ -1154,10 +1154,10 @@ fn a_selects_open_list_does_not_cover_its_triggers_ring() {
                 snora::design::select(tokens, options, Some(&"Banana"), |_| Msg::Page, LTR)
                     .opened(open)
                     .on_open_change(|_| Msg::Page);
-            snora::design::render(
-                AppLayout::new(iced::widget::container(select).padding(60).into()),
-                tokens,
-            )
+            // **Without the engine's cover.** An open list that asks puts a cover over the page and the trigger with it (RFC-164: the
+            // trigger shows no ring while its list is open, as a header's title does not with `on_close_menus`), so a scene that
+            // checks where the card stands relative to a *ringed* trigger is the anchor alone.
+            common::removal::answered(iced::widget::container(select).padding(60).into())
         };
         println!("- select, {name}: reach {reach}");
         ring_is_unobscured(scene(false), scene(true), reach);
@@ -1321,14 +1321,17 @@ fn footer_select(
     let select = snora::design::select(tokens, options, None::<&String>, |_| Msg::Page, LTR)
         .opened(open)
         .on_open_change(|_| Msg::Page);
-    snora::design::render(
-        AppLayout::new(empty_page()).footer(Element::from(
+    // The select at the window's bottom edge, without the engine's cover (see `a_selects_open_list_does_not_cover_its_triggers_ring`).
+    let _ = tokens;
+    common::removal::answered(
+        iced::widget::column![
+            iced::widget::space::vertical(),
             iced::widget::container(select).padding(iced::Padding {
                 bottom: clear,
                 ..iced::Padding::ZERO
             }),
-        )),
-        tokens,
+        ]
+        .into(),
     )
 }
 
@@ -1668,7 +1671,13 @@ mod open_card {
                         let o = outcome(&std::mem::take(&mut r.messages));
                         assert_eq!(
                             o,
-                            if close { "close" } else { "page" },
+                            // A press outside an open select asks for it to be closed, wired or not (RFC-164); a header menu's does
+                            // not yet.
+                            if close || kind == Kind::Select {
+                                "close"
+                            } else {
+                                "page"
+                            },
                             "{name}: premise, a press outside the card at {outside:?}"
                         );
                     }
@@ -2133,3 +2142,7 @@ mod highlight {
         );
     }
 }
+
+/// RFC-164: an open list asks its application to be closed.
+#[path = "menu_overlay/asks.rs"]
+mod asks;

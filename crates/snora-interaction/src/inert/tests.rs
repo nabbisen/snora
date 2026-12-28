@@ -525,7 +525,7 @@ mod reach {
             operation: &mut dyn Operation,
         ) {
             if self.open {
-                operation.custom(None, layout.bounds(), &mut OpenMenu);
+                operation.custom(None, layout.bounds(), &mut OpenMenu::default());
             }
             let mut reach = Reach::default();
             operation.custom(None, layout.bounds(), &mut reach);
@@ -565,8 +565,13 @@ mod reach {
             open,
             wanted: wanted.clone(),
         };
-        let layer = Inert::new(Element::new(anchor), inert)
-            .beneath_menus(cover.then_some(Msg::CloseMenu), None);
+        // The cover is off where the layer is built without one (a modal above, in the engine).
+        let layer = Inert::new(Element::new(anchor), inert);
+        let layer = if cover {
+            layer.beneath_menus(Some(Msg::CloseMenu), None)
+        } else {
+            layer
+        };
         let mut rig = Rig::new(layer.into());
         rig.redraw_requested();
         let mut ask = Ask;

@@ -54,18 +54,33 @@
 //!
 //! Public because the widgets crate builds it; not for applications.
 
+use std::rc::Rc;
+
+use iced::keyboard::{self, key};
 use iced::{Element, Length, Point, Rectangle, Size, Theme, Vector};
 use iced_core::layout::{self, Layout};
 use iced_core::widget::operation::Focusable;
 use iced_core::widget::operation::scrollable::AbsoluteOffset;
 use iced_core::widget::{Id, Operation, Tree, tree};
-use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
+use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer, touch};
 
 use crate::menu_keys::{Part, Reach, Wants, marked};
 
-/// What an anchor reports while its dropdown is open: "a menu is open here".
-#[derive(Debug)]
-pub(crate) struct OpenMenu;
+/// What an anchor reports while its dropdown is open: "a menu is open here" (RFC-124), and, since RFC-164, whether the list asks its
+/// application to be closed itself, and what the layer it is in has been told by the application.
+///
+/// The anchor fills `own`; the layer that covers the page (the survey of [`Inert`](crate::Inert)) fills the rest, and the anchor keeps it.
+#[derive(Debug, Default)]
+pub(crate) struct OpenMenu {
+    /// The list has a message of its own to ask with (`MenuAnchor::asks_with`).
+    pub(crate) own: bool,
+    /// The application set a message for a press outside (`on_close_menus`): the list stays quiet and the layer publishes it.
+    pub(crate) app_press: bool,
+    /// The application set a message for Escape (`on_close_menus`, or `escape.menu`): the list stays quiet and the layer publishes it.
+    pub(crate) app_escape: bool,
+    /// The layer is about to hand the list a press it did not take: this one is for the list to answer.
+    pub(crate) press_now: bool,
+}
 
 /// The dropdown's own controls, entered and left (reported by the overlay's `operate`): the
 /// dropdown is outside the header's container, and F6 needs to know whose it is (RFC-126).
@@ -106,6 +121,17 @@ struct AnchorState {
     /// Where the overlay was last laid out (RFC-123). `None` until it has been laid out since the
     /// view was rebuilt.
     placed: Option<Placed>,
+    /// What the layer last told the list about the application's messages (RFC-164).
+    told: Told,
+    /// The next press that reaches this anchor is the layer's hand-over: ask for the list to be closed.
+    press_now: bool,
+}
+
+/// What the survey of the layer found out about the application's messages for the lists in it.
+#[derive(Clone, Copy, Default)]
+struct Told {
+    app_press: bool,
+    app_escape: bool,
 }
 
 /// Reports which of the dropdown's items hold focus, in order.
@@ -154,6 +180,9 @@ pub struct MenuAnchor<'a, Message> {
     end_aligned: bool,
     /// Between the trigger's bottom edge and the card: the ring's reach.
     gap: f32,
+    /// What the list says when it is left, by a press outside it or by Escape, where the application set no message for that
+    /// (RFC-164 F-1). `None`: the list never asks.
+    ask: Option<Rc<dyn Fn() -> Message + 'a>>,
 }
 
 impl<'a, Message> MenuAnchor<'a, Message> {
@@ -174,7 +203,19 @@ impl<'a, Message> MenuAnchor<'a, Message> {
             elements,
             end_aligned,
             gap,
+            ask: None,
         }
+    }
+
+    /// While the dropdown is open, a press outside it and Escape publish `ask()`, and go no further, **unless the application set a
+    /// message for it** (`on_close_menus`, `escape.menu`): that is published instead, as before (RFC-164 F-1, F-5).
+    ///
+    /// A press is the layer's to hand over, so that what stands above the page (a toast, a dialog's own layer) takes its own first: the
+    /// anchor asks from where the cover answers, not from its overlay.
+    #[must_use]
+    pub fn asks_with(mut self, ask: impl Fn() -> Message + 'a) -> Self {
+        self.ask = Some(Rc::new(ask));
+        self
     }
 }
 
@@ -295,6 +336,8 @@ struct Dropdown<'a, 'b, Message> {
     translation: Vector,
     /// Where the overlay's placement inputs are kept for the arrows' walk.
     placed: &'b mut Option<Placed>,
+    /// Escape asks for the list to be closed (RFC-164): the list has a message of its own and the application set none for Escape.
+    asks_on_escape: Option<Rc<dyn Fn() -> Message + 'a>>,
 }
 
 /// The dropdown's node: **below the trigger** (`anchor`, in window coordinates) and one ring's reach beyond it, **or above it**
@@ -425,6 +468,24 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
         clipboard: &mut dyn Clipboard,
         shell: &mut Shell<'_, Message>,
     ) {
+        // **Escape asks, from the overlay**: a key has no place for a toast or a dialog to take it first, and the page is covered, so the
+        // key never reaches a widget of the list's own. Where the application set a message for Escape, this stays quiet and the layer
+        // publishes that one.
+        if let Some(ask) = &self.asks_on_escape
+            && !shell.is_event_captured()
+            && matches!(
+                event,
+                Event::Keyboard(keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(key::Named::Escape),
+                    repeat: false,
+                    ..
+                })
+            )
+        {
+            shell.publish(ask());
+            shell.capture_event();
+            return;
+        }
         let window = self.window();
         self.content.as_widget_mut().update(
             self.tree, event, layout, cursor, renderer, clipboard, shell, &window,
@@ -458,6 +519,15 @@ impl<Message> overlay::Overlay<Message, Theme, iced::Renderer> for Dropdown<'_, 
             own
         }
     }
+}
+
+/// A press of a button, or a finger down.
+fn is_a_press(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::Mouse(mouse::Event::ButtonPressed(_))
+            | Event::Touch(touch::Event::FingerPressed { .. })
+    )
 }
 
 /// Whether `event` is a press, a touch or a wheel turn that is on the card (`bounds`).
@@ -520,7 +590,19 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
         operation: &mut dyn Operation,
     ) {
         if self.elements.len() > 1 {
-            operation.custom(None, layout.bounds(), &mut OpenMenu);
+            let state = tree.state.downcast_mut::<AnchorState>();
+            let mut mark = OpenMenu {
+                own: self.ask.is_some(),
+                app_press: state.told.app_press,
+                app_escape: state.told.app_escape,
+                press_now: false,
+            };
+            operation.custom(None, layout.bounds(), &mut mark);
+            state.told = Told {
+                app_press: mark.app_press,
+                app_escape: mark.app_escape,
+            };
+            state.press_now |= mark.press_now;
         }
         let trigger = &mut self.elements[0];
         marked(Part::Trigger, layout.bounds(), operation, |operation| {
@@ -554,6 +636,14 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             shell,
             viewport,
         );
+        // The layer handed over a press it did not take: the list is left, and asks (RFC-164 F-1).
+        let state = tree.state.downcast_mut::<AnchorState>();
+        if state.press_now && is_a_press(event) {
+            state.press_now = false;
+            if let Some(ask) = &self.ask {
+                shell.publish(ask());
+            }
+        }
     }
 
     fn draw(
@@ -615,6 +705,10 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             viewport,
             translation,
         ));
+        let asks_on_escape = self
+            .ask
+            .clone()
+            .filter(|_| !state.downcast_ref::<AnchorState>().told.app_escape);
         if let Some(content) = rest.first_mut() {
             let b = layout.bounds();
             found.push(overlay::Element::new(Box::new(Dropdown {
@@ -630,6 +724,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
                 viewport: *viewport,
                 translation,
                 placed: &mut state.downcast_mut::<AnchorState>().placed,
+                asks_on_escape,
             })));
         }
         match found.len() {

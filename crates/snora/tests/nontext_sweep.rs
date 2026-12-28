@@ -815,18 +815,18 @@ fn subjects() -> Vec<Subject> {
             row: "134",
             scene: "select, open",
             pick: |e, t| {
-                // The card opens **just under the trigger**: its top is found from the trigger's own bottom (the first focus
-                // target), within a few px for the gap and the ring's reach, not from a literal y that a change of the control's
-                // height or the gap would move (the list's room grew by 2 px at 0.68).
-                let bottom = t[0].y + t[0].height;
+                // The card is the largest container under 400 px wide that holds the first focus target. **With the list open the
+                // page is covered (RFC-164) and the trigger is not a target, so the first target is the list's first row**: the card
+                // is found from it, not from the trigger's bottom, which a change of the control's height or the gap would move
+                // (the list's room grew by 2 px at 0.68).
+                let first = t[0].center();
                 e.iter()
                     .filter(|(k, r)| {
                         *k == El::Container
                             && r.width < 400.0
                             && r.height >= 40.0
                             && r.height < 300.0
-                            && r.y >= bottom - 2.0
-                            && r.y < bottom + 10.0
+                            && r.contains(first)
                     })
                     .max_by(|a, b| (a.1.width * a.1.height).total_cmp(&(b.1.width * b.1.height)))
                     .and_then(|x| all(x.1, None))

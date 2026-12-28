@@ -252,16 +252,16 @@ where
     // A menu open in the page (found in the tree, not told by a slot) covers it too,
     // unless a modal does (RFC-124). Escape closes it with the application's escape
     // message for menus if it set one, else the close message (Law 7).
-    let menu_cover = if has_modal {
-        None
+    let menu_cover = layout.on_close_menus.clone();
+    // A list that has a message of its own (a select's, a header menu's) asks with that where the application set none (RFC-164).
+    // **A modal switches the page's menu cover off** (nothing of a covered layer floats above the dim); the page is inert then.
+    let skeleton = Inert::new(skeleton, skeleton_inert).right_to_left(rtl);
+    let skeleton = if has_modal {
+        skeleton
     } else {
-        layout.on_close_menus.clone()
+        skeleton.beneath_menus(menu_cover, layout.escape.menu.clone())
     };
-    let mut layers = stack![
-        Inert::new(skeleton, skeleton_inert)
-            .right_to_left(rtl)
-            .beneath_menus(menu_cover, layout.escape.menu.clone())
-    ];
+    let mut layers = stack![skeleton];
 
     // -----------------------------------------------------------------
     // Layers 1-3 — light overlays (menus).
@@ -320,7 +320,10 @@ where
                     ),
                     false,
                 )
-                .right_to_left(rtl),
+                .right_to_left(rtl)
+                // A list in the card asks with its own message, and a press on the dim is the list's before it is the dialog's
+                // (RFC-164 F-1): `on_close_menus` does not reach under a dialog.
+                .beneath_menus(None, None),
             );
         }
         if let Some(sheet) = layout.sheet {
@@ -332,7 +335,8 @@ where
                     ),
                     false,
                 )
-                .right_to_left(rtl),
+                .right_to_left(rtl)
+                .beneath_menus(None, None),
             );
         }
     }

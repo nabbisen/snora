@@ -796,6 +796,22 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
         if self.answer_menu(tree, event, shell) {
             return;
         }
+        // No message of the application's, and the list has one of its own (RFC-164): the press is handed to it.
+        if self.press_is_the_lists(tree, event) {
+            self.hand_over(tree, layout, renderer);
+            self.content.as_widget_mut().update(
+                &mut tree.children[0],
+                event,
+                layout,
+                mouse::Cursor::Unavailable,
+                renderer,
+                clipboard,
+                shell,
+                viewport,
+            );
+            shell.capture_event();
+            return;
+        }
 
         // A wheel that falls through to a covered layer does nothing (RFC-125 R-2).
         if self.swallow_wheel(tree, event, shell) {
