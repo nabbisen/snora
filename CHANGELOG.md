@@ -27,7 +27,27 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+### Added
+
+- **`MenuAction::MenuCloseRequested(MenuId)` (RFC-164).** An open header menu asks its application to close it when the reader presses
+  outside it, touches outside it or presses Escape. **If you `match` on `MenuAction` without a wildcard, add one line,** and the menu
+  closes: `MenuAction::MenuCloseRequested(_) => state.active_menu = None,`. The enum is exhaustive on purpose, so a `match` that
+  misses the new variant stops compiling and tells you. A `match` with a wildcard compiles, ignores the ask, and loses nothing a reader
+  could do before (see Changed). It can arrive more than once. A menu in a layer of its own (`render_menu` in `AppLayout::header_menu` or
+  `context_menu`) does not send it: `on_close_menus` and `escape.menu` close it, as before.
+
 ### Changed
+
+- **An open list asks its application to be closed, and covers the page until it has asked (RFC-164).** A select's list is closed by its own
+  `on_open_change(false)`, with no `on_close_menus` set; a header's menu by `MenuCloseRequested`. A press outside, a touch outside or
+  Escape is the ask, and nothing under it is pressed. Where `on_close_menus` is set nothing changes: that message, once, and the list says
+  nothing. **A list that asked and is still open in the next view lets the page go:** the page is as live as it was, the pointer and the
+  keyboard reach it, and Escape goes on asking until the list closes. So an application that ignores the ask is not locked in, and one
+  that answers loses nothing. **Three things a reader loses, where `on_close_menus` was not set** (they are what `on_close_menus` has
+  always done): a press on another menu's title closes the open menu, and a second press opens the other (it was one press);
+  Enter on a menu's own title does not close it, and the title shows no ring while the menu is open (Escape closes it); and the page takes
+  no press while the list is open, and does not scroll. **A gain:** in a dialog or a sheet, a press outside an open select closes the list
+  and the dialog stays, where `on_close_menus` is set too (it closed the dialog before, or both).
 
 - **Tab goes round (RFC-163).** On the last control, Tab used to take focus away and give it to nothing: no ring was drawn anywhere, Enter
   pressed nothing, and the next Tab started again at the first control; Shift+Tab on the first did the same the other way. **Now after
