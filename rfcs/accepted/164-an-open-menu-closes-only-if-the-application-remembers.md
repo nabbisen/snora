@@ -54,7 +54,7 @@ covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
 > **F-2. If the list asked, by a press or by Escape, and is still open in the next view, the page is no longer covered,** until that list has closed. Escape goes on asking. So nobody is locked in.
 > **F-3. A select asks with `on_open_change(false)`,** as it does today for Escape.
 > **F-4. A menu asks with a new `MenuAction::MenuCloseRequested(menu_id)`,** in the header and in a menu of snora's own in a layer (`render_menu`).
-> **F-5. Where the application has said what closes a menu, that is published instead:** `on_close_menus`, or `escape.menu` for Escape. Nothing changes there.
+> **F-5. Where `on_close_menus` is set, nothing changes:** it is published for a press, and for Escape too, or `escape.menu` if that is set as well. *(Corrected 2026-12-28, below.)*
 
 - **Two corrections by the check against the owner's principles (2026-12-28, architect),** both measured on the prototype, and both making the rule keep what it promised:
   - **F-2 said "if a press asked".** A reader who has only the keyboard asks by Escape, and would have been locked in: the page's controls stayed out of Tab's reach. Now either way of asking counts.
@@ -69,6 +69,27 @@ covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
 - the page beneath takes no press and does not scroll.
 
 **What everybody gains:** in a dialog or a sheet, a press outside an open select closes the list, and the dialog stays. Today that press closes the dialog. **This holds where `on_close_menus` is set too,** since that message does not reach under a dialog.
+
+**F-5 corrected (2026-12-28, architect, in Unit 1's review).** It said that `escape.menu` alone also silences the list. That is not how it is today, and it would have locked a reader in:
+- **Today** `escape.menu` without `on_close_menus` closes a menu in a layer of its own, and does nothing for a header menu or a select. A select asks with its own message for Escape.
+- **Measured on Unit 1:** an application that sets it for its context menu hears that message for its select too, and closes no select by it. The list has not asked, so the page stays covered, and a reader with only the keyboard is locked in.
+- **So a list asks with its own message for Escape unless `on_close_menus` is set.** One condition for both ways of leaving.
+
+### Proposed after Unit 1 (2026-12-28). **These wait for the owner**
+
+> **F-6. The title or trigger of the open list stays in the keyboard's reach.** It keeps its focus and its ring, and Enter on it closes the list. Everything else beneath stays covered. **This holds with `on_close_menus` too.**
+
+- **Why.** Measured with a select and nothing wired: today, opening it by Enter leaves focus and its ring on the select, and Enter closes it again. With F-1 the cover takes both: **nothing in the window is focused and no ring is drawn** until an arrow is pressed. The losses above name this for a menu's title only.
+  Most selects have no `on_close_menus`, so it would be the default.
+- **It gives back what the losses take from the keyboard,** and it mends the same gap where `on_close_menus` is set, which has been so since 0.59.
+- **It is built where the cover hides focus targets.** The trigger of an open list is already marked in the tree, for the arrows. *Read in the source, not prototyped.*
+- **F-1 to F-5 do not land before it,** so that `main` never has the loss.
+
+> **F-7. A menu in a layer of its own (`render_menu`) does not ask yet.** F-4 said that it does.
+
+- **Why.** Unit 1 found that it needs a mechanism of its own: it is drawn in place, not as an overlay, and the cover does not look for it.
+- **Nobody is locked in:** the page stays live under it, as today. What stays is the trap: with neither message set, Escape does nothing.
+- **It has its own RFC,** [RFC-165](../proposed/165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
 
 **Not in this RFC:** one press that switches from an open menu to another, with the header left in reach. It would change what `on_close_menus` does as well. *Reopened by:* a consumer that asks, or a reader who is reported to lose a press there.
 
