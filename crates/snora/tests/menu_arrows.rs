@@ -290,7 +290,33 @@ impl Scene {
     }
     fn rig(&self) -> (Rig<Msg>, Counts) {
         let c = Counts::default();
-        (Rig::new(self.build(&c)), c)
+        let rig = Rig::new(self.build(&c));
+        (self.after_one_ask(rig, &c), c)
+    }
+
+    /// **RFC-164.** An open header menu with no `on_close_menus` covers the page until it has asked once and was not answered; these
+    /// scenes have no application behind them, so what they measured (a page that is live under an open menu, as it was before)
+    /// is the page **after one ignored ask**: one Escape, and the rebuild that follows an update. Where `on_close_menus` is set,
+    /// and for a menu in a layer (which asks in a later commit of the unit), nothing is done.
+    fn after_one_ask(&self, mut rig: Rig<Msg>, c: &Counts) -> Rig<Msg> {
+        if self.close || !self.open || self.host != Host::Dropdown {
+            return rig;
+        }
+        let before = (
+            c.keys.load(Ordering::SeqCst),
+            c.operates.load(Ordering::SeqCst),
+        );
+        assert_eq!(
+            rig.named(keyboard::key::Named::Escape, false),
+            Status::Captured,
+            "premise: the open menu asks"
+        );
+        assert_eq!(rig.messages.len(), 1, "premise: one ask");
+        rig.messages.clear();
+        let rig = rig.rebuilt(self.build(c));
+        c.keys.store(before.0, Ordering::SeqCst);
+        c.operates.store(before.1, Ordering::SeqCst);
+        rig
     }
 }
 
@@ -1691,7 +1717,9 @@ fn an_arrow_on_a_focused_menu_item_is_the_menus_and_a_shortcut_is_not() {
         );
 
         rig.press(keyboard::Key::Named(ArrowUp), Modifiers::ALT);
-        let want: &[Msg] = if backdrop { &[] } else { &[Msg::Crumb(1)] };
+        // RFC-164: an open menu covers the page whether or not the application set `on_close_menus` (it asks with its own message), so
+        // the page's shortcut is not delivered in either case: it was `[Crumb(1)]` with no backdrop before.
+        let want: &[Msg] = &[];
         assert_eq!(rig.messages, want, "{what}: Alt+↑ with an item focused");
     }
 }

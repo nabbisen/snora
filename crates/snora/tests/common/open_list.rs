@@ -347,9 +347,12 @@ pub fn outcome(msgs: &[Msg]) -> &'static str {
         )
     });
     let page = msgs.contains(&Msg::Page);
-    let close = msgs
-        .iter()
-        .any(|m| matches!(m, Msg::CloseMenus | Msg::Open(false)));
+    let close = msgs.iter().any(|m| {
+        matches!(
+            m,
+            Msg::CloseMenus | Msg::Open(false) | Msg::Menu(MenuAction::MenuCloseRequested(_))
+        )
+    });
     if msgs.contains(&Msg::CloseModals) {
         return "modal";
     }

@@ -211,7 +211,9 @@ pub fn unstyled() -> Vec<Subject> {
                 LayoutDirection::Ltr,
             )
         })
-        .hosting_overlay(),
+        .hosting_overlay()
+        // RFC-164: Escape on an open menu asks for it to be closed (`MenuCloseRequested`).
+        .answering(&[Named::Escape]),
         subject("render_menu (trigger and items)", &MENU_MESSAGES, || {
             snora::widget::render_menu(menu(), &ON_MENU, true, snora::LayoutDirection::Ltr)
         }),
@@ -389,7 +391,8 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 LayoutDirection::Ltr,
             )
         })
-        .hosting_overlay(),
+        .hosting_overlay()
+        .answering(&[Named::Escape]),
         subject("button::primary", &["primary"], move || {
             button::primary(tokens, "Save", msg("primary")).into()
         }),

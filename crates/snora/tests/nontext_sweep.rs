@@ -2393,8 +2393,13 @@ const CHANGED_BY_THE_PRESSED_RING: [&str; 1] = ["selected chip vs its surface"];
 /// **The hovered and pressed cells RFC-162 A-1 changes on purpose**, which the table leaves out: a menu's item now draws the highlight a
 /// select's row has under the pointer and pressed, so the icon of an item in an open header menu is read against that fill and not the
 /// page's. **12 cells moved** (the one subject, hovered and pressed, on the six presets that draw an icon there); every other cell held.
-/// The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
-const CHANGED_BY_THE_ROW_HIGHLIGHT: [&str; 1] = ["glyph (icon) \"@\" in header with an open menu"];
+/// **RFC-164 moves 12 more:** the open menu now covers the page, its title with it, so the first control of the scene that a pointer state
+/// is read on is the first item and not the title, and the first item's icon (`#`) is read against the highlight too, as the second's (`@`)
+/// was. The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
+const CHANGED_BY_THE_ROW_HIGHLIGHT: [&str; 2] = [
+    "glyph (icon) \"@\" in header with an open menu",
+    "glyph (icon) \"#\" in header with an open menu",
+];
 
 fn changed_by_the_row_highlight(subject: &str, state: &str) -> bool {
     (state == "hovered" || state == "pressed") && CHANGED_BY_THE_ROW_HIGHLIGHT.contains(&subject)

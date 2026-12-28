@@ -563,8 +563,10 @@ fn an_open_list_that_scrolls_keeps_its_items_rings_whole() {
                     );
                     assert_eq!(
                         rig.targets().len(),
-                        31,
-                        "{name}: the trigger and thirty items"
+                        // The header's trigger is covered by its own open menu (RFC-164: a list that asks covers the page, its trigger
+                        // with it). The select here is not under the engine, so its trigger is a target.
+                        if name.starts_with("select") { 31 } else { 30 },
+                        "{name}: thirty items, and the trigger where nothing covers it"
                     );
                 }
                 for scale in [1.0_f32, 1.5] {

@@ -140,6 +140,7 @@ where
     header_content = header_content.push(trigger_label);
 
     let trigger_msg = on_action(MenuAction::MenuPressed(menu.id.clone()));
+    let close_id = menu.id.clone();
 
     // RFC-116: `control` in place of `button`, so the trigger is a focus
     // target and Enter and Space open the menu. Padding is `button`'s own
@@ -262,7 +263,10 @@ where
                 .style(dropdown_card)
                 .into()
             });
-            MenuAnchor::new(trigger, dropdown, end_aligned, geometry.control.ring_offset).into()
+            // A press outside the open menu and Escape ask the application to close it, where it set no `on_close_menus` (RFC-164 F-4).
+            MenuAnchor::new(trigger, dropdown, end_aligned, geometry.control.ring_offset)
+                .asks_with(move || on_action(MenuAction::MenuCloseRequested(close_id.clone())))
+                .into()
         }
     }
 }

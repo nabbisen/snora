@@ -406,11 +406,30 @@ fn the_cover_follows_what_the_tree_holds() {
     );
 }
 
-/// Without a sink there is no cover, as today: the page stays pressable and reachable.
+/// **With no sink the page is covered until one ask goes unanswered** (RFC-164; it was "no cover, as today": `with_no_sink_the_page_stays_live`).
+/// An open header menu asks for itself to be closed with `MenuCloseRequested`: the first press outside is that ask and reaches nothing;
+/// an application that did not close it (this rig answers nothing) leaves the page as live as it was.
 #[test]
-fn with_no_sink_the_page_stays_live() {
+fn with_no_sink_the_page_is_covered_until_one_ask_goes_unanswered() {
     let mut rig = Rig::new(header_scene(true, Wiring::Bare, LTR, 3));
-    assert_eq!(rig.targets().len(), 5, "trigger, page control, three items");
+    assert_eq!(
+        rig.targets().len(),
+        3,
+        "the three items: the trigger and the page control are covered"
+    );
+    rig.click_at(PAGE_CONTROL);
+    assert_eq!(
+        rig.messages,
+        vec![Msg::Menu(MenuAction::MenuCloseRequested(0))],
+        "the press is the ask"
+    );
+    rig.messages.clear();
+    let mut rig = rig.rebuilt(header_scene(true, Wiring::Bare, LTR, 3));
+    assert_eq!(
+        rig.targets().len(),
+        5,
+        "trigger, page control, three items: live after the ask went unanswered"
+    );
     rig.click_at(PAGE_CONTROL);
     assert_eq!(rig.messages, vec![Msg::Page]);
 }
@@ -778,9 +797,28 @@ fn region(frame: &[u8], r: Rectangle) -> Vec<[u8; 4]> {
     out
 }
 
+/// A scene with its list open, **after one ask the application did not answer** (RFC-164): a list that asks covers the page, its trigger
+/// with it, until it has asked and been left open; these scenes have no application behind them, so the trigger they measure, focused
+/// under the open list, is the trigger after one ignored ask (an Escape, and the rebuild that follows an update). A scene whose list
+/// does not ask is left as it is.
+fn released(make: impl Fn() -> Element<'static, Msg>) -> Rig<Msg> {
+    let mut rig = Rig::new(make());
+    if rig.named(iced::keyboard::key::Named::Escape, false)
+        == iced_runtime::core::event::Status::Captured
+    {
+        rig.messages.clear();
+        rig = rig.rebuilt(make());
+    }
+    rig
+}
+
 /// With the trigger focused, the ring is the same whether the menu is open or closed. Only
-/// the no-cover case can have both: with a cover the trigger's focus is set aside.
-fn ring_is_unobscured(closed: Element<'static, Msg>, open: Element<'static, Msg>, reach: f32) {
+/// the no-cover case can have both: with a cover the trigger's focus is set aside (here: after one ignored ask).
+fn ring_is_unobscured(
+    closed: Element<'static, Msg>,
+    open: impl Fn() -> Element<'static, Msg>,
+    reach: f32,
+) {
     ring_band_is_clear(closed, open, reach, false);
 }
 
@@ -790,7 +828,7 @@ fn ring_is_unobscured(closed: Element<'static, Msg>, open: Element<'static, Msg>
 /// reaches) as the ring's.
 fn ring_is_unobscured_above(
     closed: Element<'static, Msg>,
-    open: Element<'static, Msg>,
+    open: impl Fn() -> Element<'static, Msg>,
     reach: f32,
 ) {
     ring_band_is_clear(closed, open, reach, true);
@@ -798,7 +836,7 @@ fn ring_is_unobscured_above(
 
 fn ring_band_is_clear(
     closed: Element<'static, Msg>,
-    open: Element<'static, Msg>,
+    open: impl Fn() -> Element<'static, Msg>,
     reach: f32,
     snap_top: bool,
 ) {
@@ -810,7 +848,7 @@ fn ring_band_is_clear(
         "premise: Tab focuses the trigger"
     );
     let trigger = closed.targets()[0].bounds;
-    let mut open = Rig::new(open);
+    let mut open = released(open);
     open.tab(false);
     assert_eq!(
         open.focused(),
@@ -841,7 +879,7 @@ fn ring_band_is_clear(
 fn the_card_does_not_cover_the_triggers_ring_on_the_engine_path() {
     ring_is_unobscured(
         header_scene(false, Wiring::Bare, LTR, 3),
-        header_scene(true, Wiring::Bare, LTR, 3),
+        || header_scene(true, Wiring::Bare, LTR, 3),
         2.0,
     );
 }
@@ -873,7 +911,7 @@ fn the_card_does_not_cover_the_triggers_ring_in_any_preset() {
             );
             snora::design::render(AppLayout::new(page()).header(header), tokens)
         };
-        ring_is_unobscured(scene(false), scene(true), reach);
+        ring_is_unobscured(scene(false), || scene(true), reach);
     }
 }
 
@@ -1160,7 +1198,7 @@ fn a_selects_open_list_does_not_cover_its_triggers_ring() {
             common::removal::answered(iced::widget::container(select).padding(60).into())
         };
         println!("- select, {name}: reach {reach}");
-        ring_is_unobscured(scene(false), scene(true), reach);
+        ring_is_unobscured(scene(false), || scene(true), reach);
     }
 }
 
@@ -1205,8 +1243,7 @@ fn header_menu_at_top(open: bool, items: u8) -> Element<'static, Msg> {
 }
 
 /// The open list's viewport and its trigger, the focus target at `index`.
-fn list_and_trigger(el: Element<'static, Msg>, index: usize) -> (Rectangle, Rectangle) {
-    let mut rig = Rig::new(el);
+fn list_and_trigger(mut rig: Rig<Msg>, index: usize) -> (Rectangle, Rectangle) {
     let viewports = rig.scrollable_viewports();
     assert_eq!(viewports.len(), 1, "premise: one open list");
     let trigger = rig.targets()[index].bounds;
@@ -1222,7 +1259,7 @@ fn list_and_trigger(el: Element<'static, Msg>, index: usize) -> (Rectangle, Rect
 #[test]
 fn a_dropdown_with_no_room_below_opens_above() {
     for items in [3u8, 40] {
-        let (v, trigger) = list_and_trigger(footer_menu(true, items, 0.0), 0);
+        let (v, trigger) = list_and_trigger(released(|| footer_menu(true, items, 0.0)), 0);
         assert!(
             v.y >= -0.5 && v.y + v.height <= trigger.y + 0.5,
             "{items} items: the list's viewport {v:?} is not above the trigger {trigger:?}"
@@ -1242,7 +1279,7 @@ fn a_dropdown_with_no_room_below_opens_above() {
 /// **A thin room below, and more above, opens above** (a trigger 10 px from the bottom): the same defect, smaller.
 #[test]
 fn a_dropdown_with_a_thin_room_below_opens_above() {
-    let (v, trigger) = list_and_trigger(footer_menu(true, 40, 10.0), 0);
+    let (v, trigger) = list_and_trigger(released(|| footer_menu(true, 40, 10.0)), 0);
     assert!(
         v.y + v.height <= trigger.y + 0.5 && v.height > 60.0,
         "the list {v:?} should be above the trigger {trigger:?} and tall"
@@ -1254,7 +1291,7 @@ fn a_dropdown_with_a_thin_room_below_opens_above() {
 /// edge). The x and the width depend on the face, so only the vertical is a literal.
 #[test]
 fn a_dropdown_that_fits_below_stays_below() {
-    let (v, trigger) = list_and_trigger(header_menu_at_top(true, 3), 0);
+    let (v, trigger) = list_and_trigger(released(|| header_menu_at_top(true, 3)), 0);
     assert!(
         (v.y - (trigger.y + trigger.height + 4.0)).abs() < 0.01,
         "the list's top {} is not 4 px (the ring's reach and the card's edge) below the trigger's bottom {}",
@@ -1275,8 +1312,16 @@ const BEFORE_FIX_TOP_OF_A_LIST_THAT_FITS: f32 = 42.8;
 /// reach of the trigger the same in both (E10's law, for the flipped side).
 #[test]
 fn a_flipped_list_does_not_cover_its_triggers_ring() {
-    ring_is_unobscured_above(footer_menu(false, 3, 0.0), footer_menu(true, 3, 0.0), 2.0);
-    ring_is_unobscured_above(footer_menu(false, 40, 0.0), footer_menu(true, 40, 0.0), 2.0);
+    ring_is_unobscured_above(
+        footer_menu(false, 3, 0.0),
+        || footer_menu(true, 3, 0.0),
+        2.0,
+    );
+    ring_is_unobscured_above(
+        footer_menu(false, 40, 0.0),
+        || footer_menu(true, 40, 0.0),
+        2.0,
+    );
 }
 
 /// **The arrows walk a flipped list, and the focused item is drawn**: ↓ from the focused trigger takes the first item, each ↓ the
@@ -1284,9 +1329,13 @@ fn a_flipped_list_does_not_cover_its_triggers_ring() {
 /// ring is drawn).
 #[test]
 fn the_arrows_walk_a_flipped_list_and_the_focused_item_is_drawn() {
-    let mut rig = Rig::new(footer_menu(true, 40, 0.0));
+    let mut rig = released(|| footer_menu(true, 40, 0.0));
     rig.tab(false);
     assert_eq!(rig.focused(), vec![0], "premise: the trigger is focused");
+    assert!(
+        rig.targets()[0].bounds.y > 400.0,
+        "premise: target 0 is the trigger at the window's foot, not an item of the list"
+    );
     let v = rig.scrollable_viewports()[0];
     let mut last = rig.frame();
     for step in 0..12 {
@@ -1349,7 +1398,8 @@ fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
         let reach = tokens.focus.ring_offset;
         let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
         for (n, clear) in [(3usize, 0.0f32), (40, 0.0), (40, 10.0)] {
-            let (v, trigger) = list_and_trigger(footer_select(tokens, true, n, clear), 0);
+            let (v, trigger) =
+                list_and_trigger(released(|| footer_select(tokens, true, n, clear)), 0);
             assert!(
                 v.y >= -0.5 && v.y + v.height <= trigger.y + 0.5 && v.height > 60.0,
                 "{name} {n} options, {clear} px clear: the list {v:?} is not above the trigger {trigger:?} and taller than one item"
@@ -1358,7 +1408,7 @@ fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
         println!("- flipped select, {name}: reach {reach}");
         ring_is_unobscured_above(
             footer_select(tokens, false, 3, 0.0),
-            footer_select(tokens, true, 3, 0.0),
+            || footer_select(tokens, true, 3, 0.0),
             reach,
         );
     }
@@ -1671,9 +1721,9 @@ mod open_card {
                         let o = outcome(&std::mem::take(&mut r.messages));
                         assert_eq!(
                             o,
-                            // A press outside an open select asks for it to be closed, wired or not (RFC-164); a header menu's does
-                            // not yet.
-                            if close || kind == Kind::Select {
+                            // A press outside an open select or an anchored header menu asks for it to be closed, wired or not
+                            // (RFC-164); a menu in a layer asks in the next commit.
+                            if close || matches!(kind, Kind::Select | Kind::Header) {
                                 "close"
                             } else {
                                 "page"

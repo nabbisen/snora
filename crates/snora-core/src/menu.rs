@@ -24,11 +24,28 @@ use std::fmt::Debug;
 use crate::icon::Icon;
 
 /// An event emitted by a header menu.
+///
+/// **This enum is exhaustive on purpose** (RFC-164). A `match` over it with no wildcard stops compiling when a variant is added, and that
+/// tells its author: a menu that is left open and never closed locks its reader in. The answer to the newest variant is one line:
+///
+/// ```ignore
+/// MenuAction::MenuCloseRequested(_) => state.active_menu = None,
+/// ```
+///
+/// A `match` with a wildcard compiles, ignores it, and loses nothing of what a reader could do before: a list that asked and is still
+/// open in the next view lets the page go, and Escape goes on asking.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuAction<MenuId, MenuItemId> {
     /// The menu header (not an item) was pressed. Convention: toggle open /
     /// closed, or switch the currently-open menu.
     MenuPressed(MenuId),
+
+    /// The reader left the open menu, by a press outside it or by Escape. The application decides: close it. It can arrive more than
+    /// once. It is not sent where `on_close_menus` is set, nor for Escape where `escape.menu` is.
+    ///
+    /// It comes from a header's menu (`app_header`). **A menu in a layer of its own** (`render_menu` in `AppLayout::header_menu` or
+    /// `context_menu`) does not send it: it is closed by `on_close_menus` and `escape.menu`, as before.
+    MenuCloseRequested(MenuId),
 
     /// An item within a menu was chosen.
     MenuItemPressed {

@@ -4,10 +4,12 @@
 //!
 //! * `Menu` / `MenuItem` / `MenuAction` vocabulary from `snora-core`.
 //! * The `snora::widget::app_header` helper consuming `Vec<Menu<_, _>>`.
-//! * How to close an open header dropdown on a click outside it, or Escape:
-//!   set `AppLayout::on_close_menus`. `app_header`'s dropdown floats over the
-//!   page, and snora covers the page while it is open; there is nothing else
-//!   to wire.
+//! * How an open header dropdown closes on a click outside it, or Escape:
+//!   there is nothing to wire. `app_header`'s dropdown floats over the page,
+//!   snora covers the page while it is open, and a press outside it or Escape
+//!   arrives as `MenuAction::MenuCloseRequested`: the application decides, and
+//!   closes it (one `match` arm). `AppLayout::on_close_menus` is for menu
+//!   content of the application's own.
 //! * Application-defined `MenuId` and `MenuItemId` enums.
 //!
 //! Run with:
@@ -48,7 +50,6 @@ enum MenuItemId {
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
     HeaderAction(MenuAction<MenuId, MenuItemId>),
-    CloseMenus,
 }
 
 #[derive(Default)]
@@ -71,6 +72,8 @@ impl App {
                         Some(id)
                     };
                 }
+                // A press outside the open menu, or Escape: close it. It can arrive more than once, and closing twice is closing.
+                MenuAction::MenuCloseRequested(_) => self.active = None,
                 MenuAction::MenuItemPressed { menu_item_id, .. } => {
                     self.active = None;
                     match menu_item_id {
@@ -85,7 +88,6 @@ impl App {
                     }
                 }
             },
-            Message::CloseMenus => self.active = None,
         }
         Task::none()
     }
@@ -136,8 +138,8 @@ impl App {
             text(
                 "Open any menu from the bar above. Picking an item updates \
                  the status line. Clicking outside an open menu, or pressing \
-                 Escape, closes it — that happens because we set \
-                 `on_close_menus` on the AppLayout.",
+                 Escape, closes it — that arrives as \
+                 `MenuCloseRequested`, and the application closes the menu.",
             )
             .size(13),
             space().height(Length::Fixed(12.0)),
@@ -163,9 +165,7 @@ impl App {
             .width(Length::Fill)
             .height(Length::Fill);
 
-        let layout = AppLayout::new(body.into())
-            .header(header)
-            .on_close_menus(Message::CloseMenus);
+        let layout = AppLayout::new(body.into()).header(header);
 
         render(layout)
     }

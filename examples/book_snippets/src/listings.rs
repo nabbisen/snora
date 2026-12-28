@@ -271,10 +271,13 @@ fn icon_to_real(a: l_icon::Icon, b: l_icon_guide::Icon) -> (snora::Icon, snora::
 }
 
 #[rustfmt::skip]
+// The listing copies the public enum, whose three variants share a prefix by the names the book uses (RFC-164).
+#[allow(clippy::enum_variant_names)]
 mod l_menu {
 // ANCHOR: vocab_menu_action
 pub enum MenuAction<MenuId, MenuItemId> {
     MenuPressed(MenuId),
+    MenuCloseRequested(MenuId),
     MenuItemPressed { menu_id: MenuId, menu_item_id: MenuItemId },
 }
 // ANCHOR_END: vocab_menu_action
@@ -284,6 +287,7 @@ fn menu_action_to_listed<A, B>(x: snora::MenuAction<A, B>) -> l_menu::MenuAction
     use l_menu::MenuAction as L;
     match x {
         snora::MenuAction::MenuPressed(id) => L::MenuPressed(id),
+        snora::MenuAction::MenuCloseRequested(id) => L::MenuCloseRequested(id),
         snora::MenuAction::MenuItemPressed {
             menu_id,
             menu_item_id,
@@ -298,6 +302,7 @@ fn menu_action_to_real<A, B>(x: l_menu::MenuAction<A, B>) -> snora::MenuAction<A
     use l_menu::MenuAction as L;
     match x {
         L::MenuPressed(id) => snora::MenuAction::MenuPressed(id),
+        L::MenuCloseRequested(id) => snora::MenuAction::MenuCloseRequested(id),
         L::MenuItemPressed {
             menu_id,
             menu_item_id,

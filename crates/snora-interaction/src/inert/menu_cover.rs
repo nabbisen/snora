@@ -14,16 +14,17 @@ pub(super) struct Cover<Message> {
     /// A press the menu did not take, if the application set a message for it (`on_close_menus`). `None`: a list that has a message of
     /// its own asks with that (RFC-164).
     pub(super) close: Option<Message>,
-    /// Escape: the application's escape message, else `close`. `None` where there is no `close`: an application that set an escape
-    /// message and no close message gets today's answer to Escape (a list asks with its own, RFC-164).
+    /// Escape: the application's escape message, else `close`; `None` if neither is set (RFC-164: the list asks with its own).
     pub(super) escape: Option<Message>,
 }
 
 /// What the last survey found.
 #[derive(Default)]
 pub(super) struct Seen {
-    /// A menu was open in the content.
+    /// A menu was open in the content that the page is covered for.
     pub(super) open: bool,
+    /// A menu was open in the content at all, covered for or released (RFC-164 F-2): Escape is answered for it either way.
+    pub(super) any: bool,
     /// The survey is of this build of the tree.
     pub(super) current: bool,
 }
@@ -36,6 +37,8 @@ struct FindOpenMenu {
     app_escape: bool,
     /// A menu is open that this layer is covered for.
     open: bool,
+    /// A menu is open.
+    any: bool,
 }
 
 impl Operation for FindOpenMenu {
@@ -47,6 +50,7 @@ impl Operation for FindOpenMenu {
         if let Some(mark) = state.downcast_mut::<crate::menu_anchor::OpenMenu>() {
             mark.app_press = self.app_press;
             mark.app_escape = self.app_escape;
+            self.any = true;
             // Covered for a list whose press somebody answers: the application, or the list itself, **unless it asked and was not
             // answered** (RFC-164 F-2): then the page is as live as it was.
             if (self.app_press || mark.own) && !mark.released {
@@ -122,9 +126,7 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     #[must_use]
     pub fn beneath_menus(mut self, close: Option<Message>, escape: Option<Message>) -> Self {
         self.menu = Some(Cover {
-            escape: close
-                .as_ref()
-                .map(|close| escape.unwrap_or_else(|| close.clone())),
+            escape: escape.or_else(|| close.clone()),
             close,
         });
         self
@@ -156,12 +158,14 @@ impl<Message: Clone> Inert<'_, Message> {
             app_press: cover.close.is_some(),
             app_escape: cover.escape.is_some(),
             open: false,
+            any: false,
         };
         self.content
             .as_widget_mut()
             .operate(&mut tree.children[0], layout, renderer, &mut find);
         let seen = &mut tree.state.downcast_mut::<State>().menu;
         seen.open = find.open;
+        seen.any = find.any;
         seen.current = true;
     }
 
@@ -173,17 +177,22 @@ impl<Message: Clone> Inert<'_, Message> {
         event: &Event,
         shell: &mut Shell<'_, Message>,
     ) -> bool {
-        let Some(cover) = self.menu.as_ref().filter(|_| self.covered_by_menu(tree)) else {
+        let Some(cover) = self.menu.as_ref() else {
             return false;
         };
         let message = match event {
+            // Escape is answered while a menu is open, whether the page is covered for it or has been released (RFC-164 F-2).
             Event::Keyboard(keyboard::Event::KeyPressed {
                 key: keyboard::Key::Named(key::Named::Escape),
                 repeat: false,
                 ..
-            }) => &cover.escape,
+            }) if tree.state.downcast_ref::<State>().menu.any => &cover.escape,
             Event::Mouse(mouse::Event::ButtonPressed(_))
-            | Event::Touch(touch::Event::FingerPressed { .. }) => &cover.close,
+            | Event::Touch(touch::Event::FingerPressed { .. })
+                if self.covered_by_menu(tree) =>
+            {
+                &cover.close
+            }
             _ => return false,
         };
         // No message of the application's: the open list asks with its own (the overlay for Escape, the hand-over for a press).

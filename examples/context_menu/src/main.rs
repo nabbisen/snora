@@ -76,7 +76,8 @@ impl App {
                 self.last_pick = Some(menu_item_id);
                 self.open_at = None;
             }
-            Message::Menu(MenuAction::MenuPressed(())) | Message::CloseMenus => {
+            Message::Menu(MenuAction::MenuPressed(()) | MenuAction::MenuCloseRequested(()))
+            | Message::CloseMenus => {
                 self.open_at = None;
             }
             Message::AskedOpener(i, focused) => {

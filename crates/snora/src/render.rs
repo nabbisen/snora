@@ -257,6 +257,8 @@ where
     // **A modal switches the page's menu cover off** (nothing of a covered layer floats above the dim); the page is inert then.
     let skeleton = Inert::new(skeleton, skeleton_inert).right_to_left(rtl);
     let skeleton = if has_modal {
+        // A list left open in the page is not offered above the dim (a covered layer's overlays are hidden), so it asks nothing: Escape
+        // and a press are the dialog's.
         skeleton
     } else {
         skeleton.beneath_menus(menu_cover, layout.escape.menu.clone())

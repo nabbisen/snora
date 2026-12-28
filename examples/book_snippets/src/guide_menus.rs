@@ -72,6 +72,7 @@ match action {
         // Toggle: same id closes; different id switches.
         state.active_menu = if state.active_menu == Some(id) { None } else { Some(id) };
     }
+    MenuAction::MenuCloseRequested(_) => state.active_menu = None,
     MenuAction::MenuItemPressed { menu_id, menu_item_id } => {
         state.active_menu = None;            // close after pick
         state.dispatch(menu_id, menu_item_id);

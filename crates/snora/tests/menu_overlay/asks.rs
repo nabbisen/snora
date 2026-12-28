@@ -11,7 +11,7 @@ use iced::widget::{column, text};
 use iced::{Element, Point};
 use iced_runtime::core::event::Status;
 use iced_runtime::core::{Event, mouse, touch};
-use snora::{AppLayout, Dialog, Sheet, Toast, ToastIntent};
+use snora::{AppLayout, Dialog, Menu, MenuAction, MenuItem, Sheet, Toast, ToastIntent};
 
 use crate::common::removal::{Rig, key_event};
 
@@ -19,6 +19,11 @@ const LTR: snora::LayoutDirection = snora::LayoutDirection::Ltr;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Msg {
+    Menu(MenuAction<u8, u8>),
+    /// A shortcut of the application's that opens the File menu (what an application that ignores `MenuPressed` opens it with).
+    OpenFile,
+    /// What the application set for Escape on a menu (`AppLayout::escape`).
+    EscapeMenu,
     Page,
     Toast,
     ListOpen(bool),
@@ -27,6 +32,37 @@ enum Msg {
     Fruit(&'static str),
     CloseMenus,
     Modal,
+}
+
+static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
+
+/// The four applications of Unit 0, by what they do with the header's messages (`MenuPressed`, `MenuCloseRequested`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Kind {
+    /// The title toggles; the new message closes.
+    Toggle,
+    /// The title only opens (`open = Some(id)`); the new message closes.
+    OpenOnly,
+    /// A wildcard `_ => {}`: ignores both. Opens by a shortcut of its own.
+    Ignore,
+    /// Toggles, and closes on the new message, but refuses both while a dialog is up (as `starter` does for what it does not take then).
+    Refuses,
+}
+
+fn menu(id: u8, label: &str) -> Menu<u8, u8> {
+    Menu {
+        id,
+        label: label.into(),
+        icon: None,
+        items: (0..3)
+            .map(|i| MenuItem {
+                menu_id: id,
+                id: i,
+                label: format!("Item {i}"),
+                icon: None,
+            })
+            .collect(),
+    }
 }
 
 /// Where the select is.
@@ -54,6 +90,15 @@ struct App {
     list2_open: bool,
     /// The second select's asks are ignored too.
     ignores_ask2: bool,
+    /// A header with a File menu (and an Edit one if `two_menus`), and how the application answers it.
+    header: Option<Kind>,
+    two_menus: bool,
+    /// Which header menu is open.
+    menu_open: Option<u8>,
+    /// A dialog the application opened over the page (not the select's modal).
+    dialog_up: bool,
+    /// `AppLayout::escape.menu` is set.
+    escape_menu: bool,
 }
 
 impl App {
@@ -70,7 +115,30 @@ impl App {
             second: false,
             list2_open: false,
             ignores_ask2: false,
+            header: None,
+            two_menus: false,
+            menu_open: None,
+            dialog_up: false,
+            escape_menu: false,
         }
+    }
+
+    fn with_header(mut self, kind: Kind) -> Self {
+        self.header = Some(kind);
+        self
+    }
+
+    fn menu_open(mut self, id: u8) -> Self {
+        self.menu_open = Some(id);
+        self
+    }
+
+    fn toggle(&mut self, id: u8) {
+        self.menu_open = if self.menu_open == Some(id) {
+            None
+        } else {
+            Some(id)
+        };
     }
 
     fn ignoring(mut self) -> Self {
@@ -89,14 +157,43 @@ impl App {
     }
 
     fn update(&mut self, msg: &Msg) {
+        let kind = self.header.unwrap_or(Kind::Toggle);
         match msg {
+            Msg::Menu(MenuAction::MenuPressed(id)) => match kind {
+                Kind::Toggle => self.toggle(*id),
+                Kind::OpenOnly => self.menu_open = Some(*id),
+                Kind::Ignore => {}
+                Kind::Refuses => {
+                    if !self.dialog_up {
+                        self.toggle(*id);
+                    }
+                }
+            },
+            Msg::Menu(MenuAction::MenuCloseRequested(id)) => match kind {
+                Kind::Ignore => {}
+                Kind::Refuses if self.dialog_up => {}
+                _ => {
+                    if self.menu_open == Some(*id) {
+                        self.menu_open = None;
+                    }
+                }
+            },
+            Msg::Menu(MenuAction::MenuItemPressed { .. }) => self.menu_open = None,
+            Msg::OpenFile => self.menu_open = Some(0),
+            Msg::EscapeMenu => {}
             Msg::ListOpen(false) if self.ignores_ask => {}
             Msg::ListOpen(open) => self.list_open = *open,
             Msg::List2Open(false) if self.ignores_ask2 => {}
             Msg::List2Open(open) => self.list2_open = *open,
             Msg::Fruit(_) => self.list_open = false,
-            Msg::CloseMenus => self.list_open = false,
-            Msg::Modal => self.modal_up = false,
+            Msg::CloseMenus => {
+                self.list_open = false;
+                self.menu_open = None;
+            }
+            Msg::Modal => {
+                self.modal_up = false;
+                self.dialog_up = false;
+            }
             Msg::Page => self.pages += 1,
             Msg::Toast => {
                 self.toasts_pressed += 1;
@@ -129,8 +226,30 @@ impl App {
             );
         }
         let mut layout = AppLayout::new(page.into());
+        if self.header.is_some() {
+            let mut menus = vec![menu(0, "File")];
+            if self.two_menus {
+                menus.push(menu(1, "Edit"));
+            }
+            layout = layout.header(snora::widget::app_header(
+                "App",
+                menus,
+                &ON_MENU,
+                self.menu_open.as_ref(),
+                None,
+                LTR,
+            ));
+        }
+        if self.dialog_up {
+            layout = layout
+                .dialog(Dialog::new(text("dialog").into()))
+                .on_close_modals(Msg::Modal);
+        }
         if self.wired {
             layout = layout.on_close_menus(Msg::CloseMenus);
+        }
+        if self.escape_menu {
+            layout.escape.menu = Some(Msg::EscapeMenu);
         }
         if self.toast {
             layout = layout.toasts(vec![Toast::new(
@@ -583,4 +702,298 @@ fn two_open_lists_each_ask_and_the_page_is_live_when_only_one_answers() {
         vec![Msg::Page],
         "the page is live while the unanswered list is open"
     );
+}
+
+// ---------------------------------------------------------------------------
+// F-4: a header menu asks with `MenuAction::MenuCloseRequested`.
+// ---------------------------------------------------------------------------
+
+/// Where things are in a scene with a header: the titles first, then the page's control, then the select's trigger.
+struct HeaderPlaces {
+    file: Point,
+    edit: Point,
+    page_control: Point,
+    toast_x: Point,
+}
+
+fn header_places(two_menus: bool) -> HeaderPlaces {
+    let mut app = App::new(Place::Page, false)
+        .with_header(Kind::Toggle)
+        .with_toast();
+    app.two_menus = two_menus;
+    let mut closed = Run::new(app);
+    let t = closed.rig().targets();
+    let titles = if two_menus { 2 } else { 1 };
+    HeaderPlaces {
+        file: t[0].bounds.center(),
+        edit: t[titles - 1].bounds.center(),
+        page_control: t[titles].bounds.center(),
+        toast_x: t.last().expect("a toast").bounds.center(),
+    }
+}
+
+/// A header menu opened as its application opens it: by the title, or by its own shortcut.
+fn opened(kind: Kind, wired: bool) -> Run {
+    let mut run = Run::new(App::new(Place::Page, wired).with_header(kind).with_toast());
+    if kind == Kind::Ignore {
+        run.rig().messages.push(Msg::OpenFile);
+        run.settle();
+    } else {
+        let at = header_places(false);
+        assert_eq!(
+            run.click(at.file),
+            vec![Msg::Menu(MenuAction::MenuPressed(0))],
+            "premise: the title opens the menu"
+        );
+    }
+    assert_eq!(run.app.menu_open, Some(0), "premise: open");
+    run
+}
+
+const CLOSE: Msg = Msg::Menu(MenuAction::MenuCloseRequested(0));
+
+/// **The four applications of Unit 0, by a press outside, a touch, Escape and the title,** with nothing wired: the application hears
+/// `MenuCloseRequested` (and never `MenuPressed`), nothing is pressed, and the menu is closed by the applications that answer it.
+#[test]
+fn a_header_menu_asks_with_menu_close_requested_for_each_application_and_input() {
+    let at = header_places(false);
+    for kind in [Kind::Toggle, Kind::OpenOnly, Kind::Ignore] {
+        type Input = Box<dyn Fn(&mut Run) -> Vec<Msg>>;
+        let inputs: Vec<(&str, Input)> = vec![
+            ("press outside", Box::new(move |r| r.click(at.page_control))),
+            ("touch outside", Box::new(move |r| r.touch(at.page_control))),
+            ("Escape", Box::new(|r| r.escape().1)),
+            ("the title", Box::new(move |r| r.click(at.file))),
+        ];
+        for (name, input) in inputs {
+            let mut run = opened(kind, false);
+            let heard = input(&mut run);
+            assert_eq!(heard, vec![CLOSE], "{kind:?}, {name}");
+            assert_eq!(run.app.pages, 0, "{kind:?}, {name}: nothing was pressed");
+            assert_eq!(
+                run.app.menu_open.is_none(),
+                kind != Kind::Ignore,
+                "{kind:?}, {name}: closed by the applications that answer"
+            );
+        }
+    }
+}
+
+/// A key held down asks once: the repeats are not asks.
+#[test]
+fn a_held_escape_asks_once_and_two_asks_in_one_pass_leave_a_toggling_menu_closed() {
+    let at = header_places(false);
+    let mut run = opened(Kind::Toggle, false);
+    let first = run.escape().1;
+    assert_eq!(first, vec![CLOSE]);
+    let mut run = opened(Kind::Ignore, false);
+    let mut heard = run.escape().1;
+    for _ in 0..4 {
+        run.rig().named(Named::Escape, true);
+        heard.extend(run.settle());
+    }
+    assert_eq!(heard, vec![CLOSE], "a held key: the first Escape only");
+    // Two in one pass: the menu is not opened again by the second (a `MenuPressed` toggled twice would).
+    let mut run = opened(Kind::Toggle, false);
+    assert_eq!(run.two_escapes(), vec![CLOSE, CLOSE]);
+    assert_eq!(run.app.menu_open, None, "two Escapes");
+    let mut run = opened(Kind::Toggle, false);
+    assert_eq!(run.escape_and_press(at.page_control), vec![CLOSE, CLOSE]);
+    assert_eq!(run.app.menu_open, None, "an Escape and a press");
+}
+
+/// **An application that ignores the ask** (a wildcard arm): the page is live after one ask, for the pointer and for the keyboard, and
+/// Escape goes on asking, every time.
+#[test]
+fn a_wildcard_application_is_not_locked_in() {
+    let at = header_places(false);
+    let mut run = opened(Kind::Ignore, false);
+    // Before the ask the page is covered: its control is not among the targets.
+    let page_at = |run: &mut Run| {
+        run.rig()
+            .targets()
+            .iter()
+            .position(|t| t.bounds.center() == at.page_control)
+    };
+    assert_eq!(page_at(&mut run), None, "premise: covered");
+    assert_eq!(run.escape().1, vec![CLOSE]);
+    assert!(run.app.menu_open.is_some(), "premise: ignored");
+    assert!(
+        page_at(&mut run).is_some(),
+        "Tab reaches the page's control"
+    );
+    assert_eq!(
+        run.click(at.page_control),
+        vec![Msg::Page],
+        "and a press is the page's"
+    );
+    for round in 0..3 {
+        assert_eq!(
+            run.escape().1,
+            vec![CLOSE],
+            "Escape asks again, round {round}"
+        );
+    }
+}
+
+/// **A toast over an open header menu keeps its press and its key,** wired or not.
+#[test]
+fn a_toast_over_an_open_header_menu_is_the_toasts() {
+    let at = header_places(false);
+    for wired in [false, true] {
+        let mut run = opened(Kind::Toggle, wired);
+        assert_eq!(
+            run.click(at.toast_x),
+            vec![Msg::Toast],
+            "wired {wired}: press"
+        );
+        assert_eq!(run.app.menu_open, Some(0), "wired {wired}: stays open");
+        let mut run = opened(Kind::Toggle, wired);
+        let x = run
+            .rig()
+            .targets()
+            .iter()
+            .position(|t| t.bounds.center() == at.toast_x)
+            .expect("the toast's ×");
+        run.rig().focus_at(x);
+        run.rig().enter();
+        assert_eq!(run.settle(), vec![Msg::Toast], "wired {wired}: Enter");
+        assert_eq!(run.app.menu_open, Some(0), "wired {wired}: stays open");
+    }
+}
+
+/// **The title of another menu, pressed while one is open, closes the open one and does not switch** (a loss the RFC names: today, with no
+/// `on_close_menus`, one press switches). Where `on_close_menus` is set it is the same, and says `CloseMenus`.
+#[test]
+fn another_title_pressed_while_a_menu_is_open_asks_to_close_and_does_not_switch() {
+    let at = header_places(true);
+    for wired in [false, true] {
+        let mut app = App::new(Place::Page, wired)
+            .with_header(Kind::Toggle)
+            .menu_open(0);
+        app.two_menus = true;
+        let mut run = Run::new(app);
+        let heard = run.click(at.edit);
+        assert_eq!(
+            heard,
+            vec![if wired { Msg::CloseMenus } else { CLOSE }],
+            "wired {wired}"
+        );
+        assert_eq!(
+            run.app.menu_open, None,
+            "wired {wired}: closed, not switched"
+        );
+    }
+}
+
+/// **Where the application set `on_close_menus` nothing changes:** its message, once, and never the new one.
+#[test]
+fn where_on_close_menus_is_set_a_header_menu_publishes_it_and_never_the_new_message() {
+    let at = header_places(false);
+    let one = vec![Msg::CloseMenus];
+    let mut run = opened(Kind::Toggle, true);
+    assert_eq!(run.click(at.page_control), one, "press");
+    let mut run = opened(Kind::Toggle, true);
+    assert_eq!(run.touch(at.page_control), one, "touch");
+    let mut run = opened(Kind::Toggle, true);
+    assert_eq!(run.escape().1, one, "Escape");
+    let mut run = opened(Kind::Toggle, true);
+    assert_eq!(
+        run.two_escapes(),
+        vec![Msg::CloseMenus, Msg::CloseMenus],
+        "two Escapes"
+    );
+    let mut run = opened(Kind::Toggle, true);
+    assert_eq!(run.click(at.file), one, "the title");
+}
+
+/// **Tab under the new cover is Tab under `on_close_menus`:** the same controls are out of reach and the same are in.
+#[test]
+fn tab_under_the_new_cover_reaches_what_it_reaches_under_on_close_menus() {
+    let bounds = |wired| {
+        let mut run = opened(Kind::Toggle, wired);
+        run.rig()
+            .targets()
+            .iter()
+            .map(|t| t.bounds)
+            .collect::<Vec<_>>()
+    };
+    let (bare, wired) = (bounds(false), bounds(true));
+    assert_eq!(bare, wired, "the same targets");
+    assert_eq!(
+        bare.len(),
+        4,
+        "the menu's three items and the toast's ×, and not the page or the title"
+    );
+}
+
+/// **A menu open under a dialog:** Escape is the dialog's first, as today, and the menu's after. The application refuses the ask while a
+/// dialog is up; it is not asked then.
+#[test]
+fn escape_under_a_dialog_is_the_dialogs_and_the_menu_is_asked_after() {
+    let mut app = App::new(Place::Page, false)
+        .with_header(Kind::Refuses)
+        .menu_open(0);
+    app.dialog_up = true;
+    let mut run = Run::new(app);
+    assert_eq!(
+        run.escape().1,
+        vec![Msg::Modal],
+        "the first Escape closes the dialog"
+    );
+    assert_eq!(run.escape().1, vec![CLOSE], "the second asks for the menu");
+    assert_eq!(run.app.menu_open, None);
+}
+
+/// **Two lists open at once, a header menu and a select:** each asks.
+#[test]
+fn a_header_menu_and_a_select_open_together_each_ask() {
+    let at = header_places(false);
+    let mut app = App::new(Place::Page, false)
+        .with_header(Kind::Ignore)
+        .menu_open(0)
+        .open();
+    app.ignores_ask = true;
+    let mut run = Run::new(app);
+    let mut heard = run.click(at.page_control);
+    heard.sort_by_key(|m| format!("{m:?}"));
+    let mut want = vec![CLOSE, Msg::ListOpen(false)];
+    want.sort_by_key(|m| format!("{m:?}"));
+    assert_eq!(heard, want, "each list asks once");
+    assert_eq!(
+        run.click(at.page_control),
+        vec![Msg::Page],
+        "both unanswered: the page is live"
+    );
+}
+
+/// **Where the application set `escape.menu`, that is what Escape publishes** (F-5), for a header menu and for a select, with or without
+/// `on_close_menus`; a press outside still asks with the list's own message when `on_close_menus` is not set. And after an ask the
+/// application ignored, Escape still publishes it.
+#[test]
+fn where_escape_menu_is_set_it_is_published_for_escape() {
+    let at = header_places(false);
+    let mut run = {
+        let mut app = App::new(Place::Page, false)
+            .with_header(Kind::Ignore)
+            .menu_open(0);
+        app.escape_menu = true;
+        Run::new(app)
+    };
+    assert_eq!(
+        run.click(at.page_control),
+        vec![CLOSE],
+        "a press still asks"
+    );
+    for round in 0..3 {
+        assert_eq!(
+            run.escape().1,
+            vec![Msg::EscapeMenu],
+            "Escape publishes `escape.menu`, round {round} (the page is released after the first ask)"
+        );
+    }
+    let mut app = App::new(Place::Page, false).open();
+    app.escape_menu = true;
+    let mut run = Run::new(app);
+    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "a select");
 }

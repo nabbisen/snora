@@ -219,7 +219,20 @@ impl Scene {
     }
 
     fn rig(&self) -> Rig<Msg> {
-        Rig::new(self.build())
+        let mut rig = Rig::new(self.build());
+        // RFC-164: an open header menu with no `on_close_menus` covers the page until it has asked and was not answered. These scenes
+        // have no application behind them, so the page they measure as live is the page after one ignored ask (an Escape, and the
+        // rebuild that follows an update).
+        if self.menu && self.open && !self.close {
+            assert_eq!(
+                rig.named(iced::keyboard::key::Named::Escape, false),
+                iced_runtime::core::event::Status::Captured,
+                "premise: the open menu asks"
+            );
+            rig.messages.clear();
+            rig = rig.rebuilt(self.build());
+        }
+        rig
     }
 }
 
