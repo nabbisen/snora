@@ -39,14 +39,14 @@ Scoped by the owner on 2026-12-27. No RFC here holds the cut.
   ([handoff](rfcs/handoffs/162-an-open-list-lets-clicks-through/unit1-handoff.md)).
 - **[RFC-163](rfcs/accepted/163-tab-leaves-the-window-without-focus.md)**: one press of Tab leaves the window with nothing focused. **Landed,** with the book
   ([handoff](rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md)).
-- **[RFC-164](rfcs/accepted/164-an-open-menu-closes-only-if-the-application-remembers.md)**: an open menu closes only if the application remembers to say how. Built, and in review: F-6 (the trigger keeps its focus) and F-7 (a context menu later) wait for the owner. It ships in 0.78 if it is ready, after RFC-162
-  ([handoff](rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit1-handoff.md)).
-
-**Proposed, for the owner to rule:** [RFC-165](rfcs/proposed/165-a-context-menu-closes-only-if-the-application-remembers.md), the same for a context menu, for 0.79.
+- **[RFC-164](rfcs/accepted/164-an-open-menu-closes-only-if-the-application-remembers.md)**: an open menu closes only if the application remembers to say how. Unit 1 is built and reviewed; Unit 2 (the trigger keeps its focus) is next, and the two land together. It ships in 0.78 if it is ready, after RFC-162
+  ([handoff](rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit2-handoff.md)).
 
 ## Next
 
 - **0.78:** `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` are removed (deprecated in 0.75).
+- **0.79:** [RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), a context menu closes only if the application remembers to say how. Measured first
+  ([handoff](rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md)).
 - **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).

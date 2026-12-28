@@ -65,7 +65,7 @@ covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
 
 **What an application without `on_close_menus` loses while a list is open.** All of it is what the guide already says of one that has it:
 - a press on another menu's title closes the open one, and a second press opens the other (today one press switches);
-- Enter on the menu's own title does not close it, and the title shows no ring, since the header is covered. Escape closes it;
+- *(taken back by F-6: Enter on the menu's own title, and its ring);*
 - the page beneath takes no press and does not scroll.
 
 **What everybody gains:** in a dialog or a sheet, a press outside an open select closes the list, and the dialog stays. Today that press closes the dialog. **This holds where `on_close_menus` is set too,** since that message does not reach under a dialog.
@@ -75,21 +75,25 @@ covered **its reader is locked in**. So R-1 and R-2 as written are not safe.
 - **Measured on Unit 1:** an application that sets it for its context menu hears that message for its select too, and closes no select by it. The list has not asked, so the page stays covered, and a reader with only the keyboard is locked in.
 - **So a list asks with its own message for Escape unless `on_close_menus` is set.** One condition for both ways of leaving.
 
-### Proposed after Unit 1 (2026-12-28). **These wait for the owner**
+### Added after Unit 1 (accepted by the owner, 2026-12-28: "Accepted as recommended.")
+
+Unit 2: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit2-handoff.md`.
 
 > **F-6. The title or trigger of the open list stays in the keyboard's reach.** It keeps its focus and its ring, and Enter on it closes the list. Everything else beneath stays covered. **This holds with `on_close_menus` too.**
 
 - **Why.** Measured with a select and nothing wired: today, opening it by Enter leaves focus and its ring on the select, and Enter closes it again. With F-1 the cover takes both: **nothing in the window is focused and no ring is drawn** until an arrow is pressed. The losses above name this for a menu's title only.
   Most selects have no `on_close_menus`, so it would be the default.
 - **It gives back what the losses take from the keyboard,** and it mends the same gap where `on_close_menus` is set, which has been so since 0.59.
-- **It is built where the cover hides focus targets.** The trigger of an open list is already marked in the tree, for the arrows. *Read in the source, not prototyped.*
+- **It is built where the cover hides focus targets.** The trigger of an open list is already marked in the tree, for the arrows. **Tried by the architect the same day** (`.git-exclude/reviewed/rfc164-unit1/f6-trial.patch`), with a select and a header menu, with and without `on_close_menus`, and in a dialog: focus and ring stay, Enter closes, the arrows and Tab go on from there, and focus comes back to the trigger after an item or Escape.
+- **F6 still does nothing under an open list.** The trial let it move focus, and that is to be prevented.
+- **What it costs.** The trigger is one more stop for Tab while its list is open. When the application opens a list by itself, the first Tab goes to the trigger, and the first item comes next. ↓ still goes to the first item.
 - **F-1 to F-5 do not land before it,** so that `main` never has the loss.
 
 > **F-7. A menu in a layer of its own (`render_menu`) does not ask yet.** F-4 said that it does.
 
 - **Why.** Unit 1 found that it needs a mechanism of its own: it is drawn in place, not as an overlay, and the cover does not look for it.
 - **Nobody is locked in:** the page stays live under it, as today. What stays is the trap: with neither message set, Escape does nothing.
-- **It has its own RFC,** [RFC-165](../proposed/165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
+- **It has its own RFC,** [RFC-165](165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
 
 **Not in this RFC:** one press that switches from an open menu to another, with the header left in reach. It would change what `on_close_menus` does as well. *Reopened by:* a consumer that asks, or a reader who is reported to lose a press there.
 
