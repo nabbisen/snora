@@ -20,19 +20,26 @@ pub(crate) enum Part {
 
 /// A region entered or left, reported through `operation.custom`.
 #[derive(Debug, Clone, Copy)]
-struct Mark {
-    part: Part,
-    enter: bool,
+pub(crate) struct Mark {
+    pub(crate) part: Part,
+    pub(crate) enter: bool,
+    /// The region is the trigger of a list that is **open** (RFC-164 F-6): a layer that a menu covers lets its focus target through.
+    pub(crate) open: bool,
 }
 
 /// Runs `inner` with `part` marked around it.
 pub(crate) fn marked(
     part: Part,
+    open: bool,
     bounds: Rectangle,
     operation: &mut dyn Operation,
     inner: impl FnOnce(&mut dyn Operation),
 ) {
-    let mut mark = Mark { part, enter: true };
+    let mut mark = Mark {
+        part,
+        enter: true,
+        open,
+    };
     operation.custom(None, bounds, &mut mark);
     inner(operation);
     mark.enter = false;
@@ -506,7 +513,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuPart<'_, Message> {
         renderer: &iced::Renderer,
         operation: &mut dyn Operation,
     ) {
-        marked(self.part, layout.bounds(), operation, |operation| {
+        marked(self.part, false, layout.bounds(), operation, |operation| {
             self.content.as_widget_mut().operate(
                 &mut tree.children[0],
                 layout,

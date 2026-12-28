@@ -815,18 +815,18 @@ fn subjects() -> Vec<Subject> {
             row: "134",
             scene: "select, open",
             pick: |e, t| {
-                // The card is the largest container under 400 px wide that holds the first focus target. **With the list open the
-                // page is covered (RFC-164) and the trigger is not a target, so the first target is the list's first row**: the card
-                // is found from it, not from the trigger's bottom, which a change of the control's height or the gap would move
-                // (the list's room grew by 2 px at 0.68).
-                let first = t[0].center();
+                // The card opens **just under the trigger**: its top is found from the trigger's own bottom (the first focus
+                // target), within a few px for the gap and the ring's reach, not from a literal y that a change of the control's
+                // height or the gap would move (the list's room grew by 2 px at 0.68).
+                let bottom = t[0].y + t[0].height;
                 e.iter()
                     .filter(|(k, r)| {
                         *k == El::Container
                             && r.width < 400.0
                             && r.height >= 40.0
                             && r.height < 300.0
-                            && r.contains(first)
+                            && r.y >= bottom - 2.0
+                            && r.y < bottom + 10.0
                     })
                     .max_by(|a, b| (a.1.width * a.1.height).total_cmp(&(b.1.width * b.1.height)))
                     .and_then(|x| all(x.1, None))
@@ -2393,13 +2393,8 @@ const CHANGED_BY_THE_PRESSED_RING: [&str; 1] = ["selected chip vs its surface"];
 /// **The hovered and pressed cells RFC-162 A-1 changes on purpose**, which the table leaves out: a menu's item now draws the highlight a
 /// select's row has under the pointer and pressed, so the icon of an item in an open header menu is read against that fill and not the
 /// page's. **12 cells moved** (the one subject, hovered and pressed, on the six presets that draw an icon there); every other cell held.
-/// **RFC-164 moves 12 more:** the open menu now covers the page, its title with it, so the first control of the scene that a pointer state
-/// is read on is the first item and not the title, and the first item's icon (`#`) is read against the highlight too, as the second's (`@`)
-/// was. The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
-const CHANGED_BY_THE_ROW_HIGHLIGHT: [&str; 2] = [
-    "glyph (icon) \"@\" in header with an open menu",
-    "glyph (icon) \"#\" in header with an open menu",
-];
+/// The cells still have to clear 3:1: `every_non_text_element_holds_3_to_1_as_drawn_in_both_directions` reads them as they are drawn.
+const CHANGED_BY_THE_ROW_HIGHLIGHT: [&str; 1] = ["glyph (icon) \"@\" in header with an open menu"];
 
 fn changed_by_the_row_highlight(subject: &str, state: &str) -> bool {
     (state == "hovered" || state == "pressed") && CHANGED_BY_THE_ROW_HIGHLIGHT.contains(&subject)

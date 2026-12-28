@@ -17,12 +17,14 @@
 
 use iced::keyboard::{Key, Modifiers, key::Named};
 
+/// Whether `key` is one that presses a focused control (Enter or Space), whatever is held: what a *release* of it is read by.
+pub(crate) fn is_press_key(key: &Key) -> bool {
+    matches!(key.as_ref(), Key::Named(Named::Enter | Named::Space))
+}
+
 /// Whether `key`, with `modifiers` held, presses a focused control.
 pub(crate) fn is_press(key: &Key, modifiers: Modifiers) -> bool {
-    matches!(key.as_ref(), Key::Named(Named::Enter | Named::Space))
-        && !modifiers.control()
-        && !modifiers.alt()
-        && !modifiers.logo()
+    is_press_key(key) && !modifiers.control() && !modifiers.alt() && !modifiers.logo()
 }
 
 #[cfg(test)]

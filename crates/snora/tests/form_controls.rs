@@ -902,14 +902,14 @@ fn an_open_select_in_the_engine_covers_the_page_moves_chooses_closes_and_gives_f
         w.focus(SELECT);
         assert_eq!(w.key(Named::Enter), vec![Msg::Open(true)]);
         w.rig.redraw();
-        // The page is covered: the only stops are the items.
+        // The page is covered: the only stops are the items, and the trigger (RFC-164 F-6: the trigger of an open list stays in reach).
         let stops = w.rig.targets().len();
         assert_eq!(
             stops,
-            FRUIT.len(),
-            "{p:?} {dir:?}: with the select open the stops are its items, not {stops}"
+            FRUIT.len() + 1,
+            "{p:?} {dir:?}: with the select open the stops are its trigger and its items, not {stops}"
         );
-        // ↓ with nothing focused reaches the first item, then moves.
+        // ↓ from the trigger (it kept focus) reaches the first item, then moves.
         assert!(
             w.key(Named::ArrowDown).is_empty(),
             "moving focus publishes nothing"

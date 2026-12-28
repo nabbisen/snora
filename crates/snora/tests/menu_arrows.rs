@@ -517,7 +517,9 @@ fn rule_3_opened_by_the_pointer_or_by_enter_nothing_is_focused_before_the_key() 
     );
     let mut rig = rig.rebuilt(open.build(&c));
     println!("opened by Enter: focused {:?}", focused(&mut rig));
-    assert_eq!(focused(&mut rig), Vec::<usize>::new());
+    // RFC-164 F-6: Enter was on the trigger, and the trigger keeps its focus under its open list (it was nothing: the trigger was
+    // out of reach). The pointer opens it with nothing focused, as above.
+    assert_eq!(focused(&mut rig), vec![0]);
     rig.named(ArrowUp, false);
     assert_eq!(item_of(&mut rig, 3), Some(2), "↑ after Enter");
 }
@@ -1157,7 +1159,8 @@ fn every_other_operation_sees_each_dropdown_item_once() {
         }
         // The count, as the first Unit 0 measured it (the premise table, unchanged).
         let expected = match (host, close) {
-            (Host::Dropdown, true) => 3,
+            // RFC-164 F-6: the trigger of an open list stays in reach, with `on_close_menus` too: the three items and the trigger.
+            (Host::Dropdown, true) => 4,
             (Host::Dropdown, false) => 6,
             (Host::Context, true) => 4,
             (Host::Context, false) => 6,

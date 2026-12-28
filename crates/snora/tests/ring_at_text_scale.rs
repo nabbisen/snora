@@ -386,10 +386,20 @@ fn read_scenes(
                     .chain(grid)
                     .map(|at| rig.interaction_at(at))
                     .find(|m| answers(*m));
-                assert!(
-                    meets.is_some(),
-                    "{name} {dir:?}: no point of target {i}'s box {bounds:?} is interactive under the pointer"
-                );
+                // **The one target the pointer cannot identify:** the title of an open header menu in the engine. RFC-164 F-6 keeps it in the
+                // keyboard's reach (it is a focus target, with its ring) and leaves it under the cover for the pointer (a press on it is a
+                // press outside the list), so nothing there answers the pointer, and that is what is asserted of it.
+                if name == "header menu, open, long list" && i == 0 {
+                    assert!(
+                        meets.is_none(),
+                        "{name} {dir:?}: the covered trigger answers the pointer ({meets:?})"
+                    );
+                } else {
+                    assert!(
+                        meets.is_some(),
+                        "{name} {dir:?}: no point of target {i}'s box {bounds:?} is interactive under the pointer"
+                    );
+                }
                 // **The pointer leaves again, and the interface is redrawn, before either frame.** A widget takes up hover at a
                 // redraw, so a pointer left on the control would put hover in one frame and not the other, and the control's
                 // whole body would read as changed pixels.
@@ -563,10 +573,8 @@ fn an_open_list_that_scrolls_keeps_its_items_rings_whole() {
                     );
                     assert_eq!(
                         rig.targets().len(),
-                        // The header's trigger is covered by its own open menu (RFC-164: a list that asks covers the page, its trigger
-                        // with it). The select here is not under the engine, so its trigger is a target.
-                        if name.starts_with("select") { 31 } else { 30 },
-                        "{name}: thirty items, and the trigger where nothing covers it"
+                        31,
+                        "{name}: the trigger and thirty items"
                     );
                 }
                 for scale in [1.0_f32, 1.5] {

@@ -620,12 +620,21 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             };
             state.press_now |= mark.press_now;
         }
+        // While the list is open its trigger is marked as such: a layer that the list covers lets that one focus target through
+        // (RFC-164 F-6).
+        let open = self.elements.len() > 1;
         let trigger = &mut self.elements[0];
-        marked(Part::Trigger, layout.bounds(), operation, |operation| {
-            trigger
-                .as_widget_mut()
-                .operate(&mut tree.children[0], layout, renderer, operation);
-        });
+        marked(
+            Part::Trigger,
+            open,
+            layout.bounds(),
+            operation,
+            |operation| {
+                trigger
+                    .as_widget_mut()
+                    .operate(&mut tree.children[0], layout, renderer, operation);
+            },
+        );
         if self.elements.len() > 1 {
             self.reach(tree, layout.bounds(), renderer, operation);
         }

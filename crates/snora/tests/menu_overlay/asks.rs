@@ -13,7 +13,61 @@ use iced_runtime::core::event::Status;
 use iced_runtime::core::{Event, mouse, touch};
 use snora::{AppLayout, Dialog, Menu, MenuAction, MenuItem, Sheet, Toast, ToastIntent};
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use iced::{Length, Rectangle, Size, Theme};
+use iced_runtime::core::layout::{self, Layout};
+use iced_runtime::core::widget::{Tree, tree};
+use iced_runtime::core::{Clipboard, Shell, Widget, keyboard, renderer};
+
 use crate::common::removal::{Rig, key_event};
+
+/// A widget on the page that counts the key events it is **offered** (not what it does with them): what reaches beneath a cover.
+struct Tap(Arc<AtomicUsize>);
+
+impl Widget<Msg, Theme, iced::Renderer> for Tap {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::stateless()
+    }
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fixed(10.0), Length::Fixed(10.0))
+    }
+    fn layout(&mut self, _t: &mut Tree, _r: &iced::Renderer, _l: &layout::Limits) -> layout::Node {
+        layout::Node::new(Size::new(10.0, 10.0))
+    }
+    fn update(
+        &mut self,
+        _t: &mut Tree,
+        event: &Event,
+        _l: Layout<'_>,
+        _c: mouse::Cursor,
+        _r: &iced::Renderer,
+        _cb: &mut dyn Clipboard,
+        _s: &mut Shell<'_, Msg>,
+        _v: &Rectangle,
+    ) {
+        if matches!(
+            event,
+            Event::Keyboard(
+                keyboard::Event::KeyPressed { .. } | keyboard::Event::KeyReleased { .. }
+            )
+        ) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    fn draw(
+        &self,
+        _t: &Tree,
+        _r: &mut iced::Renderer,
+        _th: &Theme,
+        _s: &renderer::Style,
+        _l: Layout<'_>,
+        _c: mouse::Cursor,
+        _v: &Rectangle,
+    ) {
+    }
+}
 
 const LTR: snora::LayoutDirection = snora::LayoutDirection::Ltr;
 
@@ -97,6 +151,8 @@ struct App {
     menu_open: Option<u8>,
     /// A dialog the application opened over the page (not the select's modal).
     dialog_up: bool,
+    /// Key events offered to the page's `Tap`.
+    keys: Arc<AtomicUsize>,
     /// `AppLayout::escape.menu` is set.
     escape_menu: bool,
 }
@@ -119,6 +175,7 @@ impl App {
             two_menus: false,
             menu_open: None,
             dialog_up: false,
+            keys: Arc::default(),
             escape_menu: false,
         }
     }
@@ -214,7 +271,10 @@ impl App {
             .on_open_change(Msg::ListOpen)
             .into()
         };
-        let mut page = column![snora::control(text("page"), LTR).on_press(Msg::Page)];
+        let mut page = column![
+            snora::control(text("page"), LTR).on_press(Msg::Page),
+            Element::new(Tap(self.keys.clone()))
+        ];
         if self.place == Place::Page {
             page = page.push(select());
         }
@@ -922,8 +982,8 @@ fn tab_under_the_new_cover_reaches_what_it_reaches_under_on_close_menus() {
     assert_eq!(bare, wired, "the same targets");
     assert_eq!(
         bare.len(),
-        4,
-        "the menu's three items and the toast's ×, and not the page or the title"
+        5,
+        "the menu's title (F-6: the trigger of an open list stays in reach), its three items and the toast's ×, and not the page"
     );
 }
 
@@ -1027,4 +1087,433 @@ fn with_on_close_menus_escape_menu_is_what_escape_publishes() {
     app.escape_menu = true;
     let mut run = Run::new(app);
     assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "select");
+}
+
+// ---------------------------------------------------------------------------
+// F-6 (RFC-164 Unit 2): the trigger of an open list stays in the keyboard's reach.
+// ---------------------------------------------------------------------------
+
+/// Which list: a header menu, a select on the page, a select in a dialog, a select in a sheet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Which {
+    Header,
+    Select(Place),
+}
+
+impl Which {
+    fn app(self, wired: bool) -> App {
+        match self {
+            Which::Header => App::new(Place::Page, wired).with_header(Kind::Toggle),
+            Which::Select(place) => App::new(place, wired),
+        }
+        .with_toast()
+    }
+
+    /// The trigger's place among the targets of the **closed** scene.
+    fn trigger_index(self) -> usize {
+        match self {
+            Which::Header | Which::Select(Place::Dialog | Place::Sheet) => 0,
+            Which::Select(Place::Page) => 1,
+        }
+    }
+
+    /// What Enter on the trigger of the open list publishes (what a press on it publishes today).
+    fn enter_publishes(self) -> Msg {
+        match self {
+            Which::Header => Msg::Menu(MenuAction::MenuPressed(0)),
+            Which::Select(_) => Msg::ListOpen(false),
+        }
+    }
+
+    fn is_open(self, app: &App) -> bool {
+        match self {
+            Which::Header => app.menu_open.is_some(),
+            Which::Select(_) => app.list_open,
+        }
+    }
+
+    /// What the application publishes to open the list itself (a shortcut, a task).
+    fn open_message(self) -> Msg {
+        match self {
+            Which::Header => Msg::OpenFile,
+            Which::Select(_) => Msg::ListOpen(true),
+        }
+    }
+}
+
+const ALL: [Which; 4] = [
+    Which::Header,
+    Which::Select(Place::Page),
+    Which::Select(Place::Dialog),
+    Which::Select(Place::Sheet),
+];
+
+/// The list opened **by Enter on its trigger**, as a reader with the keyboard opens it.
+fn opened_by_enter(which: Which, wired: bool) -> Run {
+    let mut run = Run::new(which.app(wired));
+    let at = which.trigger_index();
+    run.rig().focus_at(at);
+    assert_eq!(
+        run.rig().focused(),
+        vec![at],
+        "premise: the trigger is focused"
+    );
+    run.rig().enter();
+    run.settle();
+    assert!(
+        which.is_open(&run.app),
+        "{which:?}: premise, Enter opened the list"
+    );
+    run
+}
+
+/// Does focus draw anything: the pixels that differ between the frame as it is and the frame with every focus taken away.
+fn ring_pixels(run: &mut Run) -> usize {
+    run.rig().redraw();
+    let with = run.rig().frame();
+    run.rig().focus_at(usize::MAX);
+    run.rig().redraw();
+    let without = run.rig().frame();
+    with.chunks(4)
+        .zip(without.chunks(4))
+        .filter(|(a, b)| a != b)
+        .count()
+}
+
+/// **The walk:** for each kind and wiring, opened by Enter: focus and the ring are on the trigger; Enter closes it; ↓ goes to the first
+/// item; after an item, and after Escape, focus is on the trigger.
+#[test]
+fn opened_by_enter_the_trigger_keeps_focus_and_its_ring_and_gets_it_back() {
+    for which in ALL {
+        for wired in [false, true] {
+            let name = format!("{which:?}, wired {wired}");
+            let at = which.trigger_index();
+
+            let mut run = opened_by_enter(which, wired);
+            // Open, the page is covered: the trigger is the first target. Closed, it is at `at`.
+            assert_eq!(
+                run.rig().focused(),
+                vec![0],
+                "{name}: focus stays on the trigger"
+            );
+            assert!(
+                ring_pixels(&mut opened_by_enter(which, wired)) > 0,
+                "{name}: the ring is drawn"
+            );
+
+            // Enter on it publishes what it publishes today, and the list closes.
+            run.rig().enter();
+            assert_eq!(run.settle(), vec![which.enter_publishes()], "{name}: Enter");
+            assert!(!which.is_open(&run.app), "{name}: Enter closed it");
+
+            // ↓ goes to the first item.
+            let mut run = opened_by_enter(which, wired);
+            run.rig().named(Named::ArrowDown, false);
+            let now = run.rig().focused();
+            assert_eq!(now.len(), 1, "{name}: one focus");
+            assert_ne!(now[0], 0, "{name}: ↓ left the trigger for an item");
+
+            // After an item is chosen: back on the trigger.
+            run.rig().enter();
+            run.settle();
+            assert!(!which.is_open(&run.app), "{name}: the item closed the list");
+            assert_eq!(
+                run.rig().focused(),
+                vec![at],
+                "{name}: after an item, focus is on the trigger"
+            );
+
+            // After Escape.
+            let mut run = opened_by_enter(which, wired);
+            run.escape();
+            assert!(!which.is_open(&run.app), "{name}: Escape closed it");
+            assert_eq!(
+                run.rig().focused(),
+                vec![at],
+                "{name}: after Escape, focus is on the trigger"
+            );
+        }
+    }
+}
+
+/// **Tab goes round:** trigger, the items, the toast's ×, and the trigger again.
+#[test]
+fn tab_goes_trigger_items_toast_trigger() {
+    for which in ALL {
+        for wired in [false, true] {
+            let mut run = opened_by_enter(which, wired);
+            let n = run.rig().targets().len();
+            assert_eq!(
+                n, 5,
+                "{which:?} wired {wired}: the trigger, three items and the toast's ×"
+            );
+            let mut seen = Vec::new();
+            for _ in 0..n {
+                run.rig().tab(false);
+                seen.extend(run.rig().focused());
+            }
+            assert_eq!(
+                seen,
+                vec![1, 2, 3, 4, 0],
+                "{which:?} wired {wired}: Tab from the trigger"
+            );
+        }
+    }
+}
+
+/// **A press on the trigger is a press outside the list** (the pointer's rules do not change): it asks, and presses nothing. And after
+/// it, where the application left the list open, Tab goes on from the page's start and reaches the trigger and the items.
+#[test]
+fn a_click_on_the_trigger_is_a_press_outside_the_list() {
+    for which in [Which::Header, Which::Select(Place::Page)] {
+        let name = format!("{which:?}");
+        let mut app = which.app(false);
+        app = match which {
+            Which::Header => app.with_header(Kind::Ignore),
+            Which::Select(_) => app.ignoring(),
+        };
+        let mut run = Run::new(app);
+        run.rig().messages.push(which.open_message());
+        run.settle();
+        assert!(which.is_open(&run.app), "{name}: premise, open");
+        let trigger = run.rig().targets()[0].bounds.center();
+        let heard = run.click(trigger);
+        let ask = match which {
+            Which::Header => CLOSE,
+            Which::Select(_) => Msg::ListOpen(false),
+        };
+        assert_eq!(
+            heard,
+            vec![ask],
+            "{name}: the press is the ask, not the trigger's own message"
+        );
+        assert_eq!(run.app.pages, 0, "{name}: nothing pressed");
+    }
+}
+
+/// **Nothing else reaches beneath** while the trigger is focused: a character, Ctrl+Enter and Alt+↑ are ignored and publish nothing; Tab
+/// (with Ctrl) too.
+#[test]
+fn a_character_a_chord_and_a_shortcut_with_the_trigger_focused_reach_nothing_beneath() {
+    use iced::keyboard::Key;
+    for which in ALL {
+        for wired in [false, true] {
+            let name = format!("{which:?}, wired {wired}");
+            let mut run = opened_by_enter(which, wired);
+            run.app.keys.store(0, Ordering::SeqCst);
+            for (key, mods) in [
+                (Key::Character("a".into()), Modifiers::empty()),
+                (Key::Named(Named::Enter), Modifiers::CTRL),
+                (Key::Named(Named::Space), Modifiers::ALT),
+                (Key::Named(Named::ArrowUp), Modifiers::ALT),
+                (Key::Named(Named::F5), Modifiers::empty()),
+            ] {
+                let status = run.rig().press(key.clone(), mods);
+                assert_eq!(status, Status::Ignored, "{name}: {key:?} {mods:?}");
+                assert!(
+                    run.rig().messages.is_empty(),
+                    "{name}: {key:?} {mods:?} published {:?}",
+                    run.rig().messages
+                );
+            }
+            assert_eq!(run.app.pages, 0, "{name}");
+            // The page's `Tap` was offered none of them: only plain Enter and Space (and their release) go through, and only while the
+            // trigger is focused.
+            assert_eq!(
+                run.app.keys.load(Ordering::SeqCst),
+                0,
+                "{name}: nothing beneath was offered a key"
+            );
+        }
+    }
+}
+
+/// **Only Enter and Space, and only while the trigger is focused, are let through a cover.** With the trigger focused, Enter and its
+/// release are offered (the trigger takes them); with nothing focused (a page control had focus when the application opened the list),
+/// not even Enter is.
+#[test]
+fn enter_is_let_through_only_while_the_trigger_is_focused() {
+    // (The page's `Tap` is under the modal for a select in a dialog or a sheet, so those say nothing here.)
+    for which in [Which::Header, Which::Select(Place::Page)] {
+        let mut run = opened_by_enter(which, false);
+        run.app.keys.store(0, Ordering::SeqCst);
+        run.rig().enter();
+        assert!(
+            run.app.keys.load(Ordering::SeqCst) > 0,
+            "{which:?}: premise, Enter is offered to the content while the trigger is focused"
+        );
+    }
+    for which in [Which::Header, Which::Select(Place::Page)] {
+        let mut run = Run::new(which.app(false));
+        run.rig().messages.push(which.open_message());
+        run.settle();
+        assert_eq!(
+            run.rig().focused(),
+            Vec::<usize>::new(),
+            "{which:?}: premise, nothing is focused"
+        );
+        run.app.keys.store(0, Ordering::SeqCst);
+        run.rig().enter();
+        run.rig().key(Named::Space);
+        assert_eq!(
+            run.app.keys.load(Ordering::SeqCst),
+            0,
+            "{which:?}: with no trigger focused, Enter and Space are offered to nothing beneath"
+        );
+    }
+}
+
+/// **A page control that had focus when the application opened the list:** nothing beneath is focused, Enter presses nothing, and focus
+/// comes back to it when the list closes.
+#[test]
+fn a_page_control_that_had_focus_is_set_aside_and_given_back() {
+    for which in [Which::Header, Which::Select(Place::Page)] {
+        for wired in [false, true] {
+            let name = format!("{which:?}, wired {wired}");
+            let mut run = Run::new(which.app(wired));
+            let page_control =
+                which.trigger_index() - usize::from(which == Which::Select(Place::Page));
+            let page_control = match which {
+                Which::Header => 1,
+                Which::Select(_) => page_control,
+            };
+            run.rig().focus_at(page_control);
+            assert_eq!(run.rig().focused(), vec![page_control], "{name}: premise");
+            run.rig().messages.push(which.open_message());
+            run.settle();
+            assert!(which.is_open(&run.app), "{name}: premise, open");
+            assert_eq!(
+                run.rig().focused(),
+                Vec::<usize>::new(),
+                "{name}: nothing is focused beneath"
+            );
+            // `focused()` does not see through the cover, so read the frame: no ring is drawn on the page control that had focus, as in
+            // a scene where nothing had it.
+            let mut bare = Run::new(which.app(wired));
+            bare.rig().messages.push(which.open_message());
+            bare.settle();
+            run.rig().redraw();
+            bare.rig().redraw();
+            assert!(
+                run.rig().frame() == bare.rig().frame(),
+                "{name}: the page control that had focus draws no ring under the open list"
+            );
+            run.rig().enter();
+            assert_eq!(
+                run.settle(),
+                Vec::<Msg>::new(),
+                "{name}: Enter presses nothing"
+            );
+            assert_eq!(run.app.pages, 0, "{name}");
+            // The application closes it.
+            let close = match which {
+                Which::Header => Msg::Menu(MenuAction::MenuPressed(0)),
+                Which::Select(_) => Msg::ListOpen(false),
+            };
+            run.rig().messages.push(close);
+            run.settle();
+            assert!(!which.is_open(&run.app), "{name}: closed");
+            assert_eq!(
+                run.rig().focused(),
+                vec![page_control],
+                "{name}: focus came back"
+            );
+        }
+    }
+}
+
+/// **F6 does nothing under an open list,** from nothing and from the trigger (the book says so; the cover's other rule is
+/// `f6_zones::rule_5_under_a_cover_f6_does_nothing`).
+#[test]
+fn f6_does_nothing_under_an_open_list() {
+    let cycle = |shift: bool| {
+        snora::keyboard::cycle_zones(
+            iced::keyboard::Key::Named(Named::F6),
+            if shift {
+                Modifiers::SHIFT
+            } else {
+                Modifiers::empty()
+            },
+        )
+        .expect("F6 is a zone key")
+    };
+    for which in ALL {
+        for wired in [false, true] {
+            for shift in [false, true] {
+                let name = format!("{which:?}, wired {wired}, shift {shift}");
+                // From the trigger (opened by Enter).
+                let mut run = opened_by_enter(which, wired);
+                let before = run.rig().focused();
+                let _ = run
+                    .rig()
+                    .task::<Msg>(snora::keyboard::focus_zone(cycle(shift)));
+                assert_eq!(run.rig().focused(), before, "{name}: from the trigger");
+                // From nothing: the application opened the list while nothing was focused.
+                let mut run = Run::new(which.app(wired));
+                run.rig().messages.push(which.open_message());
+                run.settle();
+                assert_eq!(run.rig().focused(), Vec::<usize>::new(), "{name}: premise");
+                let _ = run
+                    .rig()
+                    .task::<Msg>(snora::keyboard::focus_zone(cycle(shift)));
+                assert_eq!(
+                    run.rig().focused(),
+                    Vec::<usize>::new(),
+                    "{name}: from nothing"
+                );
+            }
+        }
+    }
+}
+
+/// **Two lists open at once** (a header menu and a select): both triggers stay in reach, and the page does not.
+#[test]
+fn two_open_lists_keep_both_triggers_and_nothing_else_beneath() {
+    let mut app = App::new(Place::Page, false)
+        .with_header(Kind::Ignore)
+        .menu_open(0)
+        .open();
+    app.ignores_ask = true;
+    let mut run = Run::new(app);
+    let page = places(Place::Page, false).page_control;
+    let t = run.rig().targets();
+    assert!(
+        !t.iter().any(|x| x.bounds.center() == page),
+        "the page's control is out of reach"
+    );
+    // The two triggers (the header's title at the top, the select's below), then the items.
+    assert!(
+        t.len() >= 2 + 3 + 3,
+        "both triggers and both lists' items: {}",
+        t.len()
+    );
+}
+
+/// **A list left open in the page when a dialog opens:** its trigger is out of reach, as today: the dialog has no control here, so
+/// nothing is a target.
+#[test]
+fn a_page_list_left_open_under_a_dialog_is_out_of_reach() {
+    let mut app = App::new(Place::Page, false)
+        .with_header(Kind::Ignore)
+        .menu_open(0);
+    app.dialog_up = true;
+    let mut run = Run::new(app);
+    assert_eq!(run.rig().targets().len(), 0, "header menu under a dialog");
+    let mut app = App::new(Place::Page, false).open();
+    app.dialog_up = true;
+    let mut run = Run::new(app);
+    assert_eq!(run.rig().targets().len(), 0, "select under a dialog");
+}
+
+/// **Only the trigger of a list that is open stays in reach:** a select that is closed, beside an open header menu, is covered with the
+/// page.
+#[test]
+fn a_closed_lists_trigger_is_covered_with_the_page() {
+    let mut run = Run::new(
+        App::new(Place::Page, false)
+            .with_header(Kind::Ignore)
+            .menu_open(0),
+    );
+    // The header's title, the menu's three items: not the page's control, not the closed select's trigger.
+    assert_eq!(run.rig().targets().len(), 4);
 }

@@ -397,7 +397,8 @@ fn without_the_wrapper_each_window_keeps_the_limit_it_had() {
         ("own layer stacked over render", 3, 5, "Captured"),
         ("own controls beside render", 0, 5, "Ignored"),
         ("render with padding around it", 0, 3, "Ignored"),
-        ("own layer, with a header menu open", 4, 6, "Captured"),
+        // RFC-164 F-6: the open menu's title stays in reach, one more target and one more reached (it was 4 of 6).
+        ("own layer, with a header menu open", 5, 7, "Captured"),
         ("no render at all", 0, 2, "Ignored"),
     ];
     println!("\n| window | targets | the key reaches | statuses |\n|---|---|---|---|");

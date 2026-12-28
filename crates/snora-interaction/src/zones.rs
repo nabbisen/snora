@@ -77,6 +77,8 @@ struct Look {
     /// The zone an open menu's trigger is in.
     menu_zone: Option<usize>,
     in_dropdown: usize,
+    /// The next focus target is the trigger of an open list that a cover lets through.
+    covered_trigger: bool,
     /// Every starting point reported, with when it was made: a control by its id (its zone is where its focus target was seen), or,
     /// for a disabled control, the zone it is in.
     marks: Vec<(u64, Mark)>,
@@ -105,6 +107,8 @@ impl Operation<Plan> for Look {
     }
 
     fn focusable(&mut self, id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Focusable) {
+        // The trigger of an open list that a cover lets through is not a place F6 lands on (RFC-164 F-6).
+        let covered_trigger = std::mem::take(&mut self.covered_trigger);
         let in_dropdown = self.in_dropdown > 0;
         self.seen.push(Seen {
             id: id.cloned(),
@@ -114,7 +118,7 @@ impl Operation<Plan> for Look {
                 self.zone_now()
             },
             focused: state.is_focused(),
-            landing: !in_dropdown,
+            landing: !in_dropdown && !covered_trigger,
         });
     }
 
@@ -132,6 +136,8 @@ impl Operation<Plan> for Look {
             } else if let (true, Some(id)) = (start.is_set(), id) {
                 self.marks.push((start.tick, Mark::Control(id.clone())));
             }
+        } else if state.is::<crate::inert::CoveredTrigger>() {
+            self.covered_trigger = true;
         } else if state.is::<OpenMenu>() {
             self.menu_zone = self.zone_now();
         } else if let Some(mark) = state.downcast_ref::<DropdownMark>() {
@@ -239,6 +245,7 @@ where
             seen: Vec::new(),
             menu_zone: None,
             in_dropdown: 0,
+            covered_trigger: false,
             marks: Vec::new(),
         },
         |plan: Plan| Act {

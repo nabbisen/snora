@@ -579,10 +579,11 @@ fn open_title(s: &mut Scene) -> Rig<Msg> {
     rig.rebuilt(s.view())
 }
 
-/// The same, over the menu's cover: the title's focus is set aside.
+/// The same, over the menu's cover: the page's focus is set aside, **and the title's is not** (RFC-164 F-6: the trigger of an open list
+/// stays in the keyboard's reach and keeps its focus; the premise said "nothing" while the trigger was out of reach).
 fn open_file_menu(s: &mut Scene) -> Rig<Msg> {
     let mut rig = open_title(s);
-    assert_eq!(focused(&mut rig), "nothing", "premise: the menu is open");
+    assert_eq!(focused(&mut rig), "File", "premise: the menu is open");
     rig
 }
 
@@ -702,12 +703,10 @@ fn a_menu_title_renamed_alone_gets_focus_back() {
     );
 }
 
-/// The same with no `on_close_menus`. **RFC-164: that is no longer a menu with no cover.** An open header menu asks for itself to be
-/// closed and covers the page (its own title with it) until the application has been asked and has not answered, wired or not; so a
-/// title renamed by the press that opened its menu is set aside while the menu is open (nothing focused, as under `on_close_menus`)
-/// and has focus back, renamed, when the menu closes. (This test said "keeps focus" before: `a_menu_title_renamed_by_its_own_press_keeps_focus`.)
+/// The same with no cover (a menu with no `on_close_menus`): a title renamed by the press that opened its menu
+/// keeps focus.
 #[test]
-fn a_menu_title_renamed_by_its_own_press_is_set_aside_and_given_back_with_no_on_close_menus() {
+fn a_menu_title_renamed_by_its_own_press_keeps_focus() {
     for which in [Which::EngineSide, Which::DesignSide] {
         let mut s = Scene::new(which, 2);
         s.no_close = true;
@@ -718,18 +717,7 @@ fn a_menu_title_renamed_by_its_own_press_is_set_aside_and_given_back_with_no_on_
         s.menu = Some(true);
         s.menu_renamed = true;
         let mut rig = rig.rebuilt(s.view());
-        assert_eq!(
-            focused(&mut rig),
-            "nothing",
-            "{which:?}: set aside while the menu is open"
-        );
-        s.menu = Some(false);
-        let mut rig = rig.rebuilt(s.view());
-        assert_eq!(
-            focused(&mut rig),
-            "File (1)",
-            "{which:?}: given back, renamed, when it closes"
-        );
+        assert_eq!(focused(&mut rig), "File (1)", "{which:?}");
     }
 }
 
@@ -789,8 +777,8 @@ fn a_menu_title_renamed_while_the_titles_change_too_is_left_with_nothing_focused
 }
 
 /// **A menu with no `on_close_menus` covers the page as one with it does** (RFC-164: it asks for itself to be closed with
-/// `MenuCloseRequested`): the title is set aside while it is open, and choosing an item gives focus back to the title, whatever
-/// the page then has. (This test said the cover was absent and nothing was set aside: `without_a_close_message_choosing_a_menu_item_leaves_nothing_focused`.)
+/// `MenuCloseRequested`): the page is covered while it is open, the title keeps focus (F-6), and choosing an item gives focus back to the
+/// title, whatever the page then has. (This test said the cover was absent and nothing was set aside: `without_a_close_message_choosing_a_menu_item_leaves_nothing_focused`.)
 #[test]
 fn without_a_close_message_choosing_a_menu_item_gives_focus_back_to_the_title() {
     for which in [Which::EngineSide, Which::DesignSide] {

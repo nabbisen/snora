@@ -194,7 +194,8 @@ fn the_dropdown_is_below_its_trigger_at_the_start_edge() {
         let mut closed = Rig::new(header_scene(false, Wiring::SinkOnly, dir, 3));
         let mut open = Rig::new(header_scene(true, Wiring::SinkOnly, dir, 3));
         let trigger = closed.targets()[0].bounds;
-        let item = open.targets()[0].bounds;
+        // Target 0 is the trigger (RFC-164 F-6: it stays in reach under its open list); the first item is target 1.
+        let item = open.targets()[1].bounds;
         let card = Rectangle {
             x: item.x - REACH,
             y: item.y - REACH,
@@ -271,7 +272,8 @@ const COVERED: [Wiring; 2] = [Wiring::Documented, Wiring::SinkOnly];
 fn a_click_on_an_item_presses_it() {
     for wiring in COVERED {
         let mut rig = Rig::new(header_scene(true, wiring, LTR, 3));
-        let at = rig.targets()[1].bounds.center();
+        // Target 0 is the trigger (RFC-164 F-6), so item 1 is target 2.
+        let at = rig.targets()[2].bounds.center();
         rig.click_at(at);
         assert_eq!(
             rig.messages,
@@ -287,14 +289,20 @@ fn a_key_on_an_item_presses_it() {
         let mut rig = Rig::new(header_scene(true, wiring, LTR, 3));
         assert_eq!(
             rig.targets().len(),
-            3,
-            "[{wiring:?}] the items, and only the items, are focus targets"
+            4,
+            "[{wiring:?}] the trigger (RFC-164 F-6: it stays in reach) and the items, and only they, are focus targets"
         );
         assert!(rig.focused().is_empty(), "opening moved focus");
         rig.tab(false);
         assert_eq!(
             rig.focused(),
             vec![0],
+            "[{wiring:?}] Tab from nothing reaches the trigger first"
+        );
+        rig.tab(false);
+        assert_eq!(
+            rig.focused(),
+            vec![1],
             "[{wiring:?}] Tab did not reach item 0"
         );
         rig.enter();
@@ -349,20 +357,20 @@ fn focus_returns_to_the_trigger() {
         assert_eq!(rig.messages, vec![Msg::Menu(MenuAction::MenuPressed(0))]);
         // The application opens the menu; the runtime rebuilds, then redraws.
         let mut rig = rig.rebuilt(header_scene(true, wiring, LTR, 3));
-        // No ring under the open menu: the frame is the one of the same menu opened with
-        // nothing ever focused. (`focused()` cannot say: a covered layer reports no target.)
+        // **RFC-164 F-6: the trigger keeps its focus and its ring under the open menu** (it lost both before): the frame is not the one
+        // of the same menu opened with nothing ever focused, and the trigger is the focused target.
         let mut never_focused = Rig::new(header_scene(true, wiring, LTR, 3));
         assert!(
-            rig.frame() == never_focused.frame(),
-            "[{wiring:?}] the trigger kept its ring under the open menu"
+            rig.frame() != never_focused.frame(),
+            "[{wiring:?}] the trigger lost its ring under the open menu"
         );
-        assert!(
-            rig.focused().is_empty(),
-            "[{wiring:?}] the trigger kept its ring under the open menu: {:?}",
-            rig.focused()
+        assert_eq!(
+            rig.focused(),
+            vec![0],
+            "[{wiring:?}] the trigger lost its focus under the open menu"
         );
         rig.tab(false);
-        assert_eq!(rig.focused(), vec![0], "[{wiring:?}] Tab reaches item 0");
+        assert_eq!(rig.focused(), vec![1], "[{wiring:?}] Tab reaches item 0");
         // Escape; the application closes the menu.
         rig.press(
             iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
@@ -414,8 +422,8 @@ fn with_no_sink_the_page_is_covered_until_one_ask_goes_unanswered() {
     let mut rig = Rig::new(header_scene(true, Wiring::Bare, LTR, 3));
     assert_eq!(
         rig.targets().len(),
-        3,
-        "the three items: the trigger and the page control are covered"
+        4,
+        "the trigger (RFC-164 F-6: it stays in reach) and the three items; the page control is covered"
     );
     rig.click_at(PAGE_CONTROL);
     assert_eq!(
@@ -568,7 +576,11 @@ fn a_modal_covers_the_open_menu_too() {
     );
     // And when the dialog goes, the open menu is there again.
     let mut rig = open.rebuilt(header_scene(true, Wiring::SinkOnly, LTR, 3));
-    assert_eq!(rig.targets().len(), 3);
+    assert_eq!(
+        rig.targets().len(),
+        4,
+        "the trigger (RFC-164 F-6) and the three items"
+    );
 }
 
 /// **A dialog that opens over a dropdown that is already laid out** (the 0.62 audit's H-3, M-049).
@@ -797,28 +809,9 @@ fn region(frame: &[u8], r: Rectangle) -> Vec<[u8; 4]> {
     out
 }
 
-/// A scene with its list open, **after one ask the application did not answer** (RFC-164): a list that asks covers the page, its trigger
-/// with it, until it has asked and been left open; these scenes have no application behind them, so the trigger they measure, focused
-/// under the open list, is the trigger after one ignored ask (an Escape, and the rebuild that follows an update). A scene whose list
-/// does not ask is left as it is.
-fn released(make: impl Fn() -> Element<'static, Msg>) -> Rig<Msg> {
-    let mut rig = Rig::new(make());
-    if rig.named(iced::keyboard::key::Named::Escape, false)
-        == iced_runtime::core::event::Status::Captured
-    {
-        rig.messages.clear();
-        rig = rig.rebuilt(make());
-    }
-    rig
-}
-
 /// With the trigger focused, the ring is the same whether the menu is open or closed. Only
-/// the no-cover case can have both: with a cover the trigger's focus is set aside (here: after one ignored ask).
-fn ring_is_unobscured(
-    closed: Element<'static, Msg>,
-    open: impl Fn() -> Element<'static, Msg>,
-    reach: f32,
-) {
+/// the no-cover case can have both: with a cover the trigger's focus is set aside.
+fn ring_is_unobscured(closed: Element<'static, Msg>, open: Element<'static, Msg>, reach: f32) {
     ring_band_is_clear(closed, open, reach, false);
 }
 
@@ -828,7 +821,7 @@ fn ring_is_unobscured(
 /// reaches) as the ring's.
 fn ring_is_unobscured_above(
     closed: Element<'static, Msg>,
-    open: impl Fn() -> Element<'static, Msg>,
+    open: Element<'static, Msg>,
     reach: f32,
 ) {
     ring_band_is_clear(closed, open, reach, true);
@@ -836,7 +829,7 @@ fn ring_is_unobscured_above(
 
 fn ring_band_is_clear(
     closed: Element<'static, Msg>,
-    open: impl Fn() -> Element<'static, Msg>,
+    open: Element<'static, Msg>,
     reach: f32,
     snap_top: bool,
 ) {
@@ -848,7 +841,7 @@ fn ring_band_is_clear(
         "premise: Tab focuses the trigger"
     );
     let trigger = closed.targets()[0].bounds;
-    let mut open = released(open);
+    let mut open = Rig::new(open);
     open.tab(false);
     assert_eq!(
         open.focused(),
@@ -879,7 +872,7 @@ fn ring_band_is_clear(
 fn the_card_does_not_cover_the_triggers_ring_on_the_engine_path() {
     ring_is_unobscured(
         header_scene(false, Wiring::Bare, LTR, 3),
-        || header_scene(true, Wiring::Bare, LTR, 3),
+        header_scene(true, Wiring::Bare, LTR, 3),
         2.0,
     );
 }
@@ -911,7 +904,7 @@ fn the_card_does_not_cover_the_triggers_ring_in_any_preset() {
             );
             snora::design::render(AppLayout::new(page()).header(header), tokens)
         };
-        ring_is_unobscured(scene(false), || scene(true), reach);
+        ring_is_unobscured(scene(false), scene(true), reach);
     }
 }
 
@@ -960,14 +953,17 @@ fn a_tall_dropdown_scrolls_and_the_focused_item_is_in_view() {
     println!("\n## {ITEMS} items in a 600 px window: where the ring is after each Tab\n");
     let mut last = None;
     let mut whole_ring: Option<usize> = None;
+    // The trigger stays in reach under its open list (RFC-164 F-6) and is the first stop: item k is target k + 1.
+    rig.tab(false);
+    assert_eq!(rig.focused(), vec![0], "the first Tab is the trigger's");
     for k in 0..usize::from(ITEMS) {
         rig.tab(false);
-        assert_eq!(rig.focused(), vec![k], "Tab {k} did not reach item {k}");
+        assert_eq!(rig.focused(), vec![k + 1], "Tab {k} did not reach item {k}");
         let shown = rig.frame();
         // The same view, same scroll, nothing focused: what the ring is drawn over.
         rig.focus_at(usize::MAX);
         let plain = rig.frame();
-        rig.focus_at(k);
+        rig.focus_at(k + 1);
         let (at, height) = changed_box(&shown, &plain).unwrap_or_else(|| {
             panic!("item {k} is focused and no ring is drawn: it is out of view")
         });
@@ -995,7 +991,7 @@ fn a_tall_dropdown_scrolls_and_the_focused_item_is_in_view() {
     let at = last.expect("40 Tabs");
     assert!(at.y > 500.0, "the last item is not at the bottom: {at:?}");
     let mut by_key = Rig::new(scene());
-    for _ in 0..ITEMS {
+    for _ in 0..=ITEMS {
         by_key.tab(false);
     }
     by_key.enter();
@@ -1192,13 +1188,13 @@ fn a_selects_open_list_does_not_cover_its_triggers_ring() {
                 snora::design::select(tokens, options, Some(&"Banana"), |_| Msg::Page, LTR)
                     .opened(open)
                     .on_open_change(|_| Msg::Page);
-            // **Without the engine's cover.** An open list that asks puts a cover over the page and the trigger with it (RFC-164: the
-            // trigger shows no ring while its list is open, as a header's title does not with `on_close_menus`), so a scene that
-            // checks where the card stands relative to a *ringed* trigger is the anchor alone.
-            common::removal::answered(iced::widget::container(select).padding(60).into())
+            snora::design::render(
+                AppLayout::new(iced::widget::container(select).padding(60).into()),
+                tokens,
+            )
         };
         println!("- select, {name}: reach {reach}");
-        ring_is_unobscured(scene(false), || scene(true), reach);
+        ring_is_unobscured(scene(false), scene(true), reach);
     }
 }
 
@@ -1243,7 +1239,8 @@ fn header_menu_at_top(open: bool, items: u8) -> Element<'static, Msg> {
 }
 
 /// The open list's viewport and its trigger, the focus target at `index`.
-fn list_and_trigger(mut rig: Rig<Msg>, index: usize) -> (Rectangle, Rectangle) {
+fn list_and_trigger(el: Element<'static, Msg>, index: usize) -> (Rectangle, Rectangle) {
+    let mut rig = Rig::new(el);
     let viewports = rig.scrollable_viewports();
     assert_eq!(viewports.len(), 1, "premise: one open list");
     let trigger = rig.targets()[index].bounds;
@@ -1259,7 +1256,7 @@ fn list_and_trigger(mut rig: Rig<Msg>, index: usize) -> (Rectangle, Rectangle) {
 #[test]
 fn a_dropdown_with_no_room_below_opens_above() {
     for items in [3u8, 40] {
-        let (v, trigger) = list_and_trigger(released(|| footer_menu(true, items, 0.0)), 0);
+        let (v, trigger) = list_and_trigger(footer_menu(true, items, 0.0), 0);
         assert!(
             v.y >= -0.5 && v.y + v.height <= trigger.y + 0.5,
             "{items} items: the list's viewport {v:?} is not above the trigger {trigger:?}"
@@ -1279,7 +1276,7 @@ fn a_dropdown_with_no_room_below_opens_above() {
 /// **A thin room below, and more above, opens above** (a trigger 10 px from the bottom): the same defect, smaller.
 #[test]
 fn a_dropdown_with_a_thin_room_below_opens_above() {
-    let (v, trigger) = list_and_trigger(released(|| footer_menu(true, 40, 10.0)), 0);
+    let (v, trigger) = list_and_trigger(footer_menu(true, 40, 10.0), 0);
     assert!(
         v.y + v.height <= trigger.y + 0.5 && v.height > 60.0,
         "the list {v:?} should be above the trigger {trigger:?} and tall"
@@ -1291,7 +1288,7 @@ fn a_dropdown_with_a_thin_room_below_opens_above() {
 /// edge). The x and the width depend on the face, so only the vertical is a literal.
 #[test]
 fn a_dropdown_that_fits_below_stays_below() {
-    let (v, trigger) = list_and_trigger(released(|| header_menu_at_top(true, 3)), 0);
+    let (v, trigger) = list_and_trigger(header_menu_at_top(true, 3), 0);
     assert!(
         (v.y - (trigger.y + trigger.height + 4.0)).abs() < 0.01,
         "the list's top {} is not 4 px (the ring's reach and the card's edge) below the trigger's bottom {}",
@@ -1312,16 +1309,8 @@ const BEFORE_FIX_TOP_OF_A_LIST_THAT_FITS: f32 = 42.8;
 /// reach of the trigger the same in both (E10's law, for the flipped side).
 #[test]
 fn a_flipped_list_does_not_cover_its_triggers_ring() {
-    ring_is_unobscured_above(
-        footer_menu(false, 3, 0.0),
-        || footer_menu(true, 3, 0.0),
-        2.0,
-    );
-    ring_is_unobscured_above(
-        footer_menu(false, 40, 0.0),
-        || footer_menu(true, 40, 0.0),
-        2.0,
-    );
+    ring_is_unobscured_above(footer_menu(false, 3, 0.0), footer_menu(true, 3, 0.0), 2.0);
+    ring_is_unobscured_above(footer_menu(false, 40, 0.0), footer_menu(true, 40, 0.0), 2.0);
 }
 
 /// **The arrows walk a flipped list, and the focused item is drawn**: ↓ from the focused trigger takes the first item, each ↓ the
@@ -1329,13 +1318,9 @@ fn a_flipped_list_does_not_cover_its_triggers_ring() {
 /// ring is drawn).
 #[test]
 fn the_arrows_walk_a_flipped_list_and_the_focused_item_is_drawn() {
-    let mut rig = released(|| footer_menu(true, 40, 0.0));
+    let mut rig = Rig::new(footer_menu(true, 40, 0.0));
     rig.tab(false);
     assert_eq!(rig.focused(), vec![0], "premise: the trigger is focused");
-    assert!(
-        rig.targets()[0].bounds.y > 400.0,
-        "premise: target 0 is the trigger at the window's foot, not an item of the list"
-    );
     let v = rig.scrollable_viewports()[0];
     let mut last = rig.frame();
     for step in 0..12 {
@@ -1370,17 +1355,14 @@ fn footer_select(
     let select = snora::design::select(tokens, options, None::<&String>, |_| Msg::Page, LTR)
         .opened(open)
         .on_open_change(|_| Msg::Page);
-    // The select at the window's bottom edge, without the engine's cover (see `a_selects_open_list_does_not_cover_its_triggers_ring`).
-    let _ = tokens;
-    common::removal::answered(
-        iced::widget::column![
-            iced::widget::space::vertical(),
+    snora::design::render(
+        AppLayout::new(empty_page()).footer(Element::from(
             iced::widget::container(select).padding(iced::Padding {
                 bottom: clear,
                 ..iced::Padding::ZERO
             }),
-        ]
-        .into(),
+        )),
+        tokens,
     )
 }
 
@@ -1398,8 +1380,7 @@ fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
         let reach = tokens.focus.ring_offset;
         let tokens: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
         for (n, clear) in [(3usize, 0.0f32), (40, 0.0), (40, 10.0)] {
-            let (v, trigger) =
-                list_and_trigger(released(|| footer_select(tokens, true, n, clear)), 0);
+            let (v, trigger) = list_and_trigger(footer_select(tokens, true, n, clear), 0);
             assert!(
                 v.y >= -0.5 && v.y + v.height <= trigger.y + 0.5 && v.height > 60.0,
                 "{name} {n} options, {clear} px clear: the list {v:?} is not above the trigger {trigger:?} and taller than one item"
@@ -1408,7 +1389,7 @@ fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
         println!("- flipped select, {name}: reach {reach}");
         ring_is_unobscured_above(
             footer_select(tokens, false, 3, 0.0),
-            || footer_select(tokens, true, 3, 0.0),
+            footer_select(tokens, true, 3, 0.0),
             reach,
         );
     }

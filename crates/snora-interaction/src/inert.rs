@@ -422,13 +422,16 @@ impl<'a, Message> Inert<'a, Message> {
 /// answerable to the arrows' walk, whose dropdown is an overlay and so is not in this layer's
 /// `operate`; any other covered layer (`false`) answers nothing, so the menu is silent under a
 /// dialog.
-struct Hide<'a>(&'a mut dyn Operation, bool);
+///
+/// **The one focus target it lets through** (RFC-164 F-6), where the menu cover is on (`true`): the trigger of an open list, which
+/// keeps its focus and its ring. The third field says whether the walk is inside one.
+struct Hide<'a>(&'a mut dyn Operation, bool, &'a trigger::Inside);
 
 impl Operation for Hide<'_> {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
-        let reach = self.1;
+        let (reach, inside) = (self.1, self.2);
         self.0.traverse(&mut |inner| {
-            let mut hidden = Hide(inner, reach);
+            let mut hidden = Hide(inner, reach, inside);
             operate(&mut hidden);
         });
     }
@@ -449,7 +452,14 @@ impl Operation for Hide<'_> {
             .scrollable(id, bounds, content_bounds, translation, state);
     }
 
-    // `focusable` is the one thing not forwarded.
+    // `focusable` is the one thing not forwarded, **but the trigger of an open list** under the menu cover (RFC-164 F-6). It is
+    // said to be one first, so that an operation that must not land on it (F6) can tell.
+    fn focusable(&mut self, id: Option<&Id>, bounds: Rectangle, state: &mut dyn Focusable) {
+        if self.1 && self.2.get() {
+            self.0.custom(None, bounds, &mut trigger::CoveredTrigger);
+            self.0.focusable(id, bounds, state);
+        }
+    }
 
     fn text_input(
         &mut self,
@@ -465,6 +475,7 @@ impl Operation for Hide<'_> {
     }
 
     fn custom(&mut self, id: Option<&Id>, bounds: Rectangle, state: &mut dyn std::any::Any) {
+        self.2.note(state);
         if !self.1 && state.is::<crate::menu_keys::Reach>() {
             return;
         }
@@ -733,7 +744,8 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
         if self.covered(tree) {
             // A layer with a menu cover on (the engine switches it off under a modal) leaves the
             // menu's dropdown reachable to the arrows; one without it answers nothing.
-            let mut hidden = Hide(operation, self.menu.is_some());
+            let inside = trigger::Inside::default();
+            let mut hidden = Hide(operation, self.menu.is_some(), &inside);
             self.content.as_widget_mut().operate(
                 &mut tree.children[0],
                 layout,
@@ -822,6 +834,24 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for Inert<'_, Messag
         // input. Window events and redraws do reach it, and so does the pointer,
         // but without a cursor (RFC-125 R-1); a wheel does not (above).
         if self.covered(tree) && matches!(event, Event::Keyboard(_) | Event::InputMethod(_)) {
+            // **The trigger of an open list is the one control still reached** (RFC-164 F-6): Enter or Space, and the release of
+            // either, go to the content while that trigger holds focus. Nothing else does: not a character, not a shortcut, not a
+            // chord (`press::is_press`).
+            if self.menu.is_some()
+                && trigger_key(event)
+                && self.trigger_is_focused(tree, layout, renderer)
+            {
+                self.content.as_widget_mut().update(
+                    &mut tree.children[0],
+                    event,
+                    layout,
+                    mouse::Cursor::Unavailable,
+                    renderer,
+                    clipboard,
+                    shell,
+                    viewport,
+                );
+            }
             return;
         }
 
@@ -1279,12 +1309,22 @@ impl<Message: Clone> Inert<'_, Message> {
                 renderer,
                 &mut survey,
             );
-            self.content.as_widget_mut().operate(
-                &mut tree.children[0],
-                layout,
-                renderer,
-                &mut Unfocus::ending(),
-            );
+            // **Not the trigger of an open list** (RFC-164 F-6): it keeps its focus.
+            if self.menu.is_some() {
+                self.content.as_widget_mut().operate(
+                    &mut tree.children[0],
+                    layout,
+                    renderer,
+                    &mut trigger::UnfocusButTrigger::default(),
+                );
+            } else {
+                self.content.as_widget_mut().operate(
+                    &mut tree.children[0],
+                    layout,
+                    renderer,
+                    &mut Unfocus::ending(),
+                );
+            }
             let state = tree.state.downcast_mut::<State>();
             state.parked = survey.focused.map(|at| Parked {
                 row: survey.rows.get(at).copied().flatten(),
@@ -1338,6 +1378,35 @@ impl<Message: Clone> Inert<'_, Message> {
     }
 }
 
+/// Enter or Space pressed as a press is, or released: what the trigger of an open list is still given under a cover.
+fn trigger_key(event: &Event) -> bool {
+    match event {
+        Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
+            crate::press::is_press(key, *modifiers)
+        }
+        Event::Keyboard(keyboard::Event::KeyReleased { key, .. }) => {
+            crate::press::is_press_key(key)
+        }
+        _ => false,
+    }
+}
+
+impl<Message: Clone> Inert<'_, Message> {
+    /// Does the trigger of an open list in the content hold focus?
+    fn trigger_is_focused(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+    ) -> bool {
+        let mut look = trigger::TriggerFocused::default();
+        self.content
+            .as_widget_mut()
+            .operate(&mut tree.children[0], layout, renderer, &mut look);
+        look.focused
+    }
+}
+
 impl<'a, Message: Clone + 'a> From<Inert<'a, Message>> for Element<'a, Message> {
     fn from(inert: Inert<'a, Message>) -> Self {
         Element::new(inert)
@@ -1345,5 +1414,7 @@ impl<'a, Message: Clone + 'a> From<Inert<'a, Message>> for Element<'a, Message> 
 }
 
 mod menu_cover;
+mod trigger;
+pub(crate) use trigger::CoveredTrigger;
 #[cfg(test)]
 mod tests;

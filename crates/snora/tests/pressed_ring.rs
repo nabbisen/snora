@@ -130,9 +130,7 @@ fn kinds() -> Vec<Kind> {
         None,
         d()
     )));
-    // Target 1: an open menu covers the page and its own title, so the items are the targets (RFC-164: it asks, wired or not); the second
-    // item was target 2 behind the title.
-    kind!("menu-item", 1, 3, |t, l| {
+    kind!("menu-item", 2, 3, |t, l| {
         let h = dw::app_header(
             t,
             "App",
