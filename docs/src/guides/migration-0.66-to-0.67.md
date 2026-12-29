@@ -53,7 +53,7 @@ font:
 - **If you already show your own non-color cue,** turn the mark off so you do not show two:
   `AppLayout::new(body).toast_marks(false)` and `Notice::new(..).mark(false)`. A toast without its mark stays 340 px.
 
-See [Accessibility § Intent and status](accessibility.md#intent-and-status-by-shape-as-well-as-color-067).
+See [Accessibility § Intent and status](accessibility.md#intent-and-status-marks).
 
 ## 3. `chip::tag`: a read-only tag
 

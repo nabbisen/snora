@@ -1,6 +1,6 @@
 # Soft presets
 
-`Tokens::soft_light()` and `Tokens::soft_dark()` (0.69, RFC-144) are for readers who find full contrast glaring:
+`Tokens::soft_light()` and `Tokens::soft_dark()` are for readers who find full contrast glaring:
 **low glare, not low contrast.** The page is a warm grey rather than white or black, the text a softer grey, the
 accents desaturated. Every declared text pair is still held at AA.
 
@@ -35,7 +35,7 @@ the arrow keys choose), two more for [text size and target size](text-and-target
 
 ## What the soft pair changes beyond color
 
-- The breadcrumb separator is held at 3:1 on every surface: `soft_light` takes a share of 0.57 (the earlier presets keep 0.5).
+- The breadcrumb separator is held at 3:1 on every surface: `soft_light` takes a share of 0.57 (the other presets keep 0.5).
 - `design::theme` holds every derived tier to the body text's contrast, so that iced's own marks (a radio dot) are not
   stronger than the text: [what iced's own styles draw](theme.md#what-iceds-own-styles-draw).
 - Both presets draw a raised card's shadow at 0.12 (`Tokens::elevation`), as the standard presets do.

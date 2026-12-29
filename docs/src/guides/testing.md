@@ -8,7 +8,7 @@ state-driven UI logic with plain `assert!` against your `App` state.
 
 - "Did the right toast get pushed?" — assert against `state.toasts`.
 - "Is the toast persistent?" — match on `toast.lifetime`.
-- "Is a dialog open?" — check `state.show_dialog` or whatever flag
+- "Is a dialog open?" — check the flag that
   drives `AppLayout::dialog`.
 - "Did the active view switch?" — assert `state.active == ViewId::X`.
 
@@ -35,7 +35,7 @@ exercise `update`; the renderer is never invoked.
 Three things to notice:
 
 1. `Toast`'s fields are `pub`, so the assertion reads naturally.
-2. snora keeps a toast's time (0.70), so your test needs no clock: assert the
+2. snora keeps a toast's time, so your test needs no clock: assert the
    lifetime you set.
 3. A toast ends by its `on_dismiss` message, whether the reader pressed its × or
    its time ran out, so one test of that arm covers both.
@@ -48,12 +48,10 @@ Three things to notice:
 - **Layout measurements.** Whether two columns fit, whether a sheet
   reaches the top of the screen, etc. These are renderer-side concerns.
 
-## Pattern: hash captures to check a snora upgrade changed nothing
+## Pattern: hash captures to check what a snora upgrade changed
 
-Contributed by the **arama** team, who used it to confirm at pixel level that
-a snora upgrade changed nothing they drew. snora no longer promises that an
-upgrade changes nothing visible: the guarantee was withdrawn in 0.53, and each
-migration guide names the appearance changes of its release.
+Contributed by an application team. snora does not promise that an
+upgrade changes nothing visible: each migration guide names the appearance changes of its release.
 
 Everything above tests *logic*. This tests *rendered output*, and it is the
 one technique that closes the gap snora's own suite leaves: snora's drawn tests
@@ -100,7 +98,7 @@ Snora uses [`iced_test`](https://crates.io/crates/iced_test) — a
 headless renderer — to verify the engine's own behavioral contract. The
 engine's tests live in `crates/snora/tests/render_semantics.rs`, and
 the sidebar's rendered geometry is measured in
-`crates/snora/tests/side_bar_fit.rs` (RFC-099). `render_semantics.rs` holds
+`crates/snora/tests/side_bar_fit.rs`. `render_semantics.rs` holds
 the engine's contract tests. Among them:
 
 - skeleton body is reachable (layer 0 renders and handles clicks);
@@ -116,21 +114,16 @@ the engine's contract tests. Among them:
 The others cover menus, right-to-left, wheel blocking, and a dialog and a
 sheet stacked.
 
-*(Corrected 2026-11-28, from the 0.67 audit: this listed seven items as what
-the suite covers, and said a missing sink omits the backdrop. The dim stays; a
-*menu's* backdrop is what a missing `on_close_menus` omits.)*
-
 `iced_test` is a `[dev-dependencies]` entry only — it does not affect
 the public API, feature flags, or binary size.
 
 ### `iced_test` is not CPU-only by default — and parallel tests can crash
 
-This page used to describe `iced_test` as *"a CPU-only headless
-renderer."* **That was wrong.** Each simulator builds a renderer that
+Each simulator builds a renderer that
 tries **wgpu first**, and wgpu's constructor calls into the system Vulkan
 loader. With several simulators starting at once — which is what a
 parallel `cargo test` does — that was observed to crash the whole test
-binary with **SIGSEGV** inside the loader (RFC-099). Cargo reports that
+binary with **SIGSEGV** inside the loader. Cargo reports that
 crash with the same exit code as a failing assertion, so read the output
 for `signal: 11` rather than trusting the exit code.
 
@@ -166,7 +159,6 @@ and `Toast` behave as documented. Snora does not ship a public
 `snora-test` crate; the current "pub fields + pure update" approach
 covers the common application-testing cases, as shown in this guide.
 
-
 ### What rendered evidence from this harness does and does not show
 
 snora's suite draws with tiny-skia, iced's software renderer, unless
@@ -176,9 +168,7 @@ rasterised in software, the pipeline an application with a GPU uses. A parity
 job (`scripts/check-renderer-parity.py`) compares what the two draw. **The two
 renderers are proven to draw some primitives differently.** A shadow behind a transparent
 quad is the known case: wgpu draws it only *outside* the quad's shape, and
-tiny-skia fills its whole shape. At 0.50.0 that made the active tab a filled
-block under tiny-skia and a thin underline under wgpu, from the same code
-(RFC-102).
+tiny-skia fills its whole shape.
 
 So:
 
@@ -194,19 +184,14 @@ So:
   on**, rather than asserting what one of them draws. snora no longer uses a
   shadow for anything a user must see.
 
-*(Corrected 2026-11-28, from the 0.67 audit: this said every pixel a snora test
-reads comes from tiny-skia. CI has run the rendered tests on wgpu too since
-2026-10-20.)*
-
-## Widget identifiers for external observation (RFC-047)
+## Widget identifiers for external observation
 
 snora attaches a stable `iced::widget::Id` to the surfaces it renders
 itself: backdrops, the dialog card, the sheet panel, the toast stack,
 the skeleton regions. Not every element snora draws has one: a prefab
 control's focus id is unique per build. See the [rendered surface
 identifiers reference](../reference/rendered-surface-identifiers.md) for
-the full list and naming convention. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said every
-surface snora renders has a stable id.)*
+the full list and naming convention.
 
 **This is not a test harness.** It provides labels on snora-rendered
 output — nothing more. It does not give you a state-query API, a
@@ -216,12 +201,3 @@ application and need to locate a snora-rendered surface (the modal dim,
 the dialog card, a specific toast) rather than application content you
 already control, these identifiers are what to assert against instead
 of window titles or coordinate guessing.
-
-## A note on `snora-test`
-
-We considered shipping a dedicated test-helper crate. The conclusion
-was that doing so would freeze internal data shapes into the public API
-and create a second surface to maintain. The current approach — `pub`
-fields on vocabulary types, pure `update` functions, and internal
-render-semantics tests using `iced_test` — covers both application and
-framework needs without that cost.

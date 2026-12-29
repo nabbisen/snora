@@ -13,7 +13,7 @@ contents and its reading order.
 ## Building this documentation locally
 
 ```text
-cargo install mdbook --no-default-features --features search --locked
+cargo install mdbook --no-default-features --features search --vers "^0.5" --locked
 mdbook serve docs --open
 ```
 

@@ -8,13 +8,10 @@ source per call; nothing is global.
 ```
 
 When a feature is disabled the variant does not exist in the enum.
-**Match on `Icon` with a `_` arm** (0.67, RFC-142): `Icon` is
+**Match on `Icon` with a `_` arm:** `Icon` is
 `#[non_exhaustive]`, because a feature turned on by *another* crate in your
 dependency graph adds a variant to it, and an exhaustive `match` written
 without that variant would stop compiling.
-
-*(Corrected 2026-11-29: this said no "unknown icon kind" branch is reachable,
-which invited exactly the match that broke.)*
 
 ## `Icon::Text` — the always-available path
 
@@ -23,7 +20,7 @@ which invited exactly the match that broke.)*
 ```
 
 Strings can be a single Unicode glyph (`★`, `✓`, `↓`, `🛠`) or a short
-label (`"OK"`). The engine renders text icons at the same default
+label (`"OK"`). snora's widgets render text icons at the same default
 font size as labels in built-in widgets, so they line up visually.
 
 This variant has no asset dependency, no feature flag, and works on
@@ -49,24 +46,17 @@ your application can, with `.font(..)` on `iced::application`. Without it, every
 {{#include ../../../examples/book_snippets/src/guide_icons.rs:icons_lucide_font}}
 ```
 
-**snora's own marks do not need the font** (0.66, RFC-139). The toast's close
+**snora's own marks do not need the font.** The toast's close
 mark, a notice's dismiss mark, a chip's remove mark, the checkbox's tick and the
-select's chevron are drawn from a small font of snora's own in every build (0.69,
-RFC-145; from 0.66 to 0.68 they were the characters "×", "✓" and "▾" in the
-machine's fonts, which a test or a selector still finds). Turning on
+select's chevron are drawn from a small font of snora's own in every build. Turning on
 `lucide-icons` adds the Lucide set for *your* icons and changes nothing snora
 draws itself. That matters because a Cargo feature can be turned on by any crate
 in your dependency graph, not only by you. See
-[Accessibility](accessibility.md#ticks-chevrons-and-the--069-rfc-145). *(Before 0.66, with the feature on and
-the font not loaded, those marks drew a box, a "1" in a checked checkbox, and a
-"3" for the select's arrow.)*
+[Accessibility](accessibility.md#marks-that-need-no-system-font).
 
 **The feature brings the whole set:** one enum with a variant for every Lucide
 glyph, and one font file that holds them all. Referencing one icon does not
 leave the others out of the font you load.
-
-*(Corrected 2026-11-27, from the 0.67 audit: this said Cargo includes only the
-icons you reference, and it did not say the font must be loaded.)*
 
 ## `Icon::Svg` — your own assets
 
@@ -78,7 +68,7 @@ snora = { version = "0.78", features = ["svg-icons"] }
 {{#include ../../../examples/book_snippets/src/guide_icons.rs:icons_svg}}
 ```
 
-The engine reads the file at render time using iced's SVG widget.
+iced's SVG widget reads the file at render time.
 Pixel size is the same default as the other variants.
 
 **An SVG icon keeps the file's own colors.** snora draws it with iced's
@@ -108,11 +98,10 @@ and nothing in the type signature says which of the two situations you are in.
 
 ## Sizing
 
-**An icon is 1 em of the text it sits with** (0.55, RFC-115): `icon_element`
+**An icon is 1 em of the text it sits with:** `icon_element`
 reads the host's `default_text_size` when the layout runs, so it is 16 px at
-iced's default and 24 px if your application sets 24. Before 0.55 it was a
-fixed 14 px that followed nothing. On the design path, snora's widgets draw
-their icons at the label token (`Typography::label`, 14), unchanged. The
+iced's default and 24 px if your application sets 24. On the design path, snora's widgets draw
+their icons at the label token (`Typography::label`, 14). The
 toast's × is 1.125 em. To name a size yourself:
 
 ```rust,ignore
@@ -126,20 +115,13 @@ text label. A tooltip is not enough: it appears only under a resting
 pointer, so touch users, keyboard users and anyone with an unsteady hand
 never see it. iced 0.14 has no accessibility tree, so no screen reader
 reads either. The prefab `app_side_bar` shows each item's name on the
-rail by default since 0.54 (RFC-114). Do the same in your custom
+rail by default. Do the same in your custom
 widgets.
 
-*(Corrected 2026-11-07: this said a tooltip served keyboard and
-screen-reader users.)*
-
-**A toast's intent carries a mark that differs by shape, from 0.67**
-(RFC-143): drawn by snora, never from a font, so it is not an icon you choose
+**A toast's intent carries a mark that differs by shape:** drawn by snora, never from a font, so it is not an icon you choose
 and does not depend on `lucide-icons`. The marks and their rule are in
-[Accessibility](accessibility.md#intent-and-status-by-shape-as-well-as-color-067). Still say what
+[Accessibility](accessibility.md#intent-and-status-marks). Still say what
 happened in the toast's title and message ("Could not save").
-
-*(Corrected 2026-11-27, from the 0.67 audit: this said the toast encodes
-intent by both its background color and the surrounding text.)*
 
 ## Why icons are feature-gated
 
@@ -159,7 +141,7 @@ independently.
 ## Supported feature combinations
 
 ```toml
-# Default (includes widgets + text icons):
+# Default: the widgets, with text icons, and iced's own defaults:
 snora = { version = "0.78" }
 
 # Engine only — no widget re-exports, no icon packs:
@@ -180,6 +162,3 @@ gate widget-side rendering and are not meaningful without it. CI's feature
 matrix compiles each of these combinations on every push, with one
 difference: the engine-only build is compiled with `iced-default` on (an
 application's own `iced` line supplies it).
-
-*(Corrected 2026-11-28, from the 0.67 audit: this said CI tests all of these
-combinations.)*

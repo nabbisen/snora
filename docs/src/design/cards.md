@@ -54,7 +54,6 @@ style bridge with your own `iced::widget::container`:
   does: the whole card is then one target for the pointer and one Tab stop.
   **Not `iced::widget::button`:** it takes no keyboard input in iced 0.14. See
   [Semantic accessibility](../contributing/semantic-accessibility.md).
-  *(Corrected 2026-11-28, from the 0.67 audit.)*
 - The `selected` card communicates selection by an accent-colored border that
   is also thicker (2 px against 1 px). That step does not depend on color
   vision, but it is small: if the selection matters, add a mark of your own.

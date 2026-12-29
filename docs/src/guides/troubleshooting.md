@@ -1,17 +1,14 @@
 # Troubleshooting
 
-Some errors this project has already diagnosed, so you don't have to
-re-diagnose them. It is not every error we have met: the migration guides
-record others where they arose. Each entry points at where the full
-explanation already lives; nothing here is restated, only located (F-25,
-RFC-089).
+Errors this project has already diagnosed. The migration guides record others, where they arose. Each entry points at the
+full explanation.
 
-## Tab does not reach a layer of my own, or moves twice (0.77)
+## Tab does not reach a layer of my own, or moves twice
 
 `render` answers Tab, and cannot see a layer you stack over it: wrap the window's whole view in `snora::keyboard::answer_tab`. If focus
 moves twice for one press, delete your call of `traverse` or `focus_next`. See [Keyboard § Tab](keyboard.md#tab).
 
-## A control lost its Tab stop, and a debug build says it has no size (0.76)
+## A control lost its Tab stop, and a debug build says it has no size
 
 Its row or column had no room left for it, so it was laid out less than 1 px wide or high and was not drawn. Let the row wrap
 (`Row::wrap`), or put it in a `scrollable`. See [0.75 → 0.76 § 2](migration-0.75-to-0.76.md#2-a-control-with-no-visible-size-cannot-be-pressed).

@@ -5,9 +5,6 @@ Add snora and iced to your `Cargo.toml`. snora targets **iced 0.14** and
 **rustc ≥ 1.88**, which `iced` and `wgpu` require, and which snora's own code
 needs too (it uses `let` chains, stable from 1.88).
 
-*(Corrected 2026-11-28, from the 0.67 audit: this said snora's own code needs
-only 1.85.)*
-
 ```toml
 [dependencies]
 iced  = "0.14"
@@ -16,16 +13,15 @@ snora = "0.78"
 
 **snora runs your application on iced's `tokio` executor,** so you need not name one. It is kept on purpose: under
 `tokio` a task that panics does not stop your application's other tasks and subscriptions, while on iced's
-`thread-pool` each panicking task kills a worker thread for good, until the application stops updating with no message
-(measured, RFC-154). So `iced::time::every` is available, and another executor, such as `smol`, cannot be chosen. If your
+`thread-pool` each panicking task kills a worker thread for good, until the application stops updating with no message.
+So `iced::time::every` is available, and another executor, such as `smol`, cannot be chosen. If your
 own code awaits `tokio` APIs, you may name `tokio` on your `iced` line as well; nothing changes.
 
 You normally do **not** depend on `snora-core` directly. The `snora` crate
 re-exports the vocabulary (`AppLayout`, `Toast`, `ToastPosition`,
 `Dialog`, `Sheet`, `LayoutDirection`, …), so a single `use snora::…`
 suffices. `ShortcutRoute` and `TargetRole`, the types `Shortcuts::routes()`
-returns, are re-exported from `snora::keyboard` since 0.67. Before 0.67, code
-that named them needed `snora-core`.
+returns, are re-exported from `snora::keyboard`.
 
 ## Which crate should I depend on?
 
@@ -49,17 +45,12 @@ snora = { version = "0.78", features = ["design", "lucide-icons"] }
 
 The six features are `widgets`, `iced-default`, `design`, `system-appearance`, `lucide-icons` and `svg-icons`. What each
 one adds, and when to turn it on, is in one table on the [feature flags](../reference/feature-flags.md#flags) page.
-`lucide-icons` asks one thing more of you: **your application must load the font** (`snora::lucide::LUCIDE_FONT_BYTES`;
+`lucide-icons` asks one thing more of you: **your application must load the font** (`snora::lucide::LUCIDE_FONT_BYTES`, which needs `widgets` too;
 see [Icons](../guides/icons.md#iconlucide--the-curated-icon-set)).
 
 When a feature is disabled the corresponding `Icon` variant does not
 exist in the enum at all, so code that names it does not compile. `Icon`
-is `#[non_exhaustive]` (0.67, RFC-142), so a `match` on it needs a `_` arm.
-snora's own renderers have one too: it draws nothing, and through snora's
-features it is never reached (a test fails if a variant lands there). It
-could be reached only if some crate turned a variant's feature on in
-`snora-core` alone. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said there is no runtime
-"feature missing" branch.)*
+is `#[non_exhaustive]`, so a `match` on it needs a `_` arm.
 
 ## Engine-only build
 
@@ -75,11 +66,11 @@ In this configuration the `snora-widgets` crate is not pulled in,
 `snora::widget` does not exist, and your build pays only for the
 engine (`render`, overlay layers, toast lifecycle).
 
-**This also turns off `iced-default`** (RFC-112), the feature that passes
+**This also turns off `iced-default`**, the feature that passes
 iced's own defaults through, such as the renderers and windowing. An
 application already has its own `iced` dependency, which supplies them, so
 nothing changes for it. To choose iced's features yourself, see
-[feature flags](../reference/feature-flags.md#choosing-iceds-features-yourself-iced-default-rfc-112).
+[feature flags](../reference/feature-flags.md#choosing-iceds-features-yourself-iced-default).
 
 ## Verify
 

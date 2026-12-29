@@ -80,7 +80,7 @@ snora draws no checkbox, toggle, radio, pick list or slider, and **iced 0.14's o
 reached by the keyboard.** Only `text_input` is a Tab stop. Nothing changed in 0.63; the book used
 to recommend these controls without saying so.
 - **A checkbox, toggle or radio:** build it on `snora::control`
-  ([Keyboard § Form controls](keyboard.md#form-controls)).
+  ([Keyboard § Form controls](form-controls.md)).
 - **A pick list or a slider** has no keyboard route yet.
 - snora's own, keyboard-reachable versions are planned for 0.65 (RFC-134).
 

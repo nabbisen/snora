@@ -66,7 +66,7 @@ that, nothing moved. **These 17 changed:**
 - **Retake screenshot baselines of hovered or pressed buttons, chips and links on these presets.**
 
 **New: `Palette::text_contrast`** (`TextContrast::Aa` or `TextContrast::Aaa`) is the level snora
-holds those states to. See [Design tokens](../design/tokens.md#the-palettes-text-level-062).
+holds those states to. See [Design tokens](../design/tokens.md#the-palettes-text-level).
 - Nothing to do unless you build a palette from a preset and change its colors. The field keeps
   the preset's level: `light_aaa` with your own `accent` still says `Aaa`, and the states still aim
   at 7:1.

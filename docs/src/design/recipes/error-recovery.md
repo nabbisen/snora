@@ -43,18 +43,16 @@ primary recovery action, using `notice::Notice` with `Tone::Danger` or
 ## 6. Accessibility notes
 
 - The recovery action and dismiss buttons are snora controls, reachable from
-  the keyboard from 0.55 (RFC-116). Dismissing moves focus to the nearest
-  control after the notice in its container, or else before it (RFC-120).
-  **Retry that removes the notice leaves nothing focused,** RFC-120's safe answer
-  when the pressed control and its neighbour go together; the next Tab starts
-  from the top. To keep the reader's place, send focus where they should go next
-  with a focus task (`iced::widget::operation::focus(id)` on that control's id). *(Corrected 2026-11-07: up to 0.54 they were
-  iced buttons, which take no keyboard input.)*
+  the keyboard. Dismissing moves focus to the nearest
+  control after the notice in its container, or else before it.
+  **Retry that removes the notice leaves nothing focused,** because the pressed control and its
+  neighbor go together; the next Tab starts from the top. To keep the reader's place, send focus where they should go next
+  with a focus task (`iced::widget::operation::focus(id)` on that control's id).
 - Tone color (red/orange) is supplemented by the notice text — not
   color-only.
 - The notice is rendered inline (not in a modal), so keyboard focus is not
   trapped.
-- A focus ring from `Tokens::focus` shows which control has focus (0.55).
+- A focus ring from `Tokens::focus` shows which control has focus.
 
 ## 7. Code example
 

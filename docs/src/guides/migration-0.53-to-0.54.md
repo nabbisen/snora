@@ -34,7 +34,8 @@ builds that deny warnings, which see the two deprecations.
 - `.with_lifetime(…)` and `.persistent()` still override.
 
 **The pointer hold.** A toast does not expire while the pointer rests on it, and its
-countdown restarts in full when the pointer leaves. Wire it in three lines:
+countdown restarts in full when the pointer leaves. Wire it in three lines. *(From 0.70 snora keeps a toast's time
+itself, and 0.73 removed this wiring: see [0.69 → 0.70](migration-0.69-to-0.70.md).)*
 
 ```rust,ignore
 // state
@@ -98,7 +99,7 @@ defaults, and pass them through a default-on feature, `iced-default`. A plain
 **The rule:** iced features that change *how snora draws* (`web-colors`, `crisp`) are
 snora's, and always on. Everything else is yours. The recipe, for example to drop
 `linux-theme-detection` and the `zbus` advisories behind it, is in
-[feature flags](../reference/feature-flags.md#choosing-iceds-features-yourself-iced-default-rfc-112).
+[feature flags](../reference/feature-flags.md#choosing-iceds-features-yourself-iced-default).
 
 **The one case that stops compiling:**
 - `default-features = false` on a snora crate;

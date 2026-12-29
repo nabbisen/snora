@@ -154,7 +154,7 @@ and let it pull in `snora-widgets` transitively.
 | `AppLayout::bottom_sheet(...)` (method) | Available, deprecated | Removed |
 
 To prepare for 0.7, do the renames now and run
-`cargo clippy --workspace -- -D warnings -A deprecated` to
+`cargo clippy --workspace -- -D deprecated` to
 verify you have no remaining usages of the old names.
 
 ## Crate version pins

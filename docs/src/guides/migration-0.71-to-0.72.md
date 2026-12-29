@@ -33,7 +33,7 @@ snora::list(&messages, |m| m.id, |m| message_row(m))
 - **Build the list always, even empty.** A list that appears together with its first row cannot keep that row's state.
 - **A row that moves between two lists starts afresh.** A control with an id follows it.
 
-See [Rows that arrive](keyboard.md#rows-that-arrive).
+See [Rows that arrive](focus.md#rows-that-arrive).
 
 ## 2. Following the person's system settings: `system-appearance`
 
@@ -42,7 +42,7 @@ system's color scheme and whether the person asked for more contrast. `SystemApp
 `Appearance` from your default: "more contrast" is `High`, and it never lowers contrast. Until the system answers, your
 default stands.
 
-- **What each platform reports, as seen on GitHub's runners,** is in [the accessibility guide](accessibility.md#what-each-platform-reports).
+- **What each platform reports, as seen on GitHub's runners,** is in [the accessibility guide](system-appearance.md#what-each-platform-reports).
 - **On Linux it adds the same D-Bus crates as iced's `linux-theme-detection`,** with the three advisories already
   accepted for them (`RUSTSEC-2026-0370` to `-0372`).
 - **Do not also read `iced::system::theme`,** as the install page says.

@@ -35,10 +35,6 @@ The `Tone` parameter colors the filled bar portion:
 | `Tone::Info` | Background or informational |
 | `Tone::Neutral` | Subdued |
 
-> **Note:** The RFC-032 API sketch omitted the `Tone` parameter. The
-> implementation adds it so progress bars can be toned consistently with
-> notices and chips. Pass `Tone::Accent` for general progress, which is the sketch's intent.
-
 ## Layout variants
 
 `progress::row` — a label + bar with no outer container. Use inside an
@@ -49,10 +45,8 @@ the progress item is a primary focus of a region.
 
 ## Accessibility
 
-Drawn by snora itself since 0.64 (RFC-133): iced's `progress_bar` has no direction and always fills from the left. Only its `progress_bar::Style` type is still used. Display-only; no keyboard interaction.
-No ARIA progressbar role is exposed in iced 0.14. If assistive-technology
-support is required, supplement the progress indicator with a visible
-percentage label (the helper already renders the percentage as text).
+Display-only: no keyboard interaction. The percentage is drawn as text beside the bar, so the value is not told by length or color
+alone. The bar fills from the start edge. No role is exposed to assistive technology: iced 0.14 has no accessibility tree.
 
 ### Visual fit checklist
 

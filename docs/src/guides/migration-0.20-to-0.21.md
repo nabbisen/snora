@@ -5,6 +5,9 @@ Design. No breaking changes. All existing applications compile unchanged.
 
 ## What changed
 
+*(The samples below are 0.21's. From 0.64 each of these takes the layout direction as its last argument: see
+[0.63 → 0.64](migration-0.63-to-0.64.md).)*
+
 ### New: notice, chip, and progress primitives
 
 Three new modules under `snora::design` when the `design` feature is enabled:

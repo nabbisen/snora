@@ -4,7 +4,7 @@
 > change.
 
 *These sections are a starting point: keep the ones the release needs and delete the others.
-`scripts/check-migration-guides.sh` requires a guide for every minor, and that every row of the index's jump table
+`scripts/check-migration-guides.sh` requires a guide for every minor since 0.39, and that every row of the index's jump table
 links a guide that exists; it does not require a particular set of headings.*
 
 ## Who is affected
@@ -60,4 +60,4 @@ the relevant example and summarize what changed.
 ---
 
 *Copy this template to `docs/src/guides/migration-X.Y-to-X.Z.md` and fill
-it in. Then add a link to `docs/src/guides/migrations.md`.*
+it in. Then add a link to `docs/src/guides/migrations.md`, and the page to `docs/src/SUMMARY.md`.*

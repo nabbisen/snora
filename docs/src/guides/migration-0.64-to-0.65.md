@@ -40,7 +40,7 @@ snora::select(SIZES, self.size.as_ref(), Message::Size, direction)
   - a radio group or a slider takes `.disabled(true)`.
 
 The keys, and why each control is what it is, are in
-[Keyboard § Form controls](keyboard.md#form-controls).
+[Keyboard § Form controls](form-controls.md).
 
 ## What did not change
 

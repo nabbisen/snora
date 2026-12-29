@@ -1,6 +1,6 @@
 # Text size and target size
 
-From 0.71 (RFC-144 step 2), an application can offer its reader **larger text** and **larger targets**, applied to any
+An application can offer its reader **larger text** and **larger targets**, applied to any
 `Tokens`, a preset's or its own. Nothing changes until it asks: the default is 100 % text and 24 px targets.
 
 ## Text size: `with_text_scale`
@@ -27,17 +27,19 @@ let tokens = appearance.tokens().with_text_scale(TextScale::Percent150);
 - **Text you draw with no size.** It keeps the host's default size, which iced fixes at start-up. Size your own text
   from the tokens instead, with `snora::design::style::text::body_size(&tokens)` and its siblings. **Otherwise your
   text stays at 100 % beside snora's at 200 %.**
-- **iced's own widgets,** such as `text_input`, for the same reason. **snora's own text input (0.74) follows the scale:** its
-  text, its room (1.25 em and 2 px) and its slash are sized from the page's one text size, so they grow with it.
+- **iced's own widgets,** such as `text_input`, for the same reason. snora's own text input follows the scale.
 - **The engine path.** Its text size is iced's `default_text_size`, which is set at start-up. An engine-path
   application can offer the setting, but it takes effect at the next start.
 
 ## What larger text does to snora's layout
 
+**What does not fit is kept in reach.** Text wraps between words everywhere, and a single word wider than its room, such as a
+long path or address, breaks inside itself. (The content of a `snora::control` is yours, and wraps as you set it.)
+
 - **A tab bar that does not fit wraps onto further rows.** No tab is squeezed, scrolled out of sight or cut. Under
   right-to-left each row starts at the right. A bar that fits is drawn as before, to the pixel.
-- **A header and a breadcrumb that do not fit continue on a further line, and a notice's buttons go below its message**
-  (0.76). **A dialog, a side bar and a menu scroll what does not fit** (0.76).
+- **A header and a breadcrumb that do not fit continue on a further line,** and a notice's buttons go below its message.
+  **A dialog, a side bar and a menu scroll what does not fit.**
 - **A sheet grows with the text.** Its `SheetSize` is its size at 16 px body text. With larger body text it grows in
   proportion, up to the window less one target, so the page stays visible beside it and a click there still closes
   it. A top or bottom sheet also grows to its content.
@@ -46,6 +48,20 @@ let tokens = appearance.tokens().with_text_scale(TextScale::Percent150);
     those keys, and focus scrolls into view.
   - **What snora does not promise:** a single row wider than the sheet, such as many buttons side by side, is yours to
     wrap. That is the dialog's rule too.
+
+- **A toast grows with the text, and a message too long for the window scrolls**
+  ([Toasts](../getting-started/04-toasts.md#a-long-message)).
+
+The limits:
+
+- **A tab bar does not scroll,** so one with very many tabs can be taller than the window. In a 480 × 640 px window, 20 tabs with
+  short names all fit at 200 % text; of 24, the last few are below the edge.
+- **The header and the footer never give up their room,** so in a very small window at large text little is left for the page.
+  At 320 × 480 px and 200 % text, a header of four menus and two buttons leaves it 6 px of height; in the windows measured from
+  480 px wide, 97 px or more. For smaller windows, put less in the header: [`responsive_render`](../guides/responsive.md) tells
+  you the width.
+- **A row of your own can squeeze a control to nothing.** It is then no Tab stop and cannot be pressed, and a debug build names
+  it. Let the row wrap (`Row::wrap`), or put it in a `scrollable`.
 
 ## Target size: `targets.min`
 
@@ -75,5 +91,5 @@ is sized from them.
 **The labels are percentages,** not words. Words such as "Larger, 125 %" and "Large, 150 %" order themselves the wrong
 way for a reader who reads the words and not the numbers.
 
-**Ctrl and a key never types into a field** in anything `render` draws (0.71), so these three keys work beside a
+**Ctrl and a key never types into a field** in anything `render` draws, so these three keys work beside a
 focused text field. See [Keyboard](../guides/keyboard.md).

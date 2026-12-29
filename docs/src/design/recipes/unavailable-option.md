@@ -8,8 +8,8 @@
 
 Show a control or an option that cannot be used now, mark it so a reader can still read it, and say
 why. Four of the five form controls (checkbox, toggle, select, slider) are disabled as a whole; a radio group
-can be disabled as a whole, or have **one option** unavailable with `disabled_options` (RFC-146). All five draw the
-same state: no accent, a label of at least 4.5:1, and the slash (RFC-150).
+can be disabled as a whole, or have **one option** unavailable with `disabled_options`. All five draw the
+same state: no accent, a label of at least 4.5:1, and the slash.
 
 ## 2. When to use
 
@@ -42,7 +42,7 @@ same state: no accent, a label of at least 4.5:1, and the slash (RFC-150).
 - **Say the reason.** A reader shown an option they cannot choose should not have to
   guess why.
 - **Put the reason after the control, not before it.** iced keeps a widget's state, and so which
-  control has focus, by its place in the tree ([Keyboard](../../guides/keyboard.md)). A reason above the
+  control has focus, by its place in the tree ([Where focus goes](../../guides/focus.md)). A reason above the
   control that goes away when it becomes available changes the control's place, and the control can lose its focus.
 - **Filled means on, empty means off, the slash means unavailable.** The state is told by shape and not
   only by color: a slash across an empty box or ring, cut out of a filled one, in the empty end of a toggle,
@@ -67,8 +67,7 @@ same state: no accent, a label of at least 4.5:1, and the slash (RFC-150).
   it, as the example does.
 - A disabled checkbox, toggle, select or slider needs its reason as much as an option does: a line after it,
   "Turn Notifications on to change these", is enough.
-
-- **For a button, say what is missing instead** (from 0.74): a "Save" that stays enabled and names the empty field when
+- **For a button, say what is missing instead:** a "Save" that stays enabled and names the empty field when
   pressed tells the reader more than a disabled one. See [Say what is missing, instead of disabling](say-whats-missing.md).
 
 ## 9. Promotion status

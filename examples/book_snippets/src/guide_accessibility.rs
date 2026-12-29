@@ -16,10 +16,10 @@ impl App {
     #[rustfmt::skip]
     fn view(&self) -> Element<'_, Message> {
 // ANCHOR: accessibility_tab
-  snora::keyboard::answer_tab(stack![
-      render(AppLayout::new(text("Body").into())),
-      container(text("A layer of the application's own")).width(Length::Fill),
-  ])
+snora::keyboard::answer_tab(stack![
+    render(AppLayout::new(text("Body").into())),
+    container(text("A layer of the application's own")).width(Length::Fill),
+])
 // ANCHOR_END: accessibility_tab
 }
 }
@@ -28,9 +28,9 @@ impl App {
     #[rustfmt::skip]
     fn on_key(&mut self, key: Key, modifiers: Modifiers) -> Task<Message> {
 // ANCHOR: accessibility_f6
-  if let Some(cycle) = snora::keyboard::cycle_zones(key, modifiers) {
-      return snora::keyboard::focus_zone(cycle);
-  }
+if let Some(cycle) = snora::keyboard::cycle_zones(key, modifiers) {
+    return snora::keyboard::focus_zone(cycle);
+}
 // ANCHOR_END: accessibility_f6
 Task::none()
 }

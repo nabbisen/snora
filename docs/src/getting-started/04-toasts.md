@@ -37,7 +37,7 @@ There is nothing else to wire: no subscription, no tick and no attention message
 | `.with_lifetime(ToastLifetime::seconds(10))` | Custom auto-dismiss |
 | `.persistent()` | Stays until the user clicks the close button |
 
-**How long "as long as it takes to read" is** (RFC-113), a rule you can
+**How long "as long as it takes to read" is,** a rule you can
 apply by hand: *a toast stays 2 seconds, plus 1 second for every 6
 characters of its title and message, rounded up to a whole second, and
 never less than 6 seconds.* "Saved" / "Your changes are stored." is 29
@@ -47,7 +47,7 @@ Chinese text, which has no spaces, gets the same margin.
 
 ## While a toast is being read
 
-*(0.70, RFC-148.)* **A toast's time runs only while it is on screen and nobody is
+**A toast's time runs only while it is on screen and nobody is
 on it.** It stops while
 
 - the pointer rests on it,
@@ -78,16 +78,10 @@ What follows from the stack keeping the time:
 - **An overlay of your own** that takes an event for itself and asks for a later
   redraw can delay a toast until that redraw. snora's own menus and covers do not.
 
-**Keyboard focus and toasts** (RFC-120). Closing a toast from the keyboard
+**Keyboard focus and toasts.** Closing a toast from the keyboard
 moves focus to the next toast's ×, or else the previous one's. With no toast
 left, nothing is focused. A toast that expires or is closed elsewhere leaves
 your focus where it was, because snora follows toasts by their id.
-
-*Moving from an earlier release:* `on_toast_attention`, `ToastAttention`,
-`snora::toast::Holds`, `snora::toast::subscription`, `Toast::with_created_at` and
-`Toast::is_expired` were deprecated in 0.70 and are removed in 0.73. See
-[Migration 0.69 → 0.70](../guides/migration-0.69-to-0.70.md) for the lines to
-delete.
 
 Persistent is for messages the user must acknowledge — completed
 exports, failures. Errors are persistent by default.
@@ -95,10 +89,10 @@ exports, failures. Errors are persistent by default.
 ## Intent → color
 
 `ToastIntent` is one of `Debug`, `Info`, `Success`, `Warning`, `Error`.
-The engine resolves intents to theme-aware colors automatically, and from 0.67
+The engine resolves intents to theme-aware colors automatically, and
 each intent also carries a mark that differs by shape, so the intent does not
-depend on color (RFC-143; the five marks are in
-[Accessibility](../guides/accessibility.md#intent-and-status-by-shape-as-well-as-color-067)). An
+depend on color (the five marks are in
+[Accessibility](../guides/accessibility.md#intent-and-status-marks)). An
 application that already shows its own non-color cue turns the marks off with
 `AppLayout::toast_marks(false)`.
 
@@ -123,7 +117,7 @@ toasts to the back of the queue in chronological order.
 
 ## When the stack does not fit
 
-*(0.69.)* A window holds only so many toasts: seven one-line toasts in a window
+A window holds only so many toasts: seven one-line toasts in a window
 600 px high. With more:
 
 - **The newest that fit whole are shown,** counted from the anchor edge. The
@@ -137,14 +131,14 @@ toasts to the back of the queue in chronological order.
   waiting. If the window shrinks until the toast under the pointer and the one
   with the keyboard no longer fit together, the keyboard's stays.
 - **At least one toast is always shown:** the one the reader is on, else the
-  newest. **A toast too tall for the window scrolls** (0.77, RFC-160): see
+  newest. **A toast too tall for the window scrolls:** see
   [A long message](#a-long-message).
-- **A waiting toast's time does not run** (0.70). When it is shown, it has its
+- **A waiting toast's time does not run.** When it is shown, it has its
   whole time.
 
 ## A long message
 
-*(0.77, RFC-160.)* **A toast grows with the text.** It is 340 px wide at 100 % text, 360 with its
+**A toast grows with the text.** It is 340 px wide at 100 % text, 360 with its
 mark, and wider in proportion at larger text, up to the window less its margins.
 
 **What still does not fit scrolls:** the title and the message together, with a scroll bar, while
@@ -154,7 +148,7 @@ sentence is still easier to read than a page: put a long text in a dialog.
 
 ## A toast does not cover what the keyboard is on
 
-*(0.77, RFC-160.)* **When focus lands on a control under the toasts, they stand aside,** with
+**When focus lands on a control under the toasts, they stand aside,** with
 nothing to wire. They move down from the top, or up from the bottom, only as far as the control
 and its focus ring need. If there is not room for all of them, the space beside the control holds
 what fits: a long message scrolls, and the older toasts wait. All of it comes back when focus leaves.

@@ -51,12 +51,7 @@ nothing — deliberately, because larger or shorter text tolerates (and
 usually wants) tighter leading, not because those roles are
 under-specified.
 
-**So the practical rule is not "apply line-height to anything that
-might wrap" — that reads as uniformly an improvement, and for `title`
-and `heading`, the two other roles this guide previously named
-alongside `body`/`body_small`, it isn't.** The accurate rule: **apply
-`body` or `body_small`'s helper to anything that might wrap** — that is
-where it demonstrably helps. Applying `title`'s helper is harmless but
+**The practical rule: apply `body` or `body_small`'s helper to anything that might wrap.** That is where it helps. Applying `title`'s helper is harmless but
 does nothing observable. Applying `heading`'s or `display`'s helper on
 wrapping text is a deliberate typographic choice (tighter leading at
 larger sizes), not a bug to work around — know that you're trading air
@@ -66,7 +61,7 @@ the way it is for `body`/`body_small`.
 Each role has a line-height helper beside its size helper —
 `body_line_height`, `title_line_height`, and so on, one per role, in
 `snora::design::style::text` — so applying this rule does not mean
-reaching through `tokens.typography.<role>.line_height` by hand (RFC-068).
+reaching through `tokens.typography.<role>.line_height` by hand.
 See [Typography § Applying a role to your own text](../design/typography.md#applying-a-role-to-your-own-text)
 for the full helper list.
 
@@ -89,19 +84,13 @@ The size still comes from the scale, and the floor is met. `Typography` is a
 plain struct with every field public, so this is supported rather than a
 loophole (see [typography](../design/typography.md)).
 
-An earlier version of this section read *"uses at least `body` or `body_small` —
-never a custom size below 12 logical pixels"*, which one consumer reasonably read
-as two floors — 14 from the role, 12 from the number — and costed a remediation
-at roughly twice what it needed (knotra, 2026-08-19).
-
-**What's actually asserted, and what isn't (RFC-081).**
+**What is asserted, and what is not.**
 `text_size_meets_12px_floor_for_every_role` in
 `crates/snora-design/src/tests.rs` asserts every role's `size` clears
 12.0 in every **built-in preset** (`Tokens::presets()`) — it proves the presets snora
 ships comply, and would catch a future preset edit that dropped a role
 below the floor. **It cannot enforce this on your own `Tokens`.**
-`Typography`'s fields are public and stay that way (RFC-036's
-additive-only covenant freezes that surface), so a custom
+`Typography`'s fields are public and stay that way, so a custom
 `body_small: 8.0` on your own tokens is unreachable by any test snora
 ships — the floor above is real guidance, not a guarantee snora
 verifies for you once you redefine a role.

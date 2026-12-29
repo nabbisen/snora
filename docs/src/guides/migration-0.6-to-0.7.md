@@ -90,10 +90,6 @@ Key points:
 - Direction-aware: under `LayoutDirection::Rtl` the entire tab
   order mirrors.
 
-The full guide on choosing between tabs and a sidebar is in
-[guides/menus.md](menus.md) (note: tabs and menus are different
-beasts; the guide spans both).
-
 ## New: breadcrumb
 
 For ancestor-level navigation — "where am I in the hierarchy" —
@@ -135,8 +131,7 @@ cargo run -p snora-example-tab          # peer-level navigation
 cargo run -p snora-example-breadcrumb   # ancestor-level navigation
 ```
 
-Each example is single-purpose so it stays under ~150 lines and
-reads as documentation; combine them in your own application as
+Each example is single-purpose and reads as documentation; combine them in your own application as
 appropriate.
 
 ## A note on per-widget feature gates

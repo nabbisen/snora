@@ -23,8 +23,8 @@ primary action.
 - When the item is selected and needs expanded detail — use `card::selected`
   for the selected state and show detail in a separate panel.
 - When the card list is the primary navigation surface and the card
-  represents a destination — wire the entire card as a button rather than
-  placing a button inside it.
+  represents a destination — wrap the entire card in `snora::design::control` rather than
+  placing a button inside it (section 6).
 - When you have more than five metadata chips — the visual density will be
   unreadable; prefer a two-column layout or a table.
 
@@ -39,11 +39,10 @@ primary action.
 
 - `snora::design::card::surface` — default (unselected) card.
 - `snora::design::card::selected` — selected state.
-- `snora::design::chip::tag` — read-only tags (0.67, RFC-141): information, not a
+- `snora::design::chip::tag` — read-only tags: information, not a
   control, with the label held at the preset's text level. **Not `chip::filter` with no
   handler:** `None` disables a chip, and a disabled chip is a control that cannot be used, not
-  information: it has a slash beside its label (from 0.74; before, it was drawn faded, at 1.5 to
-  2.0:1), and Tab skips it.
+  information: it has a slash beside its label, and Tab skips it.
 - `snora::design::button::primary` or `ghost` — optional explicit action.
 - `snora::design::style::text::{label_size, body_size}`.
 
@@ -53,15 +52,14 @@ primary action.
   wrap it in **`snora::design::control`** rather than placing a button inside
   the card. The full card is then one target for the pointer **and** a tab
   stop: Enter and Space press it, and its ring sits outside the card, on the
-  page (0.58, RFC-122). *(Until 0.58 this recipe used iced's `button`, which
-  takes no keyboard input in iced 0.14.)*
+  page. iced's own `button` takes no keyboard input: do not use it here.
 - If the card is display-only with one action button, use
   `button::primary`, `ghost` or `link`: snora controls, reachable from the
-  keyboard from 0.55.
+  keyboard.
 - The read-only tags are not controls, so they are not in the tab order, and their
   label reads at the preset's text level.
-- Selected state is communicated via `card::selected`'s border color — not
-  color-only, because the border width also changes.
+- `card::selected` shows the selection by its border's color and by a thicker border
+  (2 px against 1 px). That step is small: if the selection matters, add a mark of your own.
 
 ## 7. Code example
 
@@ -78,14 +76,9 @@ primary action.
 - Add a secondary `button::ghost` ("Open", "Archive") to the bottom of the
   content column for explicit actions.
 - Distinguish tag categories by their words, not by color alone. `chip::tag` takes
-  no tone (RFC-141 Q-2), and a colored tag would carry its meaning by color.
+  no tone, and a colored tag would carry its meaning by color.
 
 ## 9. Promotion status
-
-*(Corrected 2026-11-28, from the 0.67 audit: this recipe made read-only tags from
-`chip::filter` with no handler, which draws them disabled, at under 2:1; it named an
-outer `button`, which is `snora::design::control`; and it suggested tone-colored chips,
-which `chip::filter` cannot draw.)*
 
 **Recipe.** The control-wrapping-a-card pattern is app-specific enough
 (different apps want different content shapes) that a stable helper would

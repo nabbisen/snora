@@ -10,7 +10,7 @@ Every `design`-path application: anything rendering through
 opening a `Dialog` or `Sheet`. The unstyled/engine path
 (`snora::render`, `snora::responsive_render`) is unaffected — it dims
 with a fixed literal and draws no card, so this repair does not apply
-there.
+there. *(From 0.53 its dim follows the theme: see [0.52 → 0.53](migration-0.52-to-0.53.md).)*
 
 ## What changed
 
@@ -24,8 +24,7 @@ The derivation itself also moved. It previously lived as a private
 `snora_design::surfaces::modal_dim`, a pure function over `Tokens` —
 `snora-design` reimplements the same OKLCH-lightness classification
 without depending on iced to compute it. `dim_color` is now a thin
-adapter that calls it. Neither function is public API; this is an
-internal relocation, not a signature change.
+adapter that calls it. No signature an application calls has changed.
 
 ## Why it changed
 

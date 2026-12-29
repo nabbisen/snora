@@ -3,8 +3,8 @@
 snora has two menu shapes:
 
 - **Header menu** — drop-down attached to the header bar (File / Edit /
-  View). Triggered by clicking a labeled button. Its items float below the button, over the
-  page, and take no room (0.59).
+  View). Opened by a labeled button. Its items float below the button, over the
+  page, and take no room.
 - **Context menu** — floating menu, typically right-click. Renders at a
   caller-chosen point. See [overlays](overlays.md#context-menu).
 
@@ -29,7 +29,7 @@ or numeric tagging — your enum is the source of truth.
 ```
 
 `MenuItem::menu_id` repeats the parent menu id so that the
-[`MenuAction::MenuItemPressed`] event carries it without a second
+`MenuAction::MenuItemPressed` event carries it without a second
 lookup.
 
 ## Wiring into a header
@@ -38,34 +38,30 @@ lookup.
 {{#include ../../../examples/book_snippets/src/guide_menus.rs:menus_view}}
 ```
 
-**How the open dropdown behaves (0.59, RFC-124):** it floats over the page, anchored
+**How the open dropdown behaves:** it floats over the page, anchored
 below its trigger, at the trigger's start edge (the end edge under RTL), and kept inside
 the window. **If it does not fit below and there is more room above, it opens above
 instead.** Either way it is no taller than the room on its side, and the rest scrolls. The
 select's list follows the same rule.
+
 - **It takes no room,** so opening it moves nothing.
-- **A row is as wide as the card** (0.78, RFC-162), so a click beside a short label chooses that item. The row under the
+- **A row is as wide as the card,** so a click beside a short label chooses that item. The row under the
   pointer is highlighted, as in a select's list, and what is highlighted is what a click chooses.
 - **The card keeps every press on it.** On its edge, a press does nothing and the menu stays open.
 - **A dropdown taller than the window scrolls,** and the item with keyboard focus is kept
   in view.
 - **While it is open,** the page beneath it, the header included, is covered for the
-  pointer and the keyboard: no click, no key, no hover, no wheel. From 0.60 the same holds
+  pointer and the keyboard: no click, no key, no hover, no wheel. The same holds
   for a context menu or a `header_menu` with its backdrop.
-- **Its own title stays in the keyboard's reach** (0.78): it keeps its focus and its ring, and Enter on it
+- **Its own title stays in the keyboard's reach:** it keeps its focus and its ring, and Enter on it
   closes the menu.
-- **A click outside, on any title too, or Escape** sends `MenuCloseRequested`, and presses nothing
-  (0.78, RFC-164). There is nothing to wire: [answer it](#handling-the-actions) by closing the menu.
+- **A click outside, on any title too, or Escape** sends `MenuCloseRequested`, and presses nothing.
+  There is nothing to wire: [answer it](#handling-the-actions) by closing the menu.
 - **If you do not close it,** the page is live again from the next view, so nobody is locked in. Escape goes on asking.
 
 **If you set `AppLayout::on_close_menus`,** that message is published instead, for a click outside and for Escape
 (or your `AppLayout::escape` message for Escape, if you set both). It is for menus in
 [a layer of their own](#what-header_menu-is-for); an application whose menus are all in `app_header` does not need it.
-
-*(Fixed in 0.59.0: with the old wiring, a click on a dropdown item closed the menu instead
-of pressing the item, and from 0.55 the keyboard could not reach the items. Opening a
-menu also pushed the page down. An empty `Space` in `header_menu`, which that wiring
-needed, is now harmless and no longer needed.)*
 
 ## Handling the actions
 
@@ -89,12 +85,7 @@ and draws its menu itself. `app_header`'s own dropdown does not use the slot.
 itself, `render_menu` included: without that message a click outside presses the page, and Escape
 does nothing unless `AppLayout::escape` has a message for menus.
 
-*(Corrected 2026-11-10: this section said `header_menu` took an empty `Space` because
-"iced 0.14's element tree does not expose absolute positioning at the overlay layer". That
-was false: `iced_core::overlay` is public, and from 0.59 the dropdown is an overlay
-anchored to its trigger. The idiom it taught caused the defect fixed in 0.59 (RFC-124).)*
-
-## The keyboard inside an open menu (0.60, RFC-123)
+## The keyboard inside an open menu
 
 snora's own menus, `app_header`'s dropdown and a `render_menu` context menu, answer the keys
 every desktop menu answers:
@@ -104,11 +95,11 @@ every desktop menu answers:
 | `↓` / `↑` | The next / previous item. **Wraps** from the last to the first, and back. Held, it keeps moving |
 | `Home` / `End` | The first / last item |
 | `↓` / `↑` with **nothing focused** | The first / last item |
-| `Tab` / `Shift+Tab` | As everywhere: the next / previous control. The page beneath an open header menu is out of reach, except the menu's own title; so is the page beneath a menu with its outside-click backdrop (RFC-119) |
+| `Tab` / `Shift+Tab` | As everywhere: the next / previous control. The page beneath an open header menu is out of reach, except the menu's own title; so is the page beneath a menu with its outside-click backdrop |
 | `Enter`, `Space` | Presses the focused item, publishing what a click publishes. **Moving never presses** |
 | `Escape` | Asks for the menu to be closed. When a header menu closes, focus is on its title |
 
-**Where focus goes when a header menu closes** (0.69; with nothing wired, 0.78). When the menu was
+**Where focus goes when a header menu closes.** When the menu was
 opened from its title by the keyboard: **back to the title**, after Escape or after an item is
 chosen, however many controls the page has by then. If the item opened a dialog, the title gets
 focus when the dialog closes. A title renamed meanwhile (a count in its label) still gets it. If
@@ -124,12 +115,11 @@ the header is gone, nothing is focused.
   without a backdrop, or a toast's ×. Then the key goes on as if no menu were open.
 - **Only the plain keys.** `Shift+↓` and `Ctrl+Home` are left alone, since a text field uses
   them to select.
-- **A shortcut, with a menu item focused** (the three rules above, with [the keyboard's rules
+- **A shortcut, with a menu item focused** (the rules above and [the keyboard's rules
   2 and 4](keyboard.md#the-rules), put together): ↓ and ↑ are the menu's, and no shortcut takes
   them. A shortcut with a modifier, such as `Alt+↑` for the parent, does nothing while a header's menu
   is open, or a menu with its outside-click backdrop, since everything beneath is out of reach. Under a context menu
-  without a backdrop the page is live, and the shortcut works as it does with no menu open. *(Stated in
-  0.68; guarded by `menu_arrows.rs`.)*
+  without a backdrop the page is live, and the shortcut works as it does with no menu open.
 - **An arrow the menu answers is captured,** so your `iced::keyboard::listen()` never receives
   it.
 - **A long dropdown scrolls** to keep the focused item in view.
@@ -154,13 +144,5 @@ Both are in the [ROADMAP](https://github.com/nabbisen/snora/blob/main/ROADMAP.md
 
 **If you build the dropdown yourself,** passing your own element to
 `AppLayout::header_menu` or `AppLayout::context_menu`, arrow-key traversal is yours to add:
-track a highlighted index in your own state. `snora::control` (0.58) makes each of your
+track a highlighted index in your own state. `snora::control` makes each of your
 items a focus target, with the same rules as snora's.
-
-*History.* RFC-082 recorded arrow-key traversal inside a menu as a concern separate from the
-two keyboard axes snora owned: zone cycling between skeleton regions (F6,
-RFC-060, which moves focus itself from 0.61, RFC-126) and Escape. Until 0.60, the arrows did nothing inside a snora menu.
-
-*(Corrected 2026-11-09: this section said snora's prefab menus had no way to show a
-highlighted item, and that keyboard traversal meant building your own dropdown. From 0.55,
-the focus ring does that, and Tab reaches every item.)*

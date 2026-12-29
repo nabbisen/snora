@@ -55,8 +55,8 @@ snora control.
 > define; on the engine path, against the theme's background tiers except
 > SolarizedDark's `strongest` (2.91:1). On a colored fill of your own, check it.
 
-**On the engine path, a dialog or sheet has no card of its own:** put its content on a
-container with the theme's background. A control or text placed directly on the dim may
+**On the engine path, a dialog has no card of its own:** put its content on a
+container with the theme's background. (A sheet has one.) A control or text placed directly on the dim may
 not be legible, and its ring may fall under 3:1.
 
 On the design path, the minimum size follows the label size. Content with larger text of

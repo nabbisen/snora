@@ -10,15 +10,15 @@ don't.
 | Pattern | Where |
 |---|---|
 | `AppLayout` assembly | `view()` — assembles header, sidebar, body, footer |
-| Header menu with close sink | `menu_open` state + `on_close_menus` |
-| Dialog with Escape close | `show_dialog` state + `on_close_modals`: Escape closes it with nothing to wire (Law 7, from 0.55) |
-| Keyboard: Tab between controls | nothing to wire: `render` answers Tab and Shift+Tab (0.77) |
+| Header menu that closes on an outside click or Escape | `menu_open` state + `on_close_menus` |
+| Dialog with Escape close | `show_dialog` state + `on_close_modals`: Escape closes it with nothing to wire |
+| Keyboard: Tab between controls | nothing to wire: `render` answers Tab and Shift+Tab |
 | Transient toast | `toasts: Vec<Toast<Message>>`, removed on its dismiss message; snora keeps its time ([toasts](04-toasts.md)) |
 | LTR/RTL toggle | `direction: LayoutDirection` + `ToggleDirection` message |
 | Tab bar | `TabBar` + `TabAction` message |
 | Sidebar navigation | `SideBar` + `SideBarItem` |
 | Appearance, text size and target size | the Settings tab: four `design::radio_group`s, and Ctrl+Plus, Ctrl+Minus and Ctrl+0 for the text size ([the recipes](../design/soft-presets.md#choosing-one), [text size](../design/text-and-target-size.md)) |
-| The design path | `snora::design::render::render(layout, &tokens)`, with every text sized from the tokens (0.71) |
+| The design path | `snora::design::render::render(layout, &tokens)`, with every text sized from the tokens |
 
 ## Running it
 
@@ -37,20 +37,15 @@ Appearance, Message, Update, View and Main.
 2. **Appearance** — the choices a reader makes, labelled in the application's
    own words.
 3. **Message** — one variant per user action. `CloseMenus` / `CloseModals`
-   are the Snora close-sink messages; everything else is app logic.
+   are the messages snora sends when an overlay is closed; everything else is app logic.
 4. **Update** — pure state mutation. Shows the Law 2 pattern (clear menus
    before opening a modal). Tab and Escape need no code:
    `render` moves focus, and closes a menu or dialog that has a close message.
 5. **View** — builds slots with prefab widgets, assembles `AppLayout`,
    hands it to `snora::design::render::render` with the tokens (the design
-   path, since 0.71, so that the text scale reaches everything). The comment on `direction` explains why
+   path, so that the text scale reaches everything). The comment on `direction` explains why
    one field drives all mirroring.
 6. **Main** — `iced::application`, with the subscriptions.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this gave a line count and
-four sections, and said `LayoutDirection` was the only snora state.
-Corrected again, from the 0.73 book review: the source has six sections, and
-the state also holds the reader's appearance, text size and target size.)*
 
 ## Following the system's appearance (recommended)
 
@@ -58,7 +53,7 @@ The starter's Settings tab lets the reader choose a scheme and a contrast level 
 system** (the opt-in `system-appearance` feature, see [Install](01-install.md#optional-features)): the person sets their
 preference once, in their system, and the starter starts from it. Keep the system's value as the *default* and the Settings
 tab's choice as an override the reader made on purpose; until the system answers, the starter's own default stands. Do not also
-read `iced::system::theme`. The [accessibility guide](../guides/accessibility.md#what-follows-the-system-per-platform) has the
+read `iced::system::theme`. [Following the system's appearance](../guides/system-appearance.md) has the
 code and what each platform reports.
 
 ## Expanding the starter
@@ -68,12 +63,11 @@ code and what each platform reports.
 | Sheet overlay | `examples/sheet` |
 | Context menu | `examples/context_menu` |
 | All surfaces together | `examples/workbench` |
-| Custom icons | `docs/src/guides/icons.md` |
-| RTL deep-dive | `docs/src/guides/direction.md` |
+| Custom icons | [Icons](../guides/icons.md) |
+| Right-to-left in depth | [Direction and ABDD](../guides/direction.md) |
 
 The starter is a **recommended pattern**, not a required architecture.
 Snora does not own your domain state, routing, persistence, or async
 work. It owns the skeleton and its overlay stack, and ships the widgets
 and helpers the starter calls (the controls, the toast lifetime, the Tab
-router). *(Corrected 2026-11-30, from the 0.68 coverage triage: this said snora owns only the skeleton
-and its overlay stack.)*
+router).

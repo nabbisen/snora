@@ -72,7 +72,7 @@ snora::text_input(&self.query, direction)
 - A field with no `on_input` is disabled, and inert: no Tab stop, nothing to select or copy.
 - iced's `text_input`, `combo_box`, `text_editor` and `pick_list`, used directly, are not changed.
 
-See [The text input](keyboard.md#the-text-input-from-074).
+See [The text input](form-controls.md#the-text-input).
 
 ## 4. Re-check if you acted on it
 

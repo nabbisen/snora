@@ -15,13 +15,12 @@ Arabic / Hebrew / Persian readers without a per-screen rewrite.
 the sidebar lands), and reaches the sheet and the toast layer. **It does
 not reach the prefab widgets by itself:** each one (`app_header`,
 `app_side_bar`, …) takes its own `direction` argument, and you pass it the
-same value. *(Corrected 2026-11-15, from the 0.63 audit: this said `AppLayout::direction` was passed to them.)*
+same value.
 
 ## Logical vs physical
 
 `Edge` names the two logical sides. snora's own APIs take their own types
-(`SheetEdge`, `ToastPosition`), so `Edge` is for your code. *(Corrected 2026-11-15, from the 0.63 audit: this
-called it the central vocabulary type; nothing in snora takes one.)*
+(`SheetEdge`, `ToastPosition`), so `Edge` is for your code.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/listings.rs:direction_edge}}
@@ -38,8 +37,8 @@ a physical side.
 ## Direction-aware rows
 
 For your own widgets, `snora::direction::row_dir` (and `row_dir_three`)
-build a **`LogicalRow`**: **the order is logical, and the positions mirror**
-(0.63, RFC-132). The children stay in reading order in the widget tree under
+build a **`LogicalRow`**: **the order is logical, and the positions mirror**.
+The children stay in reading order in the widget tree under
 both directions; under `Rtl` they are placed from the right edge.
 
 ```rust,ignore
@@ -61,29 +60,27 @@ widget. A row with `width(Length::Fill)` places its children from the start
 edge of the space it fills.
 
 **`LogicalRow` has the builders a mirrored row means:** `push`, `spacing`,
-`align_y`, `width`, `height`, `padding`, and `Into<Element>`. Before 0.63 these
-helpers returned iced's `Row`. Code that names `Row`, or calls another `Row`
-method on the result, no longer compiles. See the 0.62 → 0.63 migration guide.
+`align_y`, `width`, `height`, `padding`, and `Into<Element>`. It is not iced's `Row`.
 
 ## Built-in widgets that take direction
 
 | Widget | What flips |
 |---|---|
-| `app_header` | Title group (title, then menus) at the `Start` edge, end-controls at the `End` edge: a mirror image (0.63, RFC-132; before, under RTL the end-controls sat beside the title) |
+| `app_header` | Title group (title, then menus) at the `Start` edge, end-controls at the `End` edge: a mirror image |
 | `app_tab_bar` | The tabs, from the start edge; a tab's icon and label |
 | `app_breadcrumb` | The trail, from the start edge; the separator (`›` / `‹`) |
 | Menus in the header | A trigger's and an item's icon and label |
 | `app_side_bar` | Tooltip side; the sidebar position is determined by `AppLayout::direction` |
-| Toast layer | Anchor side, when `ToastPosition` is `*Start` or `*End`; a toast's close mark (0.63); its title and message aligned to the start (0.64) |
+| Toast layer | Anchor side, when `ToastPosition` is `*Start` or `*End`; a toast's close mark; its title and message aligned to the start |
 | `Sheet` | Anchor side, when `SheetEdge` is `Start` or `End`. Inside-facing rounded corner also flips. `Top` / `Bottom` edges are unaffected. |
 | `Dialog` | Unaffected — centered, not edge-anchored |
-| `design::notice::Notice` | The accent bar at the start edge, the controls at the end; the title and body aligned to the start (0.64) |
-| `design::chip::removable` | The label, then the × (0.64) |
-| `design::progress` | The fill grows from the start edge; the label aligned to the start (0.64) |
-| `app_footer` | Its content at the start edge (0.64) |
-| `render_menu` | A trigger's and an item's icon and label, and the menu's stack at the start edge (0.64; this is also the engine's context menu) |
+| `design::notice::Notice` | The accent bar at the start edge, the controls at the end; the title and body aligned to the start |
+| `design::chip::removable` | The label, then the × |
+| `design::progress` | The fill grows from the start edge; the label aligned to the start |
+| `app_footer` | Its content at the start edge |
+| `render_menu` | A trigger's and an item's icon and label, and the menu's stack at the start edge (this is also the engine's context menu) |
 
-**Every snora widget whose layout has a reading order takes a `direction`** (since 0.64, RFC-133),
+**Every snora widget whose layout has a reading order takes a `direction`**,
 and a test keeps it so: a public widget function either takes one or is on a written list of
 direction-free widgets, with the reason. **snora's own text aligns to the start edge of its box**
 under both directions.
@@ -94,8 +91,7 @@ Live LTR ↔ RTL flipping is a one-line accessibility setting. Keep
 `direction: LayoutDirection` on your state, mutate it on a user
 action, and re-pass it on each `view`. Snora re-renders the whole
 skeleton mirrored, **and keeps every widget's state**: focus, a scroll offset,
-an open menu. Since 0.63 snora mirrors positions, not the tree (RFC-132).
-Before 0.63 a flip lost focus and scroll offsets.
+an open menu. snora mirrors positions, not the tree.
 
 The [`examples/rtl`](https://github.com/nabbisen/snora/tree/main/examples/rtl)
 demo flips on a button press.

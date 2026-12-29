@@ -4,8 +4,7 @@ The style bridge in `snora::design::style` converts Snora Design tokens
 into iced widget style types. It is where `snora_design::Color` crosses
 into `iced::Color`: through `to_iced_color`, below, and in two places by
 hand, where `state.rs`'s `shifted` and `muted` convert the palette's three
-surfaces. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said
-`to_iced_color` is the only crossing.)*
+surfaces.
 
 ## Color conversion
 
@@ -60,7 +59,7 @@ Available, one pair per role — a size and a line-height helper:
 | `display` | `display_size` | `display_line_height` |
 
 The size helpers return `iced::Pixels`; the line-height helpers return
-`iced::widget::text::LineHeight::Relative` (RFC-068). **Applying a
+`iced::widget::text::LineHeight::Relative`. **Applying a
 line-height helper is not always an improvement over applying none** —
 iced already renders at `Relative(1.3)` by default, so `title`'s helper
 changes nothing and three roles are deliberately tighter than the
@@ -90,19 +89,13 @@ in its own `container` style closure — an arbitrary `Fn(&iced::Theme) ->
 Style` — and set border color *and* width from it, exactly as it would for
 any other conditional style. That is not a snora capability; it is what
 `Fn` closures already let an application do, and `FocusTokens` supplies the
-width/offset vocabulary for it (the color is `palette.focus`, from 0.75).
+width/offset vocabulary for it (the color is `palette.focus`).
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/iced_style_bridge.rs:bridge_own_focus_style}}
 ```
 
-What remains blocked: a focus ring through the **style bridge**, on an iced
-`button` or card that lets iced own focus. In iced 0.14 such a button takes no
-keyboard input at all, so the missing ring is not the whole gap (*corrected
-2026-11-04*: this said keyboard activation works and only the ring is absent).
-**snora's own controls no longer go through it:** from 0.55 they are `control`
-(RFC-116), which keeps its own focus state and draws its own ring. That is the
-"mechanism of its own" this page once said snora would not build. RFC-116 ruled
-it in, because keyboard access is required and iced 0.14 offers no other route. See
+**A focus ring through the style bridge, on an iced `button` or card that lets iced own focus, is not possible.** Such a button
+takes no keyboard input in iced 0.14 either. Use snora's own controls: they keep their own focus and draw their own ring. See
 [Semantic accessibility](../contributing/semantic-accessibility.md) for the
 full statement.

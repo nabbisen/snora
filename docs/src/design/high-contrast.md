@@ -15,7 +15,7 @@ detection is the application's responsibility; with the opt-in
 (one value: the color scheme and "more contrast", each with "no preference"),
 and the application decides what to draw: `SystemAppearance::resolve` turns
 "more contrast" into `ContrastLevel::High`. See
-[What follows the system](../guides/accessibility.md#what-follows-the-system-per-platform).
+[Following the system's appearance](../guides/system-appearance.md).
 
 ## What the presets guarantee
 
@@ -41,12 +41,8 @@ These ratios are verified by the automated contrast test suite
 - **Surfaces nearly collapse to a single background.** `background` and
   `surface` are the same color; `surface_raised` is too in
   `high_contrast_light`, and is `#0a0a0a` in `high_contrast_dark`.
-  Separation comes from borders, not shading. **An element with neither has
-  none:** a progress bar's track was invisible against the page in both
-  presets (1.00:1) until 0.63, which gives it a 1 px outline in the `border`
-  role (RFC-135). *(Corrected 2026-11-15, from the 0.63 audit: this said the
-  three surfaces were the same color, and that every card, panel and input was clearly
-  delineated.)*
+  Separation comes from borders, not shading. **An element of your own with neither has
+  none:** give it a border in the `border` role, as snora gives a progress bar's track.
 - **Focus ring is thicker.** `FocusTokens.ring_width` is `3.0` in the
   high-contrast presets versus `2.0` in light/dark.
 
@@ -66,16 +62,9 @@ When testing under a high-contrast preset in the workbench:
 - All card borders must be clearly visible.
 - All swatch backgrounds must be visually distinct.
 - Button text must meet 7:1 at rest, hovered and pressed (snora tests this on
-  the drawn pixels). **A disabled `text_input` of iced's, used directly, is exempt**
-  (WCAG 1.4.3): its label reads 2.5–3.0:1 here, and it is told
-  apart by its dimming (RFC-106), not by readable text; it stays as iced draws it ([theme](theme.md)). **From 0.74 snora's own
-  text input is not exempt** (RFC-151): it keeps a value of at least 4.5:1 and a slash, and its edge holds 3:1 in every state.
-  **From 0.74 a disabled button or
-  chip is not exempt** (RFC-151): its label holds the preset's level (7:1 here) and its edge 3:1, and it carries a slash. **A disabled
-  form control is not exempt (0.73):** the checkbox, toggle, radio group, select and slider keep a label of
-  at least 4.5:1 and a mark of at least 3:1, and carry a slash (RFC-146, RFC-150).
-- The focus ring at `3.0` width must be visible when tabbing through
-  controls. From 0.55 snora's controls draw it (RFC-116), so this item can
-  pass: press Tab and look. The ring is 3 px
-  wide and sits 2 px off the control (its outer edge 5 px out), so it never
+  the drawn pixels).
+- A disabled control must still be readable: a button's, a chip's or a form control's label, its edge or mark at 3:1, and a slash.
+  **A disabled `text_input` of iced's, used directly, is the exception:** its value reads 1.02 to 1.35:1 ([theme](theme.md)).
+- The focus ring must be visible when tabbing through controls. It is 3 px
+  wide here and sits 2 px off the control (its outer edge 5 px out), so it never
   covers the control or a `button::link`'s underline.

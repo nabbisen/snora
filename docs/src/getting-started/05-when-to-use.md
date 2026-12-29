@@ -10,7 +10,7 @@ than discovering misfit later.
 snora is built for **desktop applications that combine an interactive
 UI with non-trivial background work** and want layout-direction and
 visual accessibility correct from day one — not assistive-technology
-support; see [snora's position](../contributing/semantic-accessibility.md#position-on-assistive-technology-rfc-045):
+support; see [snora's position](../contributing/semantic-accessibility.md#position-on-assistive-technology):
 
 - **Local-first tools.** Apps that run heavy computation on the user's
   machine — local AI inference, search indexers, file processors,
@@ -28,22 +28,19 @@ support; see [snora's position](../contributing/semantic-accessibility.md#positi
   bottom sheet, context menu, and toast overlays.
 
 - **Small to medium teams** that value reading the framework's source
-  occasionally — each crate is small enough to read the part you use:
-  `snora-core`, the vocabulary, is under three thousand lines, and the
-  six crates together are about thirty thousand (0.67).
+  occasionally: it is six crates, each with one job
+  ([Architecture](../reference/architecture.md)), and `snora-core`, the
+  vocabulary, is under three thousand lines.
 
 ## A workable fit (with caveats)
 
 You can ship with snora, but the framework gives you less leverage:
 
-- **Form-heavy applications.** snora has no validation primitives. From 0.65 it
-  has a checkbox, a toggle, a radio group, a select and a slider the keyboard can
-  reach ([Keyboard § Form controls](../guides/keyboard.md#form-controls)); iced 0.14's
-  own are not reachable. **From 0.74 it has a text input of its own** that shows its
-  state (a visible edge, a readable hint, a disabled value that reads) and is reached
-  by Tab ([Keyboard § The text input](../guides/keyboard.md#the-text-input-from-074));
-  iced's `text_input`, also reached by Tab, still works, drawn as iced draws it.
-  It has no other field widgets (no date picker, no numeric field, no text area).
+- **Form-heavy applications.** snora has a checkbox, a toggle, a radio
+  group, a select, a slider and a text input that the keyboard can reach
+  ([Form controls](../guides/form-controls.md)). It has no validation
+  primitives and no other field widgets: no date picker, no numeric
+  field, no text area.
 
 - **Multilingual apps with complex typography.** snora handles direction
   but not text shaping or i18n. Pair with

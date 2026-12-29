@@ -81,7 +81,7 @@ and the [migration index](migrations.md) lists them.
 
 ---
 
-# Also in 0.41.0 — widget-layer contrast (RFC-085)
+## Also in 0.41.0 — widget-layer contrast (RFC-085)
 
 **Originally planned for 0.42.0 and folded into this release.** The split
 existed because RFC-085 needed a contrast suite built in a crate that had never
@@ -134,6 +134,7 @@ actually painted over, on both theme paths.
 | Sidebar active item's icon/text | `background.base.text` — calibrated for the page background, not the highlight | 1.51–2.13:1 across presets | `primary.strong.text` — iced's own calibrated pairing for the new highlight |
 | Chrome border (header/footer/tab bar) | `background.weak.color` | 1.02–1.48:1, every preset and both stock themes | `background.base.text` — clears the 3.0:1 floor everywhere |
 | Active tab label | `primary.base.color` | 2.99:1 (stock dark) | `background.base.text` — the active/inactive underline (unchanged) now carries the state distinction instead of label color |
+| Breadcrumb text | `primary.base.color` | 2.03–3.42:1, stock themes | `background.base.text` / `background.weak.text`, matched to the actual background |
 
 > **Corrected at 0.51.0 (RFC-102).** Two things this row and the trade-off
 > section below got wrong, left standing and annotated rather than rewritten:
@@ -155,7 +156,6 @@ actually painted over, on both theme paths.
 >
 > See the [0.50 → 0.51 guide](migration-0.50-to-0.51.md) for what to
 > re-check.
-| Breadcrumb text | `primary.base.color` | 2.03–3.42:1, stock themes | `background.base.text` / `background.weak.text`, matched to the actual background |
 
 **The `high_contrast_dark` preset — the one that exists specifically for
 low-vision users — was measured failing worse than every other preset

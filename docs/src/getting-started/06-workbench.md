@@ -6,13 +6,9 @@ sidebar, tab bar, breadcrumb, footer and the reading direction. It is the
 recommended starting point for looking at those by hand, and its source is a
 copy-paste reference for wiring them.
 
-**What it does not show:** the form controls, `snora::control`, the design
-path (`snora::design`) and `responsive_render`. The
-[keyboard guide](../guides/keyboard.md) and the design pages cover those.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this said the workbench
-exercises every major framework surface, and listed a "File ▾" button, a
-4-second toast and a dialog and a sheet open together.)*
+**What it does not show:** the [form controls](../guides/form-controls.md), the
+[design path](../design/overview.md) and
+[`responsive_render`](../guides/responsive.md).
 
 ## What it demonstrates
 
@@ -25,7 +21,7 @@ exercises every major framework surface, and listed a "File ▾" button, a
 | Sheet (End-anchored) | Click "Sheet" in the header |
 | Toasts — all five intents | "Toast Lab" tab |
 | Toasts — all six positions | "Toast Lab" tab |
-| Toast TTL lifecycle | Transient toasts dismiss themselves after a reading time: two seconds plus one per six characters, never under six (RFC-113). An Error toast stays until closed |
+| Toast TTL lifecycle | Transient toasts dismiss themselves after a reading time: two seconds plus one per six characters, never under six. An Error toast stays until closed |
 | LTR ↔ RTL toggle | "→ RTL" / "→ LTR" button in the header |
 | Sidebar navigation | Left rail (mirrors under RTL) |
 | Tab bar | Body area below breadcrumb |
@@ -40,13 +36,12 @@ cargo run -p snora-example-workbench
 
 ## Manual QA checklist
 
-What the workbench should do. **A release holds these by tests, not by a hand pass** (owner, 2026-12-16; see
+What the workbench should do. **A release holds these by tests, not by a hand pass** (see
 [Release process](../contributing/release-process.md#release-checklist)); use the list to look around by hand. The tests are
 `crates/snora/tests/workbench.rs`: they run the example's own `update` and `view` in the headless rig, find a control by what it
 says, and press it by the pointer or by Tab and Enter. The toast's reading time runs on the frame's clock (nothing sleeps), and
 each item of the direction group is read as a side of the window, left or right, after the button has flipped.
-**What those tests do not hold:** the key subscription (a headless rig cannot run it: the tests send the example's `KeyPressed` message
-themselves), that each of the five intents draws its own colors (the toast contrast and shape tests hold that the colors are readable
+**What those tests do not hold:** that each of the five intents draws its own colors (the toast contrast and shape tests hold that the colors are readable
 and the marks distinct), and anything a real window, a screen reader, macOS, Windows or a browser would show.
 
 ```text

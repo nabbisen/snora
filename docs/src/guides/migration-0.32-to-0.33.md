@@ -47,7 +47,7 @@ warning at all, so a deprecation cycle would have required wrapping the
 re-export in a local module purely to carry the attribute — machinery
 in service of a warning nobody was going to see, since the audience for
 it was already hypothetical. See
-[RFC-056](https://github.com/nabbisen/snora/blob/main/rfcs/proposed/056-remove-the-style-shims.md)
+[RFC-056](https://github.com/nabbisen/snora/blob/main/rfcs/done/056-remove-the-style-shims.md)
 for the full reasoning.
 
 ## Mechanical migration

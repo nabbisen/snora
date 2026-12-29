@@ -60,7 +60,7 @@ return iced::widget::operation::focus("confirm-cancel");
 - An id must be unique in the window.
 - An id no reachable control has focuses nothing and leaves nothing focused.
 
-See [Overlays](overlays.md#where-focus-starts-in-a-dialog-061-rfc-127). The `design::button`
+See [Overlays](overlays.md#where-focus-starts-in-a-dialog). The `design::button`
 variants take no id: build that control with `snora::design::control` and the same style.
 
 ## What did not change

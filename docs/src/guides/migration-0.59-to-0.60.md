@@ -66,7 +66,7 @@ No `#[deprecated]` item remains in snora.
 - **Only the plain keys:** Shift+↓ and Ctrl+Home are left alone.
 - **Nothing to wire.** A `render_menu` you draw outside `snora::render` gets no arrows.
 
-See [Menus](menus.md#the-keyboard-inside-an-open-menu-060-rfc-123).
+See [Menus](menus.md#the-keyboard-inside-an-open-menu).
 
 ## 3. A covered layer gets no pointer (RFC-125)
 

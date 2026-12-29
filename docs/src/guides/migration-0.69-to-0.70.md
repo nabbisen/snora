@@ -81,7 +81,7 @@ control that cannot take one would be one nobody could answer. **A release build
 
 A test that rebuilt a list around a focused control and expected focus on the row that took its place now finds the
 chosen control, if it has an id that stays the same. Without one, nothing changed. See the
-[keyboard guide](keyboard.md#rows-that-arrive).
+[keyboard guide](focus.md#rows-that-arrive).
 
 ## 5. Buttons and chips take an id, and return a type that says so
 

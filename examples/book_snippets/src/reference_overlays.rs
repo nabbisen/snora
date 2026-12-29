@@ -7,7 +7,6 @@ enum Message {
     OpenSettingsDialog,
     CloseModals,
     CloseMenus,
-    EscapePressed,
     CancelDelete,
 }
 
@@ -44,26 +43,6 @@ match msg {
     _ => {}
 }
 // ANCHOR_END: overlays_laws_update
-}
-}
-
-impl App {
-    #[rustfmt::skip]
-    fn update_escape(&mut self, msg: Message) {
-// ANCHOR: overlays_escape_update
-match msg {
-    // Prioritize modal over menu when both are present.
-    Message::EscapePressed if self.dialog.is_some() || self.sheet.is_some() => {
-        self.dialog = None;
-        self.sheet = None;
-    }
-    Message::EscapePressed => {
-        self.header_menu = None;
-        self.context_menu = None;
-    }
-    _ => {}
-}
-// ANCHOR_END: overlays_escape_update
 }
 }
 

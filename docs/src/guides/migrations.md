@@ -14,7 +14,8 @@ This page is the index — pick the guide that matches your jump.
 
 **From 0.40 to 0.78, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
-order, but expect code changes only here:
+order, but expect code changes only here. (`snora-interaction` is for snora's own crates. If you depend on it directly, read
+the guides of 0.71, 0.72, 0.74, 0.76 and 0.78 as well: each removes or closes something there.)
 
 | Release | What breaks at compile time, if you use it |
 |---|---|
@@ -29,10 +30,9 @@ order, but expect code changes only here:
 | [0.64](migration-0.63-to-0.64.md) | `next_zone`, `FocusZone`, `ZonePresence` removed; eight widget functions take a required `direction`; `Shortcuts::routes()` takes no argument |
 | [0.67](migration-0.66-to-0.67.md) | `Icon` is `#[non_exhaustive]`: a `match` on it without a `_` arm |
 | [0.70](migration-0.69-to-0.70.md) | `design::button`'s variants and `chip::filter`, `chip::removable` return `Button`, `Chip`, `Removable`, not an `Element`: add `.into()` where you returned, stored or collected one |
-| [0.72](migration-0.71-to-0.72.md) | `snora_interaction::Keyed` removed (if you depend on `snora-interaction` directly) |
 | [0.73](migration-0.72-to-0.73.md) | `on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `Holds`, `Toast::with_created_at`, `Toast::is_expired` removed |
 | [0.74](migration-0.73-to-0.74.md) | `design::button`'s four `_maybe` variants, `design::chip::filter`, `snora::control` and `snora::design::control` take a required last `direction` |
-| [0.78](migration-0.77-to-0.78.md) | `MenuAction` has a third variant: a `match` without a wildcard; `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` removed |
+| [0.78](migration-0.77-to-0.78.md) | `MenuAction` has a third variant: a `match` without a wildcard; `FocusTokens::ring_color` and `FocusTokens::new` removed |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -48,10 +48,6 @@ Lucide font, an SVG icon's colors), **0.67** (the third audit of the book, with 
 **0.71** (the rustdoc audit: `header_menu`'s page told you to set it while no menu is open, which covers the page),
 **0.73** (what 0.74 changes for text inputs: snora's own, not iced's used directly),
 and **0.74** (where a long word is cut, and the threat model's "no IPC").
-
-*(Corrected 2026-11-28, from the 0.67 audit: the table listed 0.41, which breaks no code, and
-missed 0.42 and 0.54; the list of correcting guides missed 0.50, 0.52 and 0.59; and this page had
-no "Per-version guides" heading for the instruction below to point at.)*
 
 ## Per-version guides
 
@@ -142,7 +138,7 @@ Each guide below is a record of its own release: it says what was true then, and
   (`on_toast_attention`, superseding `on_toast_hover`).
 - [0.54 → 0.55](migration-0.54-to-0.55.md) — **behaviour changes, nothing removed**:
   every snora control is reachable from the keyboard once the application routes
-  Tab (`snora::keyboard::traverse`); overlays block the keyboard as they block the
+  Tab (from 0.77 `render` does it); overlays block the keyboard as they block the
   pointer, and close on Escape; targets and icons grow with the text;
   `design::button::link`. No deprecations.
 - [0.53 → 0.54](migration-0.53-to-0.54.md) — **behaviour changes, nothing removed**:
@@ -302,8 +298,7 @@ until 1.0:
 - Logical edges (`Edge::Start`, `Edge::End`,
   `LayoutDirection::Ltr` / `Rtl`) and their direction-dependent
   resolution.
-- The single-channel close-sink rules for overlays
-  (`on_close_modals`, `on_close_menus`).
+- One close message for the modal overlays (`on_close_modals`).
 
 The full pre-1.0 versioning policy is summarized at the top of
 [CHANGELOG.md](https://github.com/nabbisen/snora/blob/main/CHANGELOG.md).

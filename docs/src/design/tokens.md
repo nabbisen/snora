@@ -21,11 +21,10 @@ marked `#[non_exhaustive]`.
 This entire surface is under a contractual additive-only covenant — see
 [Stability](stability.md) for what is and is not frozen.
 
-## The palette's text level (0.62)
+## The palette's text level
 
 `Palette::text_contrast` is the contrast level the palette's text is held to:
-`TextContrast::Aa` (4.5:1) or `TextContrast::Aaa` (7:1), WCAG 1.4.3 and 1.4.6
-(RFC-129).
+`TextContrast::Aa` (4.5:1) or `TextContrast::Aaa` (7:1), WCAG 1.4.3 and 1.4.6.
 
 | Preset | `text_contrast` |
 |---|---|
@@ -56,9 +55,9 @@ Fields are `pub` — mutate what you need after cloning a preset:
 {{#include ../../../examples/book_snippets/src/tokens.rs:tokens_customizing}}
 ```
 
-**When you change a color, check the palette.** `Palette::check()` (0.69) measures every pair
+**When you change a color, check the palette.** `Palette::check()` measures every pair
 the palette declares (its text, boundary and focus colors, each on the surfaces it is meant for): text at
-the palette's own [level](#the-palettes-text-level-062), **the focus color at 4.5:1 (from 0.75; it was 3:1)**, the rest at 3:1. It returns a `PaletteReport`
+the palette's own [level](#the-palettes-text-level), **the focus color at 4.5:1**, the rest at 3:1. It returns a `PaletteReport`
 that names each pair that falls short. It changes nothing: warn, refuse or accept, as your application needs.
 
 ```rust,ignore
@@ -66,9 +65,8 @@ that names each pair that falls short. It changes nothing: warn, refuse or accep
 ```
 
 - **It does not cover** hovered and pressed states, or the dim behind a dialog. snora's own tests hold those for the
-  presets, not for a palette it has never seen. **The focus ring's color is `palette.focus` (from 0.75), and it is covered:** the color
-  `check` approves is the color drawn, and a focus color under 4.5:1 is reported (it was drawn as black or white before, and nothing said
-  so). `FocusTokens` has no color field: the ring is drawn from `palette.focus` alone.
+  presets, not for a palette it has never seen. **The focus ring's color is `palette.focus`, and it is covered:** the color
+  `check` approves is the color drawn.
 - For a pair of your own, such as your text on your card, use
   `snora::design::contrast::contrast_ratio(text, background)`.
 

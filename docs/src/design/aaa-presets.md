@@ -1,7 +1,7 @@
 # AAA presets
 
 `Tokens::light_aaa()` and `Tokens::dark_aaa()` hold **every declared text pair at
-7:1** (WCAG 1.4.6, AAA), while keeping Light's and Dark's character (RFC-118). They
+7:1** (WCAG 1.4.6, AAA), while keeping Light's and Dark's character. They
 are for applications that hold their text to AAA, for instance for older readers.
 
 ## Which preset
@@ -14,9 +14,9 @@ are for applications that hold their text to AAA, for instance for older readers
 | `high_contrast_light`, `high_contrast_dark` | ≥ 8.38:1 | borders at 21:1 against the page (19.80:1 on `high_contrast_dark`'s raised surface) | maximum contrast ([High contrast](high-contrast.md)) |
 
 `Tokens::presets()` lists every preset, in this order. Each declares its level as
-[`Palette::text_contrast`](tokens.md#the-palettes-text-level-062): `Aa` for `light`, `dark` and the soft pair (0.69), `Aaa` for the other four (0.62).
+[`Palette::text_contrast`](tokens.md#the-palettes-text-level): `Aa` for `light`, `dark` and the soft pair, `Aaa` for the other four.
 
-## In every state (0.62)
+## In every state
 
 **The 7:1 holds while the reader points at a control or presses it,** not only at rest:
 - for every `design::button` variant, both chips, `button::link` and a notice's action;
@@ -24,17 +24,9 @@ are for applications that hold their text to AAA, for instance for older readers
 - on every neutral surface (`background`, `surface`, `surface_raised`);
 - measured on the pixels drawn.
 
-**Since 0.63, every word snora draws is measured as drawn:** tab labels, crumbs, sidebar names,
-menu items, tooltips, a notice's title and body, toasts and the rest, found from the frame so
-that no text can be left out (RFC-131). An inactive tab's label, a mix of text and page, read
-6.10:1 on `light_aaa`'s `surface` in 0.62. It now takes the share that holds 7:1, and the tab's
-state is carried by its underline, held at 3:1: **the muted label is a secondary cue, not the
-indicator.**
-
-Before 0.62 it held only at rest. 17 combinations of a preset, a variant and a state
-fell under their level, most of them on these two presets (RFC-129). Every state also
-differs visibly from rest. The high-contrast presets' states were at 7:1 already, except
-one unselected chip on `high_contrast_dark` that drew exactly like rest.
+**Every word snora draws is measured as drawn:** tab labels, crumbs, sidebar names, menu items, tooltips, a notice's title and
+body, toasts and the rest. An inactive tab's label is held at 7:1 too, so it is close to the active one: the tab's state is carried
+by its underline, held at 3:1, and **the muted label is a secondary cue.** Every state also differs visibly from rest.
 
 ## How they were made
 
@@ -48,8 +40,7 @@ it:
 - bisected to the floor.
 
 **One role moves with another:** `light_aaa`'s `focus` is its accent, as Light's is, so it
-moved when the accent did (`#1544ce`). `dark_aaa`'s `focus` is unchanged. *(Corrected 2026-11-15, from the 0.63 audit: this
-said only a role with a text pair under 7:1 moves, and left `focus` out.)*
+moved when the accent did (`#1544ce`). `dark_aaa`'s `focus` is unchanged.
 
 A fill moves only when its *own text* needed it, never because its boundary against a
 surface was low: that pair is non-text, at 3:1. Two properties are asserted, besides
@@ -87,9 +78,5 @@ and 7.05 against 7.62 in `dark_aaa`. Color then carries less of the hierarchy. *
 an AAA application, let size and weight carry it** ([Typography](typography.md)),
 not color alone. That is better for older readers anyway.
 
-Weight is not part of `Typography`: its roles carry size and line height only. Set it
-on the `Font` you draw with, and **prefer `Weight::Bold` over `Semibold`**. Many CJK sans
-families ship no SemiBold. Noto Sans CJK JP has Medium and Bold but no SemiBold, while
-Noto Serif CJK JP has one. So a Semibold request can switch Japanese text to a serif
-face beside sans body text, while Latin text looks right. **Check the typeface of strong
-text in every script you ship.** *(Reported by knotra, 2026-11-09.)*
+Set the weight on the `Font` you draw with, and prefer `Bold` to `Semibold`
+([why](typography.md#weight-is-yours-and-bold-is-the-safe-one)).

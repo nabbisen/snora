@@ -83,7 +83,7 @@ and the [migration index](migrations.md) lists them.
 
 ---
 
-# Also in 0.42.0 — the workspace no longer forces three iced features nobody asked for (RFC-088)
+## Also in 0.42.0 — the workspace no longer forces three iced features nobody asked for (RFC-088)
 
 > **Possibly breaking — a narrow, specific case.** If your application (or
 > a dependency of it) relied on `iced::widget::canvas` or `iced/tokio`

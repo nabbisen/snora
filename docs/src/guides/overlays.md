@@ -1,7 +1,8 @@
 # Overlays
 
-snora has four overlay slots. They differ in how modal they are
-and how the user dismisses them.
+snora has four overlay slots. They differ in how modal they are and how the reader dismisses them. A menu of `app_header` and
+a `select`'s list are not among them: each opens from its own control and closes by itself ([Menus](menus.md),
+[Form controls](form-controls.md)).
 
 | Surface | Modal? | Default dismiss | Layer |
 |---|---|---|---|
@@ -10,29 +11,26 @@ and how the user dismisses them.
 | `context_menu` slot | no (light overlay) | click anywhere outside | below modal dim |
 | `header_menu` slot | no (light overlay) | click anywhere outside | below modal dim |
 
-## One close sink, two channels
+## Closing an overlay
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_close}}
 ```
 
-These are the **only** two close sinks. Individual `Dialog` and `Sheet`
-values do not carry their own close messages — there is exactly one
-place per channel.
+**There is one message for the two modal slots and one for the two menu slots.** A `Dialog` or `Sheet` value carries no close
+message of its own.
 
-**A press outside (a click or a tap) and Escape publish them. A wheel does not** (0.60):
-a scroll that strays off a dialog's card does nothing, and the page beneath a dialog or an
-open menu shows no hover and does not scroll.
+**A press outside (a click or a tap) and Escape publish it. A wheel does not:** a scroll that strays off a dialog's card does
+nothing, and the page beneath a dialog or an open menu shows no hover and does not scroll. To close on Escape but not on a
+click outside, use [`AppLayout::escape`](keyboard.md#escape).
 
-**An open header menu or select needs neither** (0.78): it asks for itself
-([Menus](menus.md#wiring-into-a-header)). `on_close_menus` is for the two menu slots.
+**Without the message, the overlay is still drawn:**
 
-If you set an overlay but leave its sink `None`, the overlay still
-renders. The framework simply omits the click-outside-to-close
-backdrop, and you must provide an explicit close button inside the
-overlay content. snora never silently drops a populated overlay.
+- **A dialog or a sheet** keeps its dim, and the page stays out of reach. A click outside and Escape do nothing, so give it a
+  close button.
+- **A menu slot** has no backdrop, so the page beneath stays live and a click outside presses it.
 
-## Where focus starts in a dialog (0.61, RFC-127)
+## Where focus starts in a dialog
 
 When a dialog opens, the page's focus is set aside and nothing in the dialog is focused, so the
 first Tab reaches its first control. To start somewhere else, for example on "Cancel" in a
@@ -63,62 +61,29 @@ Message::AskToDelete => {
   control that has it.
 - **An id that no reachable control has,** including one under the dialog, focuses nothing and
   **leaves nothing focused.** `is_focused(id)` then gives no answer at all, so do not wait on it.
-- **The `design::button` variants take an id from 0.70** (`button::primary(..).id(..)`); before, build the control
-  with `snora::design::control` and the same style function, as above. **That draws exactly as the variant
-  does when its label is drawn at the label size,** `text(label).size(t.typography.label.size)`, as
-  above. The padding is already the same. At iced's default text size the control is a little
-  larger. *(Corrected 2026-11-13, twice: this first said it looked identical with no condition, and
-  the 0.62 audit's correction then blamed the padding, which was wrong. The label's size is the
-  difference, tested in 0.62.)*
+- **The `design::button` variants take an id too** (`button::primary(..).id(..)`). The control above draws exactly as the
+  variant does, because its label is drawn at the label size, `t.typography.label.size`.
 
 ## Dialog
 
-Snora paints the dim backdrop and centers your content. On the
-**default path** (`snora::render`), that is all it does — no card, no
-border, no fill. `Dialog` does not own the card chrome: you decide
-whether the dialog content is a plain `container`, a styled card with a
-border, an entire form. snora is a positioner, not a styler, **on this
-path**.
+snora paints the dim and centers your content. **On the engine path (`snora::render`) that is all it does:** no card, no
+border, no fill. Put the content on a container with the theme's background: a control or text placed directly on the dim may
+not be legible, and its focus ring may fall under 3:1.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_dialog}}
 ```
 
-**As of v0.27.0**, a token-styled card — fill, border, radius, all
-derived from your active preset — is available opt-in via
-`snora::design::render` (RFC-039) in place of `snora::render`, with no
-other change to how you build your `AppLayout`. This matters if your
-dialog content can land over saturated or dark backgrounds, where
-unstyled centered content is easy to lose. See [Token-derived engine
-surfaces](../design/engine-surfaces.md) for the mapping and how to opt
-in.
+**On the design path (`snora::design::render`) snora draws a card:** a fill, a border and a radius from your preset, with no
+other change to how you build your `AppLayout`. The card pads its content, so its fill and its border show around a container
+of yours; do not paint a second card inside it. See [Token-derived engine surfaces](../design/engine-surfaces.md).
 
-**A dialog that does not fit scrolls** (0.76, RFC-159), on both paths. It is never taller than the window, and Tab brings each
+**If you paint your own card on the engine path,** its fill separates it from the dim. Where there is no dim, a card that
+separates only by a shadow can vanish: the high-contrast presets draw none. Give it a border.
+
+**A dialog that does not fit scrolls,** on both paths. It is never taller than the window, and Tab brings each
 control into view. Page Up, Page Down, Home and End scroll it when nothing in it uses those keys. **To keep the buttons in view while
 a long text scrolls,** put the text in a `scrollable` of limited height, and the buttons after it.
-
-### The token card, around a styled container of your own
-
-**On `snora::design::render` the card pads its content, so its fill and its border show around a
-container of yours.** Across the card's edge, the pixels are the same with or without a filled,
-rounded container as content. On the default path snora draws no card at all.
-
-*(Corrected 2026-11-13, from the 0.62 audit: this section said the card's border never rendered
-under a styled container of yours, and that the v0.34.0 `palette.border` repair did not reach
-you. Measured on 0.61, both were false.)*
-
-*History.* Reported by a consumer who measured it: scanning across their card's
-edge at v0.28.0 and v0.42.0 — spanning the repair — produced
-byte-identical pixels, because the falloff they were looking at was
-their own shadow and there was no border pixel at all.
-
-**Two things follow if you paint your own card.** Separation over the
-dim comes from your fill, which is usually fine — that is the same
-mechanism the 0.38→0.39 correction identified as what actually defines
-the card. But **where there is no dim**, a card that separates only by
-shadow can vanish: shadows carry almost no information in the
-high-contrast presets, which is why the token card is border-defined
-against its own surface rather than shadow-defined.
 
 ## Sheet
 
@@ -142,7 +107,7 @@ configurable size along the perpendicular axis.
 [`LayoutDirection::Rtl`](direction.md), like every other axis-aligned
 piece of snora vocabulary.
 
-The engine rounds only the *inside-facing* corners — the corners that
+A sheet has a surface of its own on both paths, with a 1 px border. The engine rounds only the *inside-facing* corners — the corners that
 sit against the application content, not against the window edge. So
 a bottom-anchored sheet rounds its top corners; a start-anchored sheet
 under LTR rounds its right corners; etc.
@@ -152,22 +117,24 @@ under LTR rounds its right corners; etc.
 The size is interpreted along the axis perpendicular to the edge: it
 is a *height* for top/bottom edges and a *width* for start/end edges.
 
-| Variant | Resolved size |
+| Variant | Declared size |
 |---|---|
 | `SheetSize::OneThird` *(default)* | 33 % of the relevant axis |
 | `SheetSize::Half` | 50 % |
 | `SheetSize::TwoThirds` | 67 % |
 | `SheetSize::Ratio(f32)` | clamped to `0.0..=1.0` |
-| `SheetSize::Pixels(f32)` | fixed pixels, ignores window size |
+| `SheetSize::Pixels(f32)` | pixels, whatever the window's size |
 
-Pixel sizes ignore window resize and are usually wrong; prefer ratio
-variants unless you have a hard pixel budget.
+Pixel sizes ignore window resize and are usually wrong; prefer ratio variants unless you have a hard pixel budget.
+
+**This is the size at 16 px body text, and the least the sheet has.** With larger text it grows in proportion, up to the window
+less one target. A top or bottom sheet also grows to its content. What still does not fit scrolls
+([Text size](../design/text-and-target-size.md#what-larger-text-does-to-snoras-layout)).
 
 ## Context menu
 
 A floating menu (right-click style). It uses `on_close_menus`, not
-`on_close_modals`, so it can coexist with an open dialog without one
-dismissing the other.
+`on_close_modals`. Set it: without it, a click outside presses the page.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_context_menu}}
@@ -183,8 +150,8 @@ rather than a complete recipe.
 
 ## Header menu
 
-Drop-down menus attached to a header bar (File / Edit / View …). See
-the dedicated [Menus](menus.md) guide.
+The `header_menu` slot holds menu content of your own, under the header. The drop-down menus of `app_header` (File / Edit /
+View …) do not use it. See [Menus](menus.md).
 
 ## Z-order recap
 
@@ -193,7 +160,7 @@ From bottom of the stack to top:
 ```text
 0. skeleton           header / body+sidebar / footer
 1. menu backdrop      transparent click sink (if any menu is open)
-2. header_menu        header-attached dropdown
+2. header_menu        menu content of your own, under the header
 3. context_menu       floating context menu
 4. modal dim          44 % dim click sink (if a modal is present)
 5. dialog             centered; token-styled card via design::render
@@ -201,26 +168,15 @@ From bottom of the stack to top:
 7. toasts             always on top so they survive over modals
 ```
 
-Toasts are deliberately on top of modals — a long-running export
-finishing while a dialog is open should not be invisible.
+An open menu of `app_header` or list of a `select` is not a layer of this stack. It floats over the layer its control is in,
+and covers the page while it is open.
 
-**On the engine path a dialog has no card of its own: put its content on a container with the
-theme's background.** A sheet has one: a surface, a 1 px border and inside-facing corners.
-*(Corrected 2026-11-13, from the 0.62 audit: this said a sheet had none.)* A control or text placed directly on the dim
-may not be legible, and its focus ring may fall under 3:1 (RFC-122, measured in 18 of
-the 22 stock themes). The design path draws a card for you.
+Toasts are deliberately on top of modals: a long-running export finishing while a dialog is open should not be invisible.
 
 ## Accessibility responsibilities
 
-Snora provides visual modality, pointer blocking and, from 0.55, keyboard
-blocking (RFC-119): with a dialog or sheet open, Tab and Enter reach only the
-overlay and the toasts. With `on_close_modals` set, Escape closes it, as a click
-on the dim does. When it closes, focus returns to the control that had it, unless
-the page has changed or your application has focused something itself (Laws 7 and
-8). snora's own header menu titles and tab and side bar items get it back even if
-the page changed (0.69), if they are still in their place, under the same name or
-renamed alone. It
-provides no screen-reader semantics. Before shipping a dialog or sheet, check:
+With a dialog or sheet open, Tab and Enter reach only the overlay and the toasts. When it closes, focus returns to the control
+that had it ([Where focus goes](focus.md)). There are no screen-reader semantics. Before shipping a dialog or sheet, check:
 
 ```text
 [ ] A visible close/cancel button exists inside the overlay content.
@@ -228,19 +184,11 @@ provides no screen-reader semantics. Before shipping a dialog or sheet, check:
     Escape then closes the overlay too, with nothing to wire (Law 7).
 [ ] With no `on_close_modals`: the visible close button above is the only
     way out, for pointer and keyboard alike. If Escape should close it,
-    set AppLayout::escape(Escape { modal, .. }) (0.57).
+    set AppLayout::escape(Escape { modal, .. }).
 [ ] Destructive actions have explicit labels; they are not triggered
     by backdrop click alone.
 [ ] If initial keyboard focus inside the dialog matters, give the control
-    an id (snora::control(…).id(…), or design::control, 0.61) and return
-    iced's operation::focus(id) from the update that opens the dialog.
-    The task runs on the new view, so it reaches the dialog. Snora
-    bounds Tab to the modal and the toasts, but does not choose where
-    focus starts: without this, the first Tab reaches the dialog's first
-    control.
+    an id and return iced's operation::focus(id) from the update that
+    opens the dialog. Without this, the first Tab reaches the dialog's
+    first control.
 ```
-
-ABDD is a layout discipline, not a complete accessibility or localization
-stack. Snora's contribution is deterministic overlay layering and logical
-edge placement. Full accessibility is a shared responsibility with iced
-and your application.

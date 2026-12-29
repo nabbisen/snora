@@ -4,16 +4,13 @@
 
 # Snora documentation
 
-Welcome. This directory holds long-form documentation for snora —
-tutorials, guides, architectural reference, and contributor notes. The
-generated API reference (per-function signatures and short doc comments)
-lives on [docs.rs](https://docs.rs/snora).
+snora is a small layout and overlay framework for [iced](https://iced.rs) desktop applications. This book holds the tutorials,
+the guides, the reference and the contributor notes. The API reference, function by function, is on
+[docs.rs](https://docs.rs/snora).
 
-Two top-level files complement these docs:
-[CHANGELOG](https://github.com/nabbisen/snora/blob/main/CHANGELOG.md)
-records what changed in each release, and
-[ROADMAP](https://github.com/nabbisen/snora/blob/main/ROADMAP.md)
-sketches what is expected next.
+**The book describes the current release.** What changed in each release, and what to do about it, is in the
+[migration guides](guides/migrations.md) and the [CHANGELOG](https://github.com/nabbisen/snora/blob/main/CHANGELOG.md). What is
+expected next is in the [ROADMAP](https://github.com/nabbisen/snora/blob/main/ROADMAP.md).
 
 ## I am new to snora
 
@@ -32,12 +29,14 @@ Read these in order. Each is short and self-contained.
 Pick the topic you need. These are some starting points; the sidebar lists
 every guide.
 
-- [Keyboard](guides/keyboard.md) — what the keyboard reaches, and how
+- [Keyboard map](guides/keyboard.md) — every key, and what it does
+- [Where focus goes](guides/focus.md) — when something opens, closes or is disabled
+- [Form controls](guides/form-controls.md) — checkbox, toggle, radio group, select, slider, text input
 - [Accessibility](guides/accessibility.md) — what snora guarantees, and what is yours
-- [Overlays — dialogs, bottom sheets, context menus](guides/overlays.md)
-- [Header and context menus](guides/menus.md)
+- [Overlays](guides/overlays.md) — dialogs, sheets, context menus
+- [Menus](guides/menus.md) — header menus and context menus
 - [Direction and ABDD](guides/direction.md)
-- [Icons — text, Lucide, SVG](guides/icons.md)
+- [Icons](guides/icons.md) — text, Lucide, SVG
 - [Testing UI logic without a renderer](guides/testing.md)
 - [Migrating between versions](guides/migrations.md)
 
@@ -53,7 +52,7 @@ Some starting points; the sidebar lists every reference page.
 
 ## I want to contribute
 
-Welcome. Some starting points; the sidebar lists every contributor page:
+Some starting points; the sidebar lists every contributor page:
 
 - [Internal architecture](contributing/architecture.md)
 - [Design decisions](contributing/design-decisions.md) — why the API looks the way it does

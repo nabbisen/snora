@@ -61,7 +61,7 @@ snora::control(text(node.name.as_str()))
   is focused, never a neighbour.
 - A click, an undeclared press and your own focus tasks are unchanged.
 
-See [Keyboard § Your own content](keyboard.md#your-own-content).
+See [Keyboard § Your own content](form-controls.md#your-own-content).
 
 ## 3. A radio group in a row
 

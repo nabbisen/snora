@@ -39,7 +39,8 @@
 
 ## 1. The keyboard (RFC-116)
 
-iced binds no Tab key of its own, so your application routes it:
+iced binds no Tab key of its own, so your application routes it. *(From 0.77 `render` answers Tab, and this wiring goes:
+see [0.76 → 0.77](migration-0.76-to-0.77.md).)*
 
 ```rust,ignore
 // subscription
@@ -70,7 +71,7 @@ Then:
 - **Tab past the last control leaves the group.** It does not wrap. The next Tab
   starts again from the top of the window.
 
-The `tab` example is wired this way. **Your own `iced::widget::button`s are not
+**Your own `iced::widget::button`s are not
 changed:** in iced 0.14 they take no keyboard input. Where snora has a control for
 the job, use it.
 

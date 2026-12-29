@@ -56,7 +56,7 @@ own bookkeeping should ignore it too.
 **Focus that moves without the pointer is scrolled into view,** with nothing to call, your own
 `focus(id)` included. A pointer press never scrolls. Closing a dialog or a menu shows the control
 focus returns to, even if the reader had scrolled away. See
-[Focus is scrolled into view](keyboard.md#focus-is-scrolled-into-view), with its limits.
+[Focus is scrolled into view](focus.md#focus-is-scrolled-into-view), with its limits.
 
 **Make an input's id once, in your state, not in `view`.** snora tells one `text_input` or `text_editor`
 from another by its id, so an id made anew on every `view` makes the focused input another one each
@@ -114,7 +114,8 @@ The examples were wrong in three ways, and an application copied from one carrie
   stack itself and to deprecate these lines (RFC-148, as §2 says): an application that waits for 0.70 needs no lines.
 - **Tab.** `rtl`, `breadcrumb`, `design_workbench`, `header_menu`, `multi_view`, `responsive` and `skeleton` did not
   route Tab and Shift+Tab, and iced binds no Tab of its own, so Tab reached none of their controls. Add the same arm and
-  subscription (`snora::keyboard::traverse`).
+  subscription (`snora::keyboard::traverse`). *(Only if you stop at 0.69 to 0.76. From 0.77 `render` answers Tab, and this
+  wiring would move focus twice: see [0.76 → 0.77](migration-0.76-to-0.77.md).)*
 - **Buttons.** `starter`, `tab`, `toast`, `workbench`, `breadcrumb`, `multi_view`, `rtl`, `dialog`, `sheet`,
   `context_menu` and `responsive_body` used iced's `button`, which takes no keyboard input: in `starter`, no key opened
   the dialog or added a toast. **Replace `button(…)` with `snora::control(…)`;** the builder is the same. The book's and

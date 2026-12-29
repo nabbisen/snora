@@ -14,24 +14,18 @@ called again whenever the available size changes.
 
 ## Why exposure, not behavior
 
-snora has consistently declined to make decisions like this on your
-behalf — no theming layer beyond opt-in tokens, no validation or
-form-layout primitives, no prescribed layout beyond the skeleton itself. A `Breakpoint` enum or an
+snora does not make decisions like this on your behalf. A `Breakpoint` enum or an
 auto-collapsing sidebar would decide *for* you: which threshold, which
 element, what "collapsed" means. `responsive_render` prescribes nothing.
 You supply the content and the thresholds; snora supplies the number.
 
-If your application converges on thresholds that feel like they should
-be shared vocabulary, that is useful evidence for a future RFC — but it
-requires this shipping first, and no breakpoint behavior is planned
-without a concrete downstream case to draw thresholds from.
+If your application converges on thresholds that feel like they should be shared vocabulary, tell us: no breakpoint behavior
+is planned without a concrete case to draw thresholds from.
 
 ## `f32` width, not the full `Size`
 
 `iced::widget::Responsive` (which this wraps) hands its closure the full
-available `Size`; `responsive_render` narrows that to `.width` only,
-since width is what motivated this in the first place and is the
-narrower, more conservative contract. If you need height too, use
+available `Size`; `responsive_render` narrows that to `.width`. If you need height too, use
 `iced::widget::Responsive` directly and build your `AppLayout` inside
 its closure — the same shared z-stack (`snora::render`) is available to
 call from there.
@@ -43,21 +37,16 @@ call from there.
 ## A sibling to `render`, not a replacement
 
 `snora::render` is unchanged; applications that do not call
-`responsive_render` are unaffected. This is engine capability, not
-`design`-gated — it belongs in the default surface next to `render`,
-the same way `snora::design::render` (RFC-039) sits beside it for
-token-derived styling.
+`responsive_render` are unaffected. It needs no feature.
 
-## Two entry points, one per render path (RFC-053)
+## Two entry points, one per render path
 
 `snora::responsive_render` renders through `snora::render` — the
 engine path, no card, no derived dim. If your application calls
 `snora::design::render` elsewhere, use `snora::design::responsive_render`
 instead: same shape, `&Tokens` as a second argument, and it keeps the
 styled dialog card and token-derived modal dim that the engine-path
-function does not have. Mixing the two — `design::render` for the rest
-of your app but the engine-path `responsive_render` for width — was
-not possible before this pair existed.
+function does not have.
 
 ## Try it
 

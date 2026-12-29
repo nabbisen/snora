@@ -18,7 +18,7 @@ never calls `.line_height()` already renders at 1.3
 returns `Self::Relative(1.3)`, `iced_core-0.14.0/src/text.rs:215-219`).
 Every role below is stated against that baseline, not only against each
 other, so what applying a role's helper actually buys you is legible
-from the table alone (RFC-070):
+from the table alone:
 
 | Role | Size | Line height | vs iced's 1.3 default | Purpose |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ line-height helper per role — `body_size`/`body_line_height`,
 `body_small_size`/`body_small_line_height`, `label_size`/`label_line_height`,
 `title_size`/`title_line_height`, `heading_size`/`heading_line_height`,
 `display_size`/`display_line_height` — returning `iced::Pixels` and
-`iced::widget::text::LineHeight::Relative` respectively (RFC-068). Either
+`iced::widget::text::LineHeight::Relative` respectively. Either
 can still be bypassed by reading `tokens.typography.<role>.size` /
 `.line_height` directly (`tokens.typography` is `pub`), but the helpers
 are the recommended form: same module, same shape, discoverable
@@ -74,37 +74,26 @@ header title's `Bold`. When you make strong text, set the weight on your `Font`,
 - so a Semibold request can switch Japanese text to a serif face beside sans body text.
 
 Latin text looks right, so a check that reads only English misses it. **Check the typeface
-of strong text in every script you ship.** *(Reported by knotra, 2026-11-09.)*
+of strong text in every script you ship.**
 
 ## What snora's own widgets use today
 
 **snora uses three of these six roles: `label`, `body` and `title`.** `title`
-is the design header's title and a design toast's title (since 0.52, RFC-104).
+is the design header's title and a design toast's title.
 `body_small`, `heading` and `display` are applied by **nothing in any snora
 crate**: not `snora-widgets`, not the engine, not the style bridge. They exist
 for the application's own text, not for snora's chrome.
 
 That is a **commitment, not just a description of the current source**: if a
-snora widget ever starts applying one of the other four roles, that is a
+snora widget ever starts applying one of the other three roles, that is a
 rendered change and will be announced as one. It is stated as a commitment
 because consumers act on it — an application can safely redefine
 `body_small`, `heading` or `display` on its own `Tokens` knowing snora's
 chrome will not shift underneath it. Redefining `label`, `body` or `title`
-*will* reach snora's widgets. *(Corrected 2026-11-15, from the 0.63 audit: from 0.52 to 0.62 this said snora
-used only `label` and `body`, and that `title` was safe to redefine. It was
-not: since 0.52 a redefined `title` resizes the header title and toast
-titles. RFC-104's own changelog entry said so; this page did not follow.)*
-
-The previous wording scoped this to `snora-widgets` alone, which did not answer
-the question for a consumer reaching those widgets through `snora::design::*`
-(knotra, 2026-08-19, who audited all four crates rather than ask).
+*will* reach snora's widgets.
 
 One exception worth naming plainly: the [notice](notices.md) widget renders
-its *title* at `label_size`, not `title_size`. That is a known gap, named
-here rather than left implicit. Widening role coverage in the prefab widgets
-is a deliberate, deferred appearance change (tracked separately), not part
-of this page's scope. This page teaches the vocabulary; it does not claim
-snora renders a full type hierarchy on your behalf.
+its *title* at `label_size`, not `title_size`.
 
 ## Accessibility floor
 
@@ -112,6 +101,5 @@ snora renders a full type hierarchy on your behalf.
 (`body`, `body_small`, or any other) is separate guidance about
 keeping sizes in one place, not a second floor. See
 [Readability](../guides/readability.md) for the full guidance,
-including what's actually asserted for the built-in presets
-(RFC-081) and what stays the application's own responsibility on a
+including what is asserted for the built-in presets and what stays the application's own responsibility on a
 custom `Tokens`.

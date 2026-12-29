@@ -56,8 +56,8 @@ legibility.
 The dim's strength is unchanged (still 40%); only its color is derived.
 
 Note the caveat: this fix applies through `snora::design::render`. The
-unstyled `snora::render` keeps the old dim, by the compatibility promise
-above.
+unstyled `snora::render` keeps the old dim in this release. *(From 0.53 its dim follows the theme too: see
+[0.52 → 0.53](migration-0.52-to-0.53.md).)*
 
 ### Chrome geometry follows the token scales (RFC-040)
 

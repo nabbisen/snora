@@ -14,16 +14,62 @@
 
 # Guides
 
-- [Overlays — dialogs and sheets](guides/overlays.md)
-- [Header and context menus](guides/menus.md)
-- [Direction and ABDD](guides/direction.md)
-- [Accessibility](guides/accessibility.md)
+- [Overlays](guides/overlays.md)
+- [Menus](guides/menus.md)
 - [Keyboard map](guides/keyboard.md)
+- [Where focus goes](guides/focus.md)
+- [Form controls](guides/form-controls.md)
+- [Accessibility](guides/accessibility.md)
+- [Following the system's appearance](guides/system-appearance.md)
+- [Direction and ABDD](guides/direction.md)
 - [Readability](guides/readability.md)
 - [Responsive layout width](guides/responsive.md)
 - [Icons](guides/icons.md)
 - [Testing UI logic](guides/testing.md)
 - [Troubleshooting](guides/troubleshooting.md)
+
+# Snora Design
+
+- [Overview](design/overview.md)
+- [Stability](design/stability.md)
+- [Design tokens](design/tokens.md)
+- [Typography](design/typography.md)
+- [High contrast](design/high-contrast.md)
+- [AAA presets](design/aaa-presets.md)
+- [Soft presets](design/soft-presets.md)
+- [Text size and target size](design/text-and-target-size.md)
+- [Buttons](design/buttons.md)
+- [Cards](design/cards.md)
+- [Notices](design/notices.md)
+- [Chips](design/chips.md)
+- [Progress](design/progress.md)
+- [iced style bridge](design/iced-style-bridge.md)
+- [Token-derived iced::Theme](design/theme.md)
+- [Token-derived engine surfaces](design/engine-surfaces.md)
+- [Token-derived chrome geometry](design/chrome-geometry.md)
+- [Recipes](design/recipes/index.md)
+  - [Empty state](design/recipes/empty-state.md)
+  - [Background task card](design/recipes/background-task.md)
+  - [Friendly error recovery notice](design/recipes/error-recovery.md)
+  - [Result card](design/recipes/result-card.md)
+  - [An option that cannot be chosen yet](design/recipes/unavailable-option.md)
+  - [Say what is missing, instead of disabling](design/recipes/say-whats-missing.md)
+
+# Reference
+
+- [Architecture overview](reference/architecture.md)
+- [Vocabulary cheatsheet](reference/vocabulary.md)
+- [Feature flags](reference/feature-flags.md)
+- [Built-in widgets](reference/widgets.md)
+- [Overlay interaction semantics](reference/overlay-interaction-semantics.md)
+- [Threat model](reference/threat-model.md)
+- [Rendered surface identifiers](reference/rendered-surface-identifiers.md)
+- [Binary size budget](reference/binary-size-budget.md)
+- [Build cost budget](reference/build-cost-budget.md)
+- [Performance envelope](reference/performance-envelope.md)
+
+# Migrating
+
 - [Migrating between versions](guides/migrations.md)
   - [0.77 → 0.78](guides/migration-0.77-to-0.78.md)
   - [0.76 → 0.77](guides/migration-0.76-to-0.77.md)
@@ -84,47 +130,6 @@
   - [0.6 → 0.7](guides/migration-0.6-to-0.7.md)
   - [0.5 → 0.6](guides/migration-0.5-to-0.6.md)
   - [0.4 → 0.5](guides/migration-0.4-to-0.5.md)
-- [Migration guide template](guides/migration-template.md)
-
-# Snora Design
-
-- [Overview](design/overview.md)
-- [Stability](design/stability.md)
-- [Design tokens](design/tokens.md)
-- [Typography](design/typography.md)
-- [High contrast](design/high-contrast.md)
-- [AAA presets](design/aaa-presets.md)
-- [Soft presets](design/soft-presets.md)
-- [Text size and target size](design/text-and-target-size.md)
-- [Buttons](design/buttons.md)
-- [Cards](design/cards.md)
-- [Notices](design/notices.md)
-- [Chips](design/chips.md)
-- [Progress](design/progress.md)
-- [iced style bridge](design/iced-style-bridge.md)
-- [Token-derived iced::Theme](design/theme.md)
-- [Token-derived engine surfaces](design/engine-surfaces.md)
-- [Token-derived chrome geometry](design/chrome-geometry.md)
-- [Recipes](design/recipes/index.md)
-  - [Empty state](design/recipes/empty-state.md)
-  - [Background task card](design/recipes/background-task.md)
-  - [Friendly error recovery notice](design/recipes/error-recovery.md)
-  - [Result card](design/recipes/result-card.md)
-  - [An option that cannot be chosen yet](design/recipes/unavailable-option.md)
-  - [Say what is missing, instead of disabling](design/recipes/say-whats-missing.md)
-
-# Reference
-
-- [Architecture overview](reference/architecture.md)
-- [Vocabulary cheatsheet](reference/vocabulary.md)
-- [Feature flags](reference/feature-flags.md)
-- [Built-in widgets](reference/widgets.md)
-- [Overlay interaction semantics](reference/overlay-interaction-semantics.md)
-- [Threat model](reference/threat-model.md)
-- [Rendered surface identifiers](reference/rendered-surface-identifiers.md)
-- [Binary size budget](reference/binary-size-budget.md)
-- [Build cost budget](reference/build-cost-budget.md)
-- [Performance envelope](reference/performance-envelope.md)
 
 # Contributing
 
@@ -140,6 +145,7 @@
 - [Anchored popover design](contributing/anchored-popover-design.md)
 - [Public API freeze review](contributing/api-freeze-review.md)
 - [Versioning policy](contributing/versioning-policy.md)
+- [Migration guide template](guides/migration-template.md)
 - [Alternate engine boundary](contributing/alternate-engine-boundary.md)
 - [Adding a new overlay kind](contributing/adding-an-overlay.md)
 - [Feature-gating criteria](contributing/feature-gating-criteria.md)

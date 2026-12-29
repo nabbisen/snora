@@ -44,10 +44,8 @@ and optional cancellation or pause control — inside a `card::surface`.
 ## 6. Accessibility notes
 
 - Cancel (`button::ghost`) and a pause toggle (`chip::filter`) are snora
-  controls, reachable from the keyboard from 0.55
-  (RFC-116). *(Corrected 2026-11-07:
-  up to 0.54 they were iced buttons, which take no keyboard input.)*
-- The progress bar is drawn by snora (0.64, RFC-133); the percentage is also
+  controls, reachable from the keyboard.
+- The percentage is also
   rendered as a text label so the value is not color-only.
 - For indeterminate tasks, the "…" suffix is the only signal that the task
   is still running. If a more explicit indication is needed, add a text
