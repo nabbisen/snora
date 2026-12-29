@@ -1,6 +1,7 @@
 # RFC-165 — A context menu closes only if the application remembers to say how
 
 **Status.** Accepted 2026-12-28 (owner): "Accepted as recommended." Unit 0: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
+**Revised 2026-12-29 (architect), after Unit 0. The revision is proposed, and waits for the owner:** see "The revised proposal".
 
 **Raised.** By [RFC-164](164-an-open-menu-closes-only-if-the-application-remembers.md)'s Unit 1. That RFC's rule covers a select and a header menu. A menu that `render_menu` draws in a layer of its own was to follow it, and needs another mechanism.
 
@@ -28,11 +29,55 @@ Here `escape.menu` alone keeps its work for Escape, since it closes this menu to
 
 **Content of the application's own in those slots does not change.** snora has no message for it.
 
+## What Unit 0 found (2026-12-29)
+
+`.git-exclude/review-request/rfc165-unit0/`. **The cover of RFC-164 cannot answer for a menu in a layer,** and Unit 0 stopped there, as it was told to:
+
+- **On the menu's own layer,** the cover takes the menu's own items: a press on an item does nothing.
+- **On the page,** the cover cannot see a menu that is in another layer.
+
+It names three ways on:
+
+| Way | What it is | Why it is not proposed |
+|---|---|---|
+| P | The layer asks, and the page stays live | A press on the page asks, while Tab and Enter reach the same control and press it. That is the difference between pointer and keyboard that RFC-119 and RFC-125 took away |
+| Q | The layer tells the page's cover | State hidden between two layers, right only if iced calls them in a certain order |
+| R | Leave it | The trap stays |
+
+**P and Q also miss half of the trap.** They work for `render_menu` only. An application's own content in those slots would still close only if the application remembers.
+
+## The revised proposal
+
+**What differs from RFC-164.** A header's dropdown and a select are open somewhere in the page, and the engine has to find them. **A menu in a layer is handed to the engine by a call.** That call can ask for what is missing.
+
+> **G-1. The two slots take the message that closes them:** `context_menu(menu, on_close)` and `header_menu(menu, on_close)`. A press outside the menu publishes it, and so does Escape, as with `on_close_menus` today.
+> **G-2. `on_close_menus` is deprecated in the same release,** and removed in the third minor after it. Every open list then has a message of its own.
+
+- **It cannot be forgotten:** without the message the code does not compile. It holds for `render_menu` and for the application's own content alike.
+- **It is what the engine does today** where `on_close_menus` is set. Unit 0 measured that for a pointer, a touch and a keyboard: the menu closes, nothing beneath is pressed, a toast's × stays its own, a dialog above it comes first, and focus goes back to the page's control. No new cover, no new widget, no hidden state.
+- **One way, not two.** RFC-164 named a cost: where `on_close_menus` is set it is published, and where it is not, the list's own message is. G-2 ends that.
+
+**What it costs:**
+- **Every application that uses one of the two slots changes that call,** by one argument. The compiler points at it.
+- **A page that is live under its context menu on purpose is not offered any more.** With the menu open, the page takes no press, no Tab and no wheel.
+- **A slot that is filled while its menu is closed covers the page.** The rustdoc says to leave it unset then, and today that is harmless without `on_close_menus`. The author sees it at the first click.
+- **An application that is given the message and ignores it keeps its reader in the menu,** as with `on_close_menus` today. RFC-164's F-2 is for an application that was never told. This one has written the message in the same call.
+
+**Two menus open together,** one in each slot: the message of the upper one, the context menu, is published first, and the lower one is covered by it (Law 1). Today one message closes both.
+
+**`escape.menu` does not change here.**
+
+**Not weighed as equal: a dialog without `on_close_modals`.** A dialog that must be answered is a real need, so that message stays optional.
+
 ## Units
+
+*Unit 0 is done. If the revision is accepted, Unit 1 builds G-1 and G-2, and measures first the one thing Unit 0 could not: a header's dropdown and a context menu open together.*
+
 
 - **Unit 0, measurement and prototype.** Which layer answers the press; how the menu tells it that it has a message; whether the cover of RFC-164 can be the one that answers. **If it takes a second way beside that cover, stop and report.** Also: a context menu open over a dialog, and two layer menus.
 - **Unit 1,** by what Unit 0 finds.
 
 ## Question for the owner
 
-- **Q-1.** Is this scheduled for 0.79, measured first? *Suggested: yes.*
+- **Q-1.** Is this scheduled for 0.79, measured first? *Suggested: yes.* *(Accepted 2026-12-28.)*
+- **Q-2.** Is the revised proposal, G-1 and G-2, accepted for 0.79? *Suggested: yes.*
