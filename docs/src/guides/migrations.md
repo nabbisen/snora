@@ -12,7 +12,7 @@ This page is the index — pick the guide that matches your jump.
 
 ## Jumping several minors: what changes your code
 
-**From 0.40 to 0.77, these are the only releases whose guide can stop your code from compiling.**
+**From 0.40 to 0.78, these are the only releases whose guide can stop your code from compiling.**
 The others change behaviour or appearance, or correct what the book said. Read every guide in
 order, but expect code changes only here:
 
@@ -32,6 +32,7 @@ order, but expect code changes only here:
 | [0.72](migration-0.71-to-0.72.md) | `snora_interaction::Keyed` removed (if you depend on `snora-interaction` directly) |
 | [0.73](migration-0.72-to-0.73.md) | `on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `Holds`, `Toast::with_created_at`, `Toast::is_expired` removed |
 | [0.74](migration-0.73-to-0.74.md) | `design::button`'s four `_maybe` variants, `design::chip::filter`, `snora::control` and `snora::design::control` take a required last `direction` |
+| [0.78](migration-0.77-to-0.78.md) | `MenuAction` has a third variant: a `match` without a wildcard; `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` removed |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -56,6 +57,8 @@ no "Per-version guides" heading for the instruction below to point at.)*
 
 Each guide below is a record of its own release: it says what was true then, and is not rewritten to match later releases. A correction to a guide is a note beneath its sentence.
 
+- [0.77 → 0.78](migration-0.77-to-0.78.md) — **an open menu or select asks to be closed: a `match` on `MenuAction` needs one more
+  arm.** Tab goes round. A list's rows are as wide as the list. `FocusTokens::ring_color` and `FocusTokens::new` are removed.
 - [0.76 → 0.77](migration-0.76-to-0.77.md) — Tab works with nothing to wire. **If you stack a layer of your own over `render`, wrap your
   view in `answer_tab`,** or Tab does not reach it. `traverse` is deprecated. Toasts grow with the text, scroll, and stand aside from the
   focused control.

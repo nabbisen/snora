@@ -121,8 +121,8 @@ where
     /// [`Self::on_close_menus`] on any outside click.
     ///
     /// **`app_header`'s own dropdown does not need this:** it floats over the page
-    /// from its trigger, and the engine learns that it is open from the tree, so
-    /// setting [`Self::on_close_menus`] is enough. Older guides set an empty element
+    /// from its trigger, the engine learns that it is open from the tree, and it asks to be
+    /// closed itself (`MenuAction::MenuCloseRequested`). Older guides set an empty element
     /// here while that dropdown was open; it is no longer needed. **Set while no menu is
     /// open, with [`Self::on_close_menus`] set, any element here covers the page:** a click
     /// on the page closes a menu that is not there, and the page takes no focus. Without
@@ -184,10 +184,14 @@ where
     // overlay values do *not* carry their own close messages — the
     // engine dispatches through these two channels.
     // -----------------------------------------------------------------
-    /// Dispatched when the user clicks outside an open menu (header or
-    /// context). If `None`, menus still render but the click-outside-to-
-    /// close backdrop is not installed — the application must then
-    /// provide explicit close buttons inside its menu content.
+    /// Dispatched when the user clicks outside an open menu. **It is for a menu in
+    /// [`Self::header_menu`] or [`Self::context_menu`]:** if `None`, such a menu still renders,
+    /// but the click-outside-to-close backdrop is not installed, the page stays live, and the
+    /// application must provide a way to close it inside the menu.
+    ///
+    /// **`app_header`'s dropdown and a select need nothing here** (RFC-164): they ask to be closed
+    /// themselves, by `MenuAction::MenuCloseRequested` and `on_open_change(false)`. Where this is set,
+    /// it is published instead for a list that is open in the page.
     ///
     /// **Published on a press, and on Escape. Not on a wheel** (RFC-125): a scroll
     /// over the backdrop is captured and does nothing.
@@ -415,7 +419,8 @@ where
         self
     }
 
-    /// Wire the click-outside-to-close handler for header / context menus.
+    /// Wire the click-outside-to-close handler for a menu in [`Self::header_menu`] or
+    /// [`Self::context_menu`]. `app_header`'s dropdown and a select do not need it: see the field.
     ///
     /// **Also published on Escape** (RFC-119): the keyboard cannot reach
     /// "outside", because an open menu's backdrop covers the page, so Escape

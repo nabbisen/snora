@@ -24,6 +24,9 @@ place per channel.
 a scroll that strays off a dialog's card does nothing, and the page beneath a dialog or an
 open menu shows no hover and does not scroll.
 
+**An open header menu or select needs neither** (0.78): it asks for itself
+([Menus](menus.md#wiring-into-a-header)). `on_close_menus` is for the two menu slots.
+
 If you set an overlay but leave its sink `None`, the overlay still
 renders. The framework simply omits the click-outside-to-close
 backdrop, and you must provide an explicit close button inside the

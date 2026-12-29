@@ -68,6 +68,10 @@ outside-click close messages. This is intentional: it makes wiring
 impossible to get subtly wrong, and it means close behavior always has
 exactly two channels.
 
+**An open list is not an overlay value, and asks for itself (0.78, RFC-164).** A menu of `app_header` sends
+`MenuAction::MenuCloseRequested`, and a select `on_open_change(false)`, for a click outside and for Escape. Where
+`on_close_menus` is set, that is published instead, and the list sends nothing. In a dialog or a sheet a select always asks for itself.
+
 **Held by:** `outside_click_on_menu_emits_close_menus` (an outside click with a menu open produces `CloseMenus`) and `outside_click_on_modal_emits_close_modals` (an outside click on the dim produces `CloseModals`), both in `render_semantics.rs`. **Not held by a test:** that an individual overlay carries no close message of its own. `Dialog` and `Sheet` (`crates/snora-core/src/overlay.rs`) have no such field, and the type signature enforces that at compile time.
 
 ### Law 5 — Missing close sink does not hide content
@@ -85,8 +89,11 @@ renders the content:
   input at all — a click over it fell through to the layer beneath,
   which contradicted Law 8's own "Pointer blocking — yes" and is what
   RFC-084 corrected.
-- **Menu overlays** — the transparent outside-click backdrop is omitted;
-  the menu still renders.
+- **Menu overlays** (`header_menu`, `context_menu`) — the transparent outside-click backdrop is omitted;
+  the menu still renders, and the page stays live.
+- **An open list** (`app_header`'s dropdown, a select) — it covers the page all the same, and asks for itself (Law 4). **If it
+  asked and is still open in the next view, the page is live again** until it closes, so an application that does not answer locks
+  nobody in (0.78, RFC-164).
 
 Content is never silently dropped.
 
@@ -132,7 +139,8 @@ confirmation. The rule:
 > click-outside close message. The click-outside message still answers clicks.**
 
 It is answered on the overlay's own layer, after the overlay's content, so a focused field
-still takes the first Escape. With neither message set, Escape does nothing, and the
+still takes the first Escape. With neither message set, an open header menu or select asks for itself (Law 4), and for any
+other overlay Escape does nothing: the
 overlay's own close button is the way out, for the pointer and the keyboard alike.
 `snora::keyboard::dismiss_on_escape` was deprecated in 0.57.0, and is **removed in 0.60.0**.
 Snora installs no subscription.
@@ -162,11 +170,11 @@ semantics are not provided: iced 0.14 has no accessibility tree.
 |---|:--:|
 | Visual modality (dim layer) | yes |
 | **Pointer blocking** | **yes, and from 0.60 the same as the keyboard's (RFC-125): whatever the keyboard cannot reach, the pointer cannot reach either.** A covered layer gets no cursor: no hover, no hand cursor, no tooltip, and a drag that began before it was covered stops moving (the release still ends it). A wheel that falls through to a covered layer is captured and does nothing: it scrolls nothing beneath and closes nothing (Law 7). A press outside (a click or a tap) still closes what is open. The dialog, the sheet, an open menu and the toasts get the pointer over their own bounds. That holds under a dialog or sheet, with or without a close message (Law 5), under a menu with its backdrop, and under an open `app_header` dropdown. *(Until 0.60 it held for the `app_header` dropdown only, from 0.59. Under a dim or a menu's backdrop the page showed hover and the hand cursor. Under a context menu or an application's `header_menu`, a wheel scrolled the page. Over a dialog's dim, a wheel closed the dialog.)* Guarded in `crates/snora/tests/render_semantics.rs` (RFC-084) and `covered_pointer.rs` (RFC-125) |
-| **Keyboard blocking** (what Tab and Enter reach) | **yes, from 0.55 (RFC-119).** Everything beneath the topmost backdrop is out of the keyboard's reach: no focus target, no key press, no text input, and no overlay of its own drawn above it. With a modal up, that is the skeleton and any menu. With a menu up **and** its backdrop (`on_close_menus`), it is the skeleton. A menu **without** a backdrop leaves the page reachable, by pointer and keyboard alike. An open **`app_header` dropdown** covers the page the same way, header included (0.59, RFC-124). The engine sees the open dropdown in the tree, so no empty `header_menu` is needed, and the dropdown floats above the page, anchored to its trigger. **The pointer follows the same rule** (the row above). Toasts stay reachable (Law 6). Independent of whether the modal has a close sink. **Inside an open snora menu (0.60, RFC-123),** ↓ ↑ Home End move between its items while focus is on its trigger, on an item, or nowhere. An arrow it answers is captured, and the application never receives it. An arrow it does not answer goes on as if no menu were open. Guarded in `crates/snora/tests/modal_keyboard.rs` and `menu_arrows.rs` |
-| Keyboard dismissal (Escape) | yes: the overlay's escape message, or else its click-outside close message (Law 7; the escape field from 0.57) |
+| **Keyboard blocking** (what Tab and Enter reach) | **yes, from 0.55 (RFC-119).** Everything beneath the topmost backdrop is out of the keyboard's reach: no focus target, no key press, no text input, and no overlay of its own drawn above it. With a modal up, that is the skeleton and any menu. With a menu up **and** its backdrop (`on_close_menus`), it is the skeleton. A menu **without** a backdrop leaves the page reachable, by pointer and keyboard alike. An open **`app_header` dropdown** or select covers the page the same way, header included (0.59, RFC-124), whether or not `on_close_menus` is set (0.78, RFC-164). **Its own title or trigger stays in reach:** it keeps its focus and its ring, and Enter on it closes the list. The engine sees the open dropdown in the tree, so no empty `header_menu` is needed, and the dropdown floats above the page, anchored to its trigger. **The pointer follows the same rule** (the row above). Toasts stay reachable (Law 6). Independent of whether the modal has a close sink. **Inside an open snora menu (0.60, RFC-123),** ↓ ↑ Home End move between its items while focus is on its trigger, on an item, or nowhere. An arrow it answers is captured, and the application never receives it. An arrow it does not answer goes on as if no menu were open. Guarded in `crates/snora/tests/modal_keyboard.rs` and `menu_arrows.rs` |
+| Keyboard dismissal (Escape) | yes: the overlay's escape message, or else its click-outside close message (Law 7; the escape field from 0.57). An open header menu or select with neither asks for itself (0.78) |
 | **Where focus goes** | **When a modal closes, focus returns to the control that had it**, unless the page now has a different number of controls, or the application has focused something itself. Then focus is wherever the application put it, or **nowhere** (not the first control): the next Tab starts from the top. **snora's own header menu titles and tab and side bar items** are found by their place and name instead, so the page's controls are not counted (0.69, `bars_keep_focus.rs`); an item renamed alone is still found; moved, gone, or renamed while others of its bar changed, nothing is focused. While the dim is up, a covered control shows no focus ring, and a covered `text_input` has no cursor; both come back on closing |
 | **The page's state** | **Kept.** Opening and closing a modal or a menu does not rebuild the page: scroll offsets, a text input's focus and text, and every widget's state survive. When the cover goes, the page scrolls only as far as it takes to show the control focus returns to (0.69, RFC-147). **A text input's cursor comes back at the end of its text**: the page's focus is set aside under the cover and given back by iced's `focus`, which moves the cursor to the end, and iced has no way to read where it was. Guarded in `modal_keyboard.rs` (`opening_and_closing_any_overlay_keeps_the_pages_state`), which also fails the day iced keeps the cursor. *(Corrected in 0.68: this said the cursor survives.)* |
-| Frame-level zone navigation | **yes, from 0.61 (RFC-126):** `snora::keyboard::focus_zone(cycle)`, routed by the application with `cycle_zones` (F6 / Shift+F6). It moves focus to the first control of the next or previous zone, counted from the zone that holds focus, and skips a zone with nothing to focus. **F6 lands only on a zone's own controls, never inside an open menu.** **Under a cover it does nothing:** a dialog, a sheet, a menu with its backdrop, an open `app_header` dropdown with a close message. That is this law's rule, since `Inert` hides the zones' controls. *(Until 0.61 this was a decision only (`next_zone`), which moved no focus and ignored a covering menu. It is deprecated, and removed in 0.64.0.)* |
+| Frame-level zone navigation | **yes, from 0.61 (RFC-126):** `snora::keyboard::focus_zone(cycle)`, routed by the application with `cycle_zones` (F6 / Shift+F6). It moves focus to the first control of the next or previous zone, counted from the zone that holds focus, and skips a zone with nothing to focus. **F6 lands only on a zone's own controls, never inside an open menu.** **Under a cover it does nothing:** a dialog, a sheet, a menu with its backdrop, an open `app_header` dropdown or select. That is this law's rule, since `Inert` hides the zones' controls. *(Until 0.61 this was a decision only (`next_zone`), which moved no focus and ignored a covering menu. It is deprecated, and removed in 0.64.0.)* |
 | Tab inside an open modal | **bounded (RFC-119):** Tab moves through the dialog, the sheet and the toasts, in that order. **It goes round** (0.78, RFC-163): past the last comes the modal's first control, and Shift+Tab goes the other way. This is what RFC-060 Q-1 called a strict trap. *(Until 0.78, nothing was focused for one press at each end.)* |
 
 ABDD is a **layout discipline**, not a complete accessibility or
@@ -248,7 +256,8 @@ message, or else its click-outside close message.
 |---|---|
 | a dialog or sheet, and a menu beneath | the modal's message (the top layer first) |
 | a menu | the menu's message |
-| an overlay with neither message | nothing |
+| a header menu or a select, with no `on_close_menus` | its own: `MenuCloseRequested`, `on_open_change(false)` (0.78) |
+| any other overlay with neither message | nothing |
 | nothing | nothing |
 
 `dismiss_on_escape`, the helper this section used to show, was deprecated in 0.57.0 and

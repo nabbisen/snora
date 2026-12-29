@@ -32,9 +32,8 @@
 //!
 //! Like [`render_menu`](crate::render_menu), **a select gets its ↓ ↑ Home End, its cover over the
 //! page and its click-outside only inside `snora::render`**; elsewhere it gets Tab, Enter, Space
-//! and Escape. And like a header's menu, **it is open when the application says so** and is closed
-//! by the one `on_close_menus` message an application gives the engine: with two selects, map it to
-//! "close whichever is open".
+//! and Escape. And like a header's menu, **it is open when the application says so**, and it asks to be
+//! closed itself (`on_open_change(false)`), for a click outside and for Escape.
 
 mod text_input;
 
@@ -1406,9 +1405,9 @@ impl<'a, Message: Clone + 'a> From<Slider<'a, Message>> for Element<'a, Message>
 ///
 /// **↓ ↑ Home End, the cover over the page and the click-outside work only inside
 /// `snora::render`** (or `snora::design::render`), as a header's menu does; elsewhere a select
-/// gets Tab, Enter, Space and Escape. **It is open when the application says so**, and it is
-/// closed by the one `on_close_menus` message the application gives the engine: with two
-/// selects, map that message to "close whichever is open".
+/// gets Tab, Enter, Space and Escape. A click outside publishes `on_open_change(false)`, with
+/// nothing to wire (RFC-164). Where the application sets the engine's `on_close_menus`, that is
+/// published instead: with two selects, map it to "close whichever is open".
 ///
 /// Made by [`select`] or `snora::design::select`. **It is open when the application says so**
 /// ([`opened`](Self::opened)), and says so back through [`on_open_change`](Self::on_open_change):
@@ -1491,7 +1490,7 @@ where
     }
 
     /// What opening and closing make: `true` from the trigger, Enter, Space and ↓, `false` from
-    /// Escape and from the trigger when open. Without it the select is disabled.
+    /// Escape, from a click outside and from the trigger when open. Without it the select is disabled.
     pub fn on_open_change(mut self, on_open_change: impl Fn(bool) -> Message + 'a) -> Self {
         self.on_open_change = Some(Rc::new(on_open_change));
         self

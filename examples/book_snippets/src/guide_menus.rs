@@ -40,7 +40,6 @@ use snora::{AppLayout, LayoutDirection, MenuAction, render, widget::app_header};
 #[derive(Debug, Clone)]
 enum Message {
     HeaderAction(MenuAction<MyMenuId, MyMenuItemId>),
-    CloseMenus,
 }
 
 fn view(state: &State) -> iced::Element<'_, Message> {
@@ -53,13 +52,9 @@ fn view(state: &State) -> iced::Element<'_, Message> {
         LayoutDirection::Ltr,
     );
 
-    // From 0.59 that is all: snora sees the open dropdown in the tree, covers the
-    // page beneath it, and publishes `CloseMenus` on a click outside or Escape.
-    let layout = AppLayout::new(state.body())
-        .header(header)
-        .on_close_menus(Message::CloseMenus);
-
-    render(layout)
+    // That is all: snora sees the open dropdown in the tree, covers the page beneath
+    // it, and sends `MenuCloseRequested` on a click outside or Escape (0.78).
+    render(AppLayout::new(state.body()).header(header))
 }
 // ANCHOR_END: menus_view
 
@@ -72,6 +67,7 @@ match action {
         // Toggle: same id closes; different id switches.
         state.active_menu = if state.active_menu == Some(id) { None } else { Some(id) };
     }
+    // A click outside, or Escape.
     MenuAction::MenuCloseRequested(_) => state.active_menu = None,
     MenuAction::MenuItemPressed { menu_id, menu_item_id } => {
         state.active_menu = None;            // close after pick

@@ -220,7 +220,8 @@ click-to-close behavior is driven by `on_close_modals` /
 `on_close_menus`. If `on_close_modals` is `None`, the dim still renders,
 without click-outside dismissal; if `on_close_menus` is `None`, the menu
 backdrop is omitted entirely. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said both
-layers still render.)*
+layers still render.)* A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
+it while they are open, and ask to be closed themselves (RFC-164).
 
 **Both paths dim at `44 %`.** `snora::design::render` composites the
 modal dim at `44 %` (`DIM_ALPHA`, RFC-065), and this `render` function's

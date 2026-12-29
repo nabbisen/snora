@@ -118,7 +118,10 @@ plan, L-8).
 |---|---|
 | an escape message (`.escape(Escape { modal, menu })`) | publishes it |
 | no escape message, but a click-outside close message (`on_close_modals`, `on_close_menus`) | publishes the close message |
-| neither | does nothing: the overlay's own close button is the way out |
+| neither, and it is an open header menu or select | asks for it to be closed: `MenuCloseRequested`, `on_open_change(false)` (0.78) |
+| neither, and it is anything else | does nothing: the overlay's own close button is the way out |
+
+For a header menu and a select, `escape.menu` counts only where `on_close_menus` is set too.
 
 An escape message lets an overlay close on Escape but **not** on a stray click outside,
 which is right for a destructive confirmation. A focused text field in a dialog takes the
@@ -137,7 +140,7 @@ yourself:
 | After | Focus |
 |---|---|
 | a modal closes | back to the control that had it, unless the page changed or you moved it. A header menu title or a tab or side bar item of snora's gets it back **even if the page changed** (0.69) |
-| a header menu with `on_close_menus` closes, by Escape or by an item chosen | back to its title, if the title had it, **however many controls the page has by then** (0.69) |
+| a header menu closes, by Escape or by an item chosen | back to its title, if the title had it, **however many controls the page has by then** (0.69) |
 | the focused control goes away (a chip removed, a notice dismissed, a toast closed) | its nearest neighbour in the same group: the next, or else the previous; otherwise nothing |
 | a control that keeps focus (`keeps_focus(id)`: a disclosure, a tree node) shows or hides others | **it keeps focus**, wherever it now is (0.66, RFC-137) |
 | a tab or a side bar item of snora's is pressed, and the view switches | **it keeps focus**, however many controls the new view has (0.69) |
@@ -398,7 +401,8 @@ no stop" are the ones every snora control has.
   width too, and the chevron was not drawn. Reported by aaai.
 - **The select's open state is yours,** as a header menu's is. Choosing publishes `on_select`
   only: close it there. **Its arrows, its cover and its click-outside-to-close work inside
-  `snora::render`**, through the one `on_close_menus` your application sets for every open menu.
+  `snora::render`, with nothing to wire:** a click outside publishes `on_open_change(false)`, as Escape does (0.78). Where your
+  application sets `on_close_menus`, that is published instead. In a dialog or a sheet, a click outside closes the list, and the dialog stays.
   Outside the engine, a select keeps Tab, Enter, Space and Escape.
 - **Slider values are `f32`.** The step is a hundredth of the range unless you set one.
 - **Their outline is darker than a chip's,** because a form control is drawn on a tinted row and

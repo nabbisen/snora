@@ -2,6 +2,7 @@
 
 **Status.** Accepted 2026-12-27 (owner): "Accepted as recommended." Q-1 as suggested: Unit 0 measures, and the final rule comes back to the owner. Unit 0: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
 **The final rule accepted 2026-12-28 (owner): "Accepted as recommended."** Unit 1: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit1-handoff.md`.
+**Landed 2026-12-29** (`2a32b862` to `0d418f48`), with the book.
 **Amended 2026-12-27 (architect),** by the check against the owner's principles: see A-1.
 
 **Raised.** By RFC-162's Unit 0, which measured what a press outside an open list does.
