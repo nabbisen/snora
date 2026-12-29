@@ -1,10 +1,9 @@
 //! RFC-103's **state** register for `snora-widgets`' own surfaces.
 //!
 //! RFC-093's register (`design::channel_register`) covers **variants** —
-//! that a `Tone` changes a style only through color. This one covers
+//! what a `Tone` changes: color, and a mark for a status. This one covers
 //! **states**: active, selected, open, disabled, leaf. The difference is
-//! in what each asserts. A variant register asserts that *only color*
-//! varies. A state register asserts that *something other than color*
+//! in what each asserts. A state register asserts that *something other than color*
 //! does, because a state a user must identify cannot be carried by hue
 //! alone (WCAG 1.4.1).
 //!

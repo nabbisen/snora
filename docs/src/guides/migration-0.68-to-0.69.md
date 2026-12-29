@@ -68,7 +68,7 @@ time, and it is pulled back into view after each message.
 
 `Tokens::soft_light()` and `Tokens::soft_dark()` are new, and **`Tokens::presets()` lists eight** (the two are
 appended, so the first six keep their positions). Body text is held between 4.5:1 and 13:1 on all three surfaces. No
-standard sets a ceiling; 13:1 is snora's, chosen so that Soft is clearly softer than Standard (16.9 to 17.8:1).
+standard sets a ceiling; 13:1 is snora's, chosen so that Soft is clearly softer than Standard (16.4 to 17.8:1).
 
 To let the reader choose, store an `Appearance { scheme, contrast }` (`Scheme::Light`/`Dark`, `ContrastLevel`
 `Soft`/`Standard`/`Enhanced`/`High`) and call `Appearance::tokens()`. The starter's Settings tab is the recipe: two

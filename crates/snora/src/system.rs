@@ -25,7 +25,8 @@
 //! assert_eq!(SystemAppearance::default().resolve(DEFAULT), DEFAULT);
 //! ```
 //!
-//! In an application, the subscription and the one line that uses its items:
+//! In an application, the subscription and the one line that uses its items (not compiled here: `Message` and `self` are your
+//! application's; the book's [System appearance](https://nabbisen.github.io/snora/guides/system-appearance.html) has the whole of it):
 //!
 //! ```ignore
 //! fn subscription(&self) -> Subscription<Message> {

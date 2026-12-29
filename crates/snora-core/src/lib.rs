@@ -25,11 +25,8 @@
 //!
 //! # Non-goals
 //!
-//! * **No trait-driven rendering.** Earlier drafts of snora exposed a
-//!   `PageContract` trait that declared `view`, `dialog`, `toasts`, etc.
-//!   In practice the render engine did not consume the non-`view` methods,
-//!   forcing users to plumb them manually. v0.4 drops the trait and keeps
-//!   all overlay state as plain fields on [`AppLayout`].
+//! * **No trait-driven rendering.** An application does not implement a page
+//!   trait: every slot and every overlay is a plain field on [`AppLayout`].
 //!
 //! * **No user-extensible close hooks.** Closing an overlay is the layout's
 //!   concern, not each overlay's: a press outside publishes

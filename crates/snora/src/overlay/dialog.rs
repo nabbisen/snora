@@ -10,9 +10,7 @@ use snora_core::Dialog;
 use snora_interaction::{ScrollKeys, SheetMeasure, scrolling_layer};
 
 /// Style for the dialog's card wrapper (RFC-039). `None` (the default,
-/// unstyled path) centers `dialog.content` with no card at all — this is
-/// [`crate::render::render`]'s exact pre-RFC-039 behavior, preserved
-/// unchanged. `Some` (the `design`-gated path, see
+/// unstyled path) centers `dialog.content` with no card at all. `Some` (the `design`-gated path, see
 /// [`crate::design::render::render`]) wraps the content in a token-styled
 /// container before centering it.
 pub(crate) struct DialogCardStyle {

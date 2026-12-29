@@ -10,9 +10,8 @@
 //!   not a Tab stop, takes no press and has no hover or pressed state, and it is
 //!   drawn at full contrast, as an unselected chip at rest.
 //!
-//! Every **control** on a chip is **focusable** (RFC-116), and a tag is not a
-//! control: they are `control`s,
-//! not iced buttons, and iced 0.14's `button` registers no focus target.
+//! Every **control** on a chip is **focusable** (RFC-116): each is a snora
+//! `control` and not an iced button, which registers no focus target. A tag has none.
 //! Tab reaches the label and, on a removable chip, the remove button, (`render`
 //! answers the key; `snora::keyboard::answer_tab` is for a window that holds more); Enter
 //! and Space press the focused one and publish the message a click

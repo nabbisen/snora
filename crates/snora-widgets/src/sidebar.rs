@@ -75,8 +75,7 @@ const _: () = assert!(
 /// The widest rail of the 36 measured is 196px — `Beside`, the workbench's
 /// four names, at x2.0 — so 240 cuts nothing any example asks for, and
 /// leaves a name about 14 characters long on one line at the largest of
-/// those sizes. The figures are in RFC-114's review request, under
-/// `evidence/unit2-width-measurement.md`.
+/// those sizes (RFC-114).
 const LABELLED_RAIL_MAX_WIDTH: f32 = 240.0;
 
 // A cap below the icon rail's own width would make a labelled rail

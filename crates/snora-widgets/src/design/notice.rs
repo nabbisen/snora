@@ -1,7 +1,7 @@
 //! Notice primitive for Snora Design (RFC-032).
 //!
-//! A notice is a behavior-light status banner. It communicates information,
-//! success, warning, danger, or info to the user and may carry an optional
+//! A notice is a behavior-light status banner. It communicates a neutral,
+//! accent, info, success, warning or danger message to the user and may carry an optional
 //! action button and dismiss button. The application owns all state —
 //! whether the notice is visible, dismissed, or acted upon.
 //!
@@ -29,9 +29,9 @@
 //!   stop and no press. **On by default.** [`Notice::mark`](crate::design::notice::Notice::mark)`(false)`
 //!   is for an application that already supplies its own non-color channel, and only for that.
 //! - Tone colors all pass WCAG AA contrast (verified in `snora-design` tests).
-//! - The focus ring is drawn by the control, from `Tokens::focus`, in
-//!   whichever of that color or black and white clears 3:1 against the
-//!   notice's own fill, `palette.surface`, whatever the notice is placed on.
+//! - The focus ring is drawn by the control, with the width and offset of
+//!   `Tokens::focus`, in `palette.focus`, or in black or white where that does not
+//!   hold 4.5:1 against the notice's own fill, `palette.surface`.
 //! - The dismiss button shows `"×"` in every build, the same glyph as the
 //!   removable chip (RFC-100, RFC-139).
 //!   [`Notice::dismiss_tooltip`](crate::design::notice::Notice::dismiss_tooltip)

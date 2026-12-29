@@ -12,9 +12,8 @@
 //!
 //! # What this is not
 //!
-//! * **Not a key binding.** Snora does not claim Tab or Shift+Tab: Tab already means "next control"
-//!   to iced and to every application with a form. The recommended binding is **F6 / Shift+F6**,
-//!   through `snora::keyboard`.
+//! * **Not a key binding.** The recommended binding is **F6 / Shift+F6**, through `snora::keyboard`.
+//!   Tab is not a zone key: it already means "next control", and `snora::render` answers it so.
 //! * **Not event capture.** No subscription is installed by this crate or by `snora`.
 //! * **Not modal focus trapping.** A modal's contents are an application-supplied `Node`.
 

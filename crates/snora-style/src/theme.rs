@@ -9,73 +9,40 @@
 //! discard the WCAG AA guarantee `snora-design`'s own contrast tests already
 //! establish.
 //!
-//! # Base tiers vs. derived tiers (round-1/round-2 corrections)
+//! # Base tiers and derived tiers
 //!
-//! An earlier revision made every tier of every semantic set (`base`,
-//! `weak`, `strong`) identical, reasoning that `snora-design` has no
-//! weak/strong token variants so exact fidelity could only be satisfied by
-//! collapsing them. That was wrong: iced's stock widgets key interaction
-//! state off these tiers — `button::primary` reads `primary.base` at rest
-//! and `primary.strong` on hover (`iced_widget-0.14.2/src/button.rs:600,605`)
-//! — so a collapsed theme silently removes all hover/pressed feedback from
-//! every stock button, which is worse than iced's own default theme.
+//! **Base** tiers equal their source token role *exactly*. **Derived** tiers
+//! (`weak`, `strong`, and the `Background` sub-tiers) are computed by a
+//! deterministic transform, `shift_away_from`, and their *text* stays the
+//! token's own paired foreground.
 //!
-//! The corrected rule: **base** tiers equal their source token role
-//! *exactly* (proving iced's heuristic never ran). **Derived** tiers
-//! (`weak`, `strong`, and the eight `Background` sub-tiers) are computed by
-//! a deterministic transform, `shift_away_from` — built as `Pair` struct
-//! literals so the *text* color is never routed through `Pair::new`'s
-//! `readable()` heuristic; it stays fixed at the token's own paired
-//! foreground.
+//! The tiers are not all the same color, because iced's stock widgets key
+//! interaction state off them: `button::primary` reads `primary.base` at rest
+//! and `primary.strong` on hover (`iced_widget-0.14.2/src/button.rs:600,605`).
+//! Identical tiers would remove hover and pressed feedback from every stock
+//! button.
 //!
 //! `shift_away_from` uses iced's own public [`iced::theme::palette::lighten`]
-//! / [`iced::theme::palette::darken`], but its direction depends on *which*
-//! call site is asking — this is `shift_away_from`'s `reference`
-//! parameter, and the two derivations below use it differently on purpose.
+//! and [`iced::theme::palette::darken`]. Its direction differs between the two
+//! derivations, on purpose:
 //!
-//! For semantic sets (`derive_tiers` — `weak`/`strong` of `primary`,
-//! `secondary`, `success`, `warning`, `danger`), the direction comes from
-//! the *fixed paired text*'s darkness, not the base color's own (unlike
-//! iced's own [`iced::theme::palette::deviate`]). This guarantees each
-//! derived tier's contrast against that text *widen* from `base`'s wherever
-//! there is room to move: moving the color further from the text's own tone
-//! can only widen the luminance gap. **At a luminance extreme there is no
-//! room, and the clamp fallback below moves the other way**: `high_contrast_dark`'s
-//! `secondary` goes 21.00, 20.91 (`weak`), 19.67 (`strong`), still far above AA.
-//! What is guaranteed, and tested, is that every derived tier clears AA against
-//! its text. Two unsafe alternatives were tried and rejected
-//! empirically during development, not by inspection: mixing `weak`
-//! toward `background` (iced's own `Primary::generate` shape) degenerates
-//! to `base` unmodified whenever `background` happens to equal the seed
-//! color — both high-contrast presets deliberately do
-//! (`surface == background`) — and even where it doesn't collapse, a 0.4
-//! wash toward a white/black background dropped one preset's contrast to
-//! 2.04:1; plain `deviate` (direction from the *base color's* own
-//! darkness) held for most cases but still dropped one preset's `success`
-//! tier to 4.40:1, just under the 4.5 AA floor. Text-relative direction
-//! removed both failures without per-preset tuning — see `theme/tests.rs`.
-//!
-//! For `Background` (`derive_background`), the direction instead comes
-//! from the seed color's *own* darkness — matching `deviate` exactly. An
-//! earlier revision (round 2) used the text-relative rule here too, which
-//! was wrong (R-3, round-2 review): in the `dark` preset, a dark-but-not-
-//! extreme background paired with light text picked "darken" as the
-//! contrast-increasing direction, so every background tier darkened from
-//! an already near-black background — invisible borders, since iced reads
-//! `background.strong` as a border color
-//! (`iced_widget-0.14.2/src/checkbox.rs:574,581`; a button reads it as
-//! its pressed fill). `Background` tiers are compared against each
-//! other (borders vs. adjacent surfaces), not against text, so the
-//! text-relative guarantee that helps semantic sets does not apply and
-//! only picked the wrong direction. Two independent signals confirmed the
-//! fix: `dark`'s own `border` token is lighter than its `background`
-//! (the token set's own intent, contradicted by the old direction), and
-//! `high_contrast_dark` only ever looked correct by accident, via its
-//! pure-black background forcing the clamp fallback.
-//!
-//! These two derivations are deliberately inconsistent with each other —
-//! see `derive_tiers`'s doc comment for why that's a flagged choice, not
-//! an oversight.
+//! - **Semantic sets** (`weak` and `strong` of `primary`, `secondary`,
+//!   `success`, `warning`, `danger`) move away from the **paired text**'s tone,
+//!   because their job is the legibility of the text painted on them. That
+//!   widens the contrast wherever there is room. At a luminance extreme there is
+//!   none and the shift goes the other way: `high_contrast_dark`'s `secondary`
+//!   goes 21.00, 20.91 (`weak`), 19.67 (`strong`). What is guaranteed, and
+//!   tested, is that every derived tier clears AA against its text. Two simpler
+//!   rules do not hold that: mixing toward `background` (iced's own
+//!   `Primary::generate`) collapses `weak` to `base` where the two are the same
+//!   color, and drops one preset to 2.04:1; iced's
+//!   [`iced::theme::palette::deviate`] drops one `success` tier to 4.40:1.
+//! - **`Background`** tiers move away from the **seed color's own** tone, as
+//!   `deviate` does, because they are compared with each other and not with text:
+//!   iced reads `background.strong` as a border color
+//!   (`iced_widget-0.14.2/src/checkbox.rs:574,581`). In the `dark` preset the
+//!   text-relative rule would darken every tier from an already near-black page,
+//!   and the borders would be invisible.
 //!
 //! # The 18 → 6 mapping
 //!
@@ -89,21 +56,16 @@
 //!   **11 of the 18 roles** (the seven below are not read);
 //!   `Extended` is not `#[non_exhaustive]`, so a future iced field addition
 //!   is a compile error here, not a silent default.
-//! - `secondary` has no corresponding token role (round-1 correction:
-//!   originally mapped to `info`/`info_text`, which is wrong — iced derives
-//!   `Secondary` from `background`+`text` as a **neutral** set, not a
-//!   semantic accent (`iced_core-0.14.0/src/theme/palette.rs:403`); mapping
-//!   it to `info` rendered every stock secondary control in the info hue).
-//!   Now derived from `surface`/`text_primary`, the neutral family, matching
-//!   iced's own derivation shape.
+//! - `secondary` has no corresponding token role. iced derives `Secondary` from
+//!   `background` and `text` as a **neutral** set, not a semantic accent
+//!   (`iced_core-0.14.0/src/theme/palette.rs:403`), so it is derived here from
+//!   `surface` and `text_primary`, the neutral family.
 //! - **Seven roles are not represented in the emitted theme at all:**
 //!   `surface_raised`, `text_secondary`, `text_muted`, `border`, `info`,
-//!   `info_text` and `focus`. `border` was tried as an
-//!   eighth background-fill tier and reverted: in `high_contrast_light` it
-//!   is bitwise identical to `text_primary` (both pure black), so pairing
-//!   it as a background emitted invisible black-on-black text — caught by
-//!   the contrast tests exactly as intended, not shipped. Applications
-//!   needing these seven roles read `tokens.palette` directly.
+//!   `info_text` and `focus`. (`border` cannot be a background tier: in
+//!   `high_contrast_light` it is the same black as `text_primary`, so text on
+//!   it would be invisible.) Applications needing these seven roles read
+//!   `tokens.palette` directly.
 //!
 //! # `is_dark`
 //!
@@ -145,28 +107,22 @@ const BACKGROUND_FIXED_SHIFT_AMOUNTS: [f32; 6] = [0.03, 0.07, 0.10, 0.125, 0.175
 /// its own seed. iced's stock widgets read `Background.strong` as a
 /// border/separator color compared against the adjacent surface, not as
 /// a text background (`iced_widget-0.14.2/src/button.rs:700,721`,
-/// `checkbox.rs:574,581`, `rule.rs:308`, `slider.rs:687`, and others) — a
-/// gap the fidelity/text-contrast test suite couldn't catch, since it
-/// only checks each tier's color against its own paired text (R-3,
-/// round-2 review).
+/// `checkbox.rs:574,581`, `rule.rs:308`, `slider.rs:687`, and others), so
+/// checking each tier against its own paired text does not cover it.
 ///
 /// `1.5` is a modest, clearly-nonzero visibility bar — deliberately below
 /// WCAG SC 1.4.11's full `3.0` non-text-contrast threshold for arbitrary
-/// UI component boundaries. Reaching `3.0` uniformly would require
-/// growing the shift amount for presets that already clear a reasonable
-/// bar (`light`, `dark`, `high_contrast_light` all sit at `1.5`–`1.6` at
-/// the original, unmodified amount), widening this change's blast radius
-/// well past the defect actually found — a single extreme preset
-/// (`high_contrast_dark`'s pure-black background) failing outright.
+/// UI component boundaries. Reaching `3.0` uniformly would mean a larger
+/// shift for presets that already clear a reasonable bar (`light`, `dark`
+/// and `high_contrast_light` sit at `1.5`–`1.6` at the starting amount).
 const BORDER_CONTRAST_FLOOR: f32 = 1.5;
 
 /// Step size for [`background_strong_color`]'s search.
 const BORDER_SEARCH_STEP: f32 = 0.01;
 
-/// Starting shift amount for `Background.strong` — identical to the fixed
-/// amount used before the R-3 fix, and to [`STRONG_SHIFT_AMOUNT`] (same
-/// magnitude, unrelated purpose — kept as a separate constant so a future
-/// change to one doesn't silently change the other).
+/// Starting shift amount for `Background.strong`. The same magnitude as
+/// [`STRONG_SHIFT_AMOUNT`] with an unrelated purpose, so a constant of its
+/// own: a change to one must not silently change the other.
 const BACKGROUND_STRONG_START_AMOUNT: f32 = 0.15;
 
 /// Shifts `color` by `amount`, choosing lighten-vs-darken from
@@ -174,13 +130,11 @@ const BACKGROUND_STRONG_START_AMOUNT: f32 = 0.15;
 ///
 /// `reference` is a separate parameter, not always `color` itself, because
 /// the two call sites need different notions of "away from": [`derive_tiers`]
-/// passes the tier's *fixed paired text* as `reference` (round-1/R-1 fix —
-/// this is the property that widens a derived tier's contrast against that
+/// passes the tier's *fixed paired text* as `reference` (this is the property that widens a derived tier's contrast against that
 /// text from `base`'s wherever there is room, since moving `color` further
 /// from `reference`'s tone widens the luminance gap; at a luminance extreme the
 /// fallback below moves the other way, and the gap narrows a little).
-/// [`derive_background`] instead passes `color` as its own `reference`
-/// (round-2/R-3 fix), matching [`iced::theme::palette::deviate`]'s
+/// [`derive_background`] instead passes `color` as its own `reference`, matching [`iced::theme::palette::deviate`]'s
 /// direction exactly — see that function's call site for why a
 /// text-relative direction was wrong there.
 ///
@@ -210,20 +164,13 @@ fn shift_away_from(color: iced::Color, reference: iced::Color, amount: f32) -> i
 /// through [`Pair::new`] — this is the property that keeps the emitted
 /// foreground exactly the token's verified paired role.
 ///
-/// **Flagged choice (R-3, round-2 review):** unlike [`derive_background`],
-/// this keys `shift_away_from`'s direction off `text`, not off
-/// `base_color` itself — i.e. it deliberately does *not* match
-/// [`iced::theme::palette::deviate`]'s direction here, even though
-/// `derive_background` now does. Kept because every semantic tier's job
-/// *is* legibility of `text` painted on top of it — unlike `Background`,
-/// whose tiers are read as border/fill colors compared against each
-/// other, not against text. A `deviate`-style, color's-own-darkness
-/// direction was tried for these tiers during the R-1 fix and measured a
-/// real AA failure (`light`'s `success.weak` at 4.40:1, see `theme/
-/// tests.rs`); text-relative direction is what removed it, and nothing
-/// about the R-3 background finding changes that — the two derivations
-/// solve different problems and inconsistency between them is intentional,
-/// not an oversight.
+/// **On purpose unlike [`derive_background`]:** this keys
+/// `shift_away_from`'s direction off `text`, not off `base_color` itself,
+/// so it does *not* match [`iced::theme::palette::deviate`]'s direction.
+/// Every semantic tier's job *is* the legibility of `text` painted on it,
+/// while `Background`'s tiers are border and fill colors compared with each
+/// other. `deviate`'s direction here gives a real AA failure (`light`'s
+/// `success.weak` at 4.40:1, see `theme/tests.rs`).
 ///
 /// **No tier is stronger against the page than the body text** (RFC-144 step 1): `ceiling` is the page and the contrast
 /// `text_primary` has against it, and a shifted tier that would be further from the page than that is mixed back toward `base_color`
@@ -306,20 +253,11 @@ fn held_to(color: iced::Color, base: iced::Color, ceiling: Ceiling) -> iced::Col
 ///
 /// The shift direction is keyed off `seed` itself (`reference == color` in
 /// [`shift_away_from`]), matching [`iced::theme::palette::deviate`] exactly
-/// — **not** off `text`, unlike [`derive_tiers`]. R-3 (round-2 review):
-/// keying off `text` picked the wrong direction whenever a preset's
-/// background is dark-but-not-extreme with light text (`dark`: background
-/// `rgb(0.0588, 0.0706, 0.0863)`, `is_dark(text) == false` → every tier
-/// *darkened from an already near-black background*, and the clamp
-/// fallback never fired because `darken` still succeeded — it just kept
-/// succeeding in the wrong direction). Two independent signals confirmed
-/// this was wrong, not merely different: `dark`'s own `border` token
-/// (`rgb(0.169, 0.192, 0.227)`) is *lighter* than `background`, so the
-/// token set's own intent is "borders lighten in dark mode," the opposite
-/// of what the text-relative rule produced; and `high_contrast_dark`
-/// (pure-black background) only ever looked correct because its extremity
-/// forced the clamp fallback to fire — the right result via an accidental
-/// route, not a general one. Background tiers pair with `text_primary` for
+/// — **not** off `text`, unlike [`derive_tiers`]. Keying off `text` picks
+/// the wrong direction where the background is dark but not extreme, with
+/// light text: in `dark` every tier would *darken from an already
+/// near-black background*, while the preset's own `border` token is
+/// *lighter* than its `background`. Background tiers pair with `text_primary` for
 /// legibility, but their *primary* visual job (per
 /// `iced_widget-0.14.2/src/button.rs:700,721` and
 /// `checkbox.rs:574,581`, which read `background.strong` as a border
@@ -395,8 +333,7 @@ pub(crate) fn background_weak(tokens: &Tokens) -> iced::Color {
 ///
 /// Deterministic and preset-agnostic: the same function runs for every
 /// preset, with no per-preset constant. Wherever step 1 clears the floor
-/// (all six presets, and every grey), the output is the one the search
-/// returned before steps 2 and 3 existed. For `light`, `dark` and
+/// (every preset, and every grey), steps 2 and 3 are not reached. For `light`, `dark` and
 /// `high_contrast_light` the starting amount already clears it and this
 /// returns on the first iteration; a background at or very near a
 /// luminance extreme (`high_contrast_dark`'s pure black) needs the amount
@@ -468,10 +405,9 @@ fn stronger_pole_of(seed: iced::Color) -> iced::Color {
 /// so [`contrast_ratio`] — which only operates on that type — can check
 /// [`background_strong_color`]'s result against its own seed.
 ///
-/// Local and intentionally not exported: `snora-widgets`' one committed
-/// style-bridge converter, `to_iced_color`, only goes the other direction
-/// (a round-1 decision — no reverse converter existed in production). This
-/// is purely an internal derivation detail, not a second public bridge.
+/// Local and intentionally not exported: this crate's one public converter,
+/// [`to_iced_color`], goes the other direction only. This is an internal
+/// derivation detail, not a second public bridge.
 fn to_sn_color(color: iced::Color) -> snora_design::Color {
     snora_design::Color::rgba(color.r, color.g, color.b, color.a)
 }

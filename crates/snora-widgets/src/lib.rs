@@ -14,7 +14,7 @@
 //! evolve independently of widget visuals. Applications normally do
 //! **not** depend on `snora-widgets` directly. With its `widgets` feature
 //! (the default), `snora` re-exports the chrome builders as `snora::widget`,
-//! the five form controls at its root, `direction`, `style` and `lucide` as
+//! the six form controls at its root, `direction`, `style` and `lucide` as
 //! `snora::direction`, `snora::style` and `snora::lucide`, and the `design`
 //! module's widgets under `snora::design`.
 //!
@@ -66,7 +66,7 @@ mod chrome_button_border_tests;
 ///
 /// Available when the `design` feature is enabled. Provides the
 /// token-styled prefab widgets: `button`, `card`, `notice`, `chip`,
-/// `progress`, the five form controls (`form`), and the chrome (`widget`).
+/// `progress`, the six form controls (`form`), and the chrome (`widget`).
 /// Each is styled from the tokens through [`snora_style`] internally. **The iced style
 /// bridge itself is [`snora_style`], not this module** — see this
 /// module's own doc comment for the full boundary.

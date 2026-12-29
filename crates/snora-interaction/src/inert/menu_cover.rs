@@ -90,7 +90,9 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     ///
     /// - **the keyboard does not reach it** and its focus targets are hidden, exactly as
     ///   under a modal (RFC-119), and the focus it held is set aside and comes back when
-    ///   the menu closes;
+    ///   the menu closes. **The trigger of the open list is the exception** (RFC-164): it
+    ///   keeps its focus and its ring, Tab reaches it, and Enter or Space on it reach it;
+    ///   F6 does not land on it;
     /// - **the pointer does not reach it either**: a press that the menu did not take
     ///   closes the menu and goes no further, and the page gets no cursor at all, so no
     ///   hover, no pointer cursor, and a tooltip already showing goes away;
@@ -110,9 +112,8 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     /// stay above the menu. A `pick_list`'s open list is one: an application would have to
     /// open the menu from its own code while the list is open, since a press anywhere else
     /// closes the list first. Overlays that need the pointer (a tooltip) go on their own,
-    /// because the page is given none. This is a literal exception to "nothing from a covered
-    /// layer floats above what covers it" for a menu (never for a modal), recorded here by
-    /// the architect's ruling.
+    /// because the page is given none. So "nothing from a covered layer floats above what covers it" has
+    /// this one exception for a menu, and none for a modal.
     ///
     /// # When it looks
     ///

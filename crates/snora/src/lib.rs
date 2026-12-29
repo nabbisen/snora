@@ -7,7 +7,7 @@
 //! the `design` feature, `design::render` and `design::responsive_render` draw
 //! the same from tokens. With the `widgets` feature (the default) it also
 //! re-exports the prefab `iced::Element` builders of the [`snora-widgets`]
-//! crate, as `snora::widget`, and the five form controls.
+//! crate, as `snora::widget`, and the six form controls.
 //!
 //! # Layering
 //!
@@ -86,7 +86,7 @@
 //! # The `README.md` quick start
 //!
 //! This exact block is `README.md`'s own "Quick start" section — kept
-//! byte-identical on purpose (F-23, RFC-089) so it is compile-checked
+//! byte-identical on purpose, so that it is compile-checked
 //! here instead of only looking correct. If you change one, change the
 //! other.
 //!
@@ -211,7 +211,7 @@ pub use snora_widgets::style;
 #[cfg(feature = "widgets")]
 pub mod widget;
 
-/// The five form controls the keyboard can reach (RFC-134), **and the text input (from 0.74)**, on the engine path: colored
+/// The six form controls the keyboard can reach (RFC-134; the text input from 0.74), on the engine path: colored
 /// by the host's iced theme. `snora::design::{checkbox, toggler, radio_group, select, slider, text_input}` are the same, drawn
 /// from the tokens.
 ///
@@ -258,7 +258,7 @@ pub use snora_widgets::lucide;
 /// **With `widgets` as well** (the default): the prefab builders drawn from
 /// the tokens under `design::widget`, the primitives [`design::button`],
 /// [`design::card`], [`design::notice`], [`design::chip`] and
-/// [`design::progress`], and the five form controls.
+/// [`design::progress`], and the six form controls.
 ///
 /// # Keyboard focus: snora's controls have it, iced's `button` does not
 ///

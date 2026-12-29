@@ -33,10 +33,8 @@ use crate::tag::{Role, Tag, TagReport};
 /// Runtime rather than test-only: RFC-115's rule has to hold at layout
 /// time, not only in a suite.
 ///
-/// **Not pinned by `scripts/check-wcag-floors.sh`** — an earlier version
-/// of this comment said it was, and it was not. That script pins
-/// `AA_TEXT`, `NON_TEXT_MIN`, `FOCUS_MIN` and `TEXT_SIZE_MIN` only, and
-/// this number has copies it does not see (the toast's
+/// `scripts/check-wcag-floors.sh` does **not** pin it, and
+/// this number has copies (the toast's
 /// `CLOSE_TARGET_MIN`, and the test mirrors).
 pub(crate) const MIN_TARGET: f32 = 24.0;
 
@@ -74,7 +72,7 @@ const PRESSED_RING_INSET: f32 = 3.0;
 const PRESSED_RING_INSET_TIGHT: f32 = 1.0;
 
 /// The padding a ring at [`PRESSED_RING_INSET`] needs on every side: the ring and its inset are 5 px, and the padding of the
-/// buttons (5 px) is the one that has just that room. The owner's ruling (2026-12-23) puts the line at 4.5.
+/// buttons (5 px) is the one that has just that room. The line is at 4.5.
 const PRESSED_RING_ROOM: f32 = 4.5;
 
 /// **The ring's corner radius for a style corner `corner` at `inset`:** the style's radius less the inset, never under 0 (RFC-151,
@@ -416,8 +414,7 @@ impl Focusable for State {
 ///   color appears when the pointer arrives and not when something
 ///   else next redraws the window;
 /// - **a control with no handler is disabled, and is not a focus
-///   target**: reaching a control that does nothing is the confusion
-///   the owner's rule forbids;
+///   target**: Tab never stops on something that does nothing;
 /// - **it is at least `max(24, 1.5 x its text, the minimum-target
 ///   token)`** in both directions, with its content centred in whatever
 ///   the floor adds (RFC-115's amendment): see [`Control::min_target`] and
@@ -610,8 +607,7 @@ impl<'a, Message> Control<'a, Message> {
 
     /// Publish `message` when pressed, or — for `None` — **disable the
     /// control**: it ignores the pointer and the keyboard, and is not a
-    /// focus target. Reaching a control that does nothing is the
-    /// confusion the owner's rule forbids.
+    /// focus target.
     #[must_use]
     pub fn on_press_maybe(mut self, message: Option<Message>) -> Self {
         self.on_press = message.map(OnPress::Direct);
@@ -822,7 +818,7 @@ impl<Message> Control<'_, Message> {
 /// **Not for applications:** public because `snora-widgets`' text input, the one focus target that is not a [`Control`], holds the
 /// same rule, and the two cannot differ.
 ///
-/// **One pixel is the bound** (the review of RFC-159 Unit 0): a control that is a sliver of 1 to 2 px is still a target, as it was; a
+/// **One pixel is the bound** (RFC-159): a control that is a sliver of 1 to 2 px is still a target, as it was; a
 /// pixel is the least that can be pressed. The rule is the control's own size after layout, never the room it was offered: a control
 /// scrolled out of view has its size, and is none of this.
 pub fn has_no_size(bounds: Rectangle) -> bool {
@@ -933,11 +929,10 @@ where
 
     /// Registers as a focus target — **if it can be pressed.**
     ///
-    /// The registration is what `button` does not do, and the whole
-    /// reason Tab cannot reach a snora control today. A control with no
-    /// handler does not register: Tab would land on it and show a ring
-    /// around something that does nothing, which is the confusion the
-    /// owner's rule forbids.
+    /// The registration is what iced's `button` does not do, and why Tab
+    /// reaches a snora control. A control with no handler does not
+    /// register: Tab would land on it and show a ring around something
+    /// that does nothing.
     fn operate(
         &mut self,
         tree: &mut Tree,

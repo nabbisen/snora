@@ -2,7 +2,7 @@
 //! the control the keyboard is on is, **as a reader sees it** (the scroll areas and the window cut it). The stack reads it when it is
 //! laid out. `Watch` changes nothing else: it hands every call to its content.
 //!
-//! **The place is kept in the widget's state** (Unit 0, 2.4): [`ControlSeen`] is a mailbox the view makes anew each time it is built, and a
+//! **The place is kept in the widget's state**: [`ControlSeen`] is a mailbox the view makes anew each time it is built, and a
 //! mailbox that began empty would send the stack home for a frame after every rebuild. `Watch` keeps the place in its own state, and
 //! fills each new mailbox from it before the layout runs.
 //!

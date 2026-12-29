@@ -1,4 +1,4 @@
-//! A pointer target that is **not** a focus target, grown to the control floor (0.68, orbok 2026-11-30).
+//! A pointer target that is **not** a focus target, grown to the control floor (0.68).
 //!
 //! # Why it exists
 //!

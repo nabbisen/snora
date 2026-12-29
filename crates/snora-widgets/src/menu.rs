@@ -1,9 +1,12 @@
 //! Render a [`snora_core::Menu`] into an `iced::Element`.
 //!
-//! A menu renders as a column: the trigger button on top, and — if the
-//! menu is currently active — the item list below. The engine installs
-//! the click-outside backdrop at the application level, so this widget
-//! only paints the menu's own surface.
+//! A menu is a trigger button and, while it is active, its list of items. A
+//! header's menu floats the list as an overlay anchored to the trigger; a menu
+//! in a layer of its own (the context menu) draws it below the trigger.
+//!
+//! **An open list asks to be closed itself**: inside `snora::render`, a press
+//! outside it and Escape publish [`MenuAction::MenuCloseRequested`], unless the
+//! application set a message of its own for them.
 
 use std::fmt::Debug;
 
@@ -69,7 +72,8 @@ impl MenuGeometry {
 /// Render a single menu (header button + dropdown when active).
 ///
 /// `on_action` is called for every interaction and must map the resulting
-/// [`MenuAction`] into the application's message type. A plain function
+/// [`MenuAction`] into the application's message type, including
+/// [`MenuAction::MenuCloseRequested`], on which the application closes the menu. A plain function
 /// item works well here because it has a zero-sized `'static` type and
 /// can be passed by reference.
 ///

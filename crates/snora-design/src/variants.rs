@@ -4,11 +4,6 @@
 //!
 //! # Which of these anything actually reads
 //!
-//! Checked 2026-09-02, not inherited — the previous version of this comment
-//! said these enums are *"reused across buttons, chips, notices, and
-//! progress"*, and that was true of none of those four surfaces in the way it
-//! implied:
-//!
 //! | Enum | Read by |
 //! |---|---|
 //! | [`Tone`] | `snora_widgets::design::notice`, and `progress` via `snora_style::progress::toned`. **Not** buttons or chips — neither takes it. |

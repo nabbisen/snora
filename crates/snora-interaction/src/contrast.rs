@@ -1,4 +1,4 @@
-//! **The readable-color rule, once** (RFC-122 Unit 1, review 3.4).
+//! **The readable-color rule, once** (RFC-122).
 //!
 //! Until 0.57 this rule lived twice, byte for byte: in `snora::toast` (RFC-111, for
 //! the toast's own text) and in `snora_widgets::style` (RFC-114 Unit 3b, for the

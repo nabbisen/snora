@@ -104,15 +104,9 @@ pub fn control<'a, Message: Clone + 'a>(
 /// heuristically-corrected colors for the contrast-tested ones the preset
 /// guarantees. See [`theme`] for the full mapping and usage example.
 ///
-/// Reaches [`snora_style`] directly (RFC-055 round 2) — available
-/// whenever `design` is enabled, independent of `widgets`, matching
-/// [`style`] above. Not `widgets`-gated: `theme.rs` imports nothing
-/// from the widget layer either (it styles *stock* iced widgets —
-/// `text_input`, `pick_list`, `scrollable` — not snora's own prefab
-/// ones), and the one known consumer of it has zero
-/// `snora::widget::*` call sites, so gating it behind `widgets` would
-/// have made design-without-widgets incomplete for exactly the
-/// consumer it exists to serve.
+/// Available whenever `design` is enabled, with or without `widgets`, as
+/// [`style`] above is: it styles **stock** iced widgets (`text_input`,
+/// `pick_list`, `scrollable`), and needs nothing from snora's own.
 pub use snora_style::theme::theme;
 
 /// Token-derived engine surface styling: the dialog card and the modal
@@ -151,7 +145,7 @@ pub mod widget {
     };
 }
 
-/// Pilot button helpers (RFC-028).
+/// Button helpers (RFC-028).
 ///
 /// Each function returns a snora [`control`](crate::control), not an
 /// `iced::widget::button`: a focus target that Enter and Space press, drawn
@@ -168,7 +162,7 @@ pub mod button {
     };
 }
 
-/// Pilot card helpers (RFC-029).
+/// Card helpers (RFC-029).
 ///
 /// Each function wraps `iced::widget::container` with Snora Design token
 /// styling. Cards are non-interactive visual grouping surfaces;
@@ -211,8 +205,8 @@ pub mod progress {
     pub use snora_widgets::design::progress::{card, row};
 }
 
-/// The five form controls on the design path (RFC-134): a checkbox, a toggle, a radio group, a
-/// select and a slider that the keyboard can reach, drawn from the tokens, **and the text input (from 0.74)**.
+/// The six form controls on the design path (RFC-134): a checkbox, a toggle, a radio group, a
+/// select, a slider and a text input (from 0.74) that the keyboard can reach, drawn from the tokens.
 ///
 /// The engine path's are `snora::checkbox`, `snora::toggler`, `snora::radio_group`,
 /// `snora::select`, `snora::slider` and `snora::text_input`; these are the same types, made with the tokens first.

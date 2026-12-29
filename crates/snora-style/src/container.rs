@@ -49,7 +49,7 @@ const SHADOW_AT_THE_EDGE: f32 = 0.55;
 
 /// The border a raised card draws (RFC-135): the `border` role, firmed toward the text just far enough to hold 3:1
 /// against **each neutral surface darkened by the card's own shadow**, which is what lies beside the border's
-/// bottom edge. Where the role already holds that (four of the six presets), it is the role, to the float.
+/// bottom edge. Where the role already holds that (six of the eight presets), it is the role, to the float.
 ///
 /// The `border` role holds 3:1 against the surfaces as they are (`Palette::usages`); the shadow darkens the page by
 /// about 6% right at the edge, and on `light` and `light_aaa` that took it to 2.75:1. A preset with no shadow
@@ -347,7 +347,7 @@ mod tests {
         }
     }
 
-    /// **Nothing that passes moves** (RFC-135): four of the six presets draw the `border` role exactly; only `light` and
+    /// **Nothing that passes moves** (RFC-135): six of the eight presets draw the `border` role exactly; only `light` and
     /// `light_aaa`, where the shadow took it to 2.75:1, firm it toward the text.
     #[test]
     fn only_light_and_light_aaa_firm_the_raised_cards_border() {

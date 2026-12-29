@@ -48,8 +48,8 @@ pub struct BarColors {
 /// The thumb is a circle that stays inside the bar's bounds, so its centre runs from one thumb
 /// **radius** in from the start edge to one radius in from the end. **A click at `x` means the
 /// value whose thumb centre is at `x`**, on that run, and a click on the first or last radius
-/// means the end. (The Unit 0 probe measured a click at 25% reading 0.267: it mapped `x` over the
-/// whole width, thumb and padding included.)
+/// means the end. (Mapped over the whole width, thumb and padding included, a click at 25% would
+/// read 0.267.)
 ///
 /// # Direction
 ///

@@ -45,7 +45,7 @@ pub(crate) struct ToastStyle {
     pub(crate) min_target: f32,
     /// The close control's focus ring, as `(width, offset)`, from
     /// `Tokens::focus` on the design path; `None` takes the unstyled
-    /// literals (2, 2).
+    /// literals (2, 4).
     pub(crate) ring: Option<(f32, f32)>,
 }
 
@@ -176,7 +176,7 @@ fn render_order_for(position: ToastPosition) -> ToastRenderOrder {
 // Rendering
 // =========================================================================
 
-/// Build the toast layer, or `None` if the queue is empty.
+/// Build the toast layer. With an empty queue it draws nothing and has no identifier.
 ///
 /// The layer is positioned at the requested [`ToastPosition`], with
 /// horizontal anchoring resolved against `direction` for `Start` / `End`
@@ -525,46 +525,14 @@ use snora_interaction::contrast::{contrast_ratio, readable_text, stronger_pole};
 /// compile here until it is given a pairing, rather than silently
 /// falling through a wildcard arm untested.
 ///
-/// **Corrected 2026-09-02 (RFC-086), all figures re-measured, not
-/// inherited from the audit:**
+/// Every pair comes from the theme's own extended palette and is kept only where it holds AA; where it does not, the text is
+/// the stronger of black and white against the fill ([`readable_text`], RFC-111). A host that themes its status colors gets
+/// them here (RFC-104). Two choices of tier are not the obvious one:
 ///
-/// - `Warning` — F-05. The private amber constant this used to carry vs
-///   `Color::WHITE` measured **3.18:1**, matching the audit. Two repairs
-///   were measured, not assumed: darkening the fill ~20-25% while keeping
-///   white text reaches AA (4.73-5.26:1) but changes the amber's own
-///   identity; switching the text to `Color::BLACK` against the
-///   **unchanged** fill measures **6.60:1** — real margin, and preserved
-///   the amber exactly. **RFC-104 then retired the constant**: iced
-///   0.14's extended palette does carry a `warning` pair, so the fill and
-///   its text now come from the theme like every other intent, and a host
-///   that themes its warning color finally gets it.
-///   Chose the text swap: the identity property traded is "how Warning
-///   reads at a glance" (white-on-color to black-on-color), not the
-///   color itself. `Success` and `Error` both keep white text, so
-///   `Warning`'s black text reads as *more* distinct from them, not a
-///   collision — Q-1 named that as a risk to check, not a certainty.
-/// - `Debug` — unchanged; already the correct pairing (`13.28:1` /
-///   `6.02:1`, light/dark). F-06 was in [`close_button_style`], not here.
-/// - `Info` — **not named by the audit, found by measuring all five
-///   (Q-3).** `primary.base.color`/`.text` measured **4.43:1 on the two
-///   stock themes** — under AA, and iced's own derivation, not a snora
-///   literal. On those two themes neither `primary.base` nor
-///   `primary.strong`'s own paired `.text` clears with real margin
-///   (4.43-4.58:1) because `primary.base.color`'s luminance there sits
-///   almost exactly where black and white contrast it equally;
-///   `primary.strong.color` with `Color::BLACK` measures **5.64:1**.
-///
-///   **Every number in this bullet is a stock-theme number, and the
-///   literal black that came out of it was wrong on the other twenty
-///   (RFC-111).** iced derives `primary.strong` from whatever palette
-///   the application sets, and on Kanagawa Dragon that is a mid-blue
-///   where black measures 2.42:1. Info now takes the better of its own
-///   pair and the stronger pole, which is still black on stock.
-/// - `Success` — unchanged; already passes with margin (`6.61:1` /
-///   `6.91:1`).
-/// - `Error` — unchanged; passes (`4.83:1` both themes) — thinner than
-///   `Success`'s margin but does clear the floor, and Q-3 asked to
-///   report passes, not to re-tune ones that already hold.
+/// - `Info` reads `primary.strong`, not `primary.base`: on the two stock themes `primary.base` sits where black and white
+///   contrast it equally (4.43:1 with its own text), and `primary.strong` with black reaches 5.64:1.
+/// - `Info` takes **the better** of its own pair and the stronger pole, and not a fixed black: on Kanagawa Dragon
+///   `primary.strong` is a mid-blue where black measures 2.42:1.
 fn intent_colors(
     theme: &iced::Theme,
     intent: ToastIntent,
@@ -683,43 +651,11 @@ fn toast_style(
 
 /// Style for the toast's dismiss `×`.
 ///
-/// **Corrected (RFC-086 F-06, Q-2).** Previously hard-coded
-/// `Color::WHITE` regardless of intent — a pairing fix, not a color
-/// fix, the same category error as RFC-085's F-13: the mark must use
-/// the *same* text color [`toast_style`] uses for the body, not a
-/// literal that happened to work for four of five intents and measured
-/// **1.58:1** (invisible) for `Debug`, whose body text is black on a
-/// light-gray fill. Now shares [`intent_colors`] with the body, so the
-/// two can never re-diverge.
+/// The mark takes *the same* text color as the body, from [`intent_colors`], so the two cannot diverge. It is fully opaque in
+/// every status: a hover fade would cost contrast (`Error` would go from 4.83:1 to 3.38:1).
 ///
-/// The hover/rest alpha fade is **not applied to the dismiss mark's own
-/// color** (unlike the previous version). **Correction (R-3, round 2,
-/// 2026-09-02): this is a deliberate margin simplification, not a
-/// floor fix.** The first submission claimed the fade "regressed
-/// contrast... under the 3.0 non-text floor" for four of five intents
-/// — false, and caught only because the reviewer re-measured directly
-/// rather than accepting the claim. With these corrected colors, a
-/// 0.75-alpha fade composited toward each toast's own background
-/// clears the floor at every intent and both stock themes (worst case
-/// `Error` at **3.38:1**) — the cited table was the *pre-fix*
-/// hardcoded-white mark, which cannot support a claim about the fixed
-/// one, and even that table showed two failures, not four. The real
-/// and stated reason for removing the fade: it raises the worst case
-/// from 3.38:1 to **4.83:1** and makes the mark's contrast independent
-/// of interaction state, so no future color change can reintroduce a
-/// floor risk through this specific channel. The mark is fully opaque
-/// at every status; hover is signalled by underline-free color alone
-/// remaining constant, a smaller affordance than before, traded for
-/// that margin and that independence — not for correctness the fade
-/// never lacked.
-///
-/// **If hover feedback on this mark is reintroduced later**, prefer a
-/// background tint on the button itself, or a non-color cue (a
-/// size/scale nudge), over alpha on the mark's own color — alpha
-/// compositing toward the background still costs margin even where (as
-/// here) it does not cost the floor, and re-verifying that trade for
-/// every future color choice is exactly the recurring cost this
-/// version avoids.
+/// **If hover feedback is wanted here**, prefer a background tint on the button, or a cue that is not color, over alpha on the
+/// mark.
 fn close_button_style(
     theme: &iced::Theme,
     intent: ToastIntent,

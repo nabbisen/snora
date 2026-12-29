@@ -1,5 +1,5 @@
 //! **Form controls the keyboard can reach** (RFC-134): a checkbox, a toggle, a radio group, a
-//! select and a slider.
+//! select and a slider, described here, and [`text_input()`], which has a page of its own.
 //!
 //! iced 0.14's `checkbox`, `toggler`, `radio`, `pick_list` and `slider` register no focus target,
 //! so Tab cannot land on them and no key does anything to them (a slider takes ↑ ↓ only while
@@ -19,8 +19,8 @@
 //!
 //! The functions here are the **engine path**: colored by the host's iced theme, sized in ems of
 //! the host's text, ringed as [`snora::control`](https://docs.rs/snora) is. With the `design`
-//! feature the same five exist as `snora::design::{checkbox, toggler, radio_group, select,
-//! slider}`, which take the tokens. They are the same types.
+//! feature the same six exist as `snora::design::{checkbox, toggler, radio_group, select,
+//! slider, text_input}`, which take the tokens. They are the same types.
 //!
 //! # Direction
 //!

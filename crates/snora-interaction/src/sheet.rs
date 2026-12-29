@@ -188,7 +188,7 @@ pub fn scrolling_layer<'a, Message: 'a>(
 }
 
 /// [`scrolling_layer`] for a layer that sits on a surface of its own and not on the theme's page: its scroll bar is drawn by `bar`, and
-/// not by [`scrollbar_style`](crate::scrollbar_style), which holds the thumb 3:1 against the page only (RFC-160: a toast, whose fill is
+/// not by [`scrollbar_style`](crate::scrollbar_style), which holds the thumb 3:1 against its track and the theme's page color (RFC-160: a toast, whose fill is
 /// its intent's; [`scrollbar_style_on`](crate::scrollbar_style_on) draws a bar for a surface it is given).
 ///
 /// **Not for applications:** public because `snora` (the toast) calls it.

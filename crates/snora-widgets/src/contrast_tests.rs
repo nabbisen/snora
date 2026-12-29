@@ -18,10 +18,10 @@
 //!   because Rust has no reflection over enum variants, but adding a
 //!   variant to `button::Status` upstream would be caught by iced's own
 //!   compile break, not silently skipped here.
-//! - All four built-in token presets, via [`snora_design::Tokens`]'s own
-//!   four constructors — the same set `snora-design`'s own suite uses.
-//! - Both theme paths (Q-3): two stock `iced::Theme` variants and the
-//!   four `design`-derived ones, in [`theme_contexts`].
+//! - Every built-in token preset, via [`snora_design::Tokens::presets`],
+//!   the same set `snora-design`'s own suite uses.
+//! - Both theme paths: two stock `iced::Theme` variants and one derived
+//!   from each preset, in [`theme_contexts`].
 //!
 //! **Not derivable, and stated rather than hidden (per the Handoff's
 //! explicit instruction to say so rather than quietly hand-list):**
@@ -64,10 +64,10 @@
 //!
 //! # Cost accepted (Q-3)
 //!
-//! Six of these contexts go through `iced::Theme::extended_palette()`'s
+//! These contexts go through `iced::Theme::extended_palette()`'s
 //! own tier-derivation algorithm (`Pair::new`, `Primary::generate`, and
 //! friends) for the two stock themes, and through `snora_style::theme`'s
-//! derivation for the four `design` ones — both are **iced's own**
+//! derivation for the `design` ones — both are **iced's own**
 //! palette machinery, not snora's. An iced upgrade that changes how
 //! `extended_palette()` derives `weak`/`strong` tiers, or how the two
 //! built-in `Theme::Light`/`Theme::Dark` palettes are defined, can shift
@@ -88,20 +88,13 @@ use crate::sidebar::{sidebar_button_style, unstyled_tooltip_body_style};
 use crate::style::{chrome_container_style_with_radius, menu_button_style, sidebar_active_color};
 use crate::tab::{tab_bar_rule_style, tab_button_style, tab_indicator_style};
 
-/// WCAG 2.1 SC 1.4.3 normal-text minimum. Three copies of this name
-/// exist (this one, `snora-design/src/tests.rs`, and
-/// `snora/src/toast/contrast_tests.rs`); none can be shared directly.
-/// **Enforced by `scripts/check-wcag-floors.sh`**, not by hand — see
-/// that script's own header for why a comment was not enough (audit
-/// 2026-09-12, C-1).
+/// WCAG 2.1 SC 1.4.3 normal-text minimum. The name has copies in
+/// other files, which cannot be shared across the crate boundaries:
+/// **`scripts/check-wcag-floors.sh`** counts them and holds them equal.
 const AA_TEXT: f32 = 4.5;
 
 /// WCAG 2.1 SC 1.4.11 non-text minimum, for borders that identify a
-/// component boundary. **Four** copies of this name exist — this one,
-/// `snora-design/src/tests.rs`, `snora/src/toast/contrast_tests.rs`,
-/// and `snora/src/design/render/tests.rs` (not the same sibling set as
-/// [`AA_TEXT`] above, which has three). Enforced by
-/// `scripts/check-wcag-floors.sh`.
+/// component boundary. Held equal to its copies by the same script.
 const NON_TEXT_MIN: f32 = 3.0;
 
 /// Every [`button::Status`] variant, derived from the enum rather than

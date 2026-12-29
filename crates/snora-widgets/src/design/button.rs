@@ -19,7 +19,7 @@
 //! not iced buttons. Each is a focus target: Tab reaches it (`render`
 //! answers the key; `snora::keyboard::answer_tab` is for a window that holds more), Enter and
 //! Space press it and publish the message a click publishes, and a ring
-//! drawn from `Tokens::focus` shows which has focus. A disabled button
+//! (width and offset from `Tokens::focus`, color `palette.focus`) shows which has focus. A disabled button
 //! (`*_maybe(.., None)`) is not a focus target, so Tab skips it. The
 //! button is at least `max(24, 1.5 x its label, Tokens::targets.min)`
 //! pixels in each direction (RFC-115).

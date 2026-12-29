@@ -1,4 +1,4 @@
-//! [`YieldingRow`]: a row whose **first child yields** to the others (0.68, finding 5; aaai, 2026-12-02).
+//! [`YieldingRow`]: a row whose **first child yields** to the others (0.68).
 //!
 //! > **A control's fixed parts (a chevron, a ×) keep their width. Its text takes what is left and wraps. The control grows
 //! > to hold the wrapped text.**

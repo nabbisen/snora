@@ -10,7 +10,8 @@
 //!
 //! - reports **no focus target** from its content (`operate` hides
 //!   `focusable`; `container`, `text`, `scrollable` and the rest still pass, so
-//!   selectors and tests still find the content);
+//!   selectors and tests still find the content), **except the trigger of an open
+//!   list** (see [`beneath_menus`](Inert::beneath_menus));
 //! - delivers **no keyboard or input-method event** to its content;
 //! - gives its content **no pointer** (RFC-125): whatever the keyboard cannot
 //!   reach, the pointer cannot reach either, so a covered layer shows no hover
@@ -23,10 +24,6 @@
 //!   [`beneath_menus`](Inert::beneath_menus));
 //! - leaves drawing and layout alone, and **still delivers window events and
 //!   redraws**, so an animation beneath keeps running.
-//!
-//! Before 0.60 this said the pointer was the backdrops' job. That has not been
-//! true of a layer covered by an open header menu since 0.59, and is now true of
-//! every covered layer.
 //!
 //! # Its public surface
 //!

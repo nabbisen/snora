@@ -15,7 +15,7 @@
 //! 4. **An open menu's dropdown belongs to its trigger's zone**, for finding where focus is. **F6 lands
 //!    only on a zone's own controls, never inside an open menu.**
 //! 5. **While the page is covered, F6 does nothing**: under a dialog or a sheet, a menu with its
-//!    backdrop, or an open `app_header` dropdown with a close message.
+//!    backdrop, or an open list (an `app_header` dropdown, a select).
 //! 6. **F6 never presses anything.** Held, it keeps moving, one zone per repeat, as Tab does.
 //!
 //! # How

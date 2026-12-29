@@ -24,14 +24,9 @@ use crate::surfaces::modal_dim;
 use crate::typography::{TextRole, Typography};
 use crate::{Palette, Tokens};
 
-/// WCAG 2.1 SC 1.4.3 normal-text minimum. Three copies of this name
-/// exist — this one, `snora-widgets/src/contrast_tests.rs`, and
-/// `snora/src/toast/contrast_tests.rs` — none shareable across the
-/// crate boundaries involved. **Enforced by
-/// `scripts/check-wcag-floors.sh`**, added after audit 2026-09-12 (C-1)
-/// found the hand-maintained sibling comments in the other three
-/// *files* carrying these constants had drifted out of sync with each
-/// other about which constant has how many siblings.
+/// WCAG 2.1 SC 1.4.3 normal-text minimum. The name has copies in
+/// other files, which cannot be shared across the crate boundaries:
+/// **`scripts/check-wcag-floors.sh`** counts them and holds them equal.
 const AA_TEXT: f32 = 4.5;
 /// The focus color's minimum: `4.5` from 0.75 (RFC-153), the floor the ring is
 /// drawn to and `Palette::check` holds `palette.focus` to; it was `3.0`
@@ -41,13 +36,8 @@ const AA_TEXT: f32 = 4.5;
 /// and `AA_TEXT` have; still checked by `scripts/check-wcag-floors.sh` for
 /// symmetry, where it will only ever report one copy.
 const FOCUS_MIN: f32 = 4.5;
-/// WCAG 2.1 SC 1.4.11 non-text minimum. **Four** copies of this name
-/// exist — this one, `snora-widgets/src/contrast_tests.rs`,
-/// `snora/src/toast/contrast_tests.rs`, and
-/// `snora/src/design/render/tests.rs` (that fourth one drifted once
-/// already — `1.3` instead of `3.0`, RFC-071 review round 1 — see its
-/// own doc comment). Not the same sibling set as [`AA_TEXT`] above,
-/// which has three. **Enforced by `scripts/check-wcag-floors.sh`.**
+/// WCAG 2.1 SC 1.4.11 non-text minimum. Held equal to its copies by the
+/// same script.
 const NON_TEXT_MIN: f32 = 3.0;
 
 /// Every shipped preset, from the one public source.
@@ -56,7 +46,7 @@ const NON_TEXT_MIN: f32 = 3.0;
 /// the workspace; four of the nine missed the AAA presets when they
 /// landed (RFC-118's review). Now every sweep iterates
 /// [`Tokens::presets`], and `presets_is_complete_*` below fails if a
-/// constructor exists that it does not list — so a seventh preset
+/// constructor exists that it does not list — so a new preset
 /// reaches every test with no list to forget.
 fn all_presets() -> Vec<(&'static str, Tokens)> {
     Tokens::presets()
@@ -770,7 +760,7 @@ fn aaa_presets_keep_their_parents_hues() {
 
 /// **snora's own ceiling for Soft body text: `text_primary` at most 13:1 against each of the three surfaces.** No standard sets a
 /// ceiling (WCAG 1.4.3 and 1.4.6 are minimums); the figure is a design convention, chosen so that Soft is clearly softer than
-/// Standard (16.9 to 17.8:1) and still far above the 4.5:1 floor. Written here as a literal and read by nothing but this test.
+/// Standard (16.4 to 17.8:1) and still far above the 4.5:1 floor. Written here as a literal and read by nothing but this test.
 const SOFT_CEILING: f32 = 13.0;
 
 /// The ceiling holds **for the soft presets only**, and it is not in `Palette::check`: a palette above it is an application's

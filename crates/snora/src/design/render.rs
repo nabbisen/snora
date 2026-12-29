@@ -10,7 +10,7 @@
 //!
 //! `AppLayout` lives in `snora-core`, which depends on no iced and on no
 //! other snora crate — adding a `Tokens` field would pull `snora-design` into every
-//! engine-only build, defeating the opt-in size discipline (DEC-11) and
+//! engine-only build and
 //! inverting the documented crate-dependency direction. `snora` already
 //! depends on both `snora-core` and (behind `design`) `snora-design`, so
 //! the sibling function lives here instead.
@@ -26,7 +26,7 @@
 //!
 //! Fill `surface_raised`, edge `border`, radius `radius.lg`, padding
 //! `spacing.lg` — reusing [`snora_style::container::card_raised`]
-//! (RFC-029, relocated from `snora-widgets` by RFC-055) directly rather
+//! (RFC-029) directly rather
 //! than recomputing the same color/border
 //! mapping, with its drop shadow zeroed out. **Border-defined, not
 //! shadow-defined**, deliberately: shadows are close to meaningless in
@@ -39,13 +39,9 @@
 //! The dim is **44% opaque on both paths**: [`crate::design::surfaces::DIM_ALPHA`]
 //! here, and the same number on the unstyled path (`snora::render`), which
 //! cannot reach this crate's constant. `tests/overlay_laws.rs` pins it as a
-//! pixel on each. (Until RFC-110 the unstyled dim was a literal black at 40%.
-//! Composited over a **dark** page background, black-on-black is close to a
-//! no-op: the exact class of defect RFC-038's `shift_away_from` was built to
-//! prevent for derived theme tiers, here for a fixed constant instead of a
-//! derived one.)
+//! pixel on each.
 //!
-//! `dim_color` instead picks the dim's base color from
+//! `dim_color` picks the dim's base color from
 //! **`background`'s own darkness**, not a fixed pole — `Color::WHITE` if
 //! dark, `Color::BLACK` if light. This has no clamping edge case (unlike
 //! `shift_away_from`'s OKLCH-lightness shift): alpha-compositing a color

@@ -24,11 +24,8 @@
 //!
 //! # Scope
 //!
-//! Both stock `iced::Theme` variants only (`Light`, `Dark`) — no
-//! `design`-derived presets. The engine's toasts render on the default
-//! path with no features active at all; this is not RFC-085's problem
-//! restated; see `toast.rs`'s own module doc and RFC-086 §"Why this is
-//! separate from RFC-085".
+//! Every theme a toast can be drawn on: all of iced's own and, with
+//! `design`, one from each preset (`unstyled_theme_contexts`).
 
 use iced::widget::button;
 use iced::{Color, Theme};
@@ -142,7 +139,7 @@ fn intent_label(intent: ToastIntent) -> &'static str {
 /// sets, so two of them say nothing about the other twenty. Measured
 /// over all of them, six pairs sat under AA, the worst at 2.42.
 ///
-/// The four `design` presets are here too, rendered on the **unstyled**
+/// The `design` presets are here too, rendered on the **unstyled**
 /// path — `snora::design::theme(&tokens)` produces an `iced::Theme`,
 /// and an application is free to hand that to `snora::render`. That
 /// combination is where the dev team first found this (RFC-108's

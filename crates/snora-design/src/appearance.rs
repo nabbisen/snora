@@ -5,7 +5,7 @@ use crate::Tokens;
 /// The color scheme: light or dark. One axis of an [`Appearance`], independent of [`ContrastLevel`].
 ///
 /// Exhaustive: it has two values, as WCAG's [`crate::TextContrast`] has two levels. "No preference" is not a scheme, it is the
-/// *absence* of one, and an application that follows the system holds an `Option<Scheme>` (the later opt-in `system-appearance`
+/// *absence* of one, and an application that follows the system holds an `Option<Scheme>` (`snora`'s opt-in `system-appearance`
 /// feature reports exactly that).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Scheme {

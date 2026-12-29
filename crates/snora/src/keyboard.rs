@@ -1,4 +1,4 @@
-//! Keyboard navigation helpers ([`answer_tab`], [`cycle_zones`]), and the shortcuts router.
+//! Keyboard navigation helpers ([`focus_zone`] with [`cycle_zones`], and [`answer_tab`]), and the shortcuts router.
 //!
 //! **Shortcuts (RFC-116 R-2).** [`Shortcuts`], passed with
 //! [`AppLayout::shortcuts`](snora_core::AppLayout::shortcuts), is the one router for
@@ -56,7 +56,7 @@ pub use snora_core::{
 /// frame-level zone navigation. Pass it to [`focus_zone`], which moves focus.
 ///
 /// **Not the only legitimate binding.** F6 / Shift+F6 is the desktop convention for region
-/// cycling (Tab already means "next control," so snora does not claim it). An application that
+/// cycling: Tab already means "next control", so it is not a zone key. An application that
 /// wants another key maps that key to a [`Cycle`] itself and calls [`focus_zone`]; this helper
 /// exists so the common case does not require re-deriving which modifier means "backward."
 ///

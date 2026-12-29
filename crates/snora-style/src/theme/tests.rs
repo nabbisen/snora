@@ -1217,7 +1217,7 @@ fn p12_theme_takes_tokens_only() {
 
 /// **V2-108. The six fixed background tiers move away from the seed's own tone: lighter than the seed on a dark one, darker on a light
 /// one, and more so tier after tier** (`derive_background` keys the direction off the seed itself, "matching
-/// `iced::theme::palette::deviate`'s direction", `theme.rs:172-190`). `background_derived_tiers_match_expected_transform` compares each tier
+/// `iced::theme::palette::deviate`'s direction", `derive_background`'s own doc). `background_derived_tiers_match_expected_transform` compares each tier
 /// with the production `shift_away_from`, so a direction flipped inside that function flips the test's expectation with it; the stated
 /// literals cover `background.strong` only. This reads **the direction itself**, not a function: for every preset and for five grey seeds
 /// (0.05, 0.3, 0.5, 0.7, 0.95 on each channel, in `Tokens::light()`'s other roles; iced's `is_dark` calls 0.5 dark) it takes the emitted `background` tiers in the order

@@ -1,4 +1,4 @@
-//! A number handed to one of snora's own widgets, made safe for iced (audit 0.69 C's ruling 3, and the §C.2 review). A size
+//! A number handed to one of snora's own widgets, made safe for iced. A size
 //! follows the rule `Tokens`' text sizes have in `snora-style`: **not finite, 0 or below is the default, and 1000 px is the
 //! most.** Each widget's public page says what that is for it; this module is private.
 

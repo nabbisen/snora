@@ -28,7 +28,7 @@ use crate::mirror::MirroredRow;
 
 /// The square the slash sits in, in ems of the label's size (RFC-150: one size on every control). Read only through [`slash_room`].
 const SQUARE: f32 = 1.25;
-/// Between a room and the label, on each side (what Unit 0 measured). Read only through [`slash_room`].
+/// Between a room and the label, on each side. Read only through [`slash_room`].
 const GAP: f32 = 2.0;
 
 /// **The room a control keeps for the slash, on one side of its content** (RFC-151 R-3): the slash's square and the gap between

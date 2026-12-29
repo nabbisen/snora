@@ -8,8 +8,8 @@
 //! to the far edge cannot be in it, and it mirrors only as a block.
 //!
 //! So this lays out like `Row::wrap`, one line at a time: each child is asked for its size in a whole line, placed from the start
-//! edge, and the one that does not fit starts the next line. It is **the only wrapping row** in the crate: the header, the
-//! breadcrumb and the tab bar are built on it, and `LogicalRow` has no `wrapping` of its own.
+//! edge, and the one that does not fit starts the next line. The header, the breadcrumb and the tab bar are built on it (a
+//! horizontal radio group, which has no filler, uses `Row::wrap`), and `LogicalRow` has no `wrapping` of its own.
 //!
 //! - **Where everything fits on one line** the children are where a row with a filler put them: from the start edge, at the gaps
 //!   they were given, and the last one (when [`pin_last`](FlowRow::pin_last)) at the end edge. A bar that fits has the pixels it had.

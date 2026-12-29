@@ -157,7 +157,7 @@ pub enum ToastLifetime {
     /// `created_at` is not read.
     Transient(Duration),
     /// Toast stays until the user clicks the close button.
-    /// Use sparingly — reserved for errors that must be acknowledged.
+    /// Use sparingly: for what the reader must acknowledge. An error is persistent by default.
     Persistent,
 }
 
@@ -189,13 +189,13 @@ impl ToastLifetime {
     ///     ToastLifetime::Transient(Duration::from_secs(7)),
     /// );
     ///
-    /// // 18 characters -> 2 + ceil(18 / 6) = 5s, raised to the 6s floor
+    /// // 16 characters -> 2 + ceil(16 / 6) = 5s, raised to the 6s floor
     /// assert_eq!(
     ///     ToastLifetime::reading_time("保存しました", "変更を保存しました。"),
     ///     ToastLifetime::Transient(Duration::from_secs(6)),
     /// );
     ///
-    /// // 28 characters -> 2 + ceil(28 / 6) = 7s
+    /// // 26 characters -> 2 + ceil(26 / 6) = 7s
     /// assert_eq!(
     ///     ToastLifetime::reading_time("接続できませんでした", "ネットワークを確認してください。"),
     ///     ToastLifetime::Transient(Duration::from_secs(7)),
@@ -347,9 +347,9 @@ impl<Message: Clone> Toast<Message> {
 
     /// Make this toast persistent (never auto-dismiss).
     ///
-    /// Use for notifications the user must explicitly acknowledge —
-    /// "Export complete", "Disk almost full", confirmations of long
-    /// operations.
+    /// Use for what the reader must explicitly acknowledge, such as "Disk
+    /// almost full". An error is persistent already; news that can be missed
+    /// ("Export complete") is better left to [`ToastLifetime::reading_time`].
     ///
     /// # Example
     ///
@@ -429,7 +429,7 @@ mod tests {
             ToastLifetime::reading_time("", ""),
             ToastLifetime::Transient(Duration::from_secs(6)),
         );
-        // 18 characters would give 5s without the floor.
+        // 16 characters would give 5s without the floor.
         assert_eq!(
             ToastLifetime::reading_time("保存しました", "変更を保存しました。"),
             ToastLifetime::Transient(Duration::from_secs(6)),

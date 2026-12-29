@@ -11,7 +11,7 @@
 //! draws the underline itself, so its thickness and its distance from the text
 //! follow the text size.
 //!
-//! # The rule (RFC-117, ruled 2026-11-07)
+//! # The rule (RFC-117)
 //!
 //! > An underline is 1/16 em thick, and its top edge is 1/16 em below its
 //! > line's box. Each of the two is rounded to the nearest whole pixel, halves

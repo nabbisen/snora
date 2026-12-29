@@ -2,7 +2,7 @@
 //!
 //! This module is available when the `design` feature is enabled. It
 //! provides the token-styled prefab widgets: `button`, `card`, `notice`,
-//! `chip`, `progress`, `form` (the five form controls) and `widget` (the
+//! `chip`, `progress`, `form` (the six form controls) and `widget` (the
 //! chrome). Each is styled from the tokens through [`snora_style`]
 //! internally; none of them expose the underlying style functions
 //! themselves.
@@ -25,8 +25,8 @@
 //! registers no focus target. The style bridge maps the statuses iced does
 //! expose, so the controls in this module are not iced buttons. **Every
 //! control here is a `control` (RFC-116):** a focus target that draws its own
-//! ring from `Tokens::focus`. That is the buttons, the chips' and the notice's
-//! actions, and the five form controls. **Which keys act differs:** a button
+//! ring: its width and offset from `Tokens::focus`, its color `palette.focus`. That is the buttons, the chips' and the notice's
+//! actions, and the six form controls. **Which keys act differs:** a button
 //! is pressed by Enter and Space, and each form control's page lists its own
 //! keys. Cards, progress and `chip::tag` take no input and are not focus
 //! targets.
@@ -93,9 +93,9 @@ pub mod form;
 /// See the module documentation for the full spacing/radius mapping.
 pub mod widget;
 
-/// RFC-093's channel register: asserts that `notice` and `progress`
-/// vary their tone-dependent style by color alone, exhaustively over
-/// [`snora_design::Tone`]. Not a 1.4.1 conformance check — see the
+/// The channel register: asserts what a tone changes, exhaustively over
+/// [`snora_design::Tone`]. Color, and for the four status tones of a notice
+/// a mark of its own shape too (RFC-143). Not a 1.4.1 conformance check — see the
 /// module's own documentation for what it does and does not prove.
 #[cfg(test)]
 mod channel_register;

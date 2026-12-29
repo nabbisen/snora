@@ -46,8 +46,7 @@ type Part = (f32, f32, f32, f32, f32, Paint);
 const SLOT: f32 = 16.0;
 
 /// A mark's parts, painted in this order, in pixels at 16: nothing here is derived, so the
-/// drawing cannot change by accident. (Unit 0b measured the first version of these; round 3
-/// replaced Success's.)
+/// drawing cannot change by accident.
 fn parts(kind: StatusKind) -> &'static [Part] {
     use Paint::{Ground, Ink};
     match kind {
@@ -107,7 +106,7 @@ type Colors<'a> = Box<dyn Fn(&Theme) -> (Color, Color) + 'a>;
 /// would put the toast back to color alone with no sign that it had. This widget draws
 /// rounded rectangles only, which every renderer draws, in the same pixels everywhere.
 ///
-/// # The set (RFC-143 round 2, ruled 2026-11-28)
+/// # The set (RFC-143)
 ///
 /// Every mark has its own **outline**, so that the five survive blur, and the **fill**
 /// carries a rule a reader can learn: filled means *attention* (Error, Warning), hollow
@@ -124,7 +123,7 @@ type Colors<'a> = Box<dyn Fn(&Theme) -> (Color, Color) + 'a>;
 ///
 /// Success has no conventional picture (a check mark needs a diagonal, which rounded
 /// rectangles cannot draw). It is arbitrary, but nothing contradicts its meaning, and it
-/// sits in the calm half of the rule. **It is not a square**: round 3 of RFC-143 found that
+/// sits in the calm half of the rule. **It is not a square**:
 /// a hollow rounded square at card size is an unchecked checkbox, which snora draws itself,
 /// and an empty checkbox says "not done", the opposite of success. A centre disc suggests no
 /// control to tick. A 6-unit disc survives blur far longer than Info's "i" does, so the two

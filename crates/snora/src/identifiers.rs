@@ -23,7 +23,7 @@
 //! documents every name below for consumers; `docs/src/contributing/
 //! versioning-policy.md` records that renaming or removing one is a
 //! **minor**, not a patch. `identifiers/tests.rs`'s drift test keeps the
-//! two in sync — see [`ALL_STATIC`].
+//! two in sync — see [`all_static`].
 //!
 //! # Every call site uses these constants, never a re-typed literal
 //!
@@ -114,7 +114,7 @@ pub(crate) const FOOTER_REGION: &str = "snora-footer";
 /// stability was flagged as something to confirm, not assume (RFC-047
 /// §"Naming").
 ///
-/// Dynamic, so it is not part of [`ALL_STATIC`] — the reference page
+/// Dynamic, so it is not part of [`all_static`] — the reference page
 /// documents its *pattern*, `snora-toast-{id}`, not a specific instance.
 pub(crate) fn toast_id(id: u64) -> String {
     format!("snora-toast-{id}")

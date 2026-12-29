@@ -195,7 +195,7 @@ impl Operation for Act {
 /// What a key does, given the focus targets in order. Returns the position **among
 /// `targets`** to focus; `None`: not ours.
 ///
-/// Rule 4: answered only while focus is on an item or the trigger, or nowhere at all.
+/// Rule 3: answered only while focus is on an item or the trigger, or nowhere at all.
 fn decide(key: keyboard::key::Named, targets: &[Target]) -> Option<usize> {
     use keyboard::key::Named::{ArrowDown, ArrowUp, End, Home};
     let items: Vec<usize> = targets

@@ -36,20 +36,12 @@
 //! added without breaking downstream callers. Fields remain `pub` for
 //! readability; builder methods are the stable construction contract.
 //!
-//! # Why no `PageContract`?
+//! # Plain fields, no trait
 //!
-//! Earlier drafts of snora required layout slots to implement a
-//! `PageContract` trait that declared `view()`, `dialog()`, `toasts()`,
-//! and close hooks. The engine never actually consumed the non-`view`
-//! methods, so users were forced to plumb them manually anyway, and the
-//! trait's associated-type machinery forced all four slots to share a
-//! single type — a painful tax that produced the `Section` enum pattern.
-//!
-//! v0.4 drops the trait. Every slot is a `Node` value of the same generic
-//! type — in practice, `iced::Element<'a, Message>`. Because any function
-//! can return an `Element`, each slot can be built by a different piece of
-//! application code without any wrapping trait or enum, and all overlay /
-//! close state lives as plain fields here.
+//! Every slot is a `Node` value of the same generic type, in practice
+//! `iced::Element<'a, Message>`. Any function can return an `Element`, so
+//! each slot can be built by a different piece of application code without a
+//! wrapping trait or enum, and all overlay and close state is plain fields here.
 
 use crate::{
     direction::LayoutDirection,

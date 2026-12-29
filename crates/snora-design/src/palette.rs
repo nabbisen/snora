@@ -10,8 +10,7 @@ use crate::{Color, TextContrast};
 /// button — have a contrast-tested foreground rather than borrowing
 /// `accent_text`.
 ///
-/// `Palette` is `#[non_exhaustive]`: new roles (the documented future roles
-/// such as `surface_sunken`, `overlay`, `selection`, `separator`) can be added
+/// `Palette` is `#[non_exhaustive]`: new roles can be added
 /// without a breaking change. Construct one through a [`crate::Tokens`] preset
 /// rather than a struct literal; you may still mutate individual fields
 /// (`tokens.palette.accent = ...`).

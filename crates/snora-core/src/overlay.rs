@@ -198,9 +198,7 @@ impl SheetSize {
 /// A panel anchored to one of the window edges.
 ///
 /// No transition or animation is applied — the engine renders the sheet
-/// at its final position immediately (F-07, RFC-089); "slides in" in
-/// earlier revisions of this doc described the intended visual metaphor,
-/// not implemented behavior.
+/// at its final position immediately.
 ///
 /// Like [`Dialog`], a sheet is content only. The dim backdrop and its
 /// outside-click-to-close behavior are owned by the parent [`crate::AppLayout`].

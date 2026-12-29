@@ -2,9 +2,8 @@
 //!
 //! **Low glare, not low contrast.** The page is a dark grey rather than black and the text a warm light grey rather than white, the
 //! accents are desaturated, and **every declared pair is still held at AA**: `text_primary` against the three surfaces is 10.1 to
-//! 11.7:1 (against `dark`'s own 15 or more), `text_muted` 5.4 to 6.3:1. `text_primary` also stays *under* 13:1 against each surface,
-//! snora's own ceiling for Soft (no standard sets one). The values are measured, with every pair, in the RFC-144 step 1 Unit 0
-//! request; the suites hold them.
+//! 11.7:1 (against `dark`'s 14.0 to 16.9), `text_muted` 5.4 to 6.3:1. `text_primary` also stays *under* 13:1 against each surface,
+//! snora's own ceiling for Soft (no standard sets one). The suites hold the values.
 
 use crate::{Color, Palette, TextContrast, Tokens};
 

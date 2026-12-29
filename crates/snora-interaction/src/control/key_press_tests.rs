@@ -8,9 +8,8 @@
 //! # How a look is read
 //!
 //! Each test reads what the control **drew**, twice: the status the style closure was given (`Rig::seen`), and the pixel at the
-//! centre of the control, where the style's fill is a different color for each status (the "today's pressed fill" of the
-//! handoff). A control whose press draws nothing visible today has no pixel to read: its status is read, and the ring, which
-//! is another unit's, will show it (the ring's drawing is not here).
+//! centre of the control, where the style's fill is a different color for each status. A control whose press draws nothing
+//! there has no pixel to read: its status is read. The pressed ring's drawing is held by `ring_tests.rs`.
 //!
 //! # Every test ends with the control seen at rest
 //!
