@@ -612,7 +612,9 @@ jobs:
     # **A job is split when two of the last ten runs on `main` pass it** (owner,
     # 2026-12-22): one slow run is a slow runner. It happened that day, at 25:37
     # (73aced6) and 25:01 (b4b5fc2), and `every_control` moved to the sweeps'
-    # job, which had the room. The count starts again from there.
+    # job, which had the room. It happened again on 2026-12-29, at 25:48 (0d418f48)
+    # and 27:30 (db670976, whose new lockfile made the build 11 minutes and not 6 to 9),
+    # and `pressed_ring` moved too. The count starts again from there.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the font set's extra face (RFC-155 A-3)
@@ -780,7 +782,7 @@ jobs:
     # surface, in every state), which were part of the job above and about seven minutes of it. A job of its own, beside
     # the others, as the no-lucide combination is (0.64 Part C): the combination (tiny-skia, all features) is still run once
     # per target, split between the two jobs by the targets script. They record no parity rows, so `renderer-parity`
-    # reads nothing from here. **The slow target, `every_control`, runs here too** (0.75), as on wgpu.
+    # reads nothing from here. **The slow targets, `every_control` and `pressed_ring`, run here too,** as on wgpu.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the font set's extra face (RFC-155 A-3)
@@ -811,7 +813,7 @@ jobs:
     # The three sweeps on wgpu (0.71): the same targets as the tiny-skia job above, on the renderer applications get, where
     # what is drawn (and so a contrast read from it) can differ. They were part of "Rendered tests on wgpu"; a job of their
     # own keeps that one short. They record no parity rows, so `renderer-parity` does not wait for this job.
-    # **The slow target, `every_control`, runs here too** (0.75), and it records no parity rows either.
+    # **The slow targets, `every_control` and `pressed_ring`, run here too,** and they record no parity rows either.
     # **If either wgpu job passes 25 minutes on CI, tell the architect** (when it is split: "Rendered tests on wgpu", above).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

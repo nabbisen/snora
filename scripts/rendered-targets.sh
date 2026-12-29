@@ -20,7 +20,8 @@ set -euo pipefail
 #
 # **The slow target is a fourth part** (0.75): `every_control` was a third of the tests' time in "Rendered tests on wgpu" (311 of 980 s), which
 # passed 25 minutes twice in ten runs on `main` (25:37 and 25:01, 2026-12-22; the owner's rule is in ci.yaml). It runs in the sweeps' job on
-# each renderer, which had the room, so no job is added. **It is not a sweep:** without `lucide-icons` it still runs, with `rest`.
+# each renderer, which had the room, so no job is added. **`pressed_ring` joined it after 0.78.0**
+# (124 to 186 s, the longest of what was left): the job passed 25 minutes twice in ten runs again (25:48 and 27:30, 2026-12-29). **They are not sweeps:** without `lucide-icons` they still run, with `rest`.
 #
 # **The sweeps are not run without `lucide-icons`** (RFC-139 round 3). Since RFC-139 the marks snora draws are the same
 # glyphs in every build (from snora's own font since RFC-145), the non-text table the sweeps record is identical row for
@@ -54,8 +55,8 @@ SWEEPS=(nontext_sweep text_sweep form_unstyled_drawn)
 # The size sweep: its own job (see above).
 SIZE=(size_sweep)
 
-# The slow target: beside the sweeps with all features, with `rest` without `lucide-icons` (see above).
-SLOW=(every_control)
+# The slow targets: beside the sweeps with all features, with `rest` without `lucide-icons` (see above).
+SLOW=(every_control pressed_ring)
 
 targets() { # every integration-test target of snora: tests/*.rs, which cargo discovers by itself
   local f
@@ -191,7 +192,7 @@ check() {
   # The no-lucide combination also runs the doc-tests (a plain `cargo test` did; `--lib --test ..` do not).
   [ "$(grep -c -- '--features widgets,design,iced-default --doc' "$ci")" -eq 1 ] \
     || { echo "rendered-targets.sh: ci.yaml must run the doc-tests of the no-lucide combination exactly once" >&2; ok=1; }
-  [ "$ok" -eq 0 ] && echo "rendered-targets.sh: $n test targets, ${#SWEEPS[@]} of them sweeps and ${#SIZE[@]} the size sweep and ${#SLOW[@]} the slow one; with all features each is in exactly one job on each renderer, without lucide-icons every one but the sweeps is in the one job"
+  [ "$ok" -eq 0 ] && echo "rendered-targets.sh: $n test targets, ${#SWEEPS[@]} of them sweeps and ${#SIZE[@]} the size sweep and ${#SLOW[@]} slow ones; with all features each is in exactly one job on each renderer, without lucide-icons every one but the sweeps is in the one job"
   return "$ok"
 }
 
