@@ -18,39 +18,69 @@ unintended growth before it becomes invisible.
 |---|---|
 | `check_workspace_ms` | `cargo check --workspace --all-features` |
 | `build_widgets_ms` | `cargo build -p snora-widgets --release` |
-| `build_engine_only_ms` | `cargo build -p snora --no-default-features --features iced-default --release` (`iced-default` since 0.54, RFC-112: without it the build has no renderer, and winit refuses the platform) |
+| `build_engine_only_ms` | `cargo build -p snora --no-default-features --features iced-default --release` (without `iced-default` the build has no renderer, and winit refuses the platform) |
 | `example_hello_ms` | `cargo build --profile release-baseline -p snora-example-hello` |
 | `build_widgets_design_ms` | `cargo build -p snora-widgets --features design --release` |
 | `example_workbench_ms` | `cargo build --profile release-baseline -p snora-example-design-workbench` |
-| `design_overhead_ratio` (RFC-050) | derived: `example_workbench_ms / example_hello_ms`, at 5 significant figures. **This is the trend signal** — see the note below. No new build; both inputs are already collected above. |
+| `design_overhead_ratio` | derived: `example_workbench_ms / example_hello_ms`, at 5 significant figures. **This is the trend signal.** No build of its own. |
 
-"Cold" means snora's six crates (`snora-core`, `snora-design`,
-`snora-style`, `snora-interaction`, `snora-widgets` and `snora`) are cleaned
-before each measurement, across every profile a measurement
-in this run builds with — dev, `release`, and `release-baseline` — as of
-the RFC-052 fix; see that note below for why this was not true before it
-for two of the six columns. **And**, from the release after 0.25.3
-onward (RFC-043), the CI job runs with no dependency cache at all,
-so iced's transitive closure is rebuilt from scratch too. Through 0.25.3,
-`build-cost.yaml` restored a
-`Swatinem/rust-cache` between runs; because the per-measurement clean only
-covered snora's own four crates, the cached iced build meant the "cold"
-numbers were actually warm — this is what produced the 56 s → 5.5 s
-"improvement" between 0.19.1 and 0.25.3, which was a caching artifact, not
-a real trend (see the RFC-043 data integrity note below). Expect run times
-in the minutes, not under a minute; that reflects a real cold build.
-The workbench binary itself is also cleaned before `example_workbench_ms`.
+"Cold" means that snora's six crates are cleaned before each measurement, in every profile the run builds with, and that the CI
+job runs with no dependency cache, so iced's whole graph is rebuilt too. Expect minutes, not seconds.
 
-### Limitations
+### Reading the numbers
 
-- GitHub runner generation changes silently. Treat absolute numbers as
-  rough guides and `delta` between consecutive releases as the signal.
-- Wall-clock timing has ±5–15 % variance even on the same machine. A
-  single data point cannot distinguish signal from noise; look at the
-  trend over two or more releases.
-- `build_widgets_ms` is **not** a proxy for `feature-gating-criteria.md`'s
-  indicator 1: that indicator is assessed by its own measurement (RFC-062),
-  and a cold `build_widgets_ms` exceeds 30 s on every row but one.
+- **Read `design_overhead_ratio`, not the milliseconds.** The runner's speed moves every millisecond column by 36 to 60 % with no
+  change in snora. The ratio divides two builds of the same run, so most of that cancels.
+- **Its noise is not small either.** Releases that changed no code have moved it by up to 6.35 %, and ordinary ones by more than
+  10 %. Read a trend over several releases.
+- **Compare only rows of the CSV.** A ratio from a local run checks the arithmetic and is not a data point.
+- **`build_engine_only_ms` and `build_widgets_design_ms` are raw record only.** They are about half a second, mostly process
+  startup.
+- **`build_widgets_ms` is not a proxy** for `feature-gating-criteria.md`'s indicator 1, which has a measurement of its own.
+- **A new column goes last,** so that a field number means one thing in every row.
+
+### Watch points
+
+**A crossing of the ~10% threshold is first re-measured, then attributed.** The runner's last four rows span about ±8% of their mean, so noise alone
+will sometimes cross it. Before reading a crossing as a regression:
+- re-measure the two tags **locally, interleaved and cold** (five runs each is enough to
+  see a spread);
+- only a move that survives that is attributed, with `cargo build --timings`.
+
+The threshold stays at ~10%.
+
+
+No CI step fails on compile time.
+
+### Running locally
+
+```bash
+scripts/measure-compile-time.sh 0.12.0
+```
+
+The script writes one CSV row to stdout. Redirect to append:
+
+```bash
+scripts/measure-compile-time.sh 0.12.0 >> \
+  docs/src/reference/build-cost-budget/compile-time.csv
+```
+
+Do not hand-edit the CSV; let the script and the CI workflow manage it.
+
+## Binary size budget
+
+See [`binary-size-budget.md`](binary-size-budget.md) for the binary-size
+tracking policy and the 150 KiB `diff_bytes` threshold.
+
+## Related: render-cost budget
+
+For runtime/layout-composition cost (build-time proxies for Snora's own
+example compilation), see [performance-envelope.md](performance-envelope.md).
+
+## Record
+
+Where the series is not continuous, and what each large move turned out to be, as it was written at the time. No row is edited or
+back-filled.
 
 ### Data integrity note (RFC-041)
 
@@ -103,9 +133,8 @@ routing the value through `SNORA_RUNNER_OS`, a name GitHub does not
 reserve, consumed by `measure-compile-time.sh` as
 `${SNORA_RUNNER_OS:-${RUNNER_OS:-unknown}}`. The two `Linux` rows are not
 edited or back-filled — they stand as a recorded discontinuity, per
-the append-only policy (RFC-041 N-1). This criterion is not closed by the
-fix landing; it closes only when the next tagged release's row is
-confirmed to read `ubuntu-latest`.
+the append-only policy (RFC-041 N-1). Every row from 0.27.0 on
+reads `ubuntu-latest`.
 
 ### Data integrity note (RFC-052)
 
@@ -165,8 +194,7 @@ unrelated to the clean (a different top-level package, or a changed
 feature flag), and so were never actually spared by it.
 
 **Which columns are affected — not all five release/release-baseline
-columns, only two:** *(Corrected 2026-11-30, from the 0.68 coverage triage: this said four, here and above;
-only `check_workspace_ms` is a dev build.)*
+columns, only two:**
 
 | Column | Profile | Affected? |
 |---|---|---|
@@ -317,7 +345,7 @@ reliably detect a 10% regression.
 
 **Columns are always appended, never inserted.** `design_overhead_ratio`
 is the CSV's **last** field, after `date`, not slotted in among the
-seven ahead of `rustc` (`version` and the six `*_ms` columns). *(Corrected 2026-11-30, from the 0.68 coverage triage: this said "the existing seven" without saying which.)* Historical rows are deliberately left short rather than
+seven ahead of `rustc` (`version` and the six `*_ms` columns). Historical rows are deliberately left short rather than
 padded to match a new header (RFC-041 N-1), so inserting a new column
 mid-row would split what a given field number *means* depending on the
 row's age — pre-0.35.0 rows would have `rustc` at field 8, post-0.35.0
@@ -403,64 +431,3 @@ directory, six jobs, no run paused. Only the hello and workbench steps of `measu
 - **The rise is small, and probably real:** the five ratios of the two tags do not overlap (0.0773 to 0.0778, and 0.0780 to
   0.0807). It is about 60 ms, and well inside the threshold, so it is not attributed.
 - **No action.** The rest of the runner's 10.4% is the runner's own variance.
-
-### Watch points
-
-**A crossing of the ~10% threshold is first re-measured, then attributed** (ruled 2026-11-17, at
-the 0.64 housekeeping). The runner's last four rows span about ±8% of their mean, so noise alone
-will sometimes cross it. Before reading a crossing as a regression:
-- re-measure the two tags **locally, interleaved and cold**, as above (five runs each is enough to
-  see a spread);
-- only a move that survives that is attributed, with `cargo build --timings`.
-
-The threshold stays at ~10%. Raising it after a reading that crossed it would move the goalposts,
-and the re-measurement keeps a crossing cheap to settle.
-
-
-No CI step fails on compile time.
-
-**Trend — watch `design_overhead_ratio`, not the absolute columns.** It is far
-steadier than they are, but not as steady as first measured: its spread on the
-five RFC-050 rows was ~2.5%, zero-code moves since have reached 6.35%, and
-consecutive moves have reached 22.9% (0.69.0). So read a single move against
-the ~10% threshold above, and a trend over several releases. The absolute
-columns cannot distinguish a real 50% regression from ordinary runner variance
-(see the note above). Investigate
-a step-change in the ratio without a corresponding, explicable change to
-`example_workbench_ms`'s or `example_hello_ms`'s own dependency graph.
-
-**No absolute ceiling on `build_widgets_ms`.** A 30 000 ms ceiling stood here,
-mapped to indicator 1. A cold build exceeds it on 67 of the 68 measured rows (0.78.0), so it
-warned on every release and told nobody anything, and RFC-062 had already
-moved indicator 1 to its own measurement. It is retired here, and the warning
-in `build-cost.yaml` goes with it in 0.67.
-
-*(Corrected 2026-11-28, from the 0.67 audit: the cold clean covers six crates,
-not four; the workbench maximum is 6,641; the 4.44% move was not zero-code; the
-ratio's ~2.5% spread no longer describes it; and the ceiling fired on every
-row.)*
-
-### Running locally
-
-```bash
-scripts/measure-compile-time.sh 0.12.0
-```
-
-The script writes one CSV row to stdout. Redirect to append:
-
-```bash
-scripts/measure-compile-time.sh 0.12.0 >> \
-  docs/src/reference/build-cost-budget/compile-time.csv
-```
-
-Do not hand-edit the CSV; let the script and the CI workflow manage it.
-
-## Binary size budget
-
-See [`binary-size-budget.md`](binary-size-budget.md) for the binary-size
-tracking policy and the 150 KiB `diff_bytes` threshold.
-
-## Related: render-cost budget
-
-For runtime/layout-composition cost (build-time proxies for Snora's own
-example compilation), see [performance-envelope.md](performance-envelope.md).

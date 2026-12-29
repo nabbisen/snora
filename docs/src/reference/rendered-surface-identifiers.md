@@ -12,7 +12,7 @@ it cannot label these, because it never sees them.
 not a test harness (see [`snora-test` — firm non-goal](../contributing/design-decisions.md)),
 not a state-query API, and not accessibility semantics. An `Id` is not a
 role; see [snora's position on assistive
-technology](../contributing/semantic-accessibility.md#position-on-assistive-technology-rfc-045)
+technology](../contributing/semantic-accessibility.md#position-on-assistive-technology)
 for what that would require.
 
 ## Compatibility
@@ -37,7 +37,7 @@ application also populates, which prevents collisions.
 | `snora-menu-backdrop` | The menu backdrop — a transparent, full-window click sink shown while a header or context menu is open. | `render.rs` |
 | `snora-modal-dim` | The modal dim — the full-window scrim shown while a dialog or sheet is open. Shared by both the click-capturing and non-capturing variants; see "Why the two dim variants share a name" below. | `render.rs` |
 | `snora-dialog` | The dialog's centring container — the full-window layer that positions dialog content. **Always present**, on both `snora::render` and `snora::design::render`. | `overlay/dialog.rs` |
-| `snora-dialog-card` | The dialog's styled card container (fill, border, radius; RFC-039). **`design` path only** — on the default `snora::render` path no card exists, so this identifier is never emitted there. Before v0.29.0, this name was attached to the centring container instead; see the [migration guide](../guides/migration-0.28-to-0.29.md). | `overlay/dialog.rs` |
+| `snora-dialog-card` | The dialog's styled card container (fill, border, radius). **`design` path only** — on the default `snora::render` path no card exists, so this identifier is never emitted there. | `overlay/dialog.rs` |
 | `snora-sheet-panel` | The sheet's own surface panel (the styled, opaque container — not the spacer cells around it). | `overlay/sheet.rs` |
 | `snora-toast-stack` | The toast stack's outer container. | `toast.rs` |
 | `snora-header` | The header **region** — the skeleton slot, not the application's header content. | `render.rs` |
@@ -54,8 +54,7 @@ derives the same identifier, so the same logical toast carries the same
 identifier across every render, verified directly in
 `crates/snora/src/identifiers/tests.rs`.
 
-Its close mark (×) carries `snora-toast-{id}-close`, made from the same `Toast::id`
-(RFC-149): a reader on a toast's × stays on it when other toasts come and go, and
+Its close mark (×) carries `snora-toast-{id}-close`, made from the same `Toast::id`: a reader on a toast's × stays on it when other toasts come and go, and
 `iced::widget::operation::focus` can reach it by this identifier.
 
 ## Driving a snora application under test
@@ -82,8 +81,8 @@ problem described below. **The `snapshot` half is a weaker recommendation** — 
 the two defaults immediately after, and the reference-churn cost below them.
 
 **Two defaults make a snapshot suite pass while testing nothing.** Both are
-reasonable for a tool used interactively and become traps in CI. Reported by
-**arama**, verified against `iced_test` 0.14:
+reasonable for a tool used interactively and become traps in CI
+(`iced_test` 0.14):
 
 - **A missing reference auto-passes.** `matches_image` returns `Ok(true)` *and
   writes the PNG* when the path does not exist. So does `matches_hash`. A first
@@ -101,26 +100,16 @@ run, and treat a suite that has never failed as unproven rather than correct.
 That is the same rule as the oracle trap below, one layer up: **a check that
 cannot fail is not a check.**
 
-**And reference images have to survive our releases, which they may not.** snora
-shipped three rendered changes in the eleven releases 0.31.0–0.37.2 — the border
-repair (0.34.0), `chip`'s dismiss control (0.36.0), and the modal dim (0.37.0).
-Each invalidates every reference image that contains the affected surface.
-
-One consumer (**aaai**, 2026-08-19) declined snapshot testing for exactly this
-reason, and their reasoning is worth repeating rather than paraphrasing: they
-are moving *"anything assertable becomes a test, and screenshots shrink to the
-few things needing human judgement, kept out of CI."* Snapshot testing would
-rebuild the problem they are removing.
+**And reference images have to survive our releases, which they may not.** Each release that changes how a surface is drawn
+invalidates every reference image that contains it, and the migration guide names those changes. One application team declined
+snapshot testing for this reason: anything assertable becomes a test, and screenshots shrink to the few things that need a person's
+judgment, kept out of CI.
 
 We are not telling you not to use it. We are telling you the cost is recurring
 and paid by you, on our schedule. What we can tell you about a GPU: snora's CI
 draws its rendered tests both with tiny-skia and with wgpu on lavapipe, a
 software Vulkan driver, so neither needs a GPU. We have not run a
 stored-reference suite.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this page said snora had never used
-`snapshot` and could not say whether it needs a GPU in CI, and that every
-surface snora renders carries an identifier.)*
 
 ### External, real window: verified bounds
 
@@ -238,4 +227,4 @@ means the region, which is what these identifiers give you.
 **F6 finds its four zones by these four names** (`snora::keyboard::focus_zone`). An element
 of yours given one of them, such as `Id::new("snora-body")`, joins that zone wherever it sits,
 so F6 lands on it. **The `snora-` prefix is snora's: give your own elements other
-identifiers.** *(Stated in 0.68; guarded by `f6_zones.rs`.)*
+identifiers.**

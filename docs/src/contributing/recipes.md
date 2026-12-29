@@ -20,7 +20,7 @@ maintenance burden:
 - Adoption evidence accumulates before any API decision.
 
 When a recipe has been used in at least two independent applications and
-passes the promotion checklist in `api-governance.md`, it may become an
+passes the promotion criteria in `api-governance.md`, it may become an
 experimental helper or stable primitive.
 
 ---
@@ -64,7 +64,8 @@ How the recipe meets the requirements in
 
 ### 7. Code example
 
-A `rust,ignore` fence with a complete, realistic usage snippet. Must
+A `rust,ignore` fence with a complete, realistic usage snippet, whose code lives in `examples/book_snippets`
+and comes in by `\{{#include}}` ([documentation policy](documentation-test-policy.md): CI refuses one that is neither compiled nor marked). Must
 compile against the current snora version when copied into a real project.
 
 ### 8. Customization points

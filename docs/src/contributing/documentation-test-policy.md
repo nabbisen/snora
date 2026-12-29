@@ -1,7 +1,21 @@
 # Documentation policy
 
-This page defines how Snora keeps code blocks in `docs/src` valid as
-the vocabulary evolves.
+How the book is written, how its code is kept true, and what a release owes the reader when something changes.
+
+## What a page says
+
+- **The book describes the current release.** A page about `main` says so.
+- **A page states what is true now.** It does not say what it used to say, who found the error, which RFC ruled, or in which release a
+  thing arrived, unless the reader must act on it. The place for those is the CHANGELOG, the migration guide, the RFC and git.
+- **A withdrawn claim goes into the migration guide's re-check section,** with what to check, and not into a note on the page.
+- **One page, one subject; one fact, one place.** A second page links to it. A copied list or number drifts.
+- **A page for application developers names no process:** no audit, no unit, no owner's ruling, no team.
+- **A "## Record" section** holds history that a maintainer still needs. It is at the end, and only on contributor pages and the two
+  budget pages.
+- **Released text is frozen:** a released CHANGELOG section and the guide of a released minor change only to repair a broken link or
+  a plain defect.
+- **A page that moves leaves its address behind:** add the old one to `[output.html.redirect]` in `docs/book.toml`, a renamed heading
+  included.
 
 ## Code fence classifications
 
@@ -9,8 +23,8 @@ Every Rust code block in `docs/src` uses one of four fences:
 
 | Fence | Meaning | When to use |
 |---|---|---|
-| `rust,ignore` | Not compiled by mdBook. **Since 0.66 it is compiled elsewhere, or marked:** outside the migration guides, every such fence is an `\{{#include}}` of compiled code in `examples/book_snippets`, or carries `<!-- not compiled: <reason> -->`; see [Book snippets](#book-snippets-compiled-or-marked-with-the-reason-rfc-136-066) | Anything importing `snora`, which is nearly everything |
-| `rust,no_run` | Compiles, does not execute | A **self-contained** snippet with no `snora` import — e.g. pure `std`/`iced`-only code — see the caveat below |
+| `rust,ignore` | Not compiled by mdBook. **It is compiled elsewhere, or marked:** outside the migration guides, every such fence is an `\{{#include}}` of compiled code in `examples/book_snippets`, or carries `<!-- not compiled: <reason> -->`; see [Book snippets](#book-snippets-compiled-or-marked-with-the-reason) | Anything importing `snora`, which is nearly everything |
+| `rust,no_run` | Compiles, does not execute | A **self-contained** snippet with no `snora` import — e.g. pure `std`/`iced`-only code |
 | `rust` (plain) | **Prohibited in prose docs** | Only used in crate doctests (`///`/`//!` comments in `src/`), where crate context is available |
 | `bash` / `toml` / `text` | Non-Rust code | Shell commands, config, plain diagrams |
 
@@ -23,7 +37,7 @@ rule is simple: **tag every Rust fence in `docs/src` at write time**.
 
 The CI `docs` job runs `mdbook test docs` and enforces this.
 
-## Book snippets: compiled, or marked with the reason (RFC-136, 0.66)
+## Book snippets: compiled, or marked with the reason
 
 **Every Rust snippet in `docs/src` outside the migration guides is either compiled or marked with
 the reason it is not.** `scripts/check-book-snippets.py` enforces it in CI's Docs job, beside
@@ -33,9 +47,9 @@ the reason it is not.** `scripts/check-book-snippets.py` enforces it in CI's Doc
 
 `mdbook test` has no library path to `snora` (`docs/book.toml` has no `[rust]` section), so no fence
 that imports `snora` can compile *inside mdBook*. The tag says only that mdBook does not compile the
-fence. **It does not mean nothing does:** since 0.66, something else compiles nearly every one.
+fence. **It does not mean nothing does:** something else compiles nearly every one.
 
-### Compiled: `examples/book_snippets` and `\{{#include}}` (RFC-069's mechanism)
+### Compiled: `examples/book_snippets` and `\{{#include}}` 
 
 1. The code lives in `examples/book_snippets`, a `publish = false` workspace member that the
    workspace build compiles (and `cargo test -p snora-book-snippets` runs, for the snippets that are
@@ -75,8 +89,8 @@ today's would make them false, so they are neither compiled nor marked.
 
 ### Counts
 
-`scripts/check-book-snippets.py` prints the counts on every run of the Docs job (94 compiled and 13 marked, at 0.73). **A change to the API that a compiled snippet
-calls fails the workspace build,** and that was shown by planting one (RFC-136, K06).
+`scripts/check-book-snippets.py` prints the counts on every run of the Docs job. **A change to the API that a compiled snippet
+calls fails the workspace buildcalls fails the workspace build.**
 
 ## Crate doctests
 
@@ -88,11 +102,7 @@ these run inside the crate's own compilation context, so a bare
 
 **Needing `iced` as a dependency does not imply needing a renderer at
 runtime.** Constructing a style or a widget *value* is a pure function
-call; only running an `iced::application` needs an event loop. This
-distinction was missed when `snora-style` (RFC-055, 0.32.0) inherited
-`snora-widgets`'s "needs a full `iced::Application`" guidance by analogy,
-which is how it ended up with all four of its doctests `ignore`d while
-`snora-design` — genuinely pure, no `iced` dependency at all — ran 8 of 8.
+call; only running an `iced::application` needs an event loop.
 
 ### The three-rung ladder
 
@@ -112,36 +122,25 @@ still catches API drift.
 **Every fence left at `ignore` must carry a one-line reason directly above
 the fence**, stating what specifically prevents it from compiling (a
 partial fragment, an undefined type standing in for the reader's own
-application, a real event loop with no headless mode). "Obvious to
-whoever wrote it" is not a reason; it is how fences drift apart from
-identical justifications without anyone noticing (RFC-064).
-
-A grep for unexplained `ignore` fences
-(`grep -rn '```rust,ignore\|```ignore' crates/ --include="*.rs"`) is
-mechanisable and could become a CI gate. **Deferred as of RFC-064**: the
-audit and this written rule ship first, so the fence count is known,
-small, and stable before a gate is pointed at it.
+application, a real event loop with no headless mode).
 
 ### Current counts
 
-As of **0.78.0** (`db67097`), from `cargo test -p <crate> --doc` run once for each crate, with `--all-features` for all but
-`snora-core` and `snora-design`: the sum of the crate's doc-test summary lines. Against 0.77.0:
-`snora-core` ignores one more, an example of `MenuAction`. It could compile, so it does since the commit after the release: 27 and 0 there. Do not read the counts off CI's log by position: its `Doc-tests` headers and its result
-lines are two streams, and a header there can stand above another target's result.
+From `cargo test -p <crate> --doc`, run once for each crate, with `--all-features` for all but `snora-core` and `snora-design`: the
+sum of the crate's doc-test summary lines. Do not read them off CI's log by position: its `Doc-tests` headers and its result lines
+are two streams.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
-| `snora-core` | 26 | 1 |
+| `snora-core` | 27 | 0 |
 | `snora-design` | 16 | 0 |
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 1 | 0 |
 | `snora-widgets` | 15 | 0 |
 | `snora` | 21 | 1 |
-| **Total** | **86** | **3** |
+| **Total** | **87** | **2** |
 
-Tracked in the [release checklist](release-process.md). Do not
-accidentally break these by changing vocabulary without updating the
-examples in the doc comments.
+Update the table when a doc-test is added, removed, promoted or newly ignored.
 
 ## Auditing the book's claims
 
@@ -189,116 +188,27 @@ cargo install mdbook --no-default-features --features search --vers "^0.5" --loc
 1. Write the page.
 2. Choose the right fence tag for every Rust block at write time.
 3. **For a Rust snippet, put the code in `examples/book_snippets` and `\{{#include}}` it, or mark it
-   `<!-- not compiled: <reason> -->`** ([Book snippets](#book-snippets-compiled-or-marked-with-the-reason-rfc-136-066)).
+   `<!-- not compiled: <reason> -->`** ([Book snippets](#book-snippets-compiled-or-marked-with-the-reason)).
 4. Run `mdbook test docs` and `python3 scripts/check-book-snippets.py` locally before committing.
 5. If the page is direction-sensitive, complete the
    [ABDD checklist](abdd-checklist.md).
 
-## Documentation scope when a capability arrives, leaves, a standing answer is invisible, or a claim is withdrawn
+## Documentation scope: when something arrives, leaves, or was wrong
 
-**When a capability lands, every default-path page that states it is
-absent is part of the change scope. When a capability — or a path to
-one — is removed, every page that states it still resolves is part of
-the change scope, symmetrically. When a governance decision or policy
-answers a question a consumer would ask — a stability guarantee, the
-true scope of a constraint — recording it only in a contributor
-document is the same defect as either of the above. And when a release
-withdraws or narrows a claim consumers may have relied on, correcting
-it in our own docs is *again* the same defect, in a fourth shape:**
-the answer (or the correction) exists, and the consumer who needs it
-cannot reach it, or reaches it without knowing what to do about it.
-Documenting the change (or the standing answer) in `docs/src/design/`
-or a migration guide is necessary and not sufficient: a consumer who
-never reads that page, or never reads `contributing/`, is left without
-the answer, or worse, with a stale one.
+**Writing the new page is not the whole job. Finding every page that now says something false is the other half.** A reader meets the
+page they have, not the one you added.
 
-**The fourth case has a distinction the other three do not need:
-announcing a correction is not the same as prompting the action a
-consumer who relied on the withdrawn claim needs to take (RFC-067).**
-snora's 0.34.0 release withdrew two consumer-facing claims and
-explained each withdrawal thoroughly — the `text_muted` entry runs to a
-paragraph including "That invented exemption is why the role went untested, and it is
-withdrawn" (`changelog/0.3x.md`; quoted wrongly here until 2026-11-28). Neither explanation named what a consumer who had **already
-acted on the claim** should now do. The same release proves we already
-know the difference: its *rendered* change (a border-color repair)
-carries "re-check any screenshot tests or visual regression baselines
-that include card or dialog borders…"; its *documentary* withdrawal
-carries nothing. A withdrawal note must do what the rendered-change
-note already does: name the re-check, not only the correction. A page
-that states "X is withdrawn" without stating "if you relied on X,
-re-check Y" has announced a correction, not retracted the claim from
-where it landed. **The re-check statement lands in the migration guide
-(RFC-080), not in correspondence.** A letter to a team with a known
-stake in the withdrawal may point at the guide in one line, but the
-guide is the canonical statement — it is what reaches a team we never
-wrote to, and a future adopter jumping through that version who was
-never in a position to be written to at all.
+| What happened | What is in the change's scope |
+|---|---|
+| **A capability arrives** | Every default-path page that says it does not exist |
+| **A capability, or a path to it, leaves** | Every page that says it is still there: search `docs/`, not only `crates/` |
+| **A decision answers a consumer's question** (a stability promise, the real scope of a limit) | A statement on a page consumers read. In `contributing/` alone, it does not reach them |
+| **A claim is withdrawn or narrowed** | The page is corrected, and the migration guide says **what to re-check if you relied on it** |
 
-This is not hypothetical. Eleven downstream/review reports, across all
-four cases, were the same omission:
+**The fourth is the one no search finds.** The author of the release note answers it: *did this release withdraw, narrow or correct
+anything we told consumers? If so, does the guide say what someone who acted on it should do now?* "X is withdrawn" announces a
+correction. "If you relied on X, re-check Y" reaches the work that rests on it. It has mattered: when snora withdrew an exemption for
+`text_muted` in 0.34.0, one team had cited it in a conformance record, and another had left the role out of its contrast tests at 28 call
+sites.
 
-| Report | Change | Page or record that still carried the old claim |
-|---|---|---|
-| apimokka (2026-08-04) | focus/AT limitation documented under `contributing/` | consumer-facing docs had no route to it |
-| arama (2026-08-15) | dialog card, RFC-039, v0.27.0 (**arrival**) | `guides/overlays.md` still said "positioner, not a styler" with no scope |
-| RFC-056 review (2026-08-15) | `snora_widgets::design::{style, theme}` removed (**removal**) | `design/feature-flags.md`, `contributing/api-governance.md`, `contributing/semantic-accessibility.md` still named the removed path — one of them asserting it "keeps resolving" |
-| tekstide, RFC-059 (1) (2026-08-17) | the `BLOCKED` focus-ring label over-scoped a constraint (**standing answer, mis-scoped**) | `design/iced-style-bridge.md` — consumer-facing — repeated the same over-scoped claim the contributor copy was fixed for |
-| tekstide, RFC-059 (2) (2026-08-17) | the token-surface stability covenant answers "does it churn?" (**standing answer, undiscoverable**) | no consumer-facing page stated it; only `contributing/api-governance.md` and two passing mentions existed |
-| orbok (2026-08-19) | `text_muted` "exempt from mandatory contrast" invented and withdrawn, 0.34.0 (**claim withdrawn**) | orbok's WCAG conformance record cited the exemption as justification |
-| knotra (2026-08-19) | same withdrawal (**claim withdrawn**) | excluded the role from their WCAG AA suite, naming our doc comment as the authority; renders it as select-widget placeholder text |
-| aaai (2026-08-19) | same withdrawal (**claim withdrawn**) | excluded it from their contrast test across **28 call sites** — diff line numbers, a "Not selected" status, onboarding steps |
-| apimokka (2026-08-19) | focus ring "cannot be rendered" on iced 0.14, over-scoped, withdrawn, 0.34.0 (**claim withdrawn**) | written into **RFC MK-023**, their accessibility contract, as a reason full Tab traversal might be unachievable |
-| orbok (2026-08-19) | same withdrawal (**claim withdrawn**) | carried the same statement "almost verbatim" |
-| knotra, RFC-072 (2026-08-19) | contrast thresholds are floors, never ceilings — never stated to consumers (**standing answer, undiscoverable**) | knotra asserted `border` against `surface` *stays below* AA (4.5) to justify excluding a notice tone — a bound snora has never held and does not guarantee; no consumer-facing page said thresholds are one-directional until this RFC |
-
-Eleven downstream/review reports, across all four cases, and every one of
-the five withdrawal-propagation instances found by the consumer — two
-of them only while reading a
-seven-release migration bundle. Naming five instances is not a claim
-that the propagation list is complete: four consumers told us; the
-others were not asked.
-
-RFC-039 correctly documented the dialog card in `docs/src/design/`. What
-neither that RFC nor its review caught was that
-`docs/src/guides/overlays.md` — the page a consumer actually reads about
-dialogs — still stated the opposite. Adding the new page was not the
-whole job; retracting the old denial was the missed half.
-
-RFC-056 was the mirror-image miss: the implementation grepped `crates/`
-for stale references to the removed shim and fixed what it found there,
-but the rule as originally written only named capabilities *landing*,
-so the equivalent sweep of `docs/src/` for the capability *leaving*
-wasn't in scope until review caught it.
-
-RFC-059's two instances are neither arrival nor removal — nothing about
-snora changed. A review control (`BLOCKED`) closed a question with an
-over-scoped claim, and a governance covenant answered a question that was
-never asked outside `contributing/`. Both are **standing answers**: true
-facts about snora that already existed, reachable only from the half of
-the book a consumer does not read. tekstide declined to adopt snora
-partly for want of the second one — the cost of this omission is not
-hypothetical either.
-
-When gating, ungating, or removing a capability (or a specific path to
-one) behind `design` (or any feature) — or when recording a governance
-decision that answers a question a consumer would ask — grep the
-default-path docs for the specific claim the change contradicts, or add
-a consumer-facing page/line stating the answer, before considering the
-documentation done. Arrival claims ("X is not available") when adding,
-resolution claims ("X resolves at this path") when removing, and a
-reachable statement of the answer when it is a standing one. An empty
-grep is not the acceptance signal by itself — read each surviving hit
-and confirm it is still true for the path it describes; a claim can
-also hide across a line wrap that a naive single-line grep pattern
-misses.
-
-**And when a release withdraws or narrows a claim consumers may have
-relied on**, the release note names what to re-check, not only what
-changed — in the same voice and the same place as the re-check line an
-appearance change already carries (see, e.g., the modal-dim migration
-guides' "re-check any screenshot tests…" convention). There is no grep
-for "we stopped asserting something" — this is not a check to
-mechanise, it is a question the release-note author answers, because
-they are the person who knows: *did this release withdraw, narrow, or
-correct anything we previously told consumers? If so, does the note say
-what a consumer who acted on it should now do?*
+**When you search, read each hit.** A claim can hide across a line break, and an empty result is not by itself a pass.

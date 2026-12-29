@@ -11,18 +11,8 @@ to reopen. *Accepted* — current approach; open to revision with evidence.
 
 ## Decision index
 
-**The "Evidence confirmed" column dates when a row's reconsideration
-trigger was last checked against current reality — not when the
-decision was made.** Most of this project's triggers depend on a fact
-(what a consumer says, what a check reports) that no automated check
-can derive on its own (RFC-082 Q-2); this column is the honest
-substitute — staleness becomes visible instead of assumed. Every row
-below was read against current source or current correspondence on
-2026-08-20 as part of this pass (RFC-082); rows whose trigger is a
-static design threshold with nothing to measure today (most "Firm
-boundary" rows) are dated by that same read-through confirming the
-row's text still accurately describes the decision, not by a fresh
-empirical re-check.
+**"Evidence confirmed" dates when a row's trigger was last checked against current reality,** not when the decision was made. Most
+triggers depend on something no check can derive, such as what a consumer says, so the date is what makes staleness visible.
 
 | Decision | Status | Reconsideration trigger | Evidence confirmed |
 |---|---|---|---|
@@ -34,15 +24,15 @@ empirical re-check.
 | No `snora-test` crate | Firm boundary | A test need the `pub` fields + pure `update` pattern cannot serve | 2026-08-20 |
 | Six crates (`-core`, `-design`, `-style`, `-interaction`, `-widgets`, engine) | Accepted | A layer gains a second consumer that does not fit its crate, as the style bridge did (RFC-055) and the focusable control did (RFC-116: the engine's toast close and the widgets' rail both stand on it) | 2026-08-20 |
 | `Tab` and `Crumb` are separate vocabulary | Accepted | A combined type that handles both cleanly | 2026-08-20 |
-| Coarse `widgets` feature gate | Accepted — trigger checked, not fired (RFC-062) | Two of the five feature-gating indicators are met; at most one is | 2026-08-20 — matches [feature-gating-criteria.md's own re-derivation](feature-gating-criteria.md#current-status), same date |
+| Coarse `widgets` feature gate | Accepted | Two of the five [feature-gating indicators](feature-gating-criteria.md#current-status) are met, or indicator 3 alone; none is | 2026-12-29 |
 | `AppLayout` has both fields and builder | Firm boundary | — (the `#[non_exhaustive]` decision below) | 2026-08-20 |
 | `AppLayout` is `#[non_exhaustive]` | Firm boundary | 1.0 freeze; no new overlays needed | 2026-08-20 |
 | No `mod.rs` | Firm boundary | Rust edition change | 2026-08-20 |
 | English-only comments | Firm boundary | Multi-language team adopts the project | 2026-08-20 |
-| Tooltip vocabulary deferred | Deferred | Second consumer type in the codebase | 2026-08-20 — re-checked: `SideBarItem.tooltip: String` remains the only typed tooltip-like field in `crates/snora-core/src/*.rs` |
-| Persistent-toast helper deferred | Deferred | Two separate apps repeat `.persistent()` | 2026-08-20 — re-checked: one production call site (`examples/toast/src/main.rs`), not two |
+| Tooltip vocabulary deferred | Deferred | A second type in `snora-core` with a tooltip field; `SideBarItem.tooltip` is the only one | 2026-12-30 |
+| Persistent-toast helper deferred | Deferred | Two separate applications repeat `.persistent()` | 2026-08-20: none reported |
 | Theme-producing, not theme-owning | Accepted; theme-*owning* stays Firm boundary | Owning: an RFC with a concrete scenario. Producing: evidence the emission approach itself needs revision. | 2026-08-20 |
-| Focus trapping deferred | Deferred — Q-1 (RFC-060) is the blocker; no consumer is currently a demand signal | Concrete app: **none** — tekstide withdrew 2026-08-18 (*"we would not switch to trapping even if you shipped it"*); arama out, apimokka declined. Focus *querying* API: needs iced's `advanced` feature — the measurement that would have decided this (RFC-078) was **archived 2026-08-20, superseded by the owner's direct ruling: `advanced` will not be enabled by default, and no consumer ever requested it.** If trapping is ever built, `advanced` belongs behind its own opt-in feature, never a default. **As of 0.40.0, `advanced` is enabled by snora in no feature combination, for any consumer** — see [Why `advanced` is enabled nowhere](#why-advanced-is-enabled-nowhere-v040) below; before 0.40.0 it was transitively enabled for every `lucide-icons` user, undocumented. | 2026-08-21 (RFC-083) |
+| Tab goes round inside a modal; no separate focus trap | Accepted (0.78, RFC-163) | An application that needs focus held somewhere snora's covered layers do not hold it | 2026-12-29 |
 | Binary size measured via three feature-exercising probes | Accepted | Probe drift makes the marginal-cost diff unreliable across releases | 2026-08-20 |
 | No interim accessibility tree; ABDD bounded to layout + visual | Accepted | iced exposes an accessibility API — checked via `cargo tree -p snora --all-features \| grep -i accesskit` | 2026-12-29 (the 0.78 cut) — re-run fresh, still empty |
 
@@ -156,7 +146,7 @@ a few dozen and `Message` types under a few hundred bytes, the clone
 cost is below the noise floor in iced's render loop. We will revisit
 if a large-message use case shows up.
 
-## Why no `Cargo.toml` for `snora-test`
+## Why no `snora-test` crate
 
 We considered shipping a separate crate of test helpers (Toast
 inspector, mock AppLayout). Decided against:
@@ -444,94 +434,28 @@ public color/token type? If so, reject or escalate. (2) Does it derive
 from iced `Theme` where possible? (3) Does it add a dependency? Evaluate
 feature-gating. (4) Does it affect binary size? Measure.
 
-## Why focus trapping is deferred (v0.14)
+## Why there is no separate focus trap
 
-**Settled in 0.78 (RFC-163): Tab goes round,** inside a modal as everywhere, so the wrap with no gap exists. It needed no field and no
-`advanced`. What follows is the decision as it stood until then.
+An open modal hides what is beneath it from the keyboard as it does from the pointer
+([Law 8](../reference/overlay-interaction-semantics.md)): an `Inert` wrapper around each layer a backdrop may cover takes away its focus
+targets, key presses and text input while it is covered. So Tab has only the modal and the toasts to visit, and since 0.78 it goes
+round them with no gap. That is what a focus trap is asked for, with no field to set and no way to forget it.
 
-Snora's modal dim provides visual modality, pointer blocking and keyboard blocking beneath it (Law 8,
-RFC-119), and Tab inside a modal is bounded to the modal and the toasts. It does not build a strict focus trap (a
-wrap with no gap).
+It is on by default with no way out of it, because it keeps for the keyboard a promise the pointer already had.
 
-The decision stays deferred. Trapping is not shipped. If it is built, it arrives additively, as a new optional
-`Dialog` or `Sheet` field (RFC-011-C), and `advanced`, which it would need to query focus, would sit behind its own
-opt-in feature and never be a default. No consumer is a demand signal for it today. Moving focus
-(`operation::focus_next()`, `focus_previous()`) and asking whether one known id has focus (`operation::is_focused(id)`) need
-no iced feature; `focusable::find_focused()`, which asks *which* widget has focus, is reachable only with iced's `advanced`
-feature, which snora does not enable.
-*Corrected; the history is in [Record](#record) below.*
-
-**Changed 2026-11-07 (RFC-116, RFC-119): the keyboard reached beneath a modal for
-one unreleased stretch, and the fix needed no `advanced`.** Once RFC-116 made every
-control snora draws a focus target, Tab could reach, and Enter press, controls under
-an open dialog: iced delivers key presses to every layer, and the dim captures only
-the pointer. RFC-119 closed it before any release carried it. An `Inert` wrapper,
-always in the tree around each layer a backdrop may cover, hides its content's focus
-targets, key presses, text input and overlays while covered. It also parks and
-restores focus. It implements `iced_core::Widget`, public without `advanced`, and
-needs no focus *query*.
-
-**The additive constraint above was weighed, and does not apply** (RFC-119 Q-2,
-owner's ruling): it was written for trapping, a new behaviour that changes where
-focus moves. Keyboard blocking keeps a promise the pointer already keeps
-unconditionally (Law 8), and changes nothing snora's own controls did in 0.54. It is
-default, with no opt-out. **Tab inside the modal is now bounded** to the modal and
-the toasts, which meets the need trapping was for. RFC-060 Q-1's strict trap, a wrap
-with no gap, stays unbuilt, and is restated rather than closed.
+It needs no iced feature. Moving focus (`operation::focus_next()`) and asking whether one known id has it
+(`operation::is_focused(id)`) are open to everyone. Asking *which* widget has focus (`focusable::find_focused()`) needs iced's
+`advanced` feature, which snora does not enable. How this was deferred from 0.14 until 0.78 is in the [Record](#record).
 
 ## Why `advanced` is enabled nowhere (v0.40)
 
-**This page has said `advanced` is "not stable-by-default" since before
-0.40.0. That was true, and it was easy to misread as "snora never
-enables it" — which was false for every `lucide-icons` user.**
+**snora enables iced's `advanced` feature in no feature combination, for any consumer.** It is not a stable API, and no consumer has
+asked for what it opens. If something is ever built that needs it, `advanced` goes behind an opt-in feature of its own.
 
-Found from a live docs.rs build failure on the published `snora-core`
-0.39.3 (RFC-083): the workspace declared `lucide-icons = { version =
-"1", features = ["iced"] }`, and `lucide-icons`' own manifest maps that
-feature to `iced` **with `features = ["advanced"]` and no default
-features**. Every member of the workspace inherits that, so
-`snora-core` — the crate whose entire identity is "no GUI
-dependency" — compiled all of iced, including `winit`, under
-`--all-features`. docs.rs builds every crate that way, and
-`snora-core`'s own documentation page did not build.
-
-**Nothing in snora used the integration that feature provided.**
-`snora-core` uses `lucide_icons::Icon`, a plain enum; `snora-widgets`
-uses that plus `LUCIDE_FONT_BYTES`, a byte slice. Neither is gated on
-lucide's `iced` feature, and `snora-widgets/src/icon.rs`'s own comment
-instructs against calling the method that feature exists to provide,
-for reasons unrelated to this one. The feature bought an integration we
-had separately told ourselves never to use.
-
-**Fixed by removing the feature entirely:**
-`lucide-icons = { version = "1", default-features = false }`. Verified:
-`cargo tree -p snora-core --all-features` now shows `lucide-icons` and
-nothing else — zero iced, zero winit, zero `advanced`. A CI gate
-(matching `snora-design`'s iced-free enforcement, RFC-021/022 Q3) now
-holds `snora-core` to the same property going forward, so this cannot
-silently recur — see the step "snora-core has no iced dependency, under any feature (RFC-083)" of the
-`design-isolation` job in `.github/workflows/ci.yaml`.
-
-**Corrected governance statement: as of 0.40.0, iced's `advanced`
-feature is enabled by snora in no feature combination, for any
-consumer — not "not by default," which left the transitive case
-unaddressed, but *nowhere, full stop*.** Before 0.40.0, it was enabled
-transitively for every `lucide-icons` user, undocumented as a
-consequence of that feature and never surfaced as a decision anyone
-made. The corrected statement is stronger than the one it replaces, and
-it says plainly that it was not always true — a governance claim that
-quietly starts being accurate teaches a reader nothing about how much
-to trust the next one.
-
-**This does not reopen RFC-078** (archived, superseded — see the focus
-trapping section above). If anything it makes that ruling's premise
-more solid: the archived RFC treated "`advanced` must never be a
-default" as the governing constraint, and this fix closes the one gap
-where that was not quite true. One further fact for whoever eventually
-builds the opt-in feature RFC-078 describes: `lucide-icons` users had
-been paying whatever cost `advanced` carries, unmeasured, the whole
-time — recorded in RFC-078's own archive note as a fact worth having if
-that measurement is ever taken.
+It was not always so. Until 0.40.0, `lucide-icons` was declared with its own `iced` feature, which turns `advanced` on, so every
+application with the `lucide-icons` feature had it, undocumented, and `snora-core` compiled all of iced under `--all-features`. A
+docs.rs build failure showed it (RFC-083). Nothing used the integration, so the feature was removed. CI's `design-isolation` job
+now holds `snora-core` and `snora-design` free of iced under every feature.
 
 ## Why binary size is measured via three feature-exercising probes
 
@@ -582,15 +506,11 @@ AccessKit integration, and no semantic identifiers anywhere in the
 crates — a screen reader sees nothing an application does not supply
 itself.
 
-The gap is defensible: an accessibility tree is not something a layout
-framework can supply on its own, and iced 0.14 does not expose one. What
-was not defensible is that snora's own framing — "Accessible By Default
-and by Design" — invites a reading its implementation does not support.
-A reader meets the name before the fine print, and the name was doing
-the claiming.
+An accessibility tree is not something a layout framework can supply on its own, and iced 0.14 does not expose one. What snora owes
+its readers is to say so beside its own name, "Accessible By Default and by Design", which invites a wider reading.
 
 The position, stated in
-[`semantic-accessibility.md`](semantic-accessibility.md#position-on-assistive-technology-rfc-045)
+[`semantic-accessibility.md`](semantic-accessibility.md#position-on-assistive-technology)
 and reproduced here for the register:
 
 > snora will integrate an accessibility tree when iced exposes one.
@@ -607,38 +527,19 @@ getting it wrong is worse than in theming. When iced exposes an API,
 snora integrates it, the same relationship snora already has to iced's
 `Theme`.
 
-This bounds a *claim*; it does not retreat from a *capability*. The
-contrast-tested presets, the built-in token presets, and the ABDD layout
-discipline are unchanged and are genuinely strong for a framework this
-size — the correction is to stop implying they cover assistive
-technology too.
-
-Reconsideration trigger: iced exposes an accessibility API. Until then
-this stands, revisited deliberately rather than left to expire quietly.
-
-**The check attached to this trigger, credit tekstide (RFC-062):** the
-`grep -rniE "accesskit|accessibility_tree|widget::Id|semantic_id"
-crates/*/src/` above detects **snora's own** adoption of an
-accessibility API — it correctly supports the claim that snora has not
-built one, but it says nothing about whether *iced* has since exposed
-one for snora to integrate. The trigger is about iced's readiness, not
-snora's; a different command answers that question:
+**Reconsideration trigger:** iced exposes an accessibility API. The check asks about iced, not about snora's own source:
 
 ```bash
 cargo tree -p snora --all-features | grep -i accesskit
 ```
 
-**Verified 2026-08-18 (re-run twice to confirm): empty.** `iced_core`
-0.14 has no accessibility module and pulls in no `accesskit` dependency.
-The trigger has **not** fired, and the position recorded above remains
-accurate. Re-run this check, not just the `crates/*/src/` grep, at each
-future re-read of this trigger.
+Empty at every release so far; the [release checklist](release-process.md#release-checklist) runs it.
 
 ## Record
 
 What happened, kept as it was written. The decisions above are the current ones.
 
-### Why focus trapping is deferred (v0.14): the chain of corrections
+### Why focus trapping was deferred, 0.14 to 0.78: the chain of corrections
 
 **Corrected (RFC-060):** the previous text here said iced 0.14's
 `operate` machinery and `widget::Id` "make programmatic focus queries

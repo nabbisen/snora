@@ -8,7 +8,7 @@ you are here.
 
 | Page | What it covers |
 |---|---|
-| [Architecture](architecture.md) | Crate layout (six crates), dependency rules, z-stack, why snora-core is iced-free |
+| [Architecture](architecture.md) | The six crates, the dependency rules between them, the render flow, the lockfile |
 | [Design decisions](design-decisions.md) | Why the API looks the way it does; status and reconsideration triggers for each decision |
 | [Alternate engine boundary](alternate-engine-boundary.md) | What snora-core's iced-free boundary means in practice |
 
@@ -20,7 +20,7 @@ you are here.
 | [Accessibility checklist](accessibility-checklist.md) | Required checklist for every Snora Design primitive (contrast, focus, keyboard, semantics) |
 | [Semantic accessibility policy](semantic-accessibility.md) | Primitive construction rules; iced 0.14 focus-state limitation documented |
 | [Recipes and dogfood process](recipes.md) | Recipe format, contribution guide, dogfood validation requirement, feedback template |
-| [API governance — Snora Design](api-governance.md) | API states, promotion criteria, deprecation policy, release review template, design 1.0 gates |
+| [API governance — Snora Design](api-governance.md) | API states, promotion criteria, deprecation, the additive-only covenant, the design 1.0 gates |
 | [Adding a new overlay kind](adding-an-overlay.md) | Step-by-step guide for adding a new layer to the z-stack |
 | [Anchored popover design](anchored-popover-design.md) | Design study for a future popover overlay; eight questions answered |
 | [Feature-gating criteria](feature-gating-criteria.md) | Five indicators that justify splitting a feature behind a Cargo flag |
@@ -29,9 +29,9 @@ you are here.
 
 | Page | What it covers |
 |---|---|
-| [Release process](release-process.md) | Full release checklist including publish order |
+| [Release process](release-process.md) | When there is a release, the checklist in order, publishing, who commits what |
 | [Versioning policy](versioning-policy.md) | Change-type table, Fixed vs Changed rule, deprecation bridge rules |
-| [Documentation policy](documentation-test-policy.md) | Code fence classification rules; no bare `rust` fence policy; what a release must say when a capability arrives, leaves or is withdrawn |
+| [Documentation policy](documentation-test-policy.md) | How pages are written; which snippets compile; what a release must say when a capability arrives, leaves or is withdrawn |
 | [Feedback and scope](feedback-and-scope.md) | Feature-request triage; what belongs in Snora vs application code |
 | [Consumer requirements](consumer-requirements.md) | The register of one team's written requirements, with status and evidence |
 
@@ -43,7 +43,7 @@ you are here.
 
 ## Recommended reading order for first-time contributors
 
-1. Architecture — understand the crate split and the z-stack
+1. Architecture — understand the crate split
 2. Design decisions — read the rationale before proposing changes
 3. ABDD checklist — required before any layout-affecting PR
 4. Release process — needed before any release

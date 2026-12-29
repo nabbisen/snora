@@ -22,17 +22,8 @@ left/right via `Edge::is_left_under(direction)`.
 `ToastIntent` maps to theme colors (intent → palette pair). Helpers:
 
 - `ToastLifetime::reading_time(title, message)` — what `Toast::new` gives every
-  intent except `Error`: 2 s + 1 s per 6 characters, rounded up, at least 6 s
-  (RFC-113). `Error` gets `Persistent`.
-- `ToastLifetime::DEFAULT` — **removed in 0.57.0** (deprecated since 0.54.0); use
-  `ToastLifetime::reading_time`, which `Toast::new` uses.
-- `ToastAttention::{PointerEntered, PointerLeft, FocusGained, FocusLost}` —
-  **removed in 0.73.0** (deprecated since 0.70.0, RFC-148), with
-  `AppLayout::on_toast_attention` and `snora::toast::Holds`: the stack holds a
-  toast itself.
-- `ToastHover::{Entered, Left}` — **removed in 0.59.0** (deprecated since 0.56.0), with
-  `AppLayout::on_toast_hover` and `Holds::hover`. Their successors are removed in turn
-  (the entry above).
+  intent except `Error`: 2 s + 1 s per 6 characters, rounded up, at least 6 s.
+  `Error` gets `Persistent`.
 - `ToastLifetime::seconds(n)` / `ToastLifetime::millis(ms)`.
 - `ToastPosition::is_top()` / `is_bottom()` — partition helpers.
 
@@ -40,13 +31,10 @@ left/right via `Edge::is_left_under(direction)`.
 anchor edge**. Applications push new toasts to the back of their queue
 in chronological order; the engine honors the invariant automatically.
 Top anchors render newest at the top; bottom anchors render newest at
-the bottom. When they do not all fit, the newest that fit whole are shown (0.69).
+the bottom. When they do not all fit, the newest that fit whole are shown.
 
 `ToastIntent::Warning` takes iced's own warning pair (`extended_palette().warning`),
-as every other intent takes its pair from the theme (RFC-104).
-
-*(Corrected 2026-11-28, from the 0.67 audit: this said iced has no warning pair and
-snora used a private fallback color. iced 0.14 has one, and snora uses it.)*
+as every other intent takes its pair from the theme.
 
 ## Sheets
 
@@ -67,6 +55,8 @@ Helpers:
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/listings.rs:vocab_icon}}
 ```
+
+`#[non_exhaustive]`: a `match` on it needs a `_` arm ([Icons](../guides/icons.md)).
 
 ## Menu actions
 
@@ -106,18 +96,13 @@ Helpers:
 **`Cycle`** is the direction F6 moves in: `Forward` / `Backward`, in the logical order Header →
 SideBar → Body → Footer, wrapping. It does not mirror under RTL: the sidebar is the start-edge
 rail after the header in either direction. `snora::keyboard::cycle_zones(key, modifiers)` turns
-F6 and Shift+F6 into one, and `snora::keyboard::focus_zone(cycle)` moves focus (RFC-126). See
-[Accessibility](../guides/accessibility.md).
-
-**Removed in 0.64.0** (deprecated in 0.61.0): `FocusZone`, `ZonePresence` and
-`focus::next_zone`. They let an application hold the current zone and the slots it filled, so
-that `next_zone` could decide where F6 goes. From 0.61, snora reads both from the tree when the
-key is pressed, so there is nothing left for the application to hold.
+F6 and Shift+F6 into one, and `snora::keyboard::focus_zone(cycle)` moves focus. See the
+[Keyboard map](../guides/keyboard.md#f6-moves-between-zones).
 
 ## Keyboard shortcuts
 
 The vocabulary of [`Shortcuts`](../guides/keyboard.md#the-keys), the router built in `view`
-from the same data the application hands its widgets (RFC-116 R-2):
+from the same data the application hands its widgets:
 
 - **`Platform::{Other, MacOs}`**: whose bindings apply. `Ctrl` is the command key on `Other`
   (Windows, Linux and the rest), `Cmd` on `MacOs`. `Platform::current()` is the one the build
@@ -130,15 +115,9 @@ from the same data the application hands its widgets (RFC-116 R-2):
   `#[non_exhaustive]`.
 
 `snora::keyboard` re-exports all of them, with `ShortcutRoute`, the type `Shortcuts::routes()`
-returns. `TargetRole` and `ShortcutRoute` were added to it in 0.67; before that, code that named
-them depended on `snora-core`.
-
-*(Added 2026-11-28, from the 0.67 audit: the page says it lists every public enum in
-`snora-core`, and these four were missing. The check that it stays so is 0.67's.)*
+returns.
 
 `Tab` and `Crumb` are **not** zones: they are content an application places *inside* a zone.
-The [0.38 → 0.39 migration guide](../guides/migration-0.38-to-0.39.md) says why the vocabulary
-arrived (RFC-060).
 
 ## Defaults at a glance
 

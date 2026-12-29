@@ -12,10 +12,12 @@ to a widget, point, or rectangle. It fills the gap between:
 
 - `header_menu` / `context_menu` (lightweight, not anchored to a specific
   widget);
+- the lists snora anchors itself, an `app_header` menu's and a `select`'s
+  (anchored to their own trigger, and holding their own rows only);
 - `Dialog` (centered modal);
 - `Sheet` (edge-anchored modal).
 
-Use cases: combobox dropdowns, hover cards, inspector bubbles, inline
+Use cases: hover cards, inspector bubbles, inline
 contextual detail panels.
 
 ## Why it is not implemented yet

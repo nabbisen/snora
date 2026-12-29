@@ -10,19 +10,13 @@ and from the CI acceptance criteria.
 
 ---
 
-## Position on assistive technology (RFC-045)
+## Position on assistive technology
 
 > **snora will integrate an accessibility tree when iced exposes one.**
 > Until then, ABDD means layout-direction correctness and visual
 > accessibility — contrast, logical edges, and an asserted non-color cue
 > for every state snora draws itself — and snora states that boundary
 > plainly rather than implying more.
->
-> *(Corrected at 0.52.0, RFC-103. This line used to say "non-color status
-> encoding". That overstated it: for semantic **variants** (toast intent,
-> notice and progress tone) snora contributes color and the caller supplies
-> the words, by ruling (RFC-093). What snora guarantees is a cue for the
-> **states** it draws — see [the accessibility guide](../guides/accessibility.md#what-snora-does-not-provide).)*
 >
 > snora will **not** build a parallel accessibility abstraction of its own
 > in the interim.
@@ -49,9 +43,7 @@ reconsideration trigger, in
 `radio`, `pick_list`, `slider` and `combo_box` register no focus target, so Tab never reaches
 them. Only `text_input` and `text_editor` do. `button` takes no keyboard input either, which is why snora's
 controls are its own `control`, and why snora has its own checkbox, toggle, radio group, select and
-slider from 0.65 (RFC-134). See [Keyboard § Form controls](../guides/keyboard.md#form-controls).
-*(Corrected 2026-11-15, from logolig's report: this page recommended iced's checkbox, pick_list and slider as
-"native" controls without saying the keyboard cannot reach them.)*
+slider from 0.65 (RFC-134). See [Form controls](../guides/form-controls.md).
 
 ---
 
@@ -86,12 +78,11 @@ these questions before merge:
    **A new snora control is built on `control`**, which answers yes: Tab
    reaches it, and Enter and Space press it. Built on
    `iced::widget::button`, the answer is **no** in iced 0.14: it is not
-   focusable and takes no keyboard input. *(Corrected 2026-11-07: in iced
-   0.14 a `button` takes no keyboard input; see RFC-116.)*
+   focusable and takes no keyboard input.
 
 3. **How is focus visible?**
    State whether a focus ring is rendered. `control` draws one, from
-   `Tokens::focus` on the design path, at ≥ 3:1 against what it sits on.
+   `palette.focus` on the design path, which `Palette::check` holds at 4.5:1 on every surface.
    If the primitive has none, state that explicitly.
 
 4. **What semantic limitation remains?**
@@ -168,9 +159,7 @@ severity `BLOCKED (iced 0.14 — no focus variant in button::Status)`.
 *application* already owns focus for — where the application's own
 `container` style closure could set it and does not — is not this
 limitation, and treating every focus-ring gap as `BLOCKED` closes the
-question before it is asked. This is the second review instruction in two
-releases that did that; see RFC-057's line-height checklist item for the
-first.
+question before it is asked.
 
 When iced exposes focus state in a future version, layer the focus ring
 separately rather than reworking the status mapping.
@@ -192,10 +181,6 @@ own content becomes one through `snora::control(content, direction)` or
 `button`'s builder, so a `button` moves over by changing one name. An iced `button`
 left as it is stays pointer and touch only.
 
-*Corrected 2026-11-04:* this section said that iced's buttons respond to Enter and
-Space when focused, and that the gap was "exclusively" visual. Both were wrong for
-iced 0.14.
-
 ---
 
 ## Keyboard ownership table
@@ -203,14 +188,14 @@ iced 0.14.
 | Behavior | Owner |
 |---|---|
 | Moving focus between controls (Tab / Shift+Tab) | **Snora**, from 0.77 (RFC-161): `render` answers the key. **The application, in one line,** for a window that holds more than `render`: it wraps the view in `snora::keyboard::answer_tab`. Tab goes round at both ends (0.78, RFC-163) |
-| Activation via Enter / Space | **Snora**, for every control it draws (`control`, from 0.55). **Nobody** for an application's own iced `button`, which takes no keyboard input in iced 0.14. *(Corrected 2026-11-04: this row said "iced (inherited)".)* |
+| Activation via Enter / Space | **Snora**, for every control it draws (`control`, from 0.55). **Nobody** for an application's own iced `button`, which takes no keyboard input in iced 0.14. |
 | Frame-level zone navigation (Header/SideBar/Body/Footer) | **Snora**, from 0.61 (RFC-126): `snora::keyboard::focus_zone(cycle)` moves focus, from the zone that holds focus, read from the tree. The application routes the key (`cycle_zones`, F6 / Shift+F6), and keeps no zone state. Snora installs no subscription. |
-| Snora visual focus ring | **Snora**: `control` draws it, from `Tokens::focus` (its width and offset) and `palette.focus` (its color, from 0.75) on the design path, at ≥ 3:1 (0.55; 4.5:1 or black and white, RFC-114). An application that owns focus as its own state can still style its own `container` with `FocusTokens` (RFC-059). |
+| Snora visual focus ring | **Snora**: `control` draws it, from `Tokens::focus` (its width and offset) and `palette.focus` (its color, from 0.75) on the design path, held at 4.5:1. On the unstyled path it is the theme's text color, at 3:1 or more. An application that owns focus as its own state can still style its own `container` with `FocusTokens` (RFC-059). |
 | Application keyboard shortcuts | Application |
 | Escape-key overlay dismissal | **Snora**: the overlay's escape message (`AppLayout::escape`, 0.57), or else its click-outside close message (Law 7, RFC-119). |
 | Keyboard shortcuts for snora's controls | **Snora, opt-in** (RFC-116 R-2): `Shortcuts`, through `AppLayout::shortcuts`. A shortcut does what a click does. See the [Keyboard map](../guides/keyboard.md) |
 | Keyboard beneath an overlay; modal focus | **Snora**, from 0.55 (RFC-119, Law 8): the keyboard reaches only what the pointer can press. Tab inside a modal is bounded to the modal and the toasts and goes round there with no gap (0.78, RFC-163: what RFC-060 Q-1 called a strict trap), focus returns to the opener on closing, and the page's state survives. Where focus starts in a modal is the application's |
-| Screen-reader announcements | **None.** iced 0.14 has no accessibility tree and no AccessKit integration ([accessibility](../guides/accessibility.md)). *(Corrected 2026-11-04: this row named an "iced accessibility layer", which does not exist.)* |
+| Screen-reader announcements | **None.** iced 0.14 has no accessibility tree and no AccessKit integration ([accessibility](../guides/accessibility.md)). |
 
 ---
 

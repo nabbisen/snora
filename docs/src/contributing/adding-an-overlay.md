@@ -129,14 +129,25 @@ existing layer it joins (above the dim, with the modals; or below,
 with the menus) and put the `if let Some(palette)` block in the right
 place. Update the doc comment listing the layer order.
 
-### 5. Add tests in `snora-core`
+**Then give it the keyboard rules, or the keyboard will reach beneath it.** iced delivers a key press to every layer, so a layer
+that covers others must hide them:
 
-In the new overlay's `tests` module:
+- a layer that a backdrop may cover is wrapped in `Inert`, always in the tree, and told when it is covered
+  ([Law 8](../reference/overlay-interaction-semantics.md));
+- Escape leaves the new layer as a click outside it does (Law 7);
+- a control inside it is a snora `control`, not an iced `button`.
+
+### 5. Add tests
+
+In `snora-core`, in the new overlay's `tests` module:
 
 - Default constructor produces sensible defaults.
 - Builder methods compose (`.at(...).at(...)` keeps the second).
 - Any new vocabulary enums partition cleanly (cf. the
   `ToastPosition::is_top` / `is_bottom` pair).
+
+In `crates/snora/tests`, for the behavior, each with the assertion that something is **blocked** and not only that something is
+reachable: `render_semantics.rs` (the pointer), `modal_keyboard.rs` (the keyboard, Escape), `overlay_laws.rs`, and one RTL case.
 
 ### 6. Document
 
@@ -144,13 +155,14 @@ In the new overlay's `tests` module:
 - `docs/src/guides/overlays.md` — add a section to the table at top and
   a paragraph below explaining when to reach for it.
 - If it changes behavior of close sinks, update
-  `docs/src/guides/overlays.md`'s "one close sink, two channels" section.
+  `docs/src/guides/overlays.md`'s "Closing an overlay" section, and the
+  [overlay semantics](../reference/overlay-interaction-semantics.md) page.
 
 ### 7. Add an example
 
 Under `examples/<n>/` create a tiny crate that demonstrates
-the overlay in isolation. Existing single-surface examples are 140–240
-lines each; follow the same length budget.
+the overlay in isolation. Existing single-surface examples are about 120 to
+240 lines each; keep to that.
 
 A new directory under `examples/` is a workspace member without an edit
 (`members` takes `examples/*`). The root `README.md` links the examples

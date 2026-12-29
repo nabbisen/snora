@@ -33,7 +33,7 @@ all of the following are true:
    framework, not in the calling application. Domain-specific behavior stays
    as a recipe.
 3. **Accessibility review complete.** The five RFC-027 primitive questions are
-   answered in the promotion PR:
+   answered in the promoting change:
    - What native iced primitive is used?
    - Is it keyboard reachable?
    - How is focus visible?
@@ -50,7 +50,7 @@ all of the following are true:
 
 ## Stable API review checklist
 
-Complete this checklist in the PR that promotes an API to stable:
+Complete this checklist in the change that promotes an API to stable:
 
 ```text
 [ ] Is the function/type name final and unambiguous?
@@ -82,14 +82,9 @@ Recommended deprecation process:
 1. Add `#[deprecated(since = "0.X.0", note = "Use Y instead. Removed in 0.(X+3).0.")]`.
 2. Add a migration note in `CHANGELOG.md` (under *Deprecated*, with the removal release) and the relevant guide page.
 3. Keep the deprecated item until the **third** minor after the one that deprecated it, as the
-   [versioning policy](versioning-policy.md) rules (owner, 2026-11-08). Remove earlier only if the item is harmful
+   [versioning policy](versioning-policy.md) rules. Remove earlier only if the item is harmful
    to keep (e.g. incorrect accessibility behavior).
 4. Remove it in that minor; record it in the release's CHANGELOG under *Removed*.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this said "one or two minor releases" and a "Removed APIs" section,
-which contradicted the versioning policy. The four removals since the rule (0.57, 0.59, 0.60, 0.64) each came
-exactly three minors after their deprecation.)* Since then, each also three minors on:
-`snora_interaction::Keyed` (0.72), the toast relay (0.73) and `snora_interaction::Control::on_key` (0.74).
 
 Do not deprecate an API that has no stable replacement yet. Mark it
 experimental instead and keep it until the replacement is ready.
@@ -102,15 +97,12 @@ A design API change is recorded under the CHANGELOG's own headings: *Added* (a n
 function), *Changed*, *Deprecated* (with the release that removes it) and *Removed* (with the release that
 deprecated it). `scripts/check-changelog.sh` allows those four, *Fixed* and *Security*, from 0.53.0 (RFC-107).
 
-*(Corrected 2026-11-28, from the 0.67 audit: this required a `### Design API changes` block in every design-track
-minor. It was written once, in 0.23.0, and the changelog check has refused any other heading since 0.53.0.)*
-
 ---
 
 ## Future 1.0 design-system gates
 
 The design-system track has its own 1.0 gates, separate from snora core's
-eleven 1.0 gates (`api-freeze-review.md`; gate 11, the keyboard, was added on 2026-11-04). Before declaring Snora Design APIs stable at a 1.0 level:
+eleven 1.0 gates. Before declaring Snora Design APIs stable at a 1.0 level:
 
 | Gate | Condition |
 |---|---|
@@ -127,8 +119,7 @@ Gates D-1 and D-2 are coupled to snora core's Gate 1 (iced major upgrade).
 Gates D-3 and D-4 can only be satisfied after the v0.20 release and at least
 two subsequent minors. Gate D-5 couples to snora core's Gate 3.
 
-These gates are tracked separately from `api-freeze-review.md`, which
-covers the core snora 1.0 gates.
+Their state, with the evidence, is in the [API freeze review](api-freeze-review.md#snora-design-gates).
 
 ---
 
@@ -161,7 +152,7 @@ S-24: this section kept a hand-written list, which went stale three times, at th
 **Style-bridge surface** — all public functions of `snora_style`
 (RFC-055; formerly `snora_widgets::design::style`, removed in RFC-056):
 the `color`, `button`, `chip` (0.62), `container`, `form` (0.65), `progress`, `tab` (0.63), `text`, and
-`theme` modules, nine in all. *(Corrected 2026-11-28, from the 0.67 audit: `form` was missing.)* See the crate's own rustdoc for the current function list —
+`theme` modules, nine in all. See the crate's own rustdoc for the current function list —
 that sentence defines the surface completely; a hand-listed
 enumeration adds no governance and can only go stale, which it has
 twice (RFC-075: missing the `text::*_line_height` helpers shipped in
@@ -296,8 +287,7 @@ from RFC-020 is permanent:
   radio group, select, slider) **are in scope and shipped in 0.65** (RFC-134), because iced 0.14's cannot be
   reached by the keyboard. **The text input** is in scope from 0.74 (RFC-151), because iced's cannot draw a legible
   edge, hint and disabled value. The rule for any other: snora draws its own only where iced's cannot meet snora's
-  rules. *(Corrected 2026-11-28, from the 0.67 audit: this said forms were outside scope
-  forever.)*
+  rules.
 - When in doubt, write a recipe first.
 
 See [Feedback and scope](feedback-and-scope.md) for the full reasoning.
@@ -305,8 +295,6 @@ See [Feedback and scope](feedback-and-scope.md) for the full reasoning.
 ## Record
 
 What happened, kept as it was written. The rules above are the current ones.
-
-### What the covenant has actually delivered (knotra, 0.25 → 0.38)
 
 ### What the covenant has actually delivered (knotra, 0.25 → 0.38)
 

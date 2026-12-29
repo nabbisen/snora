@@ -12,10 +12,9 @@ are entirely **optional**: any `iced::Element` works in an
 **Not on this page:** the controls for *your own* content and form input live
 at the crate root, not in `snora::widget`. (The prefab chrome on this page is
 reachable by the keyboard too.) They are `snora::control`, which makes
-your own content a control (0.58), the five form controls,
-`snora::{checkbox, toggler, radio_group, select, slider}` (0.65), and the text input,
-`snora::text_input` (0.74). Each has a
-`snora::design::` twin. See [Keyboard](../guides/keyboard.md#your-own-content).
+your own content a control, and the form controls,
+`snora::{checkbox, toggler, radio_group, select, slider, text_input}`. Each has a
+`snora::design::` twin. See [Form controls and your own controls](../guides/form-controls.md).
 The design path also has [buttons](../design/buttons.md), [cards](../design/cards.md),
 [chips](../design/chips.md), [notices](../design/notices.md) and
 [progress](../design/progress.md), each on its own page.
@@ -49,7 +48,7 @@ every `AppLayout` slot.
 
 Bold title on the start edge, drop-down menus next to it, optional
 controls anchored to the end edge. Direction-aware. **What does not fit on
-one line continues on the next** (0.76).
+one line continues on the next.**
 
 ### `app_side_bar`
 
@@ -57,7 +56,7 @@ one line continues on the next** (0.76).
 {{#include ../../../examples/book_snippets/src/reference_widgets.rs:widgets_app_side_bar}}
 ```
 
-The navigation rail. **Since 0.54 (RFC-114) each item shows its name,
+The navigation rail. **Each item shows its name,
 beneath its icon by default.** The rail is as wide as its longest name,
 capped at 240 px, and a name wraps rather than clipping. The active item
 gets a highlight, and its name and icon always clear 4.5:1 against it: the
@@ -66,7 +65,7 @@ whichever contrasts more. **A name never comes closer than half the rail's gap
 to its highlight's edge** (8 px unstyled, 6 px at the design path's default
 spacing), so the longest name does not press against it.
 
-**A rail with more items than fit scrolls** (0.76, RFC-159). It shows the active item when it first appears
+**A rail with more items than fit scrolls.** It shows the active item when it first appears
 and when the active item changes, and at no other time. Page Up, Page Down, Home and End scroll it while
 focus is on one of its items.
 
@@ -77,11 +76,11 @@ direction, labels)`:
 |---|---|---|
 | `Beneath` (default) | icon, with the name centred beneath it | 64 px, wider only for a name that needs it |
 | `Beside` | icon, then the name, mirrored under RTL | icon + longest name + the inset after it |
-| `Tooltip` | icon only; the name in a tooltip under the pointer (the pre-0.54 rail) | 64 px |
+| `Tooltip` | icon only; the name in a tooltip under the pointer | 64 px |
 
 **`Tooltip` names items only under a resting pointer.** A touch user, or
 anyone who cannot hold the pointer still, gets no names. **Every form is
-reachable from the keyboard from 0.55** (RFC-116): each item is a focus
+reachable from the keyboard:** each item is a focus
 target, and
 Enter and Space press it. A focused item in the `Tooltip` form still shows no
 name, because iced opens tooltips only under the pointer.
@@ -98,8 +97,7 @@ always room. A rail you place yourself at the window's end edge does not have it
 {{#include ../../../examples/book_snippets/src/reference_widgets.rs:widgets_app_footer}}
 ```
 
-Thin chrome-styled container. Its content sits at the start edge of `direction` (0.64,
-RFC-133). For start and end parts inside it, pass a `row_dir` row.
+Thin chrome-styled container. Its content sits at the start edge of `direction`. For start and end parts inside it, pass a `row_dir` row.
 
 ### `render_menu`
 
@@ -107,7 +105,7 @@ RFC-133). For start and end parts inside it, pass a `row_dir` row.
 {{#include ../../../examples/book_snippets/src/reference_widgets.rs:widgets_render_menu}}
 ```
 
-`app_header` draws its menus through the same builder, and passes its own direction (0.64, RFC-133). You normally do not call this
+`app_header` draws its menus through the same builder, and passes its own direction. You normally do not call this
 directly — `app_header` consumes a `Vec<Menu>` and renders all of
 them. Direct calls are for non-header menus.
 
@@ -118,7 +116,7 @@ them. Direct calls are for non-header menus.
 ```
 
 Resolve an `Icon` to an iced element at 1 em of the host's text (16 px at
-iced's default `default_text_size`, RFC-115) or a specified size. Honors all
+iced's default `default_text_size`) or a specified size. Honors all
 enabled icon backends.
 
 ### `app_tab_bar`
@@ -159,7 +157,7 @@ In `snora::style`:
 - `chrome_container_style(theme)` — the bordered chrome look used by
   `app_header` and `app_footer`.
 - `menu_button_style(theme, status)` — text-only button styling for
-  a header menu's title. An open menu's rows are drawn as a select's are (0.78).
+  a header menu's title. An open menu's rows are drawn as a select's are.
 - `sidebar_active_color(theme)` — the highlight color used for the
   active sidebar item.
 

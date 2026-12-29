@@ -9,16 +9,15 @@ snora
   ├── (feature=widgets) snora-widgets       — prefab iced elements
   │                       └── (feature=design) snora-design, snora-style — used internally
   ├── (feature=design)  snora-design        — iced-free design tokens
-  │                     snora-style         — iced style bridge (RFC-055)
-  └── (feature=system-appearance) design, and mundy — the system's scheme and contrast (RFC-144)
+  │                     snora-style         — iced style bridge
+  └── (feature=system-appearance) design, and mundy — the system's scheme and contrast
 ```
 
-`widgets` and `design` are **independent** (RFC-055) — neither requires
+`widgets` and `design` are **independent**: neither requires
 the other. `snora-widgets` also takes `snora-style` as an optional
 dependency (with `snora-design`), activated by its own `design` feature, because its own
 prefab widgets (`button`, `card`, `notice`, `chip`, `progress`) style
-themselves with it internally — not to re-export it; `snora_widgets::
-design::{style, theme}` were removed in RFC-056. That edge does not
+themselves with it internally. That edge does not
 make `snora`'s `design` feature depend on `widgets`.
 
 ## Flags
@@ -27,70 +26,38 @@ One table; the [install page](../getting-started/01-install.md#optional-features
 
 | Flag | Default | Activates | When to turn it on |
 |---|---|---|---|
-| `widgets` | ✅ | `snora-widgets` crate; `snora::widget::*` re-exports: `app_header`, `app_side_bar`, `app_footer`, `app_tab_bar`, `app_breadcrumb`, `render_menu`, `icon_element`, the five form controls (`snora::{checkbox, toggler, radio_group, select, slider}`) and the text input (`snora::text_input`, from 0.74) | You want a working app on screen without writing the chrome yourself. Off only for an engine-only build that supplies its own element in every slot |
-| `iced-default` | ✅ | iced's own default features, all eight of them (RFC-112): `wgpu` and `tiny-skia` (the renderers), `thread-pool`, `linux-theme-detection`, `x11` and `wayland` (the windowing), and `crisp` and `web-colors`, which snora turns on itself whatever you choose (see "Choosing iced's features yourself"). Also on `snora-interaction`, `snora-widgets` and `snora-style`. | Leave it on, unless you name your own iced features |
+| `widgets` | ✅ | `snora-widgets` crate; `snora::widget::*` re-exports: `app_header`, `app_side_bar`, `app_footer`, `app_tab_bar`, `app_breadcrumb`, `render_menu`, `icon_element`, the five form controls (`snora::{checkbox, toggler, radio_group, select, slider}`) and the text input (`snora::text_input`) | You want a working app on screen without writing the chrome yourself. Off only for an engine-only build that supplies its own element in every slot |
+| `iced-default` | ✅ | iced's own default features, all eight of them: `wgpu` and `tiny-skia` (the renderers), `thread-pool`, `linux-theme-detection`, `x11` and `wayland` (the windowing), and `crisp` and `web-colors`, which snora turns on itself whatever you choose (see "Choosing iced's features yourself"). Also on `snora-interaction`, `snora-widgets` and `snora-style`. | Leave it on, unless you name your own iced features |
 | `design` | ❌ | `snora-design` token crate; `snora-style` iced style bridge; `snora::design::*` re-exports: the token types (`Tokens`, `Palette`, `Typography` and the rest), `contrast`, `style`, `theme`, `control`, `render`, `responsive_render`, and, only when `widgets` is *also* on, `widget`, `button`, `card`, `notice`, `chip`, `progress`, `text_input` and the five form controls | You want snora's tokens, presets and design components |
-| `system-appearance` | ❌ | `snora::system` (`appearance_changes`, `SystemAppearance`, `SystemContrast`): the system's color scheme and contrast, once and on each change. Brings `design`; adds the `mundy` dependency (on Linux the D-Bus crates that iced's `linux-theme-detection` brings, with `RUSTSEC-2026-0370` to `-0372`; leave both off and they are not in your graph). Independent of `widgets`. | You want the person to set their light, dark or high-contrast preference once, in their system, and have your application agree: see [what follows the system](../guides/accessibility.md#what-follows-the-system-per-platform). Do not also read `iced::system::theme` |
+| `system-appearance` | ❌ | `snora::system` (`appearance_changes`, `SystemAppearance`, `SystemContrast`): the system's color scheme and contrast, once and on each change. Brings `design`; adds the `mundy` dependency (on Linux the D-Bus crates that iced's `linux-theme-detection` brings, with `RUSTSEC-2026-0370` to `-0372`; leave both off and they are not in your graph). Independent of `widgets`. | You want the person to set their light, dark or high-contrast preference once, in their system, and have your application agree: see [what follows the system](../guides/system-appearance.md). Do not also read `iced::system::theme` |
 | `lucide-icons` | ❌ | `Icon::Lucide`; with `widgets` also on, the `snora::lucide` constants (`snora::lucide` does not exist without it). Independent of `design`. | You want the [Lucide icon set](https://lucide.dev/). **Your application must load the font** (`snora::lucide::LUCIDE_FONT_BYTES`): see [Icons](../guides/icons.md#iconlucide--the-curated-icon-set) |
 | `svg-icons` | ❌ | `Icon::Svg`; iced svg feature. Independent of `design`. | You want to load your own SVG files at runtime |
 
 When an icon feature is off, its `Icon` variant does not exist, so code that names it does not compile.
 
-## Four expressible configurations (RFC-055)
+## The four configurations
 
 `widgets` and `design` are independent flags, so all four combinations
-are reachable (RFC-055 made `design` alone possible):
+work:
 
 | `widgets` | `design` | What you get |
 |---|---|---|
 | ❌ | ❌ | Engine only — `AppLayout`, `render`, no prefab widgets, no design tokens |
-| ✅ | ❌ | Today's default — engine + prefab widgets, no design tokens |
+| ✅ | ❌ | The default — engine + prefab widgets, no design tokens |
 | ❌ | ✅ | Engine + design tokens, `design::render`/`design::responsive_render`, `design::style::*`; no prefab widgets |
 | ✅ | ✅ | Both — everything, including the prefab-widget re-exports under `snora::design` |
 
-No existing configuration lost a path; `design` alone is purely
-additive.
+## What is held
 
-*(Corrected 2026-11-28, from the 0.67 audit: the graph left out
-`snora-interaction`, the default was given as `["widgets"]`, and the
-`design` row's re-export list was partial.)*
+- **`design` is opt-in,** and changes nothing until you call it. Turning a feature on that you do not call costs about nothing in
+  the binary: see [what these numbers mean for your application](binary-size-budget.md#what-these-numbers-mean-for-your-application).
+- **`widgets` compiles without `design`,** and then no style code is compiled at all. **`design` compiles without `widgets`.**
+- **`snora-design` has no iced dependency,** and `snora-style` depends on `iced` and `snora-design` only. CI checks both.
+- **The icon features are independent of `design`.**
+- **An engine-only build works:** `snora --no-default-features --features iced-default` compiles with no widgets and no design.
+  Without `iced-default`, your own `iced` dependency must supply a renderer and a windowing backend, as every application's does.
 
-## Key invariants
-
-- **`design` stays opt-in** until binary-size and build-cost are measured
-  with and without it. The default is `["widgets", "iced-default"]`
-  (`iced-default` since 0.54, RFC-112); `design` is not in it. (RFC-054
-  measured this from `binary-size.csv`'s 0.30.0 row: of the 50,176 bytes
-  the `widgets`+`design` probe added over engine-only, 46,336 were
-  `widgets`, so a consumer with no widget call sites could drop about 92%
-  of it by dropping `widgets`. A figure of 0.30.0; the
-  [size budget](binary-size-budget.md) holds today's.)
-  *(Corrected 2026-11-30, from the 0.68 coverage triage: this said ~95%,
-  which no measurement gives.)*
-- **`widgets` compiles without `design`** — existing applications are
-  unaffected by adding `snora-design`/`snora-style` to the workspace.
-- **`design` compiles without `widgets`** (RFC-055) — the
-  configuration `examples/responsive_body`'s intended reader could not
-  previously reach.
-- **`snora-design` has no iced dependency** — the token crate is always
-  iced-free (CI gate Q3). Adding one would be a CI failure.
-- **`snora-style` depends on `iced` and `snora-design` only** — in
-  particular not `snora-core` (RFC-054/RFC-055): the style layer is
-  structurally below the widget layer, not beside it.
-- **Icon features are independent of `design`** — `lucide-icons` and
-  `svg-icons` work with and without the design feature.
-- **Engine-only builds remain green** — `snora --no-default-features
-  --features iced-default` compiles with no widgets and no design. Without
-  `iced-default`, your own `iced` dependency must supply a renderer and a
-  windowing backend, as every application's does.
-- **The default configuration (`widgets`, no `design`) compiles no
-  style code** — `snora-style` stays an optional dependency of
-  `snora-widgets`, gated by the same `design` feature as before
-  extraction; proven by measurement, not just by the feature
-  declaration (`size_probe_widgets` is byte-for-byte unchanged across
-  RFC-055's extraction — measured in the RFC-055 review package).
-
-## Choosing iced's features yourself (`iced-default`, RFC-112)
+## Choosing iced's features yourself (`iced-default`)
 
 **The rule, stated once:** an iced feature that decides *how snora draws* is
 snora's, and always on. A feature that decides *what draws, or where it runs*,
@@ -118,11 +85,11 @@ CI proves this recipe from a consumer's position (`examples/opt_out_probe`).
 also turns iced's defaults off and names no windowing backend. winit then
 refuses the platform. Add `iced-default` back, or name the features you want.
 
-### Drawing in software only: a build with no GPU renderer (0.73)
+### Drawing in software only: a build with no GPU renderer
 
 **Supported.** Leave `wgpu` out of the list above, and iced draws with `tiny-skia` on the CPU. Then no graphics driver
 can stop the application from starting. (On some software GPU drivers, such as llvmpipe on Debian 12 aarch64,
-`iced_wgpu` 0.14 panics at start instead of falling back: a stikk report, 2026-12-15.)
+`iced_wgpu` 0.14 panics at start instead of falling back.)
 
 ```toml
 snora = { version = "0.78", default-features = false, features = ["widgets", "design"] }
@@ -153,7 +120,7 @@ snora = { version = "0.78", default-features = false }
 # Default (layout + prefab widgets)
 snora = { version = "0.78" }
 
-# Design tokens + helpers, no prefab widgets (RFC-055)
+# Design tokens + helpers, no prefab widgets
 snora = { version = "0.78", default-features = false, features = ["design"] }
 
 # Widgets + design tokens

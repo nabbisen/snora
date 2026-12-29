@@ -18,22 +18,13 @@ None of these should ever grow superlinearly. If a regression appears
 (e.g. a toast loop that clones the queue O(n) times per render), it is a
 bug, not a trade-off.
 
-**One was open, and is fixed from 0.75 (found 2026-12-19, RFC-155; RFC-157):** from 0.69 to 0.74, the side bar, the
-tab bar and the header's menu titles took time that grew with the square
-of their item count: about 10 ms to build 1,000 items, and 0.55 to 0.75 s
-for 10,000 (10 times the items took 68 to 76 times as long). Each item took note of every other item's name, which keeps
-focus on an item that its own press renamed. By the rule above it was a
-bug. **From 0.75 a bar names its items once:** 10 times the items takes about 10 times as long, and the three bars are held by
-`bounded_work.rs` with the rest. *(Corrected 2026-12-22: the header was not named here; it had
-not been timed.)*
-
-## Measured at scale, and asserted (RFC-105)
+## Measured at scale, and asserted
 
 The commitments above are asserted, not only stated. `crates/snora/tests/bounded_work.rs`
 lays out **N = 1,000** and **10 × N** toasts and asserts that the larger run
 costs **under 20×** the smaller: linear is about 10×, `n^1.3` is 20×, and quadratic
 about 100×. A list's diff, a `LogicalRow`, a layout with every surface populated, an
-open menu, and (from 0.75) the side bar, the tab bar and the header's menu titles are held to the same 20×. The timing tests are `#[ignore]`d and run in release as their own CI step. A ratio,
+open menu, the side bar, the tab bar and the header's menu titles are held to the same 20×. The timing tests are `#[ignore]`d and run in release as their own CI step. A ratio,
 rather than a time limit, keeps them independent of the machine.
 
 Recorded measurement, not a threshold (release build, tiny-skia, Ryzen 9 9950X,
@@ -71,16 +62,12 @@ a record, not a cost. What *is* checked on every push is that the toast layer's
 layout grows no faster than allowed: `bounded_work.rs`'s
 `laying_out_toasts_is_not_quadratic` (release, tiny-skia).
 
-*(Corrected 2026-11-28, from the 0.67 audit: this said the values were
-appended on tags, and that the workbench delta reflects the full surface's
-cost.)*
-
 For binary size and compile time of the framework crates themselves, see
 [build cost budget](build-cost-budget.md).
 
 ## Reference scenarios
 
-These six scenarios are worth checking by hand when a change touches them. None is a release step: a release is held by tests (the owner, 2026-12-16):
+These six scenarios are worth checking by hand when a change touches them. None is a release step: a release is held by tests:
 
 1. Base skeleton (header + body + footer, no overlays).
 2. Skeleton + menu backdrop.

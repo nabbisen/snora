@@ -15,7 +15,7 @@ Snora's value is in these areas:
   `AppLayout::escape`.
 - **Layout direction (ABDD)** — logical `Edge::Start`/`End`, `LayoutDirection`,
   and automatic mirroring for sidebars, sheets, and toast anchors.
-- **Operational quality** — toast lifecycle helpers, render-semantics
+- **Operational quality** — reading-time toasts, render-semantics
   guarantees, CI, and the binary-size / compile-time budgets.
 
 ## Feature-request triage
@@ -43,9 +43,6 @@ Gate 3 of snora's 1.0 gates asks for "at least one third-party or production-gra
 and when 1.0 is declared, are the owner's judgment** (owner, 2026-11-12); `api-freeze-review.md` records the gates
 and their evidence. This page does not define them.
 
-*(Corrected 2026-11-28, from the 0.67 audit: this page defined a "third-party production app" with three
-conditions, which is a definition the owner reserved.)*
-
 If you are building a real application on snora, please use the
 [downstream feedback](https://github.com/nabbisen/snora/issues/new?template=downstream-feedback.yml)
 template to share your experience.
@@ -55,7 +52,6 @@ template to share your experience.
 A team's written requirements can be recorded in the
 [consumer requirements register](consumer-requirements.md), with their status and evidence. Today it holds the six
 tekstide stated on 2026-09-26; other teams' requests live in their correspondence and in the RFCs that acted on them.
-*(Corrected 2026-11-28, from the 0.67 audit: this said every team's written requirements are recorded there.)*
 
 Concrete app stories are the strongest signal for changing Snora's scope.
 They carry more weight than:
@@ -79,7 +75,3 @@ The non-goals in the table above are intentional.
 
 **Before adding anything, ask:** does it serve the layout engine, the keyboard and direction guarantees, or the
 design tokens? If it serves none, it belongs in the application.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this said every non-goal above is intentional while chips and form
-controls ship, and gave as "the test" that an addition must need `AppLayout`, the z-stack or `LayoutDirection`,
-which the design primitives do not. The restatement describes what ships. Narrowing it again is the owner's.)*

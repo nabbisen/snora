@@ -62,10 +62,9 @@ Snora Design does not and cannot guarantee:
 [ ] Any non-text boundary this primitive relies on to identify a component —
     a border, a focus ring, or any other visual boundary that is not purely
     decorative (WCAG 2.1 SC 1.4.11) — meets >= 3.0:1 against every adjacent
-    surface it can appear on. This is a rule about the class of non-text
-    boundaries, not one role: RFC-058 found `border` untested and failing
-    (1.19-1.43:1 in light/dark) precisely because this rule had only ever
-    been written against `focus`.
+    surface it can appear on. This is a rule about every non-text
+    boundary, not one role. `palette.focus` has a higher floor of its own:
+    `Palette::check` holds it at 4.5:1 on every surface.
 [ ] Any contrast figure published outside this repository — CHANGELOG,
     migration guide, release notes, correspondence — is the **worst case
     across the surfaces the role renders on**, and *says so*. Quoting the
@@ -251,9 +250,8 @@ the checklist item below.
     not always: `spacing.sm` padding around that same "×" glyph reaches
     only 23.0px, still short.
 [ ] 44×44 is the *preferred*, not mandatory, minimum — not every
-    role/padding combination meets it. See
-    `docs/src/contributing/accessibility-checklist.md`'s companion
-    reference for which combinations do (25 of 36 in the current token
+    role/padding combination meets it. The table
+    below says which combinations do (25 of 36 in the current token
     set); do not assume 44 is met just because 24 is.
 [ ] Spacing tokens (tokens.spacing.sm or larger) are used for padding
     rather than zero or near-zero values that would collapse the target.

@@ -12,11 +12,10 @@
    never touches iced. The `pub` fields on vocabulary types make state
    assertions natural.
 3. **Architectural clarity.** The boundary makes it explicit where Snora
-   ends and iced begins. `snora-widgets` and `snora` depend on iced;
-   `snora-core` does not.
+   ends and iced begins. `snora`, `snora-widgets`, `snora-interaction` and
+   `snora-style` depend on iced; `snora-core` and `snora-design` do not.
 
-This boundary was established in v0.6 (the three-crate workspace split)
-and is a firm design decision.
+This is a firm design decision.
 
 ## What an alternate engine would need
 

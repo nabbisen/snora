@@ -1,17 +1,15 @@
 # Architecture overview
 
-Snora is six crates with a strict dependency direction. `snora-core`
-and `snora-design` are independent, iced-free leaves; `snora-style`
-depends only on `snora-design` and `iced`; `snora-interaction` (how the
-reader operates snora: the focusable control, focus, Escape, covered
-layers) depends on `iced`, `iced_core` and `iced_graphics` and is internal (RFC-116; named
-`snora-control` until 0.57, whose last release is a deprecation notice);
-`snora-widgets` depends on `snora-core`, `snora-interaction`, `iced` and `iced_core`, and on
-`snora-design` and `snora-style` behind its own `design` feature; `snora` depends on
-`snora-core`, `snora-interaction`, `iced` and `iced_runtime`
-always and on the other three behind its `widgets` / `design` features
-— independently of each other (RFC-055). Two more are optional: `lucide-icons`, in `snora-core` and
-`snora-widgets`, behind the feature of that name; and `mundy`, in `snora`, behind `system-appearance`.
+Snora is six crates with a strict dependency direction. Your application depends on one, `snora`.
+
+| Crate | What it is | Depends on |
+|---|---|---|
+| `snora-core` | the vocabulary | nothing (optionally `lucide-icons`) |
+| `snora-design` | the design tokens | nothing |
+| `snora-style` | tokens to iced styles | `snora-design`, `iced` |
+| `snora-interaction` | the focusable control, focus, Escape, covered layers. Internal: do not depend on it | `iced`, `iced_core`, `iced_graphics` |
+| `snora-widgets` | the prefab widgets | `snora-core`, `snora-interaction`, `iced`, `iced_core`; with its `design` feature, `snora-design` and `snora-style`; optionally `lucide-icons` |
+| `snora` | the engine | `snora-core`, `snora-interaction`, `iced`, `iced_runtime`; the other three behind its `widgets` and `design` features; `mundy` behind `system-appearance` |
 
 ```text
 your application
@@ -67,8 +65,8 @@ a WGPU frontend, an HTML renderer).
 This crate owns the **visuals of the prefab parts** — the bordered
 header bar, the icon-rail sidebar, the chrome-styled footer, the
 drop-down menu rendering, the tab bar, the breadcrumb, the icon
-resolver, and the five form controls (`checkbox`, `toggler`,
-`radio_group`, `select`, `slider`). Each is a function
+resolver, and the form controls (`checkbox`, `toggler`,
+`radio_group`, `select`, `slider`, `text_input`). Each is a function
 returning an `iced::Element`, so they slot into any `AppLayout`
 position by hand.
 
@@ -99,7 +97,7 @@ theme. Among what it contains:
 
 `snora-design` has zero dependency on iced, matching `snora-core`'s
 guarantee. It is reached through the `design` feature (opt-in;
-**independent of `widgets`** as of RFC-055 — see the next section),
+**independent of `widgets`**: see the next section),
 which re-exports the token types under `snora::design`.
 
 ## `snora-style` — the iced style bridge
@@ -111,22 +109,8 @@ value), and `theme` (taking `&Tokens` and returning a complete
 `iced::Theme`). No
 `Element`, no layout, no message — a style, not a widget.
 
-Extracted from `snora-widgets` by RFC-055: the style layer has three
-consumers — the prefab widgets in `snora-widgets` (which style
-themselves with it), the engine chrome in `snora` (`design::render`'s
-dialog card and derived modal dim reach it directly), and applications
-styling their own iced widgets (or theming iced's *own* stock widgets,
-via `theme`) via `snora::design::*`. It was structurally below the
-widget layer even while it lived inside `snora-widgets` — RFC-054
-found the style modules import nothing from the widget layer, while
-five widget-layer modules import them — so its previous placement was
-an accident of where the original crate split happened to land, not a
-requirement. `theme` joined the other five one round later in review
-(RFC-055): it has the identical property — zero widget-layer imports —
-and its one known consumer uses it with zero `snora::widget::*` call
-sites, so gating it behind `widgets` would have made
-design-without-widgets incomplete for exactly the consumer that
-configuration exists to serve.
+It is a crate of its own because it has three users: the prefab widgets, the engine's own surfaces (`design::render`), and
+applications that style their own iced widgets or iced's stock ones through `theme`. The last two need no prefab widget.
 
 `snora-style` depends on `iced` and `snora-design` only — in
 particular, not `snora-core`. It is reached through the `design`
@@ -136,9 +120,7 @@ false` and `features = ["design"]` (`widgets` is a default) compiles
 and `design::responsive_render` without pulling in `snora-widgets` at
 all. `snora-widgets`' own prefab widgets (`button`, `card`, `notice`,
 `chip`, `progress`) consume `snora-style` internally when its `design`
-feature is on, but no longer re-export it —
-`snora_widgets::design::{style, theme}` were removed in RFC-056; the
-`snora::design::*` paths above are unaffected.
+feature is on, and do not re-export it.
 
 ## `snora` — engine
 
@@ -151,24 +133,19 @@ This crate binds the vocabulary to iced 0.14:
   `iced::Element<'_, M>`.
 - Toast layer — builds the stacked toast column and resolves
   `ToastPosition` to a physical anchor.
-- Overlay renderers — `dialog`, `sheet`. `dialog` centers content — no
-  card on the default path, a token-styled card via `design::render`
-  (RFC-039) opt-in — and `sheet` paints an edge-anchored panel; the dim
+- Overlay drawing (not a public module). A dialog's content is centered, with no
+  card on the engine path and a token-styled card via `design::render`;
+  a sheet is an edge-anchored panel; the dim
   backdrop is owned by `render` itself.
 - Toast lifetimes — the toast stack keeps each toast's time and publishes its
-  `on_dismiss` when it runs out (0.70, RFC-148). An application installs no
+  `on_dismiss` when it runs out. An application installs no
   subscription for it.
 - Re-exports of `snora-widgets` (when the `widgets` feature is on):
   its widgets under `snora::widget`, and `snora::direction`,
-  `snora::style`, `snora::lucide` (with `lucide-icons` too) and the five
+  `snora::style`, `snora::lucide` (with `lucide-icons` too) and the
   form controls (`checkbox`,
-  `toggler`, `radio_group`, `select`, `slider` and their types) at the
+  `toggler`, `radio_group`, `select`, `slider`, `text_input` and their types) at the
   crate root.
-
-*(Corrected 2026-11-30, from the 0.68 coverage triage: this page said `snora-interaction` depends on `iced`
-alone, listed four items as all `snora-design` contains, said
-`--features design` alone leaves out `snora-widgets`, called `render` the
-single entry point, and put every re-export under `snora::widget`.)*
 
 ## Why this split
 
@@ -214,33 +191,22 @@ The `render` function composes layers in this order, bottom to top:
 7. toasts            always on top, even over modals
 ```
 
-Layers are conditional: each one materializes only when the
-corresponding `AppLayout` field is populated. The dim layer's
+Layers 1 to 6 are conditional: each one materializes only when the
+corresponding `AppLayout` field is populated. The toast layer is always there, and draws nothing when the queue is empty. The dim layer's
 click-to-close behavior is driven by `on_close_modals` /
 `on_close_menus`. If `on_close_modals` is `None`, the dim still renders,
 without click-outside dismissal; if `on_close_menus` is `None`, the menu
-backdrop is omitted entirely. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said both
-layers still render.)* A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
-it while they are open, and ask to be closed themselves (RFC-164).
+backdrop is omitted entirely. A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
+it while they are open, and ask to be closed themselves.
 
-**Both paths dim at `44 %`.** `snora::design::render` composites the
-modal dim at `44 %` (`DIM_ALPHA`, RFC-065), and this `render` function's
-own engine path takes the same `0.44` (`UNSTYLED_DIM_ALPHA`), so the two
-paths agree; `overlay_laws.rs` pins both. See [Token-derived engine
-surfaces](../design/engine-surfaces.md#the-modal-dim) for the derivation.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this said the engine path
-dims at 40 % and diverges deliberately; it also listed six `snora-style`
-modules, said only two crates need an iced bump, and called `snora-core`
-a few hundred lines.)*
+Both paths dim at 44 %. See [Token-derived engine
+surfaces](../design/engine-surfaces.md#the-modal-dim) for why.
 
 ## What is not in any of these crates
 
-- Validation, and field widgets other than the text input. (snora has five
-  form controls of its own from 0.65, and **a text input from 0.74**; see
-  [Keyboard § Form controls](../guides/keyboard.md#form-controls) and
-  [§ The text input](../guides/keyboard.md#the-text-input-from-074). For a text
-  area, use iced's `text_editor`, which draws as iced does.)
+- Validation, and field widgets other than the six
+  [form controls](../guides/form-controls.md). For a text
+  area, use iced's `text_editor`, which draws as iced does.
 - Data-table or chart components. Use iced's `canvas` or a
   data-visualization crate.
 - A theming system on the engine path. There, snora consumes the active

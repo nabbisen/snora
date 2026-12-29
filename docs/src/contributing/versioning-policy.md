@@ -32,7 +32,7 @@ inheritance: one edit moves every crate (the release process says how).
 `snora-design`'s `Tone`, `Density`, `TextContrast`, `Scheme` and `TextScale` are exhaustive too. `Icon` became `#[non_exhaustive]` in
 0.67 (RFC-142), because a feature turned on elsewhere adds a variant. Whether the others stay exhaustive is part of
 the owner's 1.0 review (`api-freeze-review.md`). One variant has been added to an exhaustive `snora-core` enum since
-0.40: `MenuAction::MenuCloseRequested`, in 0.78 (RFC-164), on purpose, so that a `match` that lacks it does not compile. *(Corrected 2026-11-28, from the 0.67 audit: the table called any new variant additive.)*
+0.40: `MenuAction::MenuCloseRequested`, in 0.78 (RFC-164), on purpose, so that a `match` that lacks it does not compile.
 
 ## Rendered surface identifiers
 
@@ -139,20 +139,17 @@ When a public name is renamed:
 
 1. Add a `#[deprecated]` alias in the same change as the rename.
 2. **A deprecated item is removed in the third minor after the one that
-   deprecated it** (owner, 2026-11-08). An item deprecated in 0.54 is
+   deprecated it.** An item deprecated in 0.54 is
    removed in 0.57; one deprecated in 0.56, in 0.59.
 3. **The removal version is stated from the start:** in the `#[deprecated]`
    note ("removed in 0.59.0") and in the CHANGELOG's Deprecated entry. A
-   rule is only predictable if the reader is told the date. *(Kept since 0.57. 0.56.0's notes and its frozen
-   CHANGELOG entry said only "a later release"; 0.57.0 repaired the notes to "removed in 0.59.0". Noted
-   2026-11-28, from the 0.67 audit.)*
+   rule is only predictable if the reader is told the date.
 4. The removing release's CHANGELOG cites the minor that deprecated the
    item, and the migration guide gives the one-line replacement.
 
 This keeps an item for two full minors after the one that deprecated it,
 which gives a downstream project that moves slowly one whole release cycle
-to migrate. *(Changed 2026-11-08: this said "at least two", which told no
-one when an item would actually go.)*
+to migrate.
 
 ## Questions any change to public API must answer
 
@@ -164,18 +161,14 @@ one when an item would actually go.)*
 4. Does it need a migration guide?
 
 **Where they are answered:** in the RFC that makes the change, and again in the release checklist at the cut
-(`release-process.md`, "Answer the four versioning-policy questions"). Changes land by direct push to `main`
+(the [release process](release-process.md#release-checklist)). Changes land by direct push to `main`
 (the one-`main` route), so there is no pull-request description to put them in.
-
-*(Corrected 2026-11-28, from the 0.67 audit: this named two crates, and asked for the answers in a pull-request
-description that this project's way of landing does not have.)*
 
 ## Public API diff
 
 `cargo-semver-checks` runs at each release cut, as a step of the
 [release checklist](release-process.md), not in CI: on all six crates,
-against the previous release, with every finding named. *(Corrected 2026-11-30, from the 0.68 coverage triage: this section was headed "deferred", and said to add the check to the
-CI workflow when adopted.)*
+against the previous release, with every finding named.
 
 ## Changelog labels
 
@@ -195,8 +188,7 @@ keep the headings they shipped with, because released text is not rewritten.
 Do not put breaking changes under **Fixed**. A breaking change goes under
 the label for what it does, even if it is an improvement: a removal under
 **Removed**, any other break under **Changed**. Either way the entry's lead
-says it is the break. *(Corrected 2026-11-30, from the 0.68 coverage triage: this said every breaking change goes
-under **Changed**.)*
+says it is the break.
 
 **Every entry opens with a four-label lead** (RFC-107): **In short**, **Code**,
 **Appearance** and **Security**, each always present. A minor's entry is
@@ -210,7 +202,6 @@ name, with its reason, in `scripts/check-changelog.sh`'s `FROZEN_EXCEPTIONS`:
 0.7.0 and 0.8.0 (link paths and file layout repaired), 0.19.1, 0.20.0 and
 0.62.0 (revised after release; 0.62.0's lead was rewritten in place, and its old
 wording survives in the corrected line), and 0.25.2 (it had no entry at its tag).
-*(Corrected 2026-11-30, from the 0.68 coverage triage: this said the rule had no exceptions.)*
 
 **History is filed by series of ten minors.** `CHANGELOG.md` holds the
 current series; each closed series lives in `changelog/0.Nx.md` and does not
