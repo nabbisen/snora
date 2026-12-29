@@ -45,8 +45,9 @@ Scoped by the owner on 2026-12-27. No RFC here holds the cut.
 ## Next
 
 - **0.78:** `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` are removed (deprecated in 0.75).
-- **0.79:** [RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), a context menu closes only if the application remembers to say how. Measured; **a simpler rule is proposed, and waits for the owner**
-  ([handoff](rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md)).
+- **0.79:** [RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), a context menu closes only if the application remembers to say how. Its two slots take the
+  message that closes them, and `on_close_menus` is deprecated
+  ([handoff](rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md)).
 - **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).

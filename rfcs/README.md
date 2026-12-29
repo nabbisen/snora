@@ -221,7 +221,7 @@ state.
 | 162 | [An open list lets clicks through between its items](./accepted/162-an-open-list-lets-clicks-through.md) | 0.78 if ready — a row is as wide as the card, and the card keeps every press on it — **accepted 2026-12-27**, amended the same day |
 | 163 | [One press of Tab leaves the window with nothing focused](./accepted/163-tab-leaves-the-window-without-focus.md) | 0.78 if ready — Tab goes round at both ends — **accepted 2026-12-27** |
 | 164 | [An open menu closes only if the application remembers to say how](./accepted/164-an-open-menu-closes-only-if-the-application-remembers.md) | 0.78 if ready — an open list closes by a press outside it and by Escape, with nothing to wire; Unit 0 is done — **accepted 2026-12-27**, the final rule 2026-12-28 |
-| 165 | [A context menu closes only if the application remembers to say how](./accepted/165-a-context-menu-closes-only-if-the-application-remembers.md) | 0.79 — what RFC-164 does for a header menu and a select, for snora's own menu in a layer — **accepted 2026-12-28** |
+| 165 | [A context menu closes only if the application remembers to say how](./accepted/165-a-context-menu-closes-only-if-the-application-remembers.md) | 0.79 — the two menu slots take the message that closes them, and `on_close_menus` is deprecated — **accepted 2026-12-28**, revised 2026-12-29 |
 
 ## Proposed
 

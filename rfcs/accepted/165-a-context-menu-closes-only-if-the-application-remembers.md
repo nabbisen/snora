@@ -1,7 +1,7 @@
 # RFC-165 — A context menu closes only if the application remembers to say how
 
 **Status.** Accepted 2026-12-28 (owner): "Accepted as recommended." Unit 0: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
-**Revised 2026-12-29 (architect), after Unit 0. The revision is proposed, and waits for the owner:** see "The revised proposal".
+**Revised 2026-12-29 (architect), after Unit 0; the revision accepted the same day (owner): "Yes to both."** See "The revised proposal". Unit 1: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md`.
 
 **Raised.** By [RFC-164](164-an-open-menu-closes-only-if-the-application-remembers.md)'s Unit 1. That RFC's rule covers a select and a header menu. A menu that `render_menu` draws in a layer of its own was to follow it, and needs another mechanism.
 
@@ -71,7 +71,7 @@ It names three ways on:
 
 ## Units
 
-*Unit 0 is done. If the revision is accepted, Unit 1 builds G-1 and G-2, and measures first the one thing Unit 0 could not: a header's dropdown and a context menu open together.*
+*Unit 0 is done. Unit 1 builds G-1 and G-2, and measures first the one thing Unit 0 could not: a header's dropdown and a context menu open together.*
 
 
 - **Unit 0, measurement and prototype.** Which layer answers the press; how the menu tells it that it has a message; whether the cover of RFC-164 can be the one that answers. **If it takes a second way beside that cover, stop and report.** Also: a context menu open over a dialog, and two layer menus.
@@ -80,4 +80,4 @@ It names three ways on:
 ## Question for the owner
 
 - **Q-1.** Is this scheduled for 0.79, measured first? *Suggested: yes.* *(Accepted 2026-12-28.)*
-- **Q-2.** Is the revised proposal, G-1 and G-2, accepted for 0.79? *Suggested: yes.*
+- **Q-2.** Is the revised proposal, G-1 and G-2, accepted for 0.79? *Suggested: yes.* *(Accepted 2026-12-29.)*
