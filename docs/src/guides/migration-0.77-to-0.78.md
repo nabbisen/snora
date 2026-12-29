@@ -2,7 +2,7 @@
 
 > **An open menu or select closes on a click outside and on Escape, with nothing to wire** (§1). **If you `match` on `MenuAction`
 > without a wildcard, add one line** (§1). **Tab goes round** (§2). **A list's rows are as wide as the list** (§3).
-> `FocusTokens::ring_color` and `FocusTokens::new` are removed (§4).
+> `FocusTokens::ring_color` and `FocusTokens::new` are removed (§4). **On Linux, run `cargo update -p zbus`** (§5).
 
 ## Who is affected
 
@@ -16,6 +16,7 @@
 | A Tab of your own that wraps at the ends | It is no longer needed (§2) | Delete it |
 | `FocusTokens::ring_color` or `FocusTokens::new` | Removed (§4) | See §4 |
 | `snora-interaction` directly | `keeps_place` is removed (§4) | See §4 |
+| **Linux, with iced's defaults or `system-appearance`** | A dependency has a security fix (§5) | **`cargo update -p zbus`** |
 
 ## 1. An open list asks to be closed
 
@@ -64,3 +65,13 @@ A toast that is alone in its window keeps focus on its × when Tab is pressed ag
 - **`FocusTokens::ring_color` and `FocusTokens::new`.** The ring's color is `palette.focus`. To change the width or the offset, copy a
   preset's group: `let mut focus = Tokens::light().focus;`, and set `ring_width` or `ring_offset`.
 - **`snora_interaction::keeps_place`,** only if you depend on that crate directly: use `Places::new(&names)` and `ItemPlace::keep(control)`.
+
+## 5. On Linux: update `zbus`
+
+`zbus` before 5.19.1 can be cut off from D-Bus by a single message (`RUSTSEC-2026-0724`, 2026-12-26). It is in your application on Linux
+through iced's default `linux-theme-detection`, or snora's `system-appearance`; both read the desktop's color scheme with it. **It is not
+new in 0.78, and upgrading snora does not change your lockfile:**
+
+```sh
+cargo update -p zbus
+```

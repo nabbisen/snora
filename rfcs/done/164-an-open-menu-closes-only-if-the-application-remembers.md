@@ -1,6 +1,6 @@
 # RFC-164 — An open menu closes only if the application remembers to say how
 
-**Status.** Accepted 2026-12-27 (owner): "Accepted as recommended." Q-1 as suggested: Unit 0 measures, and the final rule comes back to the owner. Unit 0: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
+**Status.** Done — shipped v0.78.0. Accepted 2026-12-27 (owner): "Accepted as recommended." Q-1 as suggested: Unit 0 measures, and the final rule comes back to the owner. Unit 0: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
 **The final rule accepted 2026-12-28 (owner): "Accepted as recommended."** Unit 1: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit1-handoff.md`.
 **Landed 2026-12-29** (`2a32b862` to `0d418f48`), with the book.
 **Amended 2026-12-27 (architect),** by the check against the owner's principles: see A-1.
@@ -94,7 +94,7 @@ Unit 2: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers
 
 - **Why.** Unit 1 found that it needs a mechanism of its own: it is drawn in place, not as an overlay, and the cover does not look for it.
 - **Nobody is locked in:** the page stays live under it, as today. What stays is the trap: with neither message set, Escape does nothing.
-- **It has its own RFC,** [RFC-165](165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
+- **It has its own RFC,** [RFC-165](../accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
 
 **Not in this RFC:** one press that switches from an open menu to another, with the header left in reach. It would change what `on_close_menus` does as well. *Reopened by:* a consumer that asks, or a reader who is reported to lose a press there.
 

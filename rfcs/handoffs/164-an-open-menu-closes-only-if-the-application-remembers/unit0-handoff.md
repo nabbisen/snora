@@ -1,6 +1,6 @@
 # Developer handoff — RFC-164 Unit 0: an open menu closes with nothing to wire, measured, with a prototype
 
-**Governing RFC.** [RFC-164](../../accepted/164-an-open-menu-closes-only-if-the-application-remembers.md), accepted by the owner 2026-12-27, with A-1.
+**Governing RFC.** [RFC-164](../../done/164-an-open-menu-closes-only-if-the-application-remembers.md), accepted by the owner 2026-12-27, with A-1.
 **Scheduled.** 0.78 if it is ready, after RFC-162. It does not hold the cut (ROADMAP, "Now").
 **You can start now,** but RFC-162's Unit 1 comes first if you cannot do both. Base the prototype on that unit's branch, since both change `menu_anchor.rs`. Nothing lands from this unit: no push, no commit on `main`.
 

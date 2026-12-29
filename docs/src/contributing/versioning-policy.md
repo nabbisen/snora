@@ -31,8 +31,8 @@ inheritance: one edit moves every crate (the release process says how).
 `#[non_exhaustive]` ones are `Icon`, `Platform`, `Digits`, `ShortcutAction` and `TargetRole`).
 `snora-design`'s `Tone`, `Density`, `TextContrast`, `Scheme` and `TextScale` are exhaustive too. `Icon` became `#[non_exhaustive]` in
 0.67 (RFC-142), because a feature turned on elsewhere adds a variant. Whether the others stay exhaustive is part of
-the owner's 1.0 review (`api-freeze-review.md`). No variant has been added to an exhaustive `snora-core` enum since
-0.40. *(Corrected 2026-11-28, from the 0.67 audit: the table called any new variant additive.)*
+the owner's 1.0 review (`api-freeze-review.md`). One variant has been added to an exhaustive `snora-core` enum since
+0.40: `MenuAction::MenuCloseRequested`, in 0.78 (RFC-164), on purpose, so that a `match` that lacks it does not compile. *(Corrected 2026-11-28, from the 0.67 audit: the table called any new variant additive.)*
 
 ## Rendered surface identifiers
 

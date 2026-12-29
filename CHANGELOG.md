@@ -27,6 +27,23 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.78.0] — 2026-12-29
+
+**Upgrading from 0.77:** read the [0.77 → 0.78 migration guide](docs/src/guides/migration-0.77-to-0.78.md).
+
+> **In short:** **An open menu or select closes on a click outside and on Escape, with nothing to wire** (RFC-164). Tab goes round at both ends
+> (RFC-163). In an open list, a click beside a short label chooses that item, and no longer goes to the page beneath (RFC-162).
+>
+> **Code:** **a `match` on `MenuAction` with no wildcard needs one more arm,** `MenuCloseRequested`. `FocusTokens::ring_color` and
+> `FocusTokens::new` are removed, as announced in 0.75, and `keeps_place` from `snora-interaction`.
+>
+> **Appearance:** a list's rows are as wide as the list, and a menu's row is highlighted under the pointer. An open menu's title and an open
+> select keep their focus ring.
+>
+> **Security:** **on Linux, run `cargo update -p zbus` in your application** (`RUSTSEC-2026-0724`; see Security).
+
 ### Added
 
 - **`MenuAction::MenuCloseRequested(MenuId)` (RFC-164).** An open header menu asks its application to close it when the reader presses
@@ -99,6 +116,13 @@ per-version migration guides under [`docs/guides/`](docs/src/guides/).
 - **Under right-to-left, a header menu's labels and icons stand at the start edge, which is the right (RFC-162).** A menu in a layer of its
   own and a select's list already did; the header's dropdown had kept its items at the left of a card placed at the right. **This is the
   one place where a label moves.**
+
+### Security
+
+- **`zbus` is 5.19.1 in snora's lockfile (`RUSTSEC-2026-0724`, published 2026-12-26).** With an older one, a single D-Bus message with a header
+  field that `zbus` does not know cuts the program off from D-Bus. Any program that may send to it can do that. snora reaches `zbus` on Linux only, through iced's default
+  `linux-theme-detection` and snora's opt-in `system-appearance`, to read the desktop's color scheme. **Your application has its own lockfile: run
+  `cargo update -p zbus`.** The version snora asks for did not change, and no other platform is affected.
 
 ## [0.77.0] — 2026-12-27
 
@@ -760,7 +784,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.77.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.78.0...HEAD
+[0.78.0]: https://github.com/nabbisen/snora/compare/0.77.0...0.78.0
 [0.77.0]: https://github.com/nabbisen/snora/compare/0.76.0...0.77.0
 [0.76.0]: https://github.com/nabbisen/snora/compare/0.75.0...0.76.0
 [0.75.0]: https://github.com/nabbisen/snora/compare/0.74.0...0.75.0

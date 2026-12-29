@@ -1,6 +1,6 @@
 # Developer handoff — RFC-164 Unit 2: the trigger of an open list keeps its focus
 
-**Governing RFC.** [RFC-164](../../accepted/164-an-open-menu-closes-only-if-the-application-remembers.md), F-6, accepted by the owner 2026-12-28.
+**Governing RFC.** [RFC-164](../../done/164-an-open-menu-closes-only-if-the-application-remembers.md), F-6, accepted by the owner 2026-12-28.
 **Scheduled.** 0.78 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **You can start now,** on your Unit 1 stack, after its two corrections (`.git-exclude/reviewed/rfc164-unit1/review-result.md`). **The two units are sent together and land together.**
 

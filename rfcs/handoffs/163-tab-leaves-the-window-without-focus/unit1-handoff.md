@@ -1,6 +1,6 @@
 # Developer handoff — RFC-163 Unit 1: Tab goes round
 
-**Governing RFC.** [RFC-163](../../accepted/163-tab-leaves-the-window-without-focus.md), accepted by the owner 2026-12-27.
+**Governing RFC.** [RFC-163](../../done/163-tab-leaves-the-window-without-focus.md), accepted by the owner 2026-12-27.
 **Scheduled.** 0.78 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **You can start now.** There is no Unit 0: the architect tried the change on 0.77.0, and what it showed is below. Send the unit for review before it lands.
 

@@ -1,6 +1,6 @@
 # RFC-163 — One press of Tab leaves the window with nothing focused
 
-**Status.** Accepted 2026-12-27 (owner): "Accepted." Q-1 and Q-2 as suggested. Unit 1: `rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md`. Proposed the same day (architect).
+**Status.** Done — shipped v0.78.0. Accepted 2026-12-27 (owner): "Accepted." Q-1 and Q-2 as suggested. Unit 1: `rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md`. Proposed the same day (architect).
 
 **Raised.** By knotra, 2026-12-27: it keeps its own Tab because snora's stops at the ends, and asks for `traverse`, which goes in 0.80, to stay under some name.
 

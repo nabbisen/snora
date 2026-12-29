@@ -1,6 +1,6 @@
 # Developer handoff — RFC-162 Unit 0: an open list owns its whole card, measured, with a prototype
 
-**Governing RFC.** [RFC-162](../../accepted/162-an-open-list-lets-clicks-through.md), accepted by the owner 2026-12-27.
+**Governing RFC.** [RFC-162](../../done/162-an-open-list-lets-clicks-through.md), accepted by the owner 2026-12-27.
 **Scheduled.** 0.78 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **You can start now.** RFC-163's unit is separate, and the two can run beside each other. Nothing lands from this unit: no push, no commit on `main`.
 

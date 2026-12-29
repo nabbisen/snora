@@ -3,7 +3,7 @@
 **Status.** Accepted 2026-12-28 (owner): "Accepted as recommended." Unit 0: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
 **Revised 2026-12-29 (architect), after Unit 0; the revision accepted the same day (owner): "Yes to both."** See "The revised proposal". Unit 1: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md`.
 
-**Raised.** By [RFC-164](164-an-open-menu-closes-only-if-the-application-remembers.md)'s Unit 1. That RFC's rule covers a select and a header menu. A menu that `render_menu` draws in a layer of its own was to follow it, and needs another mechanism.
+**Raised.** By [RFC-164](../done/164-an-open-menu-closes-only-if-the-application-remembers.md)'s Unit 1. That RFC's rule covers a select and a header menu. A menu that `render_menu` draws in a layer of its own was to follow it, and needs another mechanism.
 
 **Release target.** 0.79.
 

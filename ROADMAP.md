@@ -30,24 +30,16 @@ These constrain what *can* be on the roadmap:
   engine renders it; a missing close sink only suppresses the
   click-outside backdrop, never the content.
 
-## Now: 0.78
+## Now: 0.79
 
-Scoped by the owner on 2026-12-27. No RFC here holds the cut.
+- **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: a context menu closes only if the application remembers to say how. Its two slots take the
+  message that closes them, and `on_close_menus` is deprecated
+  ([handoff](rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md)).
 
-- **What 0.75 deprecated is removed: landed** (below; [handoff](rfcs/handoffs/153-the-focus-color-is-checked-in-one-field-and-drawn-from-another/removal-0.78-handoff.md)).
-- **[RFC-162](rfcs/accepted/162-an-open-list-lets-clicks-through.md)**: an open list lets clicks through between its items. **Landed,** with the book
-  ([handoff](rfcs/handoffs/162-an-open-list-lets-clicks-through/unit1-handoff.md)).
-- **[RFC-163](rfcs/accepted/163-tab-leaves-the-window-without-focus.md)**: one press of Tab leaves the window with nothing focused. **Landed,** with the book
-  ([handoff](rfcs/handoffs/163-tab-leaves-the-window-without-focus/unit1-handoff.md)).
-- **[RFC-164](rfcs/accepted/164-an-open-menu-closes-only-if-the-application-remembers.md)**: an open menu closes only if the application remembers to say how. **Landed,** with the book
-  ([handoff](rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers/unit2-handoff.md)).
+Nothing else is scoped for it yet. The scope is the owner's to rule, and each item is written here before it is built.
 
 ## Next
 
-- **0.78:** `FocusTokens::ring_color`, `FocusTokens::new` and `snora_interaction::keeps_place` are removed (deprecated in 0.75).
-- **0.79:** [RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), a context menu closes only if the application remembers to say how. Its two slots take the
-  message that closes them, and `on_close_menus` is deprecated
-  ([handoff](rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md)).
 - **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
@@ -134,6 +126,8 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
+- **0.78** (2026-12-29) — an open menu or select asks to be closed, with nothing to wire (RFC-164); Tab goes round (RFC-163); a list's rows are as
+  wide as the list, and it lets no click through (RFC-162). What 0.75 deprecated is removed.
 - **0.77** (2026-12-27) — Tab works with nothing to wire (RFC-161); a toast grows with the text, scrolls what does not fit, and stands
   aside from the control the keyboard is on (RFC-160).
 - **0.76** (2026-12-24) — what does not fit is no longer lost: a dialog, a side bar and an inline menu scroll, and a control with no

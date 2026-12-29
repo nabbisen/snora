@@ -209,6 +209,9 @@ Numbers remain stable forever and are never reused.
 | 159 | [What does not fit is gone, and can still be pressed](./done/159-what-does-not-fit-is-gone-and-can-still-be-pressed.md) | **v0.76.0** — a dialog, a side bar and an inline menu scroll what does not fit; a control with no visible size cannot be pressed — **accepted 2026-12-23** |
 | 160 | [A long toast loses its end, and a toast hides what the reader is on](./done/160-a-long-toast-loses-its-end-and-hides-what-the-reader-is-on.md) | **v0.77.0** — a toast grows with the text and scrolls what still does not fit, and the stack stands aside from the focused control — **accepted 2026-12-24**, amended 2026-12-26 |
 | 161 | [The keyboard works only if the application remembers to wire Tab](./done/161-the-keyboard-works-only-if-the-application-wires-tab.md) | **v0.77.0** — `render` answers Tab and Shift+Tab; `answer_tab` for a window that holds more; `traverse` deprecated — **accepted 2026-12-24**, amended 2026-12-26 |
+| 162 | [An open list lets clicks through between its items](./done/162-an-open-list-lets-clicks-through.md) | **v0.78.0** — a list's row is as wide as the list, and the list keeps every press on it — **accepted 2026-12-27**, amended the same day |
+| 163 | [One press of Tab leaves the window with nothing focused](./done/163-tab-leaves-the-window-without-focus.md) | **v0.78.0** — Tab goes round at both ends — **accepted 2026-12-27** |
+| 164 | [An open menu closes only if the application remembers to say how](./done/164-an-open-menu-closes-only-if-the-application-remembers.md) | **v0.78.0** — an open list asks to be closed, by a press outside it and by Escape, with nothing to wire, and its trigger keeps its focus — **accepted 2026-12-27**, the final rule 2026-12-28 |
 
 ## Accepted
 
@@ -218,9 +221,6 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 162 | [An open list lets clicks through between its items](./accepted/162-an-open-list-lets-clicks-through.md) | 0.78 if ready — a row is as wide as the card, and the card keeps every press on it — **accepted 2026-12-27**, amended the same day |
-| 163 | [One press of Tab leaves the window with nothing focused](./accepted/163-tab-leaves-the-window-without-focus.md) | 0.78 if ready — Tab goes round at both ends — **accepted 2026-12-27** |
-| 164 | [An open menu closes only if the application remembers to say how](./accepted/164-an-open-menu-closes-only-if-the-application-remembers.md) | 0.78 if ready — an open list closes by a press outside it and by Escape, with nothing to wire; Unit 0 is done — **accepted 2026-12-27**, the final rule 2026-12-28 |
 | 165 | [A context menu closes only if the application remembers to say how](./accepted/165-a-context-menu-closes-only-if-the-application-remembers.md) | 0.79 — the two menu slots take the message that closes them, and `on_close_menus` is deprecated — **accepted 2026-12-28**, revised 2026-12-29 |
 
 ## Proposed

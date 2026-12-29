@@ -1,6 +1,6 @@
 # Developer handoff — RFC-162 Unit 1: an open list owns its whole card
 
-**Governing RFC.** [RFC-162](../../accepted/162-an-open-list-lets-clicks-through.md), amended 2026-12-27 (A-1, A-2).
+**Governing RFC.** [RFC-162](../../done/162-an-open-list-lets-clicks-through.md), amended 2026-12-27 (A-1, A-2).
 **Scheduled.** 0.78 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **You can start now,** from your Unit 0 prototype. The review of that unit is part of this handoff (`.git-exclude/reviewed/rfc162-unit0/review-result.md`). Send this unit for review, with its pictures, before it lands.
 

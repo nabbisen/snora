@@ -1,6 +1,6 @@
 # Developer handoff — RFC-164 Unit 1: a list that is left asks to be closed
 
-**Governing RFC.** [RFC-164](../../accepted/164-an-open-menu-closes-only-if-the-application-remembers.md), "The final rule", F-1 to F-5, accepted by the owner 2026-12-28.
+**Governing RFC.** [RFC-164](../../done/164-an-open-menu-closes-only-if-the-application-remembers.md), "The final rule", F-1 to F-5, accepted by the owner 2026-12-28.
 **Scheduled.** 0.78 if it is ready. It does not hold the cut (ROADMAP, "Now").
 **Start when RFC-162's Unit 1 has landed,** on that `main`. Both change `menu_anchor.rs`. Send this unit for review before it lands.
 
