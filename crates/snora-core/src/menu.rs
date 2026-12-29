@@ -28,8 +28,16 @@ use crate::icon::Icon;
 /// **This enum is exhaustive on purpose** (RFC-164). A `match` over it with no wildcard stops compiling when a variant is added, and that
 /// tells its author: a menu that is left open and never closed is one a reader could not leave. The answer to the newest variant is one line:
 ///
-/// ```ignore
+/// ```
+/// # use snora_core::MenuAction;
+/// # struct State { active_menu: Option<u8> }
+/// # let mut state = State { active_menu: Some(1) };
+/// # let action: MenuAction<u8, u8> = MenuAction::MenuCloseRequested(1);
+/// # match action {
 /// MenuAction::MenuCloseRequested(_) => state.active_menu = None,
+/// # _ => {}
+/// # }
+/// # assert_eq!(state.active_menu, None);
 /// ```
 ///
 /// A `match` with a wildcard compiles, ignores it, and loses nothing of what a reader could do before: a list that asked and is still
