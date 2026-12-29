@@ -282,6 +282,11 @@ it added the same crates `linux-theme-detection` adds (compared once, 2026-12-12
 names and versions). So keeping all three out of a graph now means leaving **both** features
 off; `deny.toml`'s reasons say so.
 
+**One in the same tree was a vulnerability, and it is fixed (0.78.0):** `RUSTSEC-2026-0724`, published 2026-12-26. `zbus` before
+5.19.1 stops reading its connection at one message with a header field it does not know, so any program that may send to it can cut it off
+from D-Bus. snora's lockfile has 5.19.1. **An application has its own lockfile, and snora's does not change it:** on Linux, with iced's
+default `linux-theme-detection` or snora's `system-appearance` on, run `cargo update -p zbus`.
+
 `unpinned-build`, the weekly job that re-resolves the graph and fails if
 it stops compiling, is the older mechanism and is not a substitute. It
 watches upstream *movement*, not upstream *vulnerability*, and the same
