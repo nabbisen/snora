@@ -12,7 +12,7 @@
 //! - Palette swatches: swatch colors at each preset.
 //!
 //! **Controls:**
-//! - Header preset buttons: Light / Dark / HC Light / HC Dark.
+//! - Header preset buttons: one for each of `Tokens::presets()`.
 //! - All four semantic button variants shown enabled and disabled.
 //!
 //! Run with:
@@ -412,7 +412,7 @@ fn progress_section<'a>(t: &'a Tokens) -> Element<'a, Msg> {
             heading(t, "Progress"),
             note(
                 t,
-                "Inspect: bar fill at 0%/60%/100%, indeterminate (…), tone colors."
+                "Inspect: bar fill at 60%, 85% and 100%, indeterminate (…), tone colors."
             ),
             progress::row(
                 t,

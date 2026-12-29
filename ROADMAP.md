@@ -44,7 +44,8 @@ Nothing else is scoped for it yet. The scope is the owner's to rule, and each it
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
 
-**Letters go out by the correspondence bar only.** The last to every team are at 0.69, 0.72, 0.74, 0.76 and 0.77.
+**A letter goes to an application team only when something concerns it in particular;** the migration guide speaks to everyone
+([release process](docs/src/contributing/release-process.md#5-after-the-tag)). The last to every team are at 0.69, 0.72, 0.74, 0.76 and 0.77.
 
 ## Wanted, not scheduled
 
@@ -106,8 +107,9 @@ These come up and are declined. Listed so that the answer is visible.
   fields already enable. A test-helper crate would freeze internal shapes into the public API.
 - **Game-loop or real-time rendering.** snora is retained-mode and event-driven. Real-time rendering belongs to iced's
   canvas or another framework.
-- **Elevation.** `Tokens` carries no shadow or elevation scale, and adding one is a frozen-surface change under
-  RFC-036's covenant. Early scoping listed it, as an assumption about a vocabulary that does not exist.
+- **An elevation scale.** `Tokens::elevation` holds one number, the strength of a raised card's shadow, so that a preset or an
+  application can turn it down or off. Levels of elevation are not planned: a border tells one surface from another, and it
+  is held to a contrast floor, which a shadow is not.
 - **Coverage tooling.** Checked against the project's real gaps: menu-plus-modal had every line covered, and
   coverage is blind to combinations; `--features design` alone was a feature-matrix gap. A coverage report would have
   shown neither. Recorded so that the reflex is not acted on without redoing this check.
@@ -126,7 +128,7 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
-- **0.78** (2026-12-29) — an open menu or select asks to be closed, with nothing to wire (RFC-164); Tab goes round (RFC-163); a list's rows are as
+- **0.78** (2026-12-29) — an open menu or select asks to be closed by itself (RFC-164); Tab goes round (RFC-163); a list's rows are as
   wide as the list, and it lets no click through (RFC-162). What 0.75 deprecated is removed.
 - **0.77** (2026-12-27) — Tab works with nothing to wire (RFC-161); a toast grows with the text, scrolls what does not fit, and stands
   aside from the control the keyboard is on (RFC-160).
@@ -258,5 +260,5 @@ Where it and the CHANGELOG differ, the CHANGELOG holds.
   carry far more weight than abstract requests.
 - **Send a PR** that demonstrates the design. Code is the most
   legible argument.
-- **Reach out to the maintainer** at the email address in the
-  workspace `Cargo.toml`.
+- **Tell us about a real app** with the
+  [downstream feedback](https://github.com/nabbisen/snora/issues/new?template=downstream-feedback.yml) template.

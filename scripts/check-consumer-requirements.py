@@ -17,7 +17,7 @@ This checks, for every entry (an entry runs from its `### REQ-` heading to the n
   3. the earlier statuses' versions descend, strictly;
   4. the current status's version is newer than every earlier one.
 
-The premise: at least 6 entries are found (six today), so a heading regex that finds none cannot pass.
+The premise: at least 6 entries are found (the live ones; the Record holds them again), so a heading regex that finds none cannot pass.
 
 Usage: python3 scripts/check-consumer-requirements.py      Exit: 0 the register has the form; 1 an entry does not.
 """

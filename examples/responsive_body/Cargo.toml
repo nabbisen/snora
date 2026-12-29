@@ -13,8 +13,7 @@ path = "src/main.rs"
 
 # Engine-only: no widgets, no design. See examples/size_probe_engine for
 # why this cannot use `snora = { workspace = true }` — workspace
-# inheritance cannot override `default-features`. This is the SECOND
-# hand-pinned example; see the comment on `workspace.dependencies.snora`
+# inheritance cannot override `default-features`. See the comment on `workspace.dependencies.snora`
 # in the root Cargo.toml, which must be edited alongside this one on
 # every minor bump.
 [dependencies]

@@ -17,5 +17,5 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 # This crate has NO iced dependency, by design (RFC-021/022). Adding one is a
 # CI gate failure (Q3). Tokens are plain data; iced-facing style helpers live
-# in `snora-widgets`.
+# in `snora-style`.
 [dependencies]

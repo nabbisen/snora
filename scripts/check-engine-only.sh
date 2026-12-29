@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # `getting-started/01-install.md` tells an application that supplies all of its own parts to write
 #
-#     snora = { version = "0.73", default-features = false }
+#     snora = { version = "0.NN", default-features = false }
 #
 # `examples/size_probe_engine` is that line (and an `iced` line of its own, which the application supplies). Before this script it was
 # built only by `binary-size.yaml`, on a push to `main` that follows a release. The pull-request gates check

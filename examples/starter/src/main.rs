@@ -614,10 +614,8 @@ impl App {
             .toasts(self.toasts.clone())
             .toast_position(ToastPosition::TopEnd)
             .direction(self.direction) // ← drives all mirroring
-            // Outside-click close sinks. Since 0.55 they are also what Escape
-            // answers (RFC-119): the engine closes the modal first, then the
-            // menu, and captures the key, so Escape needs no listener. Tab does:
-            // see `update` and `subscription`.
+            // What closes an overlay, by a click outside it or by Escape. Escape
+            // closes the modal first, then the menu, and needs no listener.
             .on_close_menus(Message::CloseMenus)
             .on_close_modals(Message::CloseModals);
 

@@ -8,8 +8,7 @@ set -euo pipefail
 # a check carrying its own expected version would be this exact defect one
 # level down.
 #
-# Not wired into CI (RFC-074 Q-1) — run manually before a release cut, same
-# shape and reasoning as scripts/check-built-links.py (RFC-073).
+# Run by ci.yaml's docs job, and at a release cut after the version bump.
 #
 # Usage: scripts/check-version-snippets.sh
 

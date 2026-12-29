@@ -47,7 +47,7 @@
 //! - **Only a person's own setting is followed.** Nothing here sets anything in the system.
 //!
 //! What each platform reports, and which of those cells have been run on a real system, is the book's
-//! [per-platform table](https://nabbisen.github.io/snora/guides/accessibility.html#what-follows-the-system-per-platform).
+//! [per-platform table](https://nabbisen.github.io/snora/guides/system-appearance.html).
 //!
 //! snora installs no subscription of its own: [`appearance_changes`] is a function **your** `subscription` calls.
 

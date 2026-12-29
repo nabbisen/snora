@@ -30,8 +30,8 @@ code stays your UI code.
   nothing to wire for lifetime (a toast sends its dismiss message when its time
   is up, and not while it is being read),
   intent → theme color, six anchor positions including RTL-aware ones.
-- **One close sink per channel.** `on_close_modals` for dialogs and
-  sheets, `on_close_menus` for header / context menus. Wired once.
+- **Closing is wired once.** One message closes a dialog or a sheet, by a
+  click outside it or Escape. A header menu asks to be closed by itself.
 - **Vocabulary instead of magic numbers.** `SheetSize::Half`,
   `SheetEdge::Start`, `ToastPosition::TopEnd`,
   `LayoutDirection::Rtl`, `Edge::Start` — explicit choices, not
@@ -60,7 +60,7 @@ snora is a good fit when you are building:
 
 snora is *not* the right tool for games, real-time visualization,
 or web-first applications. See
-[docs/getting-started/05-when-to-use.md](docs/src/getting-started/05-when-to-use.md)
+[When to use snora](docs/src/getting-started/05-when-to-use.md)
 for fuller fit guidance.
 
 ## Quick start
@@ -101,7 +101,7 @@ fn main() -> iced::Result {
 
 That's the whole program. Adding a header, sidebar, and footer is
 three more chained calls — see
-[docs/getting-started](docs/src/getting-started/) for the step-by-step
+[Getting started](docs/src/getting-started/) for the step-by-step
 walk-through, or jump straight to the
 [**workbench example**](https://github.com/nabbisen/snora/tree/main/examples/workbench)
 to see every surface working together (header, sidebar, menus, dialog,
@@ -134,11 +134,11 @@ demos are in the
 | [`snora-design`](https://crates.io/crates/snora-design) | Iced-free design tokens (opt-in) | [![snora-design](https://img.shields.io/crates/v/snora-design?label=snora-design)](https://crates.io/crates/snora-design) | [![snora-design Docs](https://docs.rs/snora-design/badge.svg?version=latest)](https://docs.rs/snora-design) | [![snora-design Deps Status](https://deps.rs/crate/snora-design/latest/status.svg)](https://deps.rs/crate/snora-design) |
 | [`snora-style`](https://crates.io/crates/snora-style) | Iced style bridge for those tokens (opt-in) | [![snora-style](https://img.shields.io/crates/v/snora-style?label=snora-style)](https://crates.io/crates/snora-style) | [![snora-style Docs](https://docs.rs/snora-style/badge.svg?version=latest)](https://docs.rs/snora-style) | [![snora-style Deps Status](https://deps.rs/crate/snora-style/latest/status.svg)](https://deps.rs/crate/snora-style) |
 | [`snora-interaction`](https://crates.io/crates/snora-interaction) | Internal: how the reader operates snora (the focusable control, focus after a removal), renamed from `snora-control` in 0.57.0 — depend on `snora`, not on this | [![snora-interaction](https://img.shields.io/crates/v/snora-interaction?label=snora-interaction)](https://crates.io/crates/snora-interaction) | [![snora-interaction Docs](https://docs.rs/snora-interaction/badge.svg?version=latest)](https://docs.rs/snora-interaction) | [![snora-interaction Deps Status](https://deps.rs/crate/snora-interaction/latest/status.svg)](https://deps.rs/crate/snora-interaction) |
-| [`snora-widgets`](https://crates.io/crates/snora-widgets) | Prefab UI parts — header, footer, sidebar, tab bar, breadcrumb, menu, icon; with `design`, buttons, chips, notices, progress and form controls (optional) | [![snora-widgets](https://img.shields.io/crates/v/snora-widgets?label=snora-widgets)](https://crates.io/crates/snora-widgets) | [![snora-widgets Docs](https://docs.rs/snora-widgets/badge.svg?version=latest)](https://docs.rs/snora-widgets) | [![snora-widgets Deps Status](https://deps.rs/crate/snora-widgets/latest/status.svg)](https://deps.rs/crate/snora-widgets) |
+| [`snora-widgets`](https://crates.io/crates/snora-widgets) | Prefab UI parts — header, footer, sidebar, tab bar, breadcrumb, menu, icon, form controls; with `design`, cards, buttons, chips, notices and progress (optional) | [![snora-widgets](https://img.shields.io/crates/v/snora-widgets?label=snora-widgets)](https://crates.io/crates/snora-widgets) | [![snora-widgets Docs](https://docs.rs/snora-widgets/badge.svg?version=latest)](https://docs.rs/snora-widgets) | [![snora-widgets Deps Status](https://deps.rs/crate/snora-widgets/latest/status.svg)](https://deps.rs/crate/snora-widgets) |
 
 ## Read more
 
-For the full picture, head to **[docs/](docs/)**:
+For the full picture, read **[the book](https://nabbisen.github.io/snora/)**, or its source in [docs/](docs/):
 
 - New to snora? Start with [Getting started](docs/src/getting-started/).
 - Looking up something specific? [Reference](docs/src/reference/) and

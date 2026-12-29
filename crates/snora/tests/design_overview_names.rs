@@ -380,7 +380,7 @@ fn the_style_bridge_bullet_names_the_facade_and_its_two_modules() {
     }
 }
 
-/// **B2-036: "Pilot button helpers (`snora::design::button`) — `primary`, `secondary`, `ghost`, `danger`, and their `*_maybe`
+/// **B2-036: "Button helpers (`snora::design::button`) — `primary`, `secondary`, `ghost`, `danger`, and their `*_maybe`
 /// disabled-state variants"** (the bullet). The functions `snora::design::button` exports are those eight, **written out**, and `link`
 /// (RFC-117), which `design/buttons.md` names (in its table and its prose), and the `Button` type, which the same page names. A helper
 /// added to the module with no word on either page fails; a name the bullet keeps for a helper that is gone fails.
@@ -413,7 +413,7 @@ fn the_button_helpers_are_the_pages_set_and_link() {
     );
 
     let page = read("docs/src/design/overview.md");
-    let b = bullet(&page, "- **Pilot button helpers**");
+    let b = bullet(&page, "- **Button helpers**");
     let spans = backticked_identifiers(&b);
     let mut functions: Vec<String> = spans
         .iter()
@@ -462,7 +462,7 @@ fn the_button_helpers_are_the_pages_set_and_link() {
     assert!(rest.is_empty(), "exported and named nowhere: {rest:?}");
 }
 
-/// **B2-037: "Pilot card helpers (`snora::design::card`) — `surface`, `raised`, `selected`"** (the bullet). `snora::design::card` exports
+/// **B2-037: "Card helpers (`snora::design::card`) — `surface`, `raised`, `selected`"** (the bullet). `snora::design::card` exports
 /// exactly those three (`{raised, selected, surface}`), so a fourth helper, or one removed, fails.
 ///
 /// **What it would not catch:** the helpers' behaviour, which `design_card.rs` and the card tests hold.
@@ -474,7 +474,7 @@ fn the_card_helpers_are_the_pages_three() {
     let mut exports = pub_use_leaves(body);
     exports.sort();
     let page = read("docs/src/design/overview.md");
-    let mut named: Vec<String> = backticked_identifiers(&bullet(&page, "- **Pilot card helpers**"))
+    let mut named: Vec<String> = backticked_identifiers(&bullet(&page, "- **Card helpers**"))
         .into_iter()
         .filter(|n| !["snora", "design", "card"].contains(&n.as_str()))
         .collect();
@@ -491,11 +491,8 @@ fn the_card_helpers_are_the_pages_three() {
 }
 
 /// A group of `design.rs` that is named on neither the overview nor a design page it links, with **the page that names it**.
-///
-/// | group | page |
-/// |---|---|
-/// | `surfaces` | `stability.md` (the frozen surface; **not** a page the overview links, and not `feature-flags.md`'s list of `snora::design::*`): a gap, finding F-3 |
-const NOT_ON_THE_LINKED_PAGES: [(&str, &str); 1] = [("surfaces", "stability.md")];
+/// None now.
+const NOT_ON_THE_LINKED_PAGES: [(&str, &str); 0] = [];
 
 /// **B2-038: "What it provides" as the list of what design provides.** Every `pub mod`, `pub fn` and `pub use` group of `design.rs`
 /// (the token types are the first two tests') is named in backticks on the overview, or on a design page the overview links

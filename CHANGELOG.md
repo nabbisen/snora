@@ -23,7 +23,7 @@ ten minors has its own file, which does not change (RFC-107):
 | 0.7 – 0.9 | [`changelog/0.0x.md`](changelog/0.0x.md) |
 
 History begins at 0.7.0. Earlier release notes are recorded in the
-per-version migration guides under [`docs/guides/`](docs/src/guides/).
+per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 

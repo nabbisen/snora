@@ -95,8 +95,8 @@ Every state snora draws has a cue that is asserted by a test, and a new state wi
 | Menu open | the dropdown |
 | Breadcrumb ancestor | a 1 px underline; the current page is last, in plain text |
 
-**One qualification, so that a record does not overclaim.** A selected chip's cue is a difference in lightness, not a word or a
-shape. If your conformance record needs one, put a mark in the chip's label (a ✓, for instance).
+**One qualification, so that a record does not overclaim.** A selected chip's cue is a luminance difference, not a word or a
+shape. If your conformance record needs one, put a mark in the chip's label (a ✓, for instance): snora does not add one.
 
 ### Intent and status marks
 

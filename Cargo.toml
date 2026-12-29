@@ -26,22 +26,23 @@ authors = ["nabbisen"]
 # When the workspace version bumps, the entries below cover every
 # example that uses `snora = { workspace = true }`.
 #
-# NOT every example does. `examples/size_probe_engine`,
-# `examples/responsive_body`, and `examples/size_probe_design_engine`
-# all need `default-features = false`, so each pins `snora` explicitly
-# and does **not** follow this table. On a minor bump **all three** must
-# be edited too — missing any fails every `cargo` command in the
-# workspace with "failed to select a version for the requirement
-# `snora = "^0.NN"`". Grep for the old minor across all `Cargo.toml`
-# files before assuming the workspace table is sufficient.
+# NOT every example does. One that needs `default-features = false` pins
+# `snora` explicitly and does **not** follow this table. On a minor bump
+# **each of them** must be edited too:
+#
+#     grep -l 'default-features = false' examples/*/Cargo.toml
+#
+# Missing one fails every `cargo` command in the workspace with "failed to
+# select a version for the requirement `snora = "^0.NN"`".
 #
 # Including a `version` field (alongside `path`) is required by
 # `cargo publish`, even though examples themselves are
 # `publish = false`.  Cargo validates the workspace as a whole.
 snora = { version = "0.78", path = "crates/snora" }
 snora-core = { version = "0.78", path = "crates/snora-core" }
-# `default-features = false` on both (RFC-112), and this is load-
-# bearing rather than tidiness: `snora` depends on these two crates.
+# `default-features = false` on this crate, `snora-style` and
+# `snora-interaction` (RFC-112), and this is load-bearing rather than
+# tidiness: `snora` depends on the three of them.
 # Each one's own `default` turns iced's defaults on, so if they stayed
 # on, `iced/default` would come back through that edge no matter what
 # a consumer did — and `default-features = false` on `snora` would be
@@ -49,10 +50,8 @@ snora-core = { version = "0.78", path = "crates/snora-core" }
 # turned off here and re-enabled through `iced-default`, which an
 # application can decline.
 snora-widgets = { version = "0.78", path = "crates/snora-widgets", default-features = false }
-# Iced-free design tokens (Snora Design). Listed here so the `snora` /
-# `snora-widgets` crates can pick it up via workspace inheritance once the
-# `design` feature wiring lands (RFC-021 / RFC-025). It is a workspace member
-# in its own right and has no iced dependency.
+# Iced-free design tokens (Snora Design), behind the `design` feature of
+# `snora` and `snora-widgets`. It has no iced dependency (RFC-021).
 snora-design = { version = "0.78", path = "crates/snora-design" }
 # The iced style bridge for Snora Design tokens (RFC-055). Structurally
 # below the widget layer — snora-widgets depends on it, not the reverse

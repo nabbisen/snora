@@ -2,7 +2,7 @@
 //!
 //! Demonstrates `snora::responsive_render` (RFC-046) varying **`body`'s
 //! own composition** by width, rather than a slot `AppLayout` names.
-//! This is the pattern snora's two known consumers actually use:
+//! This is the pattern of an application that draws its own chrome:
 //! application-owned chrome — here, a tab bar — composed *into* `body`,
 //! not built from `snora::widget::*` and not placed in `side_bar`.
 //!

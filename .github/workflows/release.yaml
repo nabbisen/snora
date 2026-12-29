@@ -1,20 +1,18 @@
 name: Release
 
 # RFC-090: publishing moves off a laptop and into CI, triggered by the
-# release tag. Three refusals must fire before any upload — this
-# workflow's whole reason to exist is that a laptop cannot enforce any
-# of them:
+# release tag. Three refusals fire before any upload — this workflow's
+# whole reason to exist is that a laptop cannot enforce any of them:
 #
 #   1. The tagged commit has no green CI run (checked against the
 #      existing run, not by re-running the suites — Q-5).
 #   2. The tag does not match [workspace.package].version in Cargo.toml.
-#   3. Trusted Publishing is not configured for these crates against
-#      this exact workflow file — enforced by crates.io itself at the
-#      `cargo publish` step, not pre-checked here: there is no
-#      repo-side secret whose presence this workflow could inspect
-#      (that is the whole point of choosing OIDC over a token, RFC-090
-#      Q-2's final ruling). If it is not configured, publish fails
-#      there, loudly, not silently.
+#   3. The tag is not signed by the release key (RFC-140 R-7).
+#
+# Trusted Publishing is crates.io's own check, at the `cargo publish`
+# step: with OIDC there is no secret here whose presence this workflow
+# could inspect (RFC-090 Q-2). If it is not configured, publish fails
+# there, loudly.
 #
 # A clean tree at the tag needs no check of its own: this workflow *is*
 # one — `actions/checkout` at the tag is the clean checkout, and nothing

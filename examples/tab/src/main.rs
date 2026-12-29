@@ -11,8 +11,8 @@
 //!   row.
 //! * **Keyboard access** (RFC-116): Tab and Shift+Tab move focus between
 //!   the tabs, and Enter or Space presses the focused one. `render` answers
-//!   the key, so there is nothing to wire here. Tab at the last tab leaves
-//!   the strip rather than wrapping to the first, which is iced's `focus_next`.
+//!   the key, so there is nothing to wire here. Tab goes on from the last tab
+//!   to the next control of the window, and round after the last of them.
 //!
 //! For breadcrumb (ancestor-level) navigation see
 //! `cargo run -p snora-example-breadcrumb`.

@@ -7,7 +7,7 @@
 //! Surfaces demonstrated:
 //! - Skeleton: header, sidebar, body, footer.
 //! - Overlays: File menu, context menu, dialog, bottom sheet.
-//! - Toasts: all five intents, all six positions, TTL lifecycle.
+//! - Toasts: all five intents, all six positions.
 //! - Direction: live LTR ↔ RTL toggle (ABDD demonstration).
 //! - Navigation: tab bar, breadcrumb.
 //! - Keyboard: Tab and Shift+Tab move focus between controls, and Escape closes overlays, with

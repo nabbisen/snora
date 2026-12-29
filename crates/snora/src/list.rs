@@ -29,7 +29,7 @@ use iced::{Element, Length, Padding, Pixels, alignment};
 /// - **Build the list always; an empty list is fine.** A list that appears together with its first row cannot keep that row's
 ///   state: the row is new, and so is the list.
 /// - **A row that moves between two lists starts afresh.** A key belongs to one list; in the other it is new. A control with an id
-///   follows it (`.id(..)`, [the book](https://nabbisen.github.io/snora/guides/keyboard.html#rows-that-arrive)).
+///   follows it (`.id(..)`, [the book](https://nabbisen.github.io/snora/guides/focus.html#rows-that-arrive)).
 /// - **Give every row its own key.** Two rows with one key are told apart by nothing, so both start with fresh state at every
 ///   change (nothing is focused, no state moves to the wrong row), and **a debug build says so once per list**, naming the rows by
 ///   position.
