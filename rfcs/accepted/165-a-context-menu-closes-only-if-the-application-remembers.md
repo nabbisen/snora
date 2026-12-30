@@ -69,6 +69,15 @@ It names three ways on:
 
 **Not weighed as equal: a dialog without `on_close_modals`.** A dialog that must be answered is a real need, so that message stays optional.
 
+## Amended at Unit 1's gate (2026-12-30, architect)
+
+Unit 1 measured a list open in the page together with a filled slot, before building. **The page's list is drawn over the slot's menu, and takes the presses that fall on it.** So Law 1 did not hold, and G-1 alone would not make it hold. Two rules carry out what G-1 says; neither is a new way of doing something:
+
+> **G-3. A filled slot covers the page as a dialog does.** A list that is open beneath it (in the page, or in the header's slot under a context menu) is not drawn, takes no key and asks nothing. It is still open for the application, and is drawn again when the slot is emptied. No message says so, as with a dialog.
+> **G-4. A list of the application's own inside a slot closes as one inside a dialog does** (RFC-164): with the list open, a press anywhere outside it closes the list and nothing else, and the next press is the slot's.
+
+**Why G-4.** Measured on 0.78: with a select open in a slot, a press on another control of the slot presses that control, and the list stays open.
+
 ## Units
 
 *Unit 0 is done. Unit 1 builds G-1 and G-2, and measures first the one thing Unit 0 could not: a header's dropdown and a context menu open together.*
