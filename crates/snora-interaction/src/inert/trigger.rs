@@ -38,11 +38,16 @@ impl Inside {
 #[derive(Debug)]
 pub(crate) struct CoveredTrigger;
 
-/// Is the trigger of an open list focused? (Asked before Enter or Space is let through a cover: only then is it let through.)
+/// Is the trigger of an open list focused? (Asked before Enter or Space is let through a cover: only then is it let through.) And which
+/// one is it, of the triggers of the lists that are open: the number it has among them, for [`FocusTrigger`].
 #[derive(Default)]
 pub(super) struct TriggerFocused {
     inside: Inside,
     pub(super) focused: bool,
+    /// The triggers met so far.
+    seen: usize,
+    /// The number of the focused one.
+    pub(super) at: Option<usize>,
 }
 
 impl Operation for TriggerFocused {
@@ -57,7 +62,11 @@ impl Operation for TriggerFocused {
         state: &mut dyn Focusable,
     ) {
         if self.inside.get() {
-            self.focused |= state.is_focused();
+            if state.is_focused() {
+                self.focused = true;
+                self.at.get_or_insert(self.seen);
+            }
+            self.seen += 1;
         }
     }
 
@@ -111,5 +120,52 @@ impl Operation for UnfocusButTrigger {
         {
             mark.keeps_hold = false;
         }
+    }
+}
+
+/// Gives focus to the trigger of an open list that [`TriggerFocused`] numbered `at`: what a modal took from it when it came and the
+/// list's own cover gives back when the modal goes.
+pub(super) struct FocusTrigger {
+    inside: Inside,
+    at: usize,
+    seen: usize,
+}
+
+impl FocusTrigger {
+    pub(super) fn new(at: usize) -> Self {
+        Self {
+            inside: Inside::default(),
+            at,
+            seen: 0,
+        }
+    }
+}
+
+impl Operation for FocusTrigger {
+    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
+        operate(self);
+    }
+
+    fn focusable(
+        &mut self,
+        _id: Option<&iced_core::widget::Id>,
+        _bounds: Rectangle,
+        state: &mut dyn Focusable,
+    ) {
+        if self.inside.get() {
+            if self.seen == self.at {
+                state.focus();
+            }
+            self.seen += 1;
+        }
+    }
+
+    fn custom(
+        &mut self,
+        _id: Option<&iced_core::widget::Id>,
+        _bounds: Rectangle,
+        state: &mut dyn Any,
+    ) {
+        self.inside.note(state);
     }
 }

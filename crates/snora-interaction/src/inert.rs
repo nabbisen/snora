@@ -205,6 +205,9 @@ struct State {
     parked: Option<Parked>,
     /// The cover it was made inert by let the trigger of an open list keep its focus (RFC-164 F-6).
     trigger_kept: bool,
+    /// A modal came over a page that an open list covered, while the trigger held focus: its number among the open lists' triggers. The
+    /// trigger has focus again when the modal goes and the list's cover is back, and the number says which.
+    trigger_let_go: Option<usize>,
     /// A press of the focused control, waiting for the application's rebuild
     /// (RFC-120).
     pending: Option<Pending>,
@@ -1334,17 +1337,44 @@ impl<Message: Clone> Inert<'_, Message> {
             state.engaged = true;
             state.trigger_kept = self.menu.is_some();
         } else if inert && state.trigger_kept && self.menu.is_none() {
-            // A modal has come over a page that an open list covered already: the trigger lets go too.
+            // A modal has come over a page that an open list covered already: the trigger lets go too, and remembers that it held focus.
             state.trigger_kept = false;
+            let mut look = trigger::TriggerFocused::default();
+            self.content
+                .as_widget_mut()
+                .operate(&mut tree.children[0], layout, renderer, &mut look);
+            tree.state.downcast_mut::<State>().trigger_let_go = look.at;
             self.content.as_widget_mut().operate(
                 &mut tree.children[0],
                 layout,
                 renderer,
                 &mut Unfocus::ending(),
             );
+        } else if inert && !state.trigger_kept && self.menu.is_some() && state.trigger_let_go.is_some()
+        {
+            // The modal is gone and the list's cover is back: the trigger that held focus when the modal came has it again, unless the
+            // application focused something itself meanwhile.
+            let at = state.trigger_let_go.take().expect("checked above");
+            state.trigger_kept = true;
+            let mut survey = Survey::default();
+            self.content.as_widget_mut().operate(
+                &mut tree.children[0],
+                layout,
+                renderer,
+                &mut survey,
+            );
+            if survey.focused.is_none() {
+                self.content.as_widget_mut().operate(
+                    &mut tree.children[0],
+                    layout,
+                    renderer,
+                    &mut trigger::FocusTrigger::new(at),
+                );
+            }
         } else if !inert && state.engaged {
             let parked = state.parked.take();
             state.engaged = false;
+            state.trigger_let_go = None;
             if let Some(Parked {
                 row,
                 at,

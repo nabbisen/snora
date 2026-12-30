@@ -1718,13 +1718,13 @@ fn a_modal_over_an_open_list_leaves_no_ring_beneath_the_dim() {
     }
 }
 
-/// **The modal closes and the list is still open: where focus is** (measured, the architect's open question). Nothing is focused and no ring is
-/// drawn: the trigger lets go when the modal comes (above), and **gets focus back only when the list closes**, not when the modal does.
-/// Giving it back earlier needs the cover to know it changed hands again (modal gone, list's cover back) and to refocus what it parked:
-/// not small, so it is left (README, round 3). The reader is not locked in: Tab from nothing reaches the trigger first.
+/// **The modal closes and the list is still open: the trigger has its focus and its ring back.** The trigger lets go when the modal
+/// comes (above) and takes focus again when the modal goes, since the list's cover is back: the frame is the one from before the modal
+/// came, pixel for pixel, and Tab from there goes on to the list's first item. Premise first: that frame has a ring that a scene where
+/// nothing was ever focused has not, so the comparison can see one. Where focus was **not** on the trigger when the modal came, nothing
+/// is given back.
 #[test]
-fn when_the_modal_closes_with_the_list_still_open_nothing_is_ringed_and_focus_returns_with_the_list()
- {
+fn when_the_modal_closes_with_the_list_still_open_the_trigger_has_its_focus_and_ring_back() {
     for header in [true, false] {
         for wired in [false, true] {
             for over in [dim::Over::Dialog, dim::Over::Sheet] {
@@ -1735,24 +1735,31 @@ fn when_the_modal_closes_with_the_list_still_open_nothing_is_ringed_and_focus_re
                 let up = |header, wired, over| {
                     dim::opened(header, wired).rebuilt(dim::view(header, true, wired, Some(over)))
                 };
+                // The frame before the modal came, and the premise that it shows a ring.
+                let mut before = dim::opened(header, wired);
+                let shown = before.frame();
+                let mut never = dim::clean(header, true, wired, None);
+                assert!(
+                    dim::differ(&shown, &never.frame()) > 0,
+                    "{name}: premise, the trigger's ring is drawn under its open list"
+                );
                 // The modal closes; the list is still open.
                 let mut rig = up(header, wired, over).rebuilt(dim::view(header, true, wired, None));
                 rig.redraw();
-                let mut never = dim::clean(header, true, wired, None);
-                assert_eq!(
-                    dim::differ(&rig.frame(), &never.frame()),
-                    0,
-                    "{name}: a ring is drawn after the modal closed"
-                );
                 assert_eq!(
                     rig.focused(),
-                    Vec::<usize>::new(),
-                    "{name}: nothing is focused until the list closes (not given back earlier, see the comment)"
+                    vec![0],
+                    "{name}: the trigger has its focus back when the modal closes"
                 );
-                // The reader's route: Tab from nothing reaches the trigger first.
+                assert_eq!(
+                    dim::differ(&rig.frame(), &shown),
+                    0,
+                    "{name}: the frame is not the one from before the modal came"
+                );
+                // Tab goes on to the list's first item (the trigger is where it starts).
                 rig.tab(false);
-                assert_eq!(rig.focused(), vec![0], "{name}: Tab reaches the trigger");
-                // And focus is back on the trigger when the list closes.
+                assert_ne!(rig.focused(), vec![0], "{name}: Tab leaves the trigger");
+                // The list closes after the modal: focus is on the trigger.
                 let mut rig = up(header, wired, over)
                     .rebuilt(dim::view(header, true, wired, None))
                     .rebuilt(dim::view(header, false, wired, None));
@@ -1763,6 +1770,27 @@ fn when_the_modal_closes_with_the_list_still_open_nothing_is_ringed_and_focus_re
                 );
             }
         }
+    }
+}
+
+/// **A modal that comes while focus is not on the trigger gives nothing back:** a page control that had focus when the list opened is
+/// parked, and the modal's closing does not hand focus to the trigger.
+#[test]
+fn when_the_modal_closes_focus_is_not_given_to_a_trigger_that_did_not_hold_it() {
+    for wired in [false, true] {
+        let mut rig = Rig::new(dim::view(true, false, wired, None));
+        // Focus is on the page control (target 1), and the list opens beneath it.
+        rig.focus_at(1);
+        let rig = rig.rebuilt(dim::view(true, true, wired, None));
+        let mut rig = rig
+            .rebuilt(dim::view(true, true, wired, Some(dim::Over::Dialog)))
+            .rebuilt(dim::view(true, true, wired, None));
+        rig.redraw();
+        assert_eq!(
+            rig.focused(),
+            Vec::<usize>::new(),
+            "wired {wired}: the trigger took focus it never had"
+        );
     }
 }
 

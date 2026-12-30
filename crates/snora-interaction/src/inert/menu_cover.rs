@@ -92,7 +92,8 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     ///   under a modal (RFC-119), and the focus it held is set aside and comes back when
     ///   the menu closes. **The trigger of the open list is the exception** (RFC-164): it
     ///   keeps its focus and its ring, Tab reaches it, and Enter or Space on it reach it;
-    ///   F6 does not land on it;
+    ///   F6 does not land on it. **A modal that comes over the page takes its focus too,** and when the modal
+    ///   goes with the list still open, the trigger has it again;
     /// - **the pointer does not reach it either**: a press that the menu did not take
     ///   closes the menu and goes no further, and the page gets no cursor at all, so no
     ///   hover, no pointer cursor, and a tooltip already showing goes away;
