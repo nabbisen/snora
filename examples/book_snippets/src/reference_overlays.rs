@@ -51,7 +51,7 @@ fn layout(body: Element<'static, Message>) -> Element<'static, Message> {
 // ANCHOR: overlays_layout
 let layout = snora::AppLayout::new(body)
     .on_close_modals(Message::CloseModals)   // a click outside, and Escape
-    .on_close_menus(Message::CloseMenus)
+    .context_menu(iced::widget::space().into(), Message::CloseMenus)
     // Optional: Escape alone, for a modal that a stray click must not close.
     .escape(snora::keyboard::Escape { modal: Some(Message::CancelDelete), menu: None });
 // ANCHOR_END: overlays_layout

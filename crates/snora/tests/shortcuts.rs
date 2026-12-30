@@ -99,8 +99,8 @@ enum Content {
 #[derive(Clone, Copy, Debug)]
 enum Menu {
     None,
+    /// A `header_menu`: it always has the backdrop its message gives it (RFC-165).
     WithBackdrop,
-    WithoutBackdrop,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -288,11 +288,8 @@ fn window(sc: &Scene) -> Element<'static, Msg> {
     match sc.open.menu {
         Menu::None => {}
         Menu::WithBackdrop => {
-            layout = layout
-                .header_menu(btn("Menu item", Msg::MenuItem))
-                .on_close_menus(Msg::CloseMenus);
+            layout = layout.header_menu(btn("Menu item", Msg::MenuItem), Msg::CloseMenus);
         }
-        Menu::WithoutBackdrop => layout = layout.header_menu(btn("Menu item", Msg::MenuItem)),
     }
     if sc.open.dialog {
         layout = layout.dialog(Dialog::new(btn("OK", Msg::DialogOk)));
@@ -360,24 +357,16 @@ const CTRL: Modifiers = Modifiers::CTRL;
 
 // ---- silent under overlays; captured when it answers ----------------------------------
 
-/// **Silent under every overlay that blocks the pointer, and answers beneath a
-/// menu with no backdrop; captured when it answers.** RFC-119's table.
+/// **Silent under every overlay that blocks the pointer, and answers with only
+/// toasts open; captured when it answers.** RFC-119's table.
 #[test]
 fn the_router_is_silent_under_an_overlay_and_captures_when_it_answers() {
-    let rows: [(&str, Open, bool); 8] = [
+    let rows: [(&str, Open, bool); 7] = [
         ("nothing open", Open::NOTHING, true),
         (
             "toasts only",
             Open {
                 toast: true,
-                ..Open::NOTHING
-            },
-            true,
-        ),
-        (
-            "a menu WITHOUT a backdrop (the page stays pressable)",
-            Open {
-                menu: Menu::WithoutBackdrop,
                 ..Open::NOTHING
             },
             true,
@@ -879,7 +868,7 @@ fn each_platform_answers_its_own_table() {
 
 // ---- the Escape field --------------------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Overlay {
     Dialog,
     Sheet,
@@ -903,11 +892,8 @@ fn escape_scene(overlay: Overlay, field: bool, click_outside: bool) -> Scene {
             ..Open::NOTHING
         },
         Overlay::Menu => Open {
-            menu: if click_outside {
-                Menu::WithBackdrop
-            } else {
-                Menu::WithoutBackdrop
-            },
+            // A menu slot always has its click-outside message (RFC-165).
+            menu: Menu::WithBackdrop,
             ..Open::NOTHING
         },
     };
@@ -942,6 +928,10 @@ fn the_escape_field_is_answered_on_the_overlay_layer() {
             (false, false, vec![], Status::Ignored),
         ];
         for (field, click_outside, want_messages, want_status) in rows {
+            // A menu slot always has its message, so a menu is never "neither" (RFC-165): that row is for the modals.
+            if overlay == Overlay::Menu && !click_outside && !field {
+                continue;
+            }
             let mut rig = Rig::new(window(&escape_scene(overlay, field, click_outside)));
             rig.messages.clear();
             let status = rig.press(Key::Named(Named::Escape), Modifiers::empty());
@@ -967,7 +957,7 @@ fn escape_goes_to_the_modal_and_not_the_menu_it_covers() {
     let sc = Scene {
         escape,
         open: Open {
-            menu: Menu::WithoutBackdrop,
+            menu: Menu::WithBackdrop,
             dialog: true,
             ..Open::NOTHING
         },
@@ -1396,14 +1386,10 @@ fn the_router_is_silent_under_a_context_menu_and_an_open_dropdown() {
     let covers: [(&str, AppLayout<Element<'static, Msg>, Msg>); 2] = [
         (
             "a context menu with its backdrop",
-            base()
-                .context_menu(snora::widget::render_menu(
-                    menu(),
-                    &ON_MENU,
-                    true,
-                    snora::LayoutDirection::Ltr,
-                ))
-                .on_close_menus(Msg::CloseMenus),
+            base().context_menu(
+                snora::widget::render_menu(menu(), &ON_MENU, true, snora::LayoutDirection::Ltr),
+                Msg::CloseMenus,
+            ),
         ),
         (
             "an open dropdown with on_close_menus",

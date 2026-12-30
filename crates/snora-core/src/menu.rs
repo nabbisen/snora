@@ -52,7 +52,7 @@ pub enum MenuAction<MenuId, MenuItemId> {
     /// once. It is not sent where `on_close_menus` is set.
     ///
     /// It comes from a header's menu (`app_header`). **A menu in a layer of its own** (`render_menu` in `AppLayout::header_menu` or
-    /// `context_menu`) does not send it: it is closed as before, by `on_close_menus` and `escape.menu`.
+    /// `context_menu`) does not send it: it closes with the message its slot was given (`context_menu(menu, on_close)`).
     MenuCloseRequested(MenuId),
 
     /// An item within a menu was chosen.

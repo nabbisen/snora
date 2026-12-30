@@ -450,12 +450,10 @@ fn no_menu_cover_or_tooltip_of_snoras_takes_the_wake_up_away() {
         ),
         (
             "a context menu",
-            base().context_menu(snora::widget::render_menu(
-                menu(),
-                &ON_MENU,
-                true,
-                LayoutDirection::Ltr,
-            )),
+            base().context_menu(
+                snora::widget::render_menu(menu(), &ON_MENU, true, LayoutDirection::Ltr),
+                Msg::Close,
+            ),
             MIDDLE,
         ),
         (
@@ -469,7 +467,7 @@ fn no_menu_cover_or_tooltip_of_snoras_takes_the_wake_up_away() {
                     None,
                     LayoutDirection::Ltr,
                 ))
-                .header_menu(space().into()),
+                .header_menu(space().into(), Msg::Close),
             MIDDLE,
         ),
         ("the rail's tooltip", base().side_bar(rail()), RAIL),

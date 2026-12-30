@@ -614,13 +614,13 @@ impl App {
             .toasts(self.toasts.clone())
             .toast_position(ToastPosition::TopEnd)
             .direction(self.direction) // ← drives all mirroring
-            // What closes an overlay, by a click outside it or by Escape. Escape
+            // What closes a dialog, by a click outside it or by Escape. Escape
             // closes the modal first, then the menu, and needs no listener.
-            .on_close_menus(Message::CloseMenus)
             .on_close_modals(Message::CloseModals);
 
         if self.menu_open {
-            layout = layout.header_menu(menu_el);
+            // The menu says how it closes: a click outside it and Escape publish this.
+            layout = layout.header_menu(menu_el, Message::CloseMenus);
         }
         if self.show_dialog {
             layout = layout.dialog(Dialog::new(dialog_el));

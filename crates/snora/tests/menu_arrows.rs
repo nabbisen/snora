@@ -223,11 +223,12 @@ impl Widget<Msg, Theme, iced::Renderer> for Grow {
 }
 
 impl Scene {
+    /// A menu in a slot always has its close message (RFC-165), so `close` is a dropdown's alone: it is set for the context host.
     fn new(host: Host, close: bool) -> Self {
         Self {
             host,
             open: true,
-            close,
+            close: close || host == Host::Context,
             items: 3,
             long: false,
             dir: LTR,
@@ -255,17 +256,21 @@ impl Scene {
                 });
             }
             Host::Context => {
-                l = l.context_menu(snora::widget::render_menu(
-                    menu_with(self.items, self.long),
-                    &ON_MENU,
-                    self.open,
-                    // **The scene's own direction** (0.69 tranche 3): this was a fixed `Ltr`, so a `Scene { dir: Rtl, .. }`
-                    // on this host was laid out left to right, and `rtl_does_not_mirror_the_arrows` read LTR here.
-                    self.dir,
-                ));
+                l = l.context_menu(
+                    snora::widget::render_menu(
+                        menu_with(self.items, self.long),
+                        &ON_MENU,
+                        self.open,
+                        // **The scene's own direction** (0.69 tranche 3): this was a fixed `Ltr`, so a `Scene { dir: Rtl, .. }`
+                        // on this host was laid out left to right, and `rtl_does_not_mirror_the_arrows` read LTR here.
+                        self.dir,
+                    ),
+                    Msg::Close,
+                );
             }
         }
-        if self.close {
+        // A menu in a slot has its message always (RFC-165): `close` is what a header's dropdown is given.
+        if self.close && self.host == Host::Dropdown {
             l = l.on_close_menus(Msg::Close);
         }
         if self.toast {
@@ -378,7 +383,6 @@ fn the_premise_what_is_reachable_in_each_scene() {
             false,
         ),
         ("context menu, close message", Host::Context, true),
-        ("context menu, **no** close message", Host::Context, false),
     ] {
         let (mut rig, _) = Scene::new(host, close).rig();
         let k = kinds(&mut rig);
@@ -455,11 +459,6 @@ fn rules_1_and_2_the_context_menu_with_a_close_message() {
 fn rules_1_and_2_the_dropdown_without_a_close_message() {
     // From nothing focused anywhere: the page is live, but nothing has focus.
     walk(Host::Dropdown, false);
-}
-
-#[test]
-fn rules_1_and_2_the_context_menu_without_a_close_message() {
-    walk(Host::Context, false);
 }
 
 /// ↑ from nothing is the last, Home the first, End the last.
@@ -572,7 +571,7 @@ fn rule_4_and_3_2_from_the_trigger_the_arrow_enters_the_menu() {
     }
     // The context menu, trigger focused (inline, root stage only).
     let (mut rig, _) = Scene::new(Host::Context, false).rig();
-    let trigger = kinds(&mut rig).len() - 4; // page control, field, trigger, 3 items
+    let trigger = kinds(&mut rig).len() - 4; // trigger, 3 items: the page is covered
     rig.focus_at(trigger);
     let status = rig.named(ArrowDown, false);
     println!(
@@ -585,7 +584,9 @@ fn rule_4_and_3_2_from_the_trigger_the_arrow_enters_the_menu() {
 /// A focused page text field keeps it, a focused page control keeps it.
 #[test]
 fn rule_4_a_focused_field_or_page_control_keeps_its_arrows() {
-    for host in [Host::Dropdown, Host::Context] {
+    // The dropdown alone: a menu in a slot covers the page (RFC-165), so no page control or field is reachable beneath it.
+    {
+        let host = Host::Dropdown;
         for (what, which) in [("page control", 0usize), ("text field", 1)] {
             let (mut rig, c) = Scene::new(host, false).rig();
             let k = kinds(&mut rig);
@@ -628,7 +629,9 @@ fn rule_4_a_focused_field_or_page_control_keeps_its_arrows() {
 /// events, and the next ↓ does not take it.
 #[test]
 fn rule_4_a_task_that_focuses_the_field_is_seen_by_the_next_key() {
-    for host in [Host::Dropdown, Host::Context] {
+    // The dropdown alone, for the same reason.
+    {
+        let host = Host::Dropdown;
         let (mut rig, _) = Scene::new(host, false).rig();
         // A key first, so an earlier frame has had nothing focused...
         rig.redraw();
@@ -650,7 +653,9 @@ fn rule_4_a_task_that_focuses_the_field_is_seen_by_the_next_key() {
 /// reaches it. **One focus straight after the batch**, with no redraw and no repair.
 #[test]
 fn a_click_on_the_field_and_a_down_in_one_batch_leave_one_focus() {
-    for host in [Host::Dropdown, Host::Context] {
+    // The dropdown alone, for the same reason.
+    {
+        let host = Host::Dropdown;
         let (mut rig, _) = Scene::new(host, false).rig();
         let k = kinds(&mut rig);
         let field = k.iter().position(|t| *t).unwrap();
@@ -862,7 +867,6 @@ fn a_captured_arrow_is_not_offered_to_the_base_tree() {
     for (host, close) in [
         (Host::Dropdown, false),
         (Host::Dropdown, true),
-        (Host::Context, false),
         (Host::Context, true),
     ] {
         let (mut rig, c) = Scene::new(host, close).rig();
@@ -1049,7 +1053,7 @@ fn measured_how_often_the_base_tree_is_surveyed() {
             false,
         ),
         ("dropdown closed", Host::Dropdown, false, false),
-        ("context menu open", Host::Context, true, false),
+        ("context menu open", Host::Context, true, true),
     ] {
         let (mut rig, c) = Scene {
             open,
@@ -1142,7 +1146,6 @@ fn every_other_operation_sees_each_dropdown_item_once() {
         (Host::Dropdown, true),
         (Host::Dropdown, false),
         (Host::Context, true),
-        (Host::Context, false),
     ] {
         let (mut rig, _) = Scene::new(host, close).rig();
         let targets = rig.targets();
@@ -1162,8 +1165,7 @@ fn every_other_operation_sees_each_dropdown_item_once() {
             // RFC-164 F-6: the trigger of an open list stays in reach, with `on_close_menus` too: the three items and the trigger.
             (Host::Dropdown, true) => 4,
             (Host::Dropdown, false) => 6,
-            (Host::Context, true) => 4,
-            (Host::Context, false) => 6,
+            (Host::Context, _) => 4,
         };
         assert_eq!(n, expected, "{host:?} close {close}");
 
@@ -1424,11 +1426,11 @@ fn own_menu(context: bool, dialog: bool) -> Element<'static, Msg> {
         ]
         .into()
     };
-    let mut l = AppLayout::new(page(&Counts::default())).on_close_menus(Msg::Close);
+    let mut l = AppLayout::new(page(&Counts::default()));
     l = if context {
-        l.context_menu(items())
+        l.context_menu(items(), Msg::Close)
     } else {
-        l.header_menu(items())
+        l.header_menu(items(), Msg::Close)
     };
     if dialog {
         l = l

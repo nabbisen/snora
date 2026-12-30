@@ -87,10 +87,12 @@ pub fn huge() -> Vec<String> {
 }
 
 impl Case {
+    /// `close` is `on_close_menus` for a list in the page; **a slot always has the message that closes it** (RFC-165), so for a slot
+    /// kind it is on whatever is passed.
     pub fn new(kind: Kind, close: bool) -> Self {
         Self {
             kind,
-            close,
+            close: close || matches!(kind, Kind::ContextLayer | Kind::HeaderLayer),
             dir: LayoutDirection::Ltr,
             labels: three(),
             size: Size::new(800.0, 600.0),
@@ -304,15 +306,18 @@ pub fn build(c: &Case, design: Option<&'static Tokens>) -> Element<'static, Msg>
                 .padding(Padding::new(60.0))
                 .into();
             layout = AppLayout::new(page_rows(c));
-            layout = if c.kind == Kind::ContextLayer {
-                layout.context_menu(slot)
-            } else {
-                layout.header_menu(slot)
-            };
+            // The application has taken its menu away when the case is closed: no slot, and the page is live (RFC-165).
+            if c.open {
+                layout = if c.kind == Kind::ContextLayer {
+                    layout.context_menu(slot, Msg::CloseMenus)
+                } else {
+                    layout.header_menu(slot, Msg::CloseMenus)
+                };
+            }
         }
     }
     layout = layout.direction(dir);
-    if c.close {
+    if c.close && !matches!(c.kind, Kind::ContextLayer | Kind::HeaderLayer) {
         layout = layout.on_close_menus(Msg::CloseMenus);
     }
     match design {

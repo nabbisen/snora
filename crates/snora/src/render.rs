@@ -9,15 +9,16 @@
 //!
 //! ```text
 //! 0. skeleton          — header + (side_bar | body) + footer
-//! 1. menu backdrop     — transparent mouse_area, dispatches on_close_menus
+//! 1. menu backdrop     — transparent mouse_area, dispatches header_menu's close message
 //! 2. header_menu       — the application's own menu content under the header
 //!                        (`app_header`'s dropdown is not a layer: it floats over
 //!                        the page from its trigger, and covers the page while open)
-//! 3. context_menu      — floating menu at click point
-//! 4. modal backdrop    — 44%-dim mouse_area, dispatches on_close_modals
-//! 5. dialog            — centered; token-styled card via `design::render`
-//! 6. sheet             — edge-anchored panel, size per SheetSize
-//! 7. toasts            — stacked at the configured ToastPosition (RTL-aware),
+//! 3. menu backdrop     — the same for context_menu; it covers header_menu
+//! 4. context_menu      — floating menu at click point
+//! 5. modal backdrop    — 44%-dim mouse_area, dispatches on_close_modals
+//! 6. dialog            — centered; token-styled card via `design::render`
+//! 7. sheet             — edge-anchored panel, size per SheetSize
+//! 8. toasts            — stacked at the configured ToastPosition (RTL-aware),
 //!                        newest toast closest to the anchor edge
 //! ```
 //!
@@ -25,27 +26,21 @@
 //! [overlay interaction semantics](https://nabbisen.github.io/snora/reference/overlay-interaction-semantics.html)
 //! reference page for the normative behavioral rules.
 //!
-//! Layers 1–6 are conditional on the corresponding `AppLayout` fields
-//! being populated. Layer 7 is always there, so that the toast stack keeps
+//! Layers 1–7 are conditional on the corresponding `AppLayout` fields
+//! being populated. Layer 8 is always there, so that the toast stack keeps
 //! its state; with an empty queue it draws nothing and has no identifier.
 //!
 //! # Graceful degradation
 //!
-//! When overlay content is present but the matching `on_close_*` handler
-//! is `None`, the engine **still renders the content**. What happens to the
-//! backdrop differs by kind:
-//!
-//! * **Menu backdrop** — omitted entirely; no click sink means no
-//!   transparent outside-click layer is installed at all.
-//! * **Modal dim** — never omitted. It still paints and still blocks
-//!   pointer input from reaching content beneath it (RFC-084); with no
-//!   sink it simply produces no dismiss message when clicked or
-//!   scrolled, rather than reaching through to whatever is underneath.
-//!
-//! Either way, this lets applications opt into explicit close buttons
-//! instead of click-outside-to-close without silently losing their
-//! overlays — or, for modals, without silently losing pointer
-//! containment either.
+//! A menu slot carries the message that closes it, so its backdrop is there
+//! whenever the slot is: there is no menu without a click-outside layer.
+//! The modal dim is never omitted either. It still paints and still blocks
+//! pointer input from reaching content beneath it (RFC-084); with no
+//! `on_close_modals` it simply produces no dismiss message when clicked or
+//! scrolled, rather than reaching through to whatever is underneath. An
+//! application can offer an explicit close button instead of
+//! click-outside-to-close without losing the overlay or its pointer
+//! containment.
 
 use iced::{
     Color, Element, Length, Theme,
@@ -211,23 +206,25 @@ where
     // -----------------------------------------------------------------
     // Every layer is told which way it reads, for what it scrolls into view (RFC-147).
     let rtl = layout.direction == LayoutDirection::Rtl;
-    let has_menu = layout.header_menu.is_some() || layout.context_menu.is_some();
+    let context_up = layout.context_menu.is_some();
+    let slot_up = layout.header_menu.is_some() || context_up;
     let has_modal = layout.dialog.is_some() || layout.sheet.is_some();
 
     // The keyboard does what the pointer can (RFC-119): a layer the pointer
     // cannot reach is out of the keyboard's reach too.
     //
-    // - The skeleton is covered by a menu's outside-click backdrop (a click
-    //   there closes the menu and presses nothing) and by a modal. A menu
-    //   **without** a backdrop leaves the page pressable, and so reachable.
-    // - A menu, and its backdrop, are covered by a modal.
+    // - The skeleton is covered by a menu slot's outside-click backdrop (a click
+    //   there closes the menu and presses nothing) and by a modal.
+    // - A menu, and its backdrop, are covered by a modal. **The header's slot is
+    //   covered by the context menu's too:** the context menu is the upper one
+    //   (Law 1), and what it covers the pointer and the keyboard do not reach.
     // - Toasts are never covered: the pointer reaches them (Law 6).
     //
     // **Every `Inert` is built whether or not it is on**, so that opening a
     // modal does not reshape the tree and reset the page (R-5).
-    let menu_backdrop_up = has_menu && layout.on_close_menus.is_some();
-    let skeleton_inert = menu_backdrop_up || has_modal;
-    let menus_inert = has_modal;
+    let skeleton_inert = slot_up || has_modal;
+    let context_inert = has_modal;
+    let header_inert = has_modal || context_up;
 
     let skeleton = build_skeleton(
         layout.direction,
@@ -266,36 +263,34 @@ where
     let mut layers = stack![skeleton];
 
     // -----------------------------------------------------------------
-    // Layers 1-3 — light overlays (menus).
+    // Layers 1-4 — light overlays (menus), each slot with a backdrop of its own.
     // -----------------------------------------------------------------
-    if has_menu {
-        if let Some(on_close) = layout.on_close_menus {
-            layers = layers.push(Inert::new(transparent_backdrop(on_close), menus_inert));
-        }
-        // Escape on a menu's own layer (RFC-116 R-2), inside the `Inert`, so it is
-        // silent while a modal covers the menu. The layer is built either way.
-        if let Some(header_menu) = layout.header_menu {
-            layers = layers.push(
-                Inert::new(
-                    OnEscape::maybe(header_menu, layout.escape.menu.clone()),
-                    menus_inert,
-                )
-                .right_to_left(rtl),
-            );
-        }
-        if let Some(context_menu) = layout.context_menu {
-            layers = layers.push(
-                Inert::new(
-                    OnEscape::maybe(context_menu, layout.escape.menu.clone()),
-                    menus_inert,
-                )
-                .right_to_left(rtl),
-            );
-        }
+    // A press outside a slot's menu publishes the slot's message, and Escape does (the backdrop's own answer) unless the application set
+    // an escape message for menus, which the menu's layer answers first (RFC-116 R-2), inside the `Inert`, so it is silent while a modal
+    // covers the menu. The layers are built either way.
+    if let Some((header_menu, on_close)) = layout.header_menu {
+        layers = layers.push(Inert::new(transparent_backdrop(on_close), header_inert));
+        layers = layers.push(
+            Inert::new(
+                OnEscape::maybe(header_menu, layout.escape.menu.clone()),
+                header_inert,
+            )
+            .right_to_left(rtl),
+        );
+    }
+    if let Some((context_menu, on_close)) = layout.context_menu {
+        layers = layers.push(Inert::new(transparent_backdrop(on_close), context_inert));
+        layers = layers.push(
+            Inert::new(
+                OnEscape::maybe(context_menu, layout.escape.menu.clone()),
+                context_inert,
+            )
+            .right_to_left(rtl),
+        );
     }
 
     // -----------------------------------------------------------------
-    // Layers 4-6 — modals.
+    // Layers 5-7 — modals.
     // -----------------------------------------------------------------
     if has_modal {
         if let Some(on_close) = layout.on_close_modals {

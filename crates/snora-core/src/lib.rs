@@ -29,9 +29,10 @@
 //!   trait: every slot and every overlay is a plain field on [`AppLayout`].
 //!
 //! * **No user-extensible close hooks.** Closing an overlay is the layout's
-//!   concern, not each overlay's: a press outside publishes
-//!   [`AppLayout::on_close_menus`] or [`AppLayout::on_close_modals`], and
-//!   Escape publishes those or [`AppLayout::escape`]'s own messages.
+//!   concern, not each overlay's: a press outside publishes the message a
+//!   menu slot was given ([`AppLayout::context_menu`], [`AppLayout::header_menu`])
+//!   or [`AppLayout::on_close_modals`], and Escape publishes those or
+//!   [`AppLayout::escape`]'s own messages.
 //!   Individual `Dialog` / `Sheet` values do *not* carry their own close
 //!   messages.
 

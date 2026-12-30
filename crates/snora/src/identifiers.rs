@@ -32,8 +32,9 @@
 //! `toast.rs` all reference the symbols below rather than writing out
 //! `"snora-..."` a second time.
 
-/// The menu backdrop — a transparent, full-window click sink shown while
-/// a header/context menu is open, used to detect an outside click.
+/// The menu backdrop — a transparent, full-window click sink behind a
+/// filled `header_menu` or `context_menu` (one for each filled slot, so two
+/// when both are), used to detect an outside click.
 /// Attached in `render.rs`'s `transparent_backdrop`.
 pub(crate) const MENU_BACKDROP: &str = "snora-menu-backdrop";
 

@@ -373,8 +373,7 @@ pub fn surfaces() -> Vec<Surface> {
         page_of(
             t,
             AppLayout::new(sweep::page())
-                .context_menu(at.into())
-                .on_close_menus(Msg::Go)
+                .context_menu(at.into(), Msg::Go)
                 .direction(d),
         )
     }));
@@ -534,8 +533,7 @@ pub fn surfaces() -> Vec<Surface> {
                 page_of(
                     t,
                     AppLayout::new(sweep::page())
-                        .context_menu(at.into())
-                        .on_close_menus(Msg::Go)
+                        .context_menu(at.into(), Msg::Go)
                         .direction(d),
                 )
             },

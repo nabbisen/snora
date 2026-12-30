@@ -143,17 +143,13 @@ fn scene(page: Element<'static, Msg>, cover: Cover) -> Element<'static, Msg> {
             .sheet(Sheet::new(text("sheet").into()))
             .on_close_modals(Msg::CloseModals),
         Cover::SheetNoSink => layout.sheet(Sheet::new(text("sheet").into())),
-        Cover::ContextMenu => layout
-            .context_menu(snora::widget::render_menu(
-                menu(1),
-                &ON_MENU,
-                true,
-                snora::LayoutDirection::Ltr,
-            ))
-            .on_close_menus(Msg::CloseMenus),
-        Cover::HeaderMenu => layout
-            .header_menu(button(text("own menu content")).into())
-            .on_close_menus(Msg::CloseMenus),
+        Cover::ContextMenu => layout.context_menu(
+            snora::widget::render_menu(menu(1), &ON_MENU, true, snora::LayoutDirection::Ltr),
+            Msg::CloseMenus,
+        ),
+        Cover::HeaderMenu => {
+            layout.header_menu(button(text("own menu content")).into(), Msg::CloseMenus)
+        }
         Cover::HeaderDropdown => layout
             .header(snora::widget::app_header(
                 "App",
@@ -718,11 +714,11 @@ fn a_tap_on_the_dim_or_a_backdrop_publishes_its_close_message_once() {
     assert!(r.messages.is_empty(), "{:?}", r.messages);
 }
 
-/// **L-066: a `header_menu` and a `context_menu` together.** Both menus' controls are in the tree
-/// (the page's is not: they cover it), each press publishes its own message, and a press outside
-/// both closes once.
+/// **L-066: a `header_menu` and a `context_menu` together.** The context menu is the upper one (RFC-165): only its controls are
+/// in the tree, each answers its own press, a press on the header menu's own control is the context menu's close, and a press
+/// outside both closes once.
 #[test]
-fn a_header_menu_and_a_context_menu_together_are_both_live_and_close_once() {
+fn a_header_menu_under_a_context_menu_is_covered_and_a_press_outside_closes_once() {
     let view = || {
         snora::render(
             AppLayout::new(page_button())
@@ -730,23 +726,25 @@ fn a_header_menu_and_a_context_menu_together_are_both_live_and_close_once() {
                     snora::control(text("own"), snora::LayoutDirection::Ltr)
                         .on_press(Msg::Own)
                         .into(),
+                    Msg::CloseMenus,
                 )
                 // The menus draw where the application puts them; unpositioned, both sit at the
                 // top-left corner and one hides the other, so this one is placed.
-                .context_menu(placed(snora::widget::render_menu(
-                    menu(2),
-                    &ON_MENU,
-                    true,
-                    snora::LayoutDirection::Ltr,
-                )))
-                .on_close_menus(Msg::CloseMenus),
+                .context_menu(
+                    placed(snora::widget::render_menu(
+                        menu(2),
+                        &ON_MENU,
+                        true,
+                        snora::LayoutDirection::Ltr,
+                    )),
+                    Msg::CloseMenus,
+                ),
         )
     };
     let mut r = Rig::new(view());
     let n = r.targets().len();
-    // The header's control, and the context menu's trigger and two items; the page's button is
-    // under the backdrop.
-    assert_eq!(n, 4, "both menus' controls are in the tree");
+    // The context menu's trigger and two items; the header menu's control and the page's button are under its backdrop.
+    assert_eq!(n, 3, "only the upper menu's controls are in the tree");
     let mut published = Vec::new();
     for k in 0..n {
         let mut r = Rig::new(view());
@@ -755,8 +753,22 @@ fn a_header_menu_and_a_context_menu_together_are_both_live_and_close_once() {
         published.push(r.messages.clone());
     }
     assert!(
-        published.contains(&vec![Msg::Own]),
-        "the header menu's own content answers a press: {published:?}"
+        !published.contains(&vec![Msg::Own]),
+        "the header menu's own content answered a press under the context menu: {published:?}"
+    );
+    let mut r = Rig::new(view());
+    let own = r
+        .text_runs()
+        .iter()
+        .find(|(t, _)| t == "own")
+        .expect("own")
+        .1
+        .center();
+    r.click_at(own);
+    assert_eq!(
+        r.messages,
+        vec![Msg::CloseMenus],
+        "a press on the header menu's control is the context menu's close"
     );
     assert!(
         published
@@ -821,14 +833,10 @@ fn a_sheet_with_no_close_message_blocks_the_pointer_the_wheel_and_tab() {
 
 /// A context menu (its trigger and one item), with both close messages, and optionally a dialog over it.
 fn menu_and_dialog(dialog_up: bool) -> Element<'static, Msg> {
-    let mut l = AppLayout::new(page_scroller())
-        .context_menu(snora::widget::render_menu(
-            menu(1),
-            &ON_MENU,
-            true,
-            snora::LayoutDirection::Ltr,
-        ))
-        .on_close_menus(Msg::CloseMenus);
+    let mut l = AppLayout::new(page_scroller()).context_menu(
+        snora::widget::render_menu(menu(1), &ON_MENU, true, snora::LayoutDirection::Ltr),
+        Msg::CloseMenus,
+    );
     if dialog_up {
         l = l
             .dialog(Dialog::new(
@@ -904,8 +912,8 @@ fn a_press_under_a_dialog_and_a_context_menu_closes_the_dialog_only() {
 
 /// **G13 (L-035): every overlay gets the pointer over its own bounds, with and without a close message.** A click at the overlay's own
 /// control publishes that control's message and no close message: a dialog and a sheet (with and without `on_close_modals`), a
-/// header menu and a context menu (with and without a backdrop), an open dropdown (with and without one) and a toast. (A sinkless
-/// menu is not a `Cover`: with no backdrop it covers nothing. A sinkless sheet is, and joins `Cover::ALL`.)
+/// header menu and a context menu (each always has its message), an open dropdown (with and without one) and a toast. (A sinkless
+/// sheet is a `Cover`, and joins `Cover::ALL`; a menu slot has no sinkless form since RFC-165.)
 #[test]
 fn every_overlay_gets_the_pointer_over_its_own_bounds_with_and_without_a_close_message() {
     let own = || -> Element<'static, Msg> {
@@ -955,27 +963,13 @@ fn every_overlay_gets_the_pointer_over_its_own_bounds_with_and_without_a_close_m
             Msg::Own,
         ),
         (
-            "a header menu, a backdrop",
-            Box::new(move || {
-                snora::render(base().header_menu(own()).on_close_menus(Msg::CloseMenus))
-            }),
+            "a header menu",
+            Box::new(move || snora::render(base().header_menu(own(), Msg::CloseMenus))),
             Msg::Own,
         ),
         (
-            "a header menu, none",
-            Box::new(move || snora::render(base().header_menu(own()))),
-            Msg::Own,
-        ),
-        (
-            "a context menu, a backdrop",
-            Box::new(move || {
-                snora::render(base().context_menu(own()).on_close_menus(Msg::CloseMenus))
-            }),
-            Msg::Own,
-        ),
-        (
-            "a context menu, none",
-            Box::new(move || snora::render(base().context_menu(own()))),
+            "a context menu",
+            Box::new(move || snora::render(base().context_menu(own(), Msg::CloseMenus))),
             Msg::Own,
         ),
         (

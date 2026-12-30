@@ -113,8 +113,8 @@ impl Scene {
         let covered = self.dialog
             || self.sheet
             || (self.menu && self.open && self.close)
-            || (self.ctx_menu && self.close)
-            || (self.header_menu && self.close);
+            || self.ctx_menu
+            || self.header_menu;
         if !covered {
             if self.menu {
                 v.push("trigger");
@@ -205,15 +205,13 @@ impl Scene {
             )]);
         }
         if self.header_menu {
-            l = l.header_menu(ctl("hm"));
+            l = l.header_menu(ctl("hm"), Msg::Close);
         }
         if self.ctx_menu {
-            l = l.context_menu(snora::widget::render_menu(
-                menu(),
-                &ON_MENU,
-                true,
-                snora::LayoutDirection::Ltr,
-            ));
+            l = l.context_menu(
+                snora::widget::render_menu(menu(), &ON_MENU, true, snora::LayoutDirection::Ltr),
+                Msg::Close,
+            );
         }
         snora::render(l)
     }
@@ -612,9 +610,9 @@ fn rule_1_a_focus_moved_by_a_task_is_where_f6_counts_from() {
     );
 }
 
-/// Rule 3 and 4: an inline **context menu is in no zone** (the application opens it at a point), so
-/// F6 from one of its controls is "focus in no zone": the first zone, Shift+F6 the last. (The dropdown
-/// differs: it has a trigger, and the trigger's zone is known.)
+/// Rule 3 and 4: an inline **context menu is in no zone** (the application opens it at a point), and it covers the page (RFC-165), so
+/// F6 from one of its controls has no zone to go to: focus stays where it is, and Shift+F6 the same. (The dropdown differs: it has a
+/// trigger, and the trigger's zone is known.)
 #[test]
 fn rule_3_a_context_menu_is_in_no_zone() {
     let scene = Scene {
@@ -622,7 +620,7 @@ fn rule_3_a_context_menu_is_in_no_zone() {
         ..Scene::new()
     };
     let names = scene.names();
-    for (shift, want) in [(false, "H1"), (true, "F1")] {
+    for shift in [false, true] {
         let mut rig = scene.rig();
         rig.focus_at(names.iter().position(|n| *n == "cm-item0").unwrap());
         assert_eq!(held(&mut rig, &names), vec!["cm-item0"]);
@@ -631,7 +629,11 @@ fn rule_3_a_context_menu_is_in_no_zone() {
             "context menu item focused, shift {shift} -> {:?}",
             held(&mut rig, &names)
         );
-        assert_eq!(held(&mut rig, &names), vec![want], "shift {shift}");
+        assert_eq!(
+            held(&mut rig, &names),
+            vec!["cm-item0"],
+            "shift {shift}: F6 left the menu for a zone of the covered page"
+        );
     }
 }
 

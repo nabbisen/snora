@@ -8,8 +8,8 @@
 //!   there is nothing to wire. `app_header`'s dropdown floats over the page,
 //!   snora covers the page while it is open, and a press outside it or Escape
 //!   arrives as `MenuAction::MenuCloseRequested`: the application decides, and
-//!   closes it (one `match` arm). `AppLayout::on_close_menus` is for menu
-//!   content of the application's own.
+//!   closes it (one `match` arm). `AppLayout::header_menu(menu, on_close)` is for
+//!   menu content of the application's own.
 //! * Application-defined `MenuId` and `MenuItemId` enums.
 //!
 //! Run with:

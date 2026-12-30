@@ -66,16 +66,17 @@ use crate::{
 /// use snora_core::AppLayout;
 ///
 /// #[derive(Clone)]
-/// enum Message { CloseMenus, CloseModals }
+/// enum Message { CloseMenu, CloseModals }
 ///
 /// let body: () = ();
 /// let header: () = ();
 /// let sidebar: () = ();
+/// let menu: () = ();
 ///
 /// let layout = AppLayout::new(body)
 ///     .header(header)
 ///     .side_bar(sidebar)
-///     .on_close_menus(Message::CloseMenus)
+///     .context_menu(menu, Message::CloseMenu)
 ///     .on_close_modals(Message::CloseModals);
 /// ```
 ///
@@ -106,23 +107,28 @@ where
     // Light-weight overlays (menus).
     //
     // These render above the skeleton but below the modal dim layer.
-    // Outside-click dismissal is wired via `on_close_menus`.
+    // Each carries the message that closes it.
     // -----------------------------------------------------------------
-    /// Optional menu content of the application's own, under the header. When
-    /// `Some`, the engine installs a transparent backdrop that dispatches
-    /// [`Self::on_close_menus`] on any outside click.
+    /// Menu content of the application's own, under the header, **and the message that closes it**: [`Self::header_menu`] sets both.
     ///
-    /// **`app_header`'s own dropdown does not need this:** it floats over the page
-    /// from its trigger, the engine learns that it is open from the tree, and it asks to be
-    /// closed itself (`MenuAction::MenuCloseRequested`). Older guides set an empty element
-    /// here while that dropdown was open; it is no longer needed. **Set while no menu is
-    /// open, with [`Self::on_close_menus`] set, any element here covers the page:** a click
-    /// on the page closes a menu that is not there, and the page takes no focus. Without
-    /// `on_close_menus` nothing is covered.
-    pub header_menu: Option<Node>,
-    /// Optional floating context menu (right-click menu). Same backdrop
-    /// behavior as `header_menu`.
-    pub context_menu: Option<Node>,
+    /// A press anywhere outside the menu publishes the message, and so does Escape (or [`Escape::menu`](crate::shortcuts::Escape::menu)
+    /// where that is set, see [`Self::escape`]). While the slot is filled the page beneath is covered: it takes no press, no key, no
+    /// hover and no wheel, and **a list that is open in the page** (a header's dropdown, a select) is not drawn and asks nothing, as
+    /// under a dialog. It is still open for the application, and is drawn again when the slot is emptied. **With
+    /// [`Self::context_menu`] filled too, that is the upper one:** a press outside it publishes its message only, and this one is
+    /// covered by it for the pointer and for the keyboard.
+    ///
+    /// **A list of the application's own inside the menu** (a select) closes first: a press outside the list, or Escape, closes the list
+    /// and does nothing else, and the next one is the menu's.
+    ///
+    /// **Set it while the menu is open, and unset it when the menu is closed:** a slot that is filled with its menu closed covers the page.
+    ///
+    /// `app_header`'s own dropdown does not need this: it floats over the page from its trigger, the engine learns that it is open from
+    /// the tree, and it asks to be closed itself (`MenuAction::MenuCloseRequested`).
+    pub header_menu: Option<(Node, Message)>,
+    /// A floating context menu (a right-click menu) **and the message that closes it**: [`Self::context_menu`] sets both. Pass a
+    /// positioned element. It is covered and closed as [`Self::header_menu`] is, and **it is the upper one** where both are filled.
+    pub context_menu: Option<(Node, Message)>,
 
     // -----------------------------------------------------------------
     // Modal overlays.
@@ -176,14 +182,11 @@ where
     // overlay values do *not* carry their own close messages — the
     // engine dispatches through these two channels.
     // -----------------------------------------------------------------
-    /// Dispatched when the user clicks outside an open menu. **It is for a menu in
-    /// [`Self::header_menu`] or [`Self::context_menu`]:** if `None`, such a menu still renders,
-    /// but the click-outside-to-close backdrop is not installed, the page stays live, and the
-    /// application must provide a way to close it inside the menu.
+    /// Published instead of its own message when a list that is open **in the page** is closed by a press outside it or by Escape
+    /// (RFC-164): a header's dropdown or a select. Where it is `None`, such a list asks with its own message
+    /// (`MenuAction::MenuCloseRequested`, a select's `on_open_change(false)`).
     ///
-    /// **`app_header`'s dropdown and a select need nothing here** (RFC-164): they ask to be closed
-    /// themselves, by `MenuAction::MenuCloseRequested` and `on_open_change(false)`. Where this is set,
-    /// it is published instead for a list that is open in the page.
+    /// **The two menu slots do not use it:** [`Self::header_menu`] and [`Self::context_menu`] take their own message.
     ///
     /// **Published on a press, and on Escape. Not on a wheel** (RFC-125): a scroll
     /// over the backdrop is captured and does nothing.
@@ -262,22 +265,23 @@ where
     // ---------------------------------------------------------------
     // Overlay setters.
     // ---------------------------------------------------------------
-    /// Set menu content of the application's own, under the header, **while that
-    /// menu is open**. While it is set, and [`Self::on_close_menus`] is too, a press anywhere
-    /// outside it publishes that message, and the page beneath takes no click and no focus.
-    /// Leave it unset when the menu is closed.
+    /// Set menu content of the application's own, under the header, **while that menu is open**, and `on_close`, the message a press
+    /// anywhere outside it publishes, and Escape too (or [`Self::escape`]'s `menu` message where that is set). The page beneath takes no
+    /// click, no key and no focus, and a list that is open in it is not drawn. Leave it unset when the menu is closed.
     ///
     /// `app_header`'s own dropdown does not need it: see [`Self::header_menu`].
     #[must_use]
-    pub fn header_menu(mut self, menu: Node) -> Self {
-        self.header_menu = Some(menu);
+    pub fn header_menu(mut self, menu: Node, on_close: Message) -> Self {
+        self.header_menu = Some((menu, on_close));
         self
     }
 
-    /// Set the floating context menu. Pass a positioned element.
+    /// Set the floating context menu, while it is open, and `on_close`, the message a press anywhere outside it publishes, and Escape
+    /// too (or [`Self::escape`]'s `menu` message where that is set). Pass a positioned element. Where [`Self::header_menu`] is filled
+    /// too, this is the upper one: a press outside it publishes `on_close` and nothing else, and the other menu is covered by it.
     #[must_use]
-    pub fn context_menu(mut self, menu: Node) -> Self {
-        self.context_menu = Some(menu);
+    pub fn context_menu(mut self, menu: Node, on_close: Message) -> Self {
+        self.context_menu = Some((menu, on_close));
         self
     }
 
@@ -411,14 +415,12 @@ where
         self
     }
 
-    /// Wire the click-outside-to-close handler for a menu in [`Self::header_menu`] or
-    /// [`Self::context_menu`]. `app_header`'s dropdown and a select do not need it: see the field.
+    /// Publish `msg`, and not the list's own message, when a list that is open in the page is closed by a press outside it or by
+    /// Escape: see [`Self::on_close_menus`]. `app_header`'s dropdown and a select do not need it.
     ///
-    /// **Also published on Escape** (RFC-119): the keyboard cannot reach
-    /// "outside", because an open menu's backdrop covers the page, so Escape
-    /// closes the menu as a click outside does. The event is captured, so an
-    /// application's own `iced::keyboard::listen()` does not also receive it:
-    /// there is one message, not two. **Not published on a wheel** (RFC-125).
+    /// **Also published on Escape** (RFC-119): the keyboard cannot reach "outside", because an open list covers the page, so Escape
+    /// closes it as a press outside does. The event is captured, so an application's own `iced::keyboard::listen()` does not also
+    /// receive it: there is one message, not two. **Not published on a wheel** (RFC-125).
     #[must_use]
     pub fn on_close_menus(mut self, msg: Message) -> Self {
         self.on_close_menus = Some(msg);

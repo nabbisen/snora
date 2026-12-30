@@ -101,15 +101,12 @@ fn dropdown(close: bool, toasts: bool) -> Element<'static, Msg> {
 }
 
 fn context(close: bool, toasts: bool) -> Element<'static, Msg> {
-    let mut l = AppLayout::new(page()).context_menu(snora::widget::render_menu(
-        menu(3),
-        &ON_MENU,
-        true,
-        LTR,
-    ));
-    if close {
-        l = l.on_close_menus(Msg::Close);
-    }
+    // A menu in a slot always has its message (RFC-165): `close` does nothing here.
+    let _ = close;
+    let mut l = AppLayout::new(page()).context_menu(
+        snora::widget::render_menu(menu(3), &ON_MENU, true, LTR),
+        Msg::Close,
+    );
     if toasts {
         l = l.toasts(toast());
     }

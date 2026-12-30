@@ -90,7 +90,7 @@ fn header_scene_escaping(
         l = l.on_close_menus(Msg::Close);
     }
     if wiring == Wiring::Documented && open {
-        l = l.header_menu(iced::widget::space().into());
+        l = l.header_menu(iced::widget::space().into(), Msg::Close);
     }
     snora::render(l)
 }
@@ -507,8 +507,7 @@ fn the_starters_wiring_still_works() {
         snora::render(
             AppLayout::new(page())
                 .header(header_clone(&ON_MENU))
-                .header_menu(content)
-                .on_close_menus(Msg::Close),
+                .header_menu(content, Msg::Close),
         )
     };
     drop(header);
@@ -1413,7 +1412,7 @@ fn a_flipped_list_works_under_the_menu_cover() {
         AppLayout::new(empty_page())
             .footer(header)
             .on_close_menus(Msg::Close)
-            .header_menu(iced::widget::space().into()),
+            .header_menu(iced::widget::space().into(), Msg::Close),
     );
     let mut rig = Rig::new(scene);
     let v = rig.scrollable_viewports()[0];
@@ -1702,9 +1701,17 @@ mod open_card {
                         let o = outcome(&std::mem::take(&mut r.messages));
                         assert_eq!(
                             o,
-                            // A press outside an open select or an anchored header menu asks for it to be closed, wired or not
-                            // (RFC-164); a menu in a layer asks in the next commit.
-                            if close || matches!(kind, Kind::Select | Kind::Header) {
+                            // A press outside an open select, an anchored header menu or a menu in a slot asks for it to be closed (RFC-164,
+                            // RFC-165), wired or not.
+                            if close
+                                || matches!(
+                                    kind,
+                                    Kind::Select
+                                        | Kind::Header
+                                        | Kind::ContextLayer
+                                        | Kind::HeaderLayer
+                                )
+                            {
                                 "close"
                             } else {
                                 "page"
@@ -2177,3 +2184,7 @@ mod highlight {
 /// RFC-164: an open list asks its application to be closed.
 #[path = "menu_overlay/asks.rs"]
 mod asks;
+
+/// RFC-165: the two menu slots take the message that closes them, and a filled slot covers the page.
+#[path = "menu_overlay/slots.rs"]
+mod slots;

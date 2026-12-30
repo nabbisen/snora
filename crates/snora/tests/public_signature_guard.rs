@@ -1202,7 +1202,7 @@ fn header_from(joined: &str, start: &str) -> Vec<String> {
 /// 1. **`Node` has no bound:** the struct's header is `pub struct AppLayout < Node , Message > where Message : Clone ,`, written
 ///    out, and every inherent `impl … AppLayout < Node , Message >` header has no `Node :`;
 /// 2. **the slot-taking builders are exactly these, each taking the slot as written:** `header`, `side_bar`, `footer`,
-///    `header_menu` and `context_menu` take `Node`; `dialog` takes `Dialog < Node , Message >`; `sheet` takes
+///    `header_menu` and `context_menu` take `Node` and the message that closes it; `dialog` takes `Dialog < Node , Message >`; `sheet` takes
 ///    `Sheet < Node , Message >` (a builder whose argument names `Node` in another shape, `impl Into<Node>` or a wrapper, fails);
 /// 3. **and a layout with every one of those slots set from a plain `iced::Element`** (a `text`, nothing of snora's) renders
 ///    through `snora::render`: each slot's word is found.
@@ -1275,8 +1275,8 @@ fn every_slot_is_a_plain_node_with_no_trait_to_implement() {
         ("header", "Node"),
         ("side_bar", "Node"),
         ("footer", "Node"),
-        ("header_menu", "Node"),
-        ("context_menu", "Node"),
+        ("header_menu", "Node , on_close : Message"),
+        ("context_menu", "Node , on_close : Message"),
         ("dialog", "Dialog < Node , Message >"),
         ("sheet", "Sheet < Node , Message >"),
     ]
@@ -1290,14 +1290,16 @@ fn every_slot_is_a_plain_node_with_no_trait_to_implement() {
 
     // 3. Every slot from a plain `iced::Element`, through `snora::render`.
     #[derive(Debug, Clone)]
-    enum Msg {}
+    enum Msg {
+        Close,
+    }
     let plain = |w: &'static str| -> iced::Element<'static, Msg> { iced::widget::text(w).into() };
     let layout = snora::AppLayout::new(plain("body-word"))
         .header(plain("header-word"))
         .side_bar(plain("side-word"))
         .footer(plain("footer-word"))
-        .header_menu(plain("menu-word"))
-        .context_menu(plain("context-word"))
+        .header_menu(plain("menu-word"), Msg::Close)
+        .context_menu(plain("context-word"), Msg::Close)
         .dialog(snora::Dialog::new(plain("dialog-word")))
         .sheet(snora::Sheet::new(plain("sheet-word")));
     let mut sim = iced_test::simulator(snora::render(layout));

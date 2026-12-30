@@ -2,7 +2,7 @@
 //!
 //! One router, placed by the engine around the page's skeleton **inside its
 //! [`Inert`](crate::Inert)**, so it is silent under every overlay that blocks the
-//! pointer, and answers beneath a menu with no backdrop. It is built from routes
+//! pointer. It is built from routes
 //! the application opted into, each a key **with a modifier**, so WCAG 2.1.4
 //! (single-character shortcuts) does not apply to it.
 //!

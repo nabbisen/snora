@@ -778,16 +778,10 @@ fn menu_subjects() -> Vec<MenuSubject> {
         MenuSubject {
             name: "context menu (inline)",
             build: Box::new(|| {
-                render(
-                    AppLayout::new(engine_body())
-                        .context_menu(snora::widget::render_menu(
-                            menu(),
-                            &ON_MENU,
-                            true,
-                            snora::LayoutDirection::Ltr,
-                        ))
-                        .on_close_menus(msg("close")),
-                )
+                render(AppLayout::new(engine_body()).context_menu(
+                    snora::widget::render_menu(menu(), &ON_MENU, true, snora::LayoutDirection::Ltr),
+                    msg("close"),
+                ))
             }),
             items: 2,
         },
@@ -824,14 +818,15 @@ fn designed_menu_subjects(tokens: &'static snora::design::Tokens) -> Vec<MenuSub
             name: "design context menu (inline)",
             build: Box::new(move || {
                 snora::design::render(
-                    AppLayout::new(engine_body())
-                        .context_menu(snora::widget::render_menu(
+                    AppLayout::new(engine_body()).context_menu(
+                        snora::widget::render_menu(
                             menu(),
                             &ON_MENU,
                             true,
                             snora::LayoutDirection::Ltr,
-                        ))
-                        .on_close_menus(msg("close")),
+                        ),
+                        msg("close"),
+                    ),
                     tokens,
                 )
             }),

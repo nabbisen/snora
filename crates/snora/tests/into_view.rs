@@ -1571,7 +1571,7 @@ fn closing_a_menu_that_covers_the_page_shows_the_restored_control() {
     let view = |open: bool| {
         let mut layout = AppLayout::new(list(Kind::Control, 0)).on_close_menus(Msg::Close);
         if open {
-            layout = layout.header_menu(text("menu").into());
+            layout = layout.header_menu(text("menu").into(), Msg::Close);
         }
         snora::render(layout)
     };

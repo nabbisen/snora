@@ -26,7 +26,8 @@ fn close(body: Element<'static, Message>) -> Element<'static, Message> {
 // ANCHOR: overlays_close
 let layout = AppLayout::new(body)
     .on_close_modals(Message::CloseModals)   // dialog / sheet
-    .on_close_menus(Message::CloseMenus);    // context / header menus
+    // a context or header menu is given its close message with it
+    .context_menu(my_floating_menu(iced::Point::ORIGIN), Message::CloseMenus);
 // ANCHOR_END: overlays_close
 snora::render(layout)
 }
@@ -63,8 +64,7 @@ snora::render(layout)
 fn context_menu(body: Element<'static, Message>, point: iced::Point) -> Element<'static, Message> {
 // ANCHOR: overlays_context_menu
 let layout = AppLayout::new(body)
-    .context_menu(my_floating_menu(point))
-    .on_close_menus(Message::CloseMenus);
+    .context_menu(my_floating_menu(point), Message::CloseMenus);
 // ANCHOR_END: overlays_context_menu
 snora::render(layout)
 }

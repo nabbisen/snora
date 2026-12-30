@@ -445,8 +445,7 @@ fn the_two_render_paths_compose_the_same_elements() {
         .header(iced::widget::container(text("header")).padding(20).into())
         .side_bar(text("side").into())
         .footer(text("footer").into())
-        .header_menu(iced::widget::space().into())
-        .on_close_menus(Msg::CloseModals)
+        .header_menu(iced::widget::space().into(), Msg::CloseModals)
         .toasts(vec![Toast::new(
             7,
             ToastIntent::Info,
@@ -536,8 +535,10 @@ fn a_layer_exists_only_when_its_field_is_populated() {
         (
             "a context menu",
             Box::new(move || {
-                AppLayout::new(page_button())
-                    .context_menu(iced::widget::container(text("ctx")).padding(40).into())
+                AppLayout::new(page_button()).context_menu(
+                    iced::widget::container(text("ctx")).padding(40).into(),
+                    Msg::CloseMenus,
+                )
             }),
         ),
         (
@@ -622,6 +623,7 @@ fn a_context_menu_sits_where_the_caller_put_it() {
                         ..iced::Padding::ZERO
                     })
                     .into(),
+                Msg::CloseMenus,
             )
         }) {
             let mut rig = Rig::new(element);
@@ -699,13 +701,18 @@ fn stacked(l: Layers) -> Layout {
     };
     let fixed = |name, c| slab(name, c, Length::Fixed(40.0), Length::Fixed(40.0));
     let mut layout = AppLayout::new(slab("page", MAGENTA, Length::Fill, Length::Fill))
-        .on_close_menus(Msg::CloseMenus)
         .on_close_modals(Msg::CloseModals);
     if l.header_menu {
-        layout = layout.header_menu(at(380.0, 300.0, fixed("header menu", YELLOW)));
+        layout = layout.header_menu(
+            at(380.0, 300.0, fixed("header menu", YELLOW)),
+            Msg::CloseMenus,
+        );
     }
     if l.context_menu {
-        layout = layout.context_menu(at(380.0, 300.0, fixed("context menu", BLUE)));
+        layout = layout.context_menu(
+            at(380.0, 300.0, fixed("context menu", BLUE)),
+            Msg::CloseMenus,
+        );
     }
     if l.dialog {
         layout = layout.dialog(Dialog::new(slab(
@@ -928,29 +935,56 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
 // 0.68 tranche 2, commit G
 // ---------------------------------------------------------------------------------------------------------------------------
 
-/// **G17, the other half (C3-I-07): the menu backdrop is transparent over the page.** A `context_menu` with `on_close_menus` and one
-/// without it (so with no `snora-menu-backdrop`) draw the same bytes, on both paths. Premises: the one has a backdrop and the other
-/// does not (the id), so the two layouts differ in exactly the layer whose look is read.
+/// **G17, the other half (C3-I-07): the menu backdrop is transparent over the page.** A page with a `context_menu` over it and the
+/// same page alone draw the same bytes everywhere but the menu's own word, on both paths. Premises: the layout with the slot has the
+/// backdrop (the id) and the one without has not, and the two frames differ at the menu's word, so the comparison sees a difference
+/// where there is one.
 #[test]
 fn the_menu_backdrop_draws_nothing_over_the_page() {
-    let with = on_both_paths(|| {
-        AppLayout::new(page())
-            .context_menu(text("menu").into())
-            .on_close_menus(Msg::CloseMenus)
-    });
-    let without = on_both_paths(|| AppLayout::new(page()).context_menu(text("menu").into()));
+    let with =
+        on_both_paths(|| AppLayout::new(page()).context_menu(text("menu").into(), Msg::CloseMenus));
+    let without = on_both_paths(|| AppLayout::new(page()));
     for ((path, w), (_, wo)) in with.into_iter().zip(without) {
         let (mut w, mut wo) = (Rig::new(w), Rig::new(wo));
         assert!(
             w.container_bounds("snora-menu-backdrop").is_some(),
-            "{path}: the premise: the backdrop exists with the close message"
+            "{path}: the premise: the backdrop exists with the slot"
         );
         assert!(
             wo.container_bounds("snora-menu-backdrop").is_none(),
             "{path}: the premise: and not without it"
         );
+        let word = w
+            .text_runs()
+            .iter()
+            .find(|(t, _)| t == "menu")
+            .expect("the menu's word")
+            .1;
+        let (fw, fo) = (w.frame(), wo.frame());
+        let width = 800usize;
+        let (mut inside, mut outside) = (0usize, 0usize);
+        for (i, (x, y)) in fw.chunks(4).zip(fo.chunks(4)).enumerate() {
+            let p = Point::new((i % width) as f32, (i / width) as f32);
+            let near = Rectangle {
+                x: word.x - 2.0,
+                y: word.y - 2.0,
+                width: word.width + 4.0,
+                height: word.height + 4.0,
+            };
+            if x != y {
+                if near.contains(p) {
+                    inside += 1;
+                } else {
+                    outside += 1;
+                }
+            }
+        }
         assert!(
-            w.frame() == wo.frame(),
+            inside > 0,
+            "{path}: the premise: the frames differ at the menu's word"
+        );
+        assert_eq!(
+            outside, 0,
             "{path}: the menu's backdrop draws something over the page"
         );
     }

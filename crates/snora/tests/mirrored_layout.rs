@@ -1403,7 +1403,10 @@ fn a_context_menu_keeps_its_box_and_mirrors_inside_it() {
                 .collect(),
         };
         let l = AppLayout::new(text("page").into())
-            .context_menu(snora::widget::render_menu(menu, &ON_MENU, true, dir))
+            .context_menu(
+                snora::widget::render_menu(menu, &ON_MENU, true, dir),
+                Msg::Go,
+            )
             .direction(dir);
         Rig::new(snora::render(l))
     };

@@ -351,15 +351,13 @@ fn focus_by_id_beneath_a_menu_with_its_backdrop_focuses_nothing_and_leaves_nothi
     let header = || {
         snora::render(
             AppLayout::new(page_control())
-                .header_menu(ctl("Item", Msg::Ok).id("menu").into())
-                .on_close_menus(Msg::Cancel),
+                .header_menu(ctl("Item", Msg::Ok).id("menu").into(), Msg::Cancel),
         )
     };
     let context = || {
         snora::render(
             AppLayout::new(page_control())
-                .context_menu(ctl("Item", Msg::Ok).id("menu").into())
-                .on_close_menus(Msg::Cancel),
+                .context_menu(ctl("Item", Msg::Ok).id("menu").into(), Msg::Cancel),
         )
     };
     for (name, build) in [

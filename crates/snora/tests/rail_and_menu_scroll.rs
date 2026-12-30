@@ -583,8 +583,7 @@ fn context_menu_scene(
     ]
     .into();
     let layout = AppLayout::new(path.body(d))
-        .context_menu(placed)
-        .on_close_menus(Msg::CloseMenus)
+        .context_menu(placed, Msg::CloseMenus)
         .direction(d);
     path.render(layout, window)
 }

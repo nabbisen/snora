@@ -350,18 +350,18 @@ impl Workbench {
             .toasts(self.toasts.clone())
             .toast_position(self.toast_position)
             .direction(self.direction)
-            // Also what Escape answers since 0.55 (RFC-119): the engine closes
-            // the dialog or sheet first, then the menus, and captures the key.
-            .on_close_menus(Message::CloseMenus)
+            // What a click outside a dialog or sheet publishes, and Escape: the
+            // engine closes the dialog or sheet first, then the menus, and
+            // captures the key.
             .on_close_modals(Message::CloseModals);
 
         // File menu dropdown overlay (below modal dim — Law 2).
         if self.file_menu_open {
-            layout = layout.header_menu(self.build_file_menu_overlay());
+            layout = layout.header_menu(self.build_file_menu_overlay(), Message::CloseMenus);
         }
         // Context menu overlay.
         if self.context_menu_open {
-            layout = layout.context_menu(self.build_context_menu_overlay());
+            layout = layout.context_menu(self.build_context_menu_overlay(), Message::CloseMenus);
         }
         if self.show_dialog {
             layout = layout.dialog(Dialog::new(self.build_dialog()));

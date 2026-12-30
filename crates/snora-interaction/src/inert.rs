@@ -1340,9 +1340,12 @@ impl<Message: Clone> Inert<'_, Message> {
             // A modal has come over a page that an open list covered already: the trigger lets go too, and remembers that it held focus.
             state.trigger_kept = false;
             let mut look = trigger::TriggerFocused::default();
-            self.content
-                .as_widget_mut()
-                .operate(&mut tree.children[0], layout, renderer, &mut look);
+            self.content.as_widget_mut().operate(
+                &mut tree.children[0],
+                layout,
+                renderer,
+                &mut look,
+            );
             tree.state.downcast_mut::<State>().trigger_let_go = look.at;
             self.content.as_widget_mut().operate(
                 &mut tree.children[0],
@@ -1350,7 +1353,10 @@ impl<Message: Clone> Inert<'_, Message> {
                 renderer,
                 &mut Unfocus::ending(),
             );
-        } else if inert && !state.trigger_kept && self.menu.is_some() && state.trigger_let_go.is_some()
+        } else if inert
+            && !state.trigger_kept
+            && self.menu.is_some()
+            && state.trigger_let_go.is_some()
         {
             // The modal is gone and the list's cover is back: the trigger that held focus when the modal came has it again, unless the
             // application focused something itself meanwhile.

@@ -100,11 +100,8 @@ enum Page {
 enum Menu {
     None,
     WithBackdrop,
-    WithoutBackdrop,
-    /// A `context_menu`, with the backdrop `on_close_menus` gives it.
+    /// A `context_menu` (it always has the backdrop its message gives it).
     ContextWithBackdrop,
-    /// A `context_menu` with **no** `on_close_menus`: no backdrop, so the page stays reachable (0.68 G4).
-    ContextWithoutBackdrop,
 }
 
 /// What is open.
@@ -205,18 +202,10 @@ fn window(scene: Scene) -> Element<'static, Msg> {
     match scene.menu {
         Menu::None => {}
         Menu::WithBackdrop => {
-            layout = layout
-                .header_menu(btn("Menu item", Msg::MenuItem))
-                .on_close_menus(Msg::CloseMenus);
+            layout = layout.header_menu(btn("Menu item", Msg::MenuItem), Msg::CloseMenus);
         }
-        Menu::WithoutBackdrop => layout = layout.header_menu(btn("Menu item", Msg::MenuItem)),
         Menu::ContextWithBackdrop => {
-            layout = layout
-                .context_menu(btn("Context item", Msg::MenuItem))
-                .on_close_menus(Msg::CloseMenus);
-        }
-        Menu::ContextWithoutBackdrop => {
-            layout = layout.context_menu(btn("Context item", Msg::MenuItem));
+            layout = layout.context_menu(btn("Context item", Msg::MenuItem), Msg::CloseMenus);
         }
     }
     if scene.dialog {
@@ -556,22 +545,6 @@ fn a_menu_with_a_backdrop_covers_the_page_from_the_keyboard() {
         );
     }
     drop(rig);
-}
-
-/// **A menu without a backdrop leaves the page pressable, and so reachable.**
-#[test]
-fn a_menu_without_a_backdrop_leaves_the_page_reachable() {
-    let mut rig = Rig::new(window(Scene::buttons().with_menu(Menu::WithoutBackdrop)));
-    assert_eq!(
-        rig.targets().len(),
-        3,
-        "the page's two controls and the menu's one"
-    );
-    let published = tab_enter(&mut rig, 3);
-    assert!(
-        published.contains(&Msg::Delete) && published.contains(&Msg::Search),
-        "the pointer can press the page, so the keyboard must reach it: {published:?}"
-    );
 }
 
 /// **A sheet covers the page exactly as a dialog does.**
@@ -1301,26 +1274,6 @@ fn focus_returns_to_the_opener_only_if_the_page_is_the_same() {
             "key {routed}: Tab continues from the application's focus"
         );
     }
-}
-
-/// **G4 (R-128): a context menu with no backdrop leaves the page reachable**: the page's two controls and the menu's one are all
-/// targets, and Tab then Enter publish the page's controls first.
-#[test]
-fn a_context_menu_without_a_backdrop_leaves_the_page_reachable() {
-    let mut rig = Rig::new(window(
-        Scene::buttons().with_menu(Menu::ContextWithoutBackdrop),
-    ));
-    assert_eq!(
-        rig.targets().len(),
-        3,
-        "the page's two controls and the menu's one"
-    );
-    let published = tab_enter(&mut rig, 2);
-    assert_eq!(
-        page_messages(&published),
-        vec![&Msg::Delete, &Msg::Search],
-        "Tab and Enter reach the page under a context menu with no backdrop; got {published:?}"
-    );
 }
 
 /// **G5 (A1-046, L-058, A-080, S-023): opening and closing any overlay keeps the page's scroll offset and its focus.** A dialog, a

@@ -249,7 +249,7 @@ fn surfaces() -> Vec<(&'static str, Element<'static, Msg>)> {
         ),
         (
             "header menu",
-            render(page(empty()).header_menu(field("hello"))),
+            render(page(empty()).header_menu(field("hello"), Msg::Edited)),
         ),
         (
             "an iced overlay",

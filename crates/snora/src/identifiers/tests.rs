@@ -59,11 +59,10 @@ fn identifiers_present_in_rendered_output() {
         .header(el())
         .side_bar(el())
         .footer(el())
-        .header_menu(el())
+        .header_menu(el(), Msg::Noop)
         .dialog(dialog)
         .sheet(sheet)
         .toasts(vec![toast])
-        .on_close_menus(Msg::Noop)
         .on_close_modals(Msg::Noop);
 
     let element = crate::render::render(layout);
@@ -107,10 +106,10 @@ fn modal_dim_present_without_close_handler() {
         .expect("dim_without_capture must also carry MODAL_DIM");
 }
 
-/// **0.68 G17 (C3-I-07, C3-I-13): a slot's identifier exists only when its slot is filled.** The menu backdrop is there for a menu
-/// **with** `on_close_menus` and nowhere else (a `header_menu` or a `context_menu` without it, and `on_close_menus` with no menu at
-/// all, have none), and it is the window's size when it is; the toast stack is there for one toast and not for an empty queue.
-/// (That the backdrop is transparent over the page is read on pixels, in `tests/overlay_laws.rs`.)
+/// **A slot's identifier exists only when its slot is filled.** The menu backdrop is there for a filled `header_menu` or `context_menu`
+/// and nowhere else (`on_close_menus` with no slot filled has none), and it is the window's size when it is; the toast stack is there
+/// for one toast and not for an empty queue. (That the backdrop is transparent over the page is read on pixels, in
+/// `tests/overlay_laws.rs`.)
 #[test]
 fn a_slots_identifier_exists_only_when_its_slot_is_filled() {
     let window = iced::window::Settings::default().size;
@@ -120,43 +119,39 @@ fn a_slots_identifier_exists_only_when_its_slot_is_filled() {
     };
     let toast = || Toast::new(7, ToastIntent::Info, "t", "m", Msg::Noop);
 
-    // Without the close message, no backdrop, for either kind of menu.
+    // No slot filled: no backdrop, with or without the page's own close message.
     assert_eq!(
-        found(AppLayout::new(el()).header_menu(el()), MENU_BACKDROP),
+        found(AppLayout::new(el()), MENU_BACKDROP),
         None,
-        "a header_menu with no on_close_menus"
+        "no slot filled"
     );
-    assert_eq!(
-        found(AppLayout::new(el()).context_menu(el()), MENU_BACKDROP),
-        None,
-        "a context_menu with no on_close_menus"
-    );
-    // The close message with no menu to close: nothing to put a backdrop behind.
     assert_eq!(
         found(
             AppLayout::new(el()).on_close_menus(Msg::Noop),
             MENU_BACKDROP
         ),
         None,
-        "on_close_menus with no menu"
+        "on_close_menus with no slot filled"
     );
-    // With it, there is one, and it is the whole window.
+    // A slot filled: there is one, and it is the whole window.
     for (what, layout) in [
         (
             "header_menu",
-            AppLayout::new(el())
-                .header_menu(el())
-                .on_close_menus(Msg::Noop),
+            AppLayout::new(el()).header_menu(el(), Msg::Noop),
         ),
         (
             "context_menu",
+            AppLayout::new(el()).context_menu(el(), Msg::Noop),
+        ),
+        (
+            "both",
             AppLayout::new(el())
-                .context_menu(el())
-                .on_close_menus(Msg::Noop),
+                .header_menu(el(), Msg::Noop)
+                .context_menu(el(), Msg::Noop),
         ),
     ] {
-        let bounds = found(layout, MENU_BACKDROP)
-            .unwrap_or_else(|| panic!("{what} with on_close_menus has no backdrop"));
+        let bounds =
+            found(layout, MENU_BACKDROP).unwrap_or_else(|| panic!("{what} has no backdrop"));
         assert_eq!(
             (bounds.x, bounds.y, bounds.width, bounds.height),
             (0.0, 0.0, window.width, window.height),

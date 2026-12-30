@@ -38,8 +38,8 @@ fn every_public_field_is_readable_through_snora() {
         .header("header")
         .side_bar("side bar")
         .footer("footer")
-        .header_menu("header menu")
-        .context_menu("context menu")
+        .header_menu("header menu", Msg::CloseMenus)
+        .context_menu("context menu", Msg::CloseMenus)
         .dialog(Dialog::new("dialog"))
         .sheet(
             Sheet::new("sheet")
@@ -68,8 +68,8 @@ fn every_public_field_is_readable_through_snora() {
     assert_eq!(layout.header, Some("header"));
     assert_eq!(layout.side_bar, Some("side bar"));
     assert_eq!(layout.footer, Some("footer"));
-    assert_eq!(layout.header_menu, Some("header menu"));
-    assert_eq!(layout.context_menu, Some("context menu"));
+    assert_eq!(layout.header_menu, Some(("header menu", Msg::CloseMenus)));
+    assert_eq!(layout.context_menu, Some(("context menu", Msg::CloseMenus)));
     assert_eq!(layout.dialog.as_ref().map(|d| d.content), Some("dialog"));
     assert_eq!(layout.sheet.as_ref().map(|s| s.content), Some("sheet"));
     assert_eq!(layout.toasts.len(), 1);

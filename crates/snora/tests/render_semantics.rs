@@ -625,9 +625,8 @@ fn toast_body_click_does_not_reach_content_beneath_under_rtl() {
 #[test]
 fn context_menu_content_reachable() {
     let context_el: Element<Msg> = btn("Context action", Msg::DialogOk);
-    let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .context_menu(context_el)
-        .on_close_menus(Msg::CloseMenus);
+    let layout =
+        AppLayout::new(btn("body", Msg::BodyPressed)).context_menu(context_el, Msg::CloseMenus);
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -654,9 +653,8 @@ fn outside_click_on_menu_emits_close_menus() {
     // The backdrop covers the whole window; clicking the opposite corner
     // should hit the backdrop.
     let menu_el: Element<Msg> = btn("File item", Msg::BodyPressed);
-    let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .header_menu(menu_el)
-        .on_close_menus(Msg::CloseMenus);
+    let layout =
+        AppLayout::new(btn("body", Msg::BodyPressed)).header_menu(menu_el, Msg::CloseMenus);
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -669,26 +667,6 @@ fn outside_click_on_menu_emits_close_menus() {
         msgs.contains(&Msg::CloseMenus),
         "outside click with menu open should produce CloseMenus; got {msgs:?}",
     );
-}
-
-/// A header menu with no `on_close_menus` sink still renders and is
-/// findable — Law 5's menu-side claim: the transparent outside-click
-/// backdrop is omitted, but the menu content is not.
-///
-/// The modal-side version of this exact claim was a shipped Critical
-/// (RFC-084 F-02: a modal shown with no `on_close_modals` handler
-/// blocked nothing at all). Checked here for the first time on the menu
-/// side (RFC-096), which had never been constructed in any test.
-#[test]
-fn menu_with_no_close_sink_still_renders() {
-    let menu_el: Element<Msg> = btn("File item", Msg::MenuItem);
-    let layout = AppLayout::new(btn("body", Msg::BodyPressed)).header_menu(menu_el);
-    // on_close_menus intentionally absent.
-    let element = render(layout);
-
-    let mut ui = simulator(element);
-    ui.find("File item")
-        .expect("menu content should still render with no close sink");
 }
 
 /// When both dialog and sheet are present, both render and both contain
@@ -787,8 +765,7 @@ fn menu_and_modal_together_menu_is_dominated_but_dialog_still_works() {
     let menu_el: Element<Msg> = btn("File item", Msg::MenuItem);
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("Dialog btn", Msg::DialogOk));
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .header_menu(menu_el)
-        .on_close_menus(Msg::CloseMenus)
+        .header_menu(menu_el, Msg::CloseMenus)
         .dialog(dialog)
         .on_close_modals(Msg::CloseModals);
     let element = render(layout);
@@ -815,8 +792,7 @@ fn menu_and_modal_together_menu_is_dominated_but_dialog_still_works() {
     // the menu's mere presence does not also break the modal.
     let element = render(
         AppLayout::new(btn("body", Msg::BodyPressed))
-            .header_menu(btn("File item", Msg::MenuItem))
-            .on_close_menus(Msg::CloseMenus)
+            .header_menu(btn("File item", Msg::MenuItem), Msg::CloseMenus)
             .dialog(Dialog::new(btn("Dialog btn", Msg::DialogOk)))
             .on_close_modals(Msg::CloseModals),
     );
@@ -1068,15 +1044,13 @@ mod header_menu_set_while_closed {
     /// `shortcuts.rs`'); a `context_menu` set while closed (the same rule, by the same two lines of the engine, not read here).
     #[test]
     fn header_menu_set_with_no_menu_open_covers_the_page_as_documented() {
-        let without = AppLayout::new(page()).on_close_menus(Msg::CloseMenus);
+        let without = AppLayout::new(page());
         assert_eq!(
             click_page(without),
             (vec![Msg::BodyPressed], 2),
             "premise: without `header_menu`, the click reaches the page and both its controls are focus targets"
         );
-        let with = AppLayout::new(page())
-            .on_close_menus(Msg::CloseMenus)
-            .header_menu(space().into());
+        let with = AppLayout::new(page()).header_menu(space().into(), Msg::CloseMenus);
         assert_eq!(
             click_page(with),
             (vec![Msg::CloseMenus], 0),

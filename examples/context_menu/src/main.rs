@@ -11,9 +11,9 @@
 //!   ↓ is the first item, and Escape closes the menu and gives focus back.
 //! * `snora::widget::render_menu` as the menu, so ↓ ↑ Home End move in it with
 //!   nothing to wire. A card you build yourself gets no arrows.
-//! * `AppLayout::on_close_menus` — the transparent backdrop's close sink.
-//!   Separate from `on_close_modals` so that menus and modals can close
-//!   independently.
+//! * `AppLayout::context_menu(menu, on_close)` — the menu and the message a
+//!   click outside it, and Escape, publish. Separate from `on_close_modals`
+//!   so that menus and modals can close independently.
 //! * Manual positioning inside the overlay, since iced 0.14 has no
 //!   absolute-position primitive for overlays.
 //!
@@ -148,13 +148,13 @@ impl App {
         .width(Length::Fill)
         .height(Length::Fill);
 
-        let mut layout = AppLayout::new(body.into())
-            // Any outside click dismisses the menu. snora installs the
-            // transparent backdrop for you when `context_menu` is `Some`.
-            .on_close_menus(Message::CloseMenus);
+        let mut layout = AppLayout::new(body.into());
 
         if let Some(p) = self.open_at {
-            layout = layout.context_menu(menu_at(p));
+            // Any outside click dismisses the menu, and so does Escape: they
+            // publish the message given with it. snora installs the
+            // transparent backdrop for you.
+            layout = layout.context_menu(menu_at(p), Message::CloseMenus);
         }
 
         render(layout)

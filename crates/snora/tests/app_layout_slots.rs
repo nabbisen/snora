@@ -74,13 +74,14 @@ fn pixel(frame: &[u8], p: Point) -> [u8; 3] {
 /// | slot | its word is drawn | focus targets | the empty page pixel |
 /// |---|---|---|---|
 /// | none (the body alone) | `Body` | **1** | white (255) |
-/// | `header`, `side_bar`, `footer`, `context_menu`, `header_menu` | `Body` and the slot's | **2** | white |
+/// | `header`, `side_bar`, `footer` | `Body` and the slot's | **2** | white |
+/// | `context_menu`, `header_menu` | `Body` and the slot's | **1**, the slot's: the page is covered as a dialog covers it | white |
 /// | `dialog`, `sheet` (each edge) | `Body` and the slot's | **1**, the overlay's: nothing beneath is reachable (`keyboard.md`, item 4) | the dim, **143** (44 % black over white) |
 /// | `toasts` | `Body` and `Toast` | **2**: the body's and the toast's close button (`04-toasts.md`) | white |
 ///
 /// "Drawn": the word's laid-out box holds ink, pixels that are neither the page nor the dim. "Adds nothing": **no other slot's
-/// word is laid out**, the target count is the table's, and a layout with no modal has no dim. (No `on_close_menus` is set, so a
-/// menu has no backdrop and the page stays reachable: that is why a menu adds one target, not hides the page's.)
+/// word is laid out**, the target count is the table's, and a layout with no modal has no dim. (A menu slot covers the
+/// page as a dialog does, so its target count is its own one, not the body's and its own.)
 ///
 /// **What it would not catch:** a slot drawn in the wrong place (the second half reads the skeleton's places; the overlays' places
 /// are `overlay_laws.rs`'), a slot that draws its content twice in the same box, and an absent slot that draws something with no
@@ -159,16 +160,20 @@ fn each_slot_draws_its_content_and_an_absent_slot_adds_nothing() {
         ),
         (
             "context_menu",
-            Box::new(move || body().context_menu(at(300.0, 300.0, part("Context")))),
+            Box::new(move || {
+                body().context_menu(at(300.0, 300.0, part("Context")), Msg::Pressed("close"))
+            }),
             &["Body", "Context"],
-            2,
+            1,
             false,
         ),
         (
             "header_menu",
-            Box::new(move || body().header_menu(at(200.0, 400.0, part("Menu")))),
+            Box::new(move || {
+                body().header_menu(at(200.0, 400.0, part("Menu")), Msg::Pressed("close"))
+            }),
             &["Body", "Menu"],
-            2,
+            1,
             false,
         ),
         (
