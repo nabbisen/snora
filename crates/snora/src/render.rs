@@ -272,23 +272,31 @@ where
     // covers the menu. The layers are built either way.
     if let Some((header_menu, on_close)) = layout.header_menu {
         layers = layers.push(Inert::new(transparent_backdrop(on_close), header_inert));
-        layers = layers.push(
-            Inert::new(
-                OnEscape::maybe(header_menu, layout.escape.menu.clone()),
-                header_inert,
-            )
-            .right_to_left(rtl),
-        );
+        let content = Inert::new(
+            OnEscape::maybe(header_menu, layout.escape.menu.clone()),
+            header_inert,
+        )
+        .right_to_left(rtl);
+        // A list of the application's own inside the slot closes first (RFC-165): a press elsewhere and Escape are the list's ask, and the
+        // next is the slot's. A slot that is itself covered (by a modal, or the header's by the context menu) is not offered a list.
+        layers = layers.push(if header_inert {
+            content
+        } else {
+            content.beneath_menus(None, None)
+        });
     }
     if let Some((context_menu, on_close)) = layout.context_menu {
         layers = layers.push(Inert::new(transparent_backdrop(on_close), context_inert));
-        layers = layers.push(
-            Inert::new(
-                OnEscape::maybe(context_menu, layout.escape.menu.clone()),
-                context_inert,
-            )
-            .right_to_left(rtl),
-        );
+        let content = Inert::new(
+            OnEscape::maybe(context_menu, layout.escape.menu.clone()),
+            context_inert,
+        )
+        .right_to_left(rtl);
+        layers = layers.push(if context_inert {
+            content
+        } else {
+            content.beneath_menus(None, None)
+        });
     }
 
     // -----------------------------------------------------------------

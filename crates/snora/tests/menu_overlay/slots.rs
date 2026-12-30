@@ -40,6 +40,8 @@ enum Msg {
     Fruit(&'static str),
     /// The page's select asks (or is told) to open or close.
     ListOpen(bool),
+    /// The select inside a slot.
+    SlotList(bool),
 }
 static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
 
@@ -118,6 +120,8 @@ enum Own {
     Menu,
     /// The application's own control and **no** `render_menu`.
     Only,
+    /// The application's own control and a select, whose list is `App::slot_list`.
+    Select,
 }
 
 #[derive(Clone)]
@@ -129,6 +133,8 @@ struct App {
     dropdown: Option<bool>,
     /// A select in the page: present, open.
     page_select: Option<bool>,
+    /// The select inside a slot is open.
+    slot_list: bool,
     /// `escape.menu` is set.
     escape_menu: bool,
     /// `on_close_menus` is set (the deprecated way, for a list in the page).
@@ -147,6 +153,7 @@ impl App {
             hdr: None,
             dropdown: None,
             page_select: None,
+            slot_list: true,
             escape_menu: false,
             on_close_menus: false,
             toast: false,
@@ -207,6 +214,7 @@ impl App {
             Msg::Toast => self.toast = false,
             Msg::Modal => self.dialog = false,
             Msg::Fruit(_) => self.page_select = self.page_select.map(|_| false),
+            Msg::SlotList(o) => self.slot_list = *o,
             Msg::ListOpen(o) => self.page_select = self.page_select.map(|_| *o),
         }
     }
@@ -224,6 +232,18 @@ impl App {
         let inner: Element<'static, Msg> = match own {
             Own::Menu => snora::widget::render_menu(menu(id, label), &ON_MENU, true, LTR),
             Own::Only => control(),
+            Own::Select => column![
+                control(),
+                snora::select(
+                    ["Apple", "Banana", "Cherry"],
+                    Some(&"Apple"),
+                    Msg::Fruit,
+                    LTR
+                )
+                .opened(self.slot_list)
+                .on_open_change(Msg::SlotList),
+            ]
+            .into(),
         };
         container(inner).padding(at).into()
     }
@@ -977,5 +997,166 @@ fn when_the_slot_is_emptied_the_list_is_drawn_and_focus_is_where_it_was() {
                 );
             }
         }
+    }
+}
+
+/// **A list open in the header's slot is covered by the context menu**, and drawn again when the context menu goes.
+#[test]
+fn a_list_open_in_the_header_slot_is_covered_by_the_context_menu() {
+    let mut app = App::new().hdr(Own::Select).ctx(Own::Menu);
+    app.slot_list = true;
+    let mut covered = Run::new(app.clone());
+    let mut closed = Run::new({
+        let mut a = app.clone();
+        a.slot_list = false;
+        a
+    });
+    let (fc, fk) = (covered.frame(), closed.frame());
+    // The context menu's own content is in both frames; the select's list is the difference.
+    assert_eq!(
+        differ(&fc, &fk),
+        0,
+        "the header slot's list is drawn under the context menu"
+    );
+    let at = covered.at("page");
+    assert_eq!(
+        covered.click(at),
+        vec![Msg::CloseCtx],
+        "a press outside is the context menu's"
+    );
+    // The context menu gone, the list in the header slot is the upper one again: it asks first.
+    let at = covered.at("page");
+    assert_eq!(
+        covered.click(at),
+        vec![Msg::SlotList(false)],
+        "then the list's"
+    );
+    let at = covered.at("page");
+    assert_eq!(
+        covered.click(at),
+        vec![Msg::CloseHdr],
+        "then the header slot's"
+    );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// G-4: a list of the application's own inside a slot closes first.
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/// How the reader presses outside the list.
+#[derive(Clone, Copy, Debug)]
+enum Way {
+    PressPage,
+    PressOwnControl,
+    TouchPage,
+    Escape,
+}
+
+const WAYS: [Way; 4] = [
+    Way::PressPage,
+    Way::PressOwnControl,
+    Way::TouchPage,
+    Way::Escape,
+];
+
+fn act(run: &mut Run, slot: Slot, way: Way) -> Vec<Msg> {
+    match way {
+        Way::PressPage => {
+            let at = run.at("page");
+            run.click(at)
+        }
+        Way::PressOwnControl => {
+            let at = run.at(&format!("{} own", label_of(slot)));
+            run.click(at)
+        }
+        Way::TouchPage => {
+            let at = run.at("page");
+            run.touch(at)
+        }
+        Way::Escape => run.escape().1,
+    }
+}
+
+/// **A select open in a slot closes first**: a press on the page, on the slot's own control, a touch, and Escape each close the list
+/// only; the next press or Escape is the slot's `on_close`.
+#[test]
+fn a_list_open_in_a_slot_closes_before_the_slot_does() {
+    for slot in SLOTS {
+        for way in WAYS {
+            for toast in [false, true] {
+                let what = format!("{slot:?} slot, {way:?}, toast {toast}");
+                let app = with(slot, Own::Select);
+                let mut run = Run::new(if toast { app.toast() } else { app });
+                assert_eq!(
+                    act(&mut run, slot, way),
+                    vec![Msg::SlotList(false)],
+                    "{what}: the first"
+                );
+                assert!(!run.app.slot_list, "{what}: the list is closed");
+                let open = match slot {
+                    Slot::Ctx => run.app.ctx.is_some(),
+                    Slot::Hdr => run.app.hdr.is_some(),
+                };
+                assert!(open, "{what}: the slot is open");
+                assert_eq!(
+                    run.app.owns, 0,
+                    "{what}: the control under the press was not pressed"
+                );
+                // The next one is the slot's (a press on the slot's own control is that control's, so the page is pressed).
+                let second = match way {
+                    Way::PressOwnControl => Way::PressPage,
+                    other => other,
+                };
+                assert_eq!(
+                    act(&mut run, slot, second),
+                    vec![close_of(slot)],
+                    "{what}: the second"
+                );
+            }
+        }
+    }
+}
+
+/// **With `escape.menu` set**, Escape closes the list first, and the next Escape is `escape.menu`; a press is `on_close`.
+#[test]
+fn a_list_open_in_a_slot_closes_first_where_escape_menu_is_set() {
+    for slot in SLOTS {
+        let mut run = Run::new(with(slot, Own::Select).escape_menu());
+        assert_eq!(
+            run.escape().1,
+            vec![Msg::SlotList(false)],
+            "{slot:?}: the list first"
+        );
+        assert_eq!(
+            run.escape().1,
+            vec![Msg::EscapeMenu],
+            "{slot:?}: then escape.menu"
+        );
+
+        let mut run = Run::new(with(slot, Own::Select).escape_menu());
+        let at = run.at("page");
+        assert_eq!(
+            run.click(at),
+            vec![Msg::SlotList(false)],
+            "{slot:?}: a press, the list first"
+        );
+        let at = run.at("page");
+        assert_eq!(
+            run.click(at),
+            vec![close_of(slot)],
+            "{slot:?}: then on_close"
+        );
+    }
+}
+
+/// **A slot with no list in it is the slot's own**: the same press is `on_close` at once.
+#[test]
+fn a_slot_with_its_list_closed_closes_at_once() {
+    for slot in SLOTS {
+        let mut app = with(slot, Own::Select);
+        app.slot_list = false;
+        let mut run = Run::new(app);
+        let at = run.at("page");
+        assert_eq!(run.click(at), vec![close_of(slot)], "{slot:?}");
     }
 }
