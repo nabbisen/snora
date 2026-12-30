@@ -453,6 +453,12 @@ fn label_of(slot: Slot) -> &'static str {
 const SLOTS: [Slot; 2] = [Slot::Ctx, Slot::Hdr];
 const CONTENT: [Own; 2] = [Own::Menu, Own::Only];
 
+/// Pixels that differ between two frames.
+fn differ(a: &[u8], b: &[u8]) -> usize {
+    assert_eq!(a.len(), b.len(), "the frames are the same size");
+    a.chunks(4).zip(b.chunks(4)).filter(|(x, y)| x != y).count()
+}
+
 /// The page's region of the window, below both slots' content: what the cover must keep from changing.
 const PAGE_REGION: Rectangle = Rectangle {
     x: 0.0,
@@ -820,5 +826,156 @@ fn the_page_keeps_its_state_while_a_slot_opens_and_closes() {
             0,
             "{what}: the page is not as it was (its list, its ring)"
         );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// G-3: a filled slot covers the page's open lists as a dialog does.
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/// A list the page (or the header) has open, and what closes it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum PageList {
+    /// `app_header`'s dropdown, open.
+    Dropdown,
+    /// A select in the page, open.
+    Select,
+}
+
+const PAGE_LISTS: [PageList; 2] = [PageList::Dropdown, PageList::Select];
+
+fn list_app(list: PageList, open: bool) -> App {
+    let mut app = App::new();
+    match list {
+        PageList::Dropdown => app.dropdown = Some(open),
+        PageList::Select => app.page_select = Some(open),
+    }
+    app
+}
+
+fn slot_of(mut app: App, slot: Slot) -> App {
+    match slot {
+        Slot::Ctx => app.ctx = Some(Own::Menu),
+        Slot::Hdr => app.hdr = Some(Own::Menu),
+    }
+    app
+}
+
+/// **A list open in the page is not drawn under a slot**: the frame is the list-closed frame, pixel for pixel. The premise is the same
+/// frame with no slot, where the list is drawn.
+#[test]
+fn a_list_open_in_the_page_is_not_drawn_beneath_a_slot() {
+    for list in PAGE_LISTS {
+        let mut open = Run::new(list_app(list, true));
+        let mut closed = Run::new(list_app(list, false));
+        assert!(
+            differ(&open.frame(), &closed.frame()) > 0,
+            "{list:?}: premise: with no slot the open list is drawn"
+        );
+        for slot in SLOTS {
+            let mut open = Run::new(slot_of(list_app(list, true), slot));
+            let mut closed = Run::new(slot_of(list_app(list, false), slot));
+            assert_eq!(
+                differ(&open.frame(), &closed.frame()),
+                0,
+                "{list:?} beneath the {slot:?} slot: the list is drawn"
+            );
+        }
+    }
+}
+
+/// **A covered list takes no key and asks nothing**: Tab and the arrows stay in the slot, a press outside and Escape publish the slot's
+/// message alone (no `MenuCloseRequested`, no `on_open_change(false)`), and the list is still open for the application.
+#[test]
+fn a_list_open_in_the_page_beneath_a_slot_takes_no_key_and_asks_nothing() {
+    for list in PAGE_LISTS {
+        for slot in SLOTS {
+            let what = format!("{list:?} beneath the {slot:?} slot");
+            let label = label_of(slot);
+            let mut run = Run::new(slot_of(list_app(list, true), slot));
+            let names = run.tabs(8);
+            assert!(
+                names.iter().all(|n| n.starts_with(label)),
+                "{what}: Tab: {names:?}"
+            );
+            let downs = run.downs(4);
+            assert!(
+                downs.iter().flatten().all(|n| n.starts_with(label)),
+                "{what}: an arrow: {downs:?}"
+            );
+
+            let mut run = Run::new(slot_of(list_app(list, true), slot));
+            let at = run.at("page");
+            assert_eq!(
+                run.click(at),
+                vec![close_of(slot)],
+                "{what}: a press outside"
+            );
+            let mut run = Run::new(slot_of(list_app(list, true), slot));
+            assert_eq!(run.escape().1, vec![close_of(slot)], "{what}: Escape");
+            let still_open = match list {
+                PageList::Dropdown => run.app.dropdown == Some(true),
+                PageList::Select => run.app.page_select == Some(true),
+            };
+            assert!(
+                still_open,
+                "{what}: the list is still open for the application"
+            );
+        }
+    }
+}
+
+/// **When the slot is emptied the list is drawn again and focus is where it was**: on an item of the list, and on its trigger.
+#[test]
+fn when_the_slot_is_emptied_the_list_is_drawn_and_focus_is_where_it_was() {
+    for list in PAGE_LISTS {
+        for slot in SLOTS {
+            for on_item in [true, false] {
+                let what = format!(
+                    "{list:?}, {slot:?} slot, focus on the {}",
+                    if on_item { "item" } else { "trigger" }
+                );
+                let mut run = Run::new(list_app(list, true));
+                if on_item {
+                    run.arrow(Named::ArrowDown);
+                } else {
+                    let trigger = match list {
+                        PageList::Dropdown => "Drop",
+                        PageList::Select => "Pear",
+                    };
+                    let at = run
+                        .names()
+                        .iter()
+                        .position(|n| n == trigger)
+                        .expect("the trigger");
+                    run.rig().focus_at(at);
+                }
+                let focus = run.focused();
+                assert_eq!(
+                    focus.len(),
+                    1,
+                    "{what}: premise: one control has focus: {focus:?}"
+                );
+                let before = run.frame();
+
+                run.evolve(|a| match slot {
+                    Slot::Ctx => a.ctx = Some(Own::Menu),
+                    Slot::Hdr => a.hdr = Some(Own::Menu),
+                });
+                let at = run.at("page");
+                assert_eq!(
+                    run.click(at),
+                    vec![close_of(slot)],
+                    "{what}: the slot closes"
+                );
+                run.rig().redraw();
+                assert_eq!(run.focused(), focus, "{what}: focus is where it was");
+                assert_eq!(
+                    differ(&before, &run.frame()),
+                    0,
+                    "{what}: the list is drawn as it was"
+                );
+            }
+        }
     }
 }

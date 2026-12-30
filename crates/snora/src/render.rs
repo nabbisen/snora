@@ -251,11 +251,13 @@ where
     // message for menus if it set one, else the close message (Law 7).
     let menu_cover = layout.on_close_menus.clone();
     // A list that has a message of its own (a select's, a header menu's) asks with that where the application set none (RFC-164).
-    // **A modal switches the page's menu cover off** (nothing of a covered layer floats above the dim); the page is inert then.
+    // **A modal or a menu slot switches the page's menu cover off** (nothing of a covered layer floats above the dim or the slot); the
+    // page is inert then.
     let skeleton = Inert::new(skeleton, skeleton_inert).right_to_left(rtl);
-    let skeleton = if has_modal {
-        // A list left open in the page is not offered above the dim (a covered layer's overlays are hidden), so it asks nothing: Escape
-        // and a press are the dialog's.
+    let skeleton = if has_modal || slot_up {
+        // A list left open in the page is not offered above a dim or a menu slot (a covered layer's overlays are hidden), so it asks
+        // nothing, takes no key and is not drawn: Escape and a press are the cover's. It is still open for the application, and
+        // drawn again when the cover goes (RFC-165).
         skeleton
     } else {
         skeleton.beneath_menus(menu_cover, layout.escape.menu.clone())

@@ -47,13 +47,12 @@ fn page() -> Element<'static, Msg> {
     column![snora::control(text("page"), snora::LayoutDirection::Ltr).on_press(Msg::Page)].into()
 }
 
-/// How `menus.md` wires a header menu: `app_header`, `on_close_menus`, and an empty
-/// `Space` in `header_menu` while a menu is open.
+/// How a header menu is wired: `app_header` and, or not, `on_close_menus`. (The empty `Space` in `header_menu` that the book once
+/// told an application to set while a menu is open is gone: a filled slot covers the page's open lists, so the dropdown would not be
+/// drawn: RFC-165.)
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Wiring {
-    /// `menus.md`'s: the backdrop sink and the empty `Space`.
-    Documented,
-    /// The sink only: the empty `Space` is left out.
+    /// The sink: `on_close_menus`.
     SinkOnly,
     /// Neither: no backdrop at all.
     Bare,
@@ -89,9 +88,6 @@ fn header_scene_escaping(
     if wiring != Wiring::Bare {
         l = l.on_close_menus(Msg::Close);
     }
-    if wiring == Wiring::Documented && open {
-        l = l.header_menu(iced::widget::space().into(), Msg::Close);
-    }
     snora::render(l)
 }
 
@@ -120,7 +116,7 @@ fn problem_3_the_headers_height_closed_and_open() {
         "| wiring | header height closed | header height open | body top closed | body top open |"
     );
     println!("|---|---|---|---|---|");
-    for wiring in [Wiring::Bare, Wiring::SinkOnly, Wiring::Documented] {
+    for wiring in [Wiring::Bare, Wiring::SinkOnly] {
         let mut closed = Rig::new(header_scene(false, wiring, LayoutDirection::Ltr, 3));
         let mut open = Rig::new(header_scene(true, wiring, LayoutDirection::Ltr, 3));
         let hc = bounds_of(&mut closed, "snora-header")
@@ -167,7 +163,7 @@ const PAGE_CONTROL: iced::Point = iced::Point::new(10.0, 60.0);
 
 #[test]
 fn opening_a_menu_moves_nothing() {
-    for wiring in [Wiring::Bare, Wiring::SinkOnly, Wiring::Documented] {
+    for wiring in [Wiring::Bare, Wiring::SinkOnly] {
         let mut closed = Rig::new(header_scene(false, wiring, LTR, 3));
         let mut open = Rig::new(header_scene(true, wiring, LTR, 3));
         for id in ["snora-header", "snora-body"] {
@@ -265,8 +261,8 @@ fn the_dropdown_stays_inside_the_window() {
 // R-2, end to end, under `snora::render` and the documented wiring
 // ---------------------------------------------------------------------------
 
-/// Every wiring that has a sink (`menus.md`'s with the empty `Space`, and without it).
-const COVERED: [Wiring; 2] = [Wiring::Documented, Wiring::SinkOnly];
+/// Every wiring that has a sink.
+const COVERED: [Wiring; 1] = [Wiring::SinkOnly];
 
 #[test]
 fn a_click_on_an_item_presses_it() {
@@ -442,56 +438,6 @@ fn with_no_sink_the_page_is_covered_until_one_ask_goes_unanswered() {
     assert_eq!(rig.messages, vec![Msg::Page]);
 }
 
-/// `menus.md`'s empty `Space` is harmless: both wirings draw the same pixels and offer
-/// the same targets.
-#[test]
-fn the_empty_space_is_harmless() {
-    let mut a = Rig::new(header_scene(true, Wiring::Documented, LTR, 3));
-    let mut b = Rig::new(header_scene(true, Wiring::SinkOnly, LTR, 3));
-    let (fa, fb) = (a.frame(), b.frame());
-    let differing: Vec<usize> = fa
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .zip(fb.as_chunks::<4>().0)
-        .enumerate()
-        .filter(|(_, (x, y))| x != y)
-        .map(|(i, _)| i)
-        .collect();
-    println!(
-        "pixels differing with and without the Space: {} (first at {:?})",
-        differing.len(),
-        differing.first().map(|i| (i % 800, i / 800))
-    );
-    if let (Some(i), Some(j)) = (differing.first(), differing.last()) {
-        println!(
-            "  first {:?} {:?} vs {:?}",
-            (i % 800, i / 800),
-            &fa[i * 4..i * 4 + 4],
-            &fb[i * 4..i * 4 + 4]
-        );
-        println!(
-            "  last {:?} {:?} vs {:?}",
-            (j % 800, j / 800),
-            &fa[j * 4..j * 4 + 4],
-            &fb[j * 4..j * 4 + 4]
-        );
-        let xs: Vec<usize> = differing.iter().map(|i| i % 800).collect();
-        let ys: Vec<usize> = differing.iter().map(|i| i / 800).collect();
-        println!(
-            "  x {}..{} y {}..{}",
-            xs.iter().min().unwrap(),
-            xs.iter().max().unwrap(),
-            ys.iter().min().unwrap(),
-            ys.iter().max().unwrap()
-        );
-    }
-    assert!(differing.is_empty(), "the Space changed what is drawn");
-    let ta: Vec<_> = a.targets().iter().map(|t| t.bounds).collect();
-    let tb: Vec<_> = b.targets().iter().map(|t| t.bounds).collect();
-    assert_eq!(ta, tb, "the Space changed what is reachable");
-}
-
 /// The starter's wiring: the menu's content is the application's own, in `header_menu`,
 /// and `app_header` gets an empty `items` list.
 #[test]
@@ -644,7 +590,7 @@ fn a_dialog_opened_over_a_laid_out_dropdown_covers_it_and_takes_its_clicks() {
 fn every_wiring_draws_the_dropdown_on_the_first_frame() {
     let mut closed = Rig::new(header_scene(false, Wiring::SinkOnly, LTR, 3));
     let plain = closed.frame();
-    for wiring in [Wiring::Bare, Wiring::SinkOnly, Wiring::Documented] {
+    for wiring in [Wiring::Bare, Wiring::SinkOnly] {
         let mut open = Rig::new(header_scene(true, wiring, LTR, 3));
         let shown = open.frame();
         let differing = shown
@@ -1394,7 +1340,7 @@ fn a_select_with_no_room_below_opens_above_and_clears_its_ring() {
     }
 }
 
-/// **Under the engine's menu cover too** (`menus.md`'s wiring: `on_close_menus` and an empty `Space` in `header_menu`): a list that
+/// **Under the engine's menu cover too** (`on_close_menus`, with a footer header): a list that
 /// opened above is walked by ↓ from nothing focused (the trigger is set aside under the cover), each item inside the list's viewport
 /// and the window, and a click on the cover outside the list closes the menus once. The cover reads the open-menu mark from the
 /// tree, not a position, so it follows the list wherever `place` puts it.
@@ -1412,7 +1358,7 @@ fn a_flipped_list_works_under_the_menu_cover() {
         AppLayout::new(empty_page())
             .footer(header)
             .on_close_menus(Msg::Close)
-            .header_menu(iced::widget::space().into(), Msg::Close),
+            .on_close_menus(Msg::Close),
     );
     let mut rig = Rig::new(scene);
     let v = rig.scrollable_viewports()[0];
