@@ -9,6 +9,7 @@
 //! Every focused control is named by the text drawn inside it, so a test says *which* control holds focus and not only
 //! its place in Tab order.
 #![cfg(all(feature = "widgets", feature = "design"))]
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 mod common;
 
 use common::removal::Rig;

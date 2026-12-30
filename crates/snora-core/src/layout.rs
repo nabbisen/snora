@@ -28,7 +28,6 @@
 //!     .side_bar(my_sidebar())
 //!     .footer(my_footer())
 //!     .direction(LayoutDirection::Rtl)
-//!     .on_close_menus(Message::CloseMenus)
 //!     .on_close_modals(Message::CloseModals);
 //! ```
 //!
@@ -190,10 +189,17 @@ where
     ///
     /// **Published on a press, and on Escape. Not on a wheel** (RFC-125): a scroll
     /// over the backdrop is captured and does nothing.
+    ///
+    /// **Deprecated, and removed in 0.82.0.** Until then it does what it does today for a list that is open in the page, and nothing for
+    /// the slots.
+    #[deprecated(
+        since = "0.79.0",
+        note = "removed in 0.82.0. A header dropdown and a select ask with their own message (`MenuAction::MenuCloseRequested`, `on_open_change(false)`): answer it. A menu in `header_menu` or `context_menu` has its message as a parameter"
+    )]
     pub on_close_menus: Option<Message>,
 
     /// Dispatched when the user clicks the dim backdrop of a dialog or
-    /// sheet, at any edge. Semantics mirror [`Self::on_close_menus`].
+    /// sheet, at any edge.
     ///
     /// **Published on a press, and on Escape. Not on a wheel** (RFC-125): before 0.60 a
     /// wheel scroll over the dim published it too, once per wheel event, so a scroll that
@@ -217,6 +223,7 @@ where
 {
     /// Start a layout with only a body. All other slots default to their
     /// empty / `None` states.
+    #[allow(deprecated)] // the deprecated field is still part of the struct until it is removed
     pub fn new(body: Node) -> Self {
         Self {
             body,
@@ -421,7 +428,16 @@ where
     /// **Also published on Escape** (RFC-119): the keyboard cannot reach "outside", because an open list covers the page, so Escape
     /// closes it as a press outside does. The event is captured, so an application's own `iced::keyboard::listen()` does not also
     /// receive it: there is one message, not two. **Not published on a wheel** (RFC-125).
+    ///
+    /// **Deprecated, and removed in 0.82.0:** answer the list's own message instead (`MenuAction::MenuCloseRequested` for a header's
+    /// dropdown, `on_open_change(false)` for a select); a menu in a slot has its message as a parameter. Until it is removed it does for a
+    /// list that is open in the page what it does today, and nothing for the slots.
     #[must_use]
+    #[deprecated(
+        since = "0.79.0",
+        note = "removed in 0.82.0. A header dropdown and a select ask with their own message (`MenuAction::MenuCloseRequested`, `on_open_change(false)`): answer it. A menu in `header_menu` or `context_menu` has its message as a parameter"
+    )]
+    #[allow(deprecated)]
     pub fn on_close_menus(mut self, msg: Message) -> Self {
         self.on_close_menus = Some(msg);
         self
@@ -462,7 +478,10 @@ mod tests {
         assert!(l.dialog.is_none(), "dialog");
         assert!(l.sheet.is_none(), "sheet");
         assert!(l.shortcuts.is_none(), "shortcuts");
-        assert!(l.on_close_menus.is_none(), "on_close_menus");
+        #[allow(deprecated)]
+        {
+            assert!(l.on_close_menus.is_none(), "on_close_menus");
+        }
         assert!(l.on_close_modals.is_none(), "on_close_modals");
         assert!(l.toasts.is_empty(), "toasts");
         assert_eq!(l.direction, LayoutDirection::Ltr);

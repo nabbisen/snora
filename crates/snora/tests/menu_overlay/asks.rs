@@ -4,6 +4,7 @@
 //!
 //! The scenes are run as the runtime runs them: the events go in, every message goes to the application's `update`, and the view is
 //! built again (`Run::settle`). Each table row is one input on a fresh scene.
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;

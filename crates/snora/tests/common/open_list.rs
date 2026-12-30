@@ -5,6 +5,7 @@
 //! row is a focus target inside it, a click is a click, and its outcome is what the interface published; the pointer's shape is what
 //! the interface answered for the point before the click.
 #![cfg(all(feature = "widgets", feature = "design"))]
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 
 use std::collections::BTreeMap;
 

@@ -24,6 +24,7 @@
 //! is `design/render/tests.rs`'s job — that is the property this RFC
 //! exists to fix, and an identifier-presence check alone cannot catch it
 //! (the old, wrong identifier was "present" too).
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 
 use super::*;
 use iced::Element;

@@ -42,7 +42,7 @@
 //! Focus and key tests use tiny-skia through the runtime's own
 //! `UserInterface`, which needs no GPU, and do not follow
 //! `ICED_TEST_BACKEND`. The ring tests do (they use the simulator).
-
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 #![cfg(feature = "widgets")]
 
 use iced::widget::{column, row, space};

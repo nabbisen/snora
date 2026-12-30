@@ -46,7 +46,7 @@
 //!
 //! **One test here is not a timing**: `prefabs_draw_every_item_they_are_given` counts what is drawn (the performance page's "prefabs
 //! render every item"), and runs in every build; the others are `#[ignore]`d timings and run in release.
-
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 #![cfg(feature = "widgets")]
 
 mod common;

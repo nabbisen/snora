@@ -5,6 +5,7 @@
 //!
 //! The scenes are run as the runtime runs them: the events go in, every message goes to the application's `update`, and the view is
 //! built again (`Run::settle`). A cover is read on **frames**, not only on `targets()` and `focused()`, which read through it.
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -1158,5 +1159,24 @@ fn a_slot_with_its_list_closed_closes_at_once() {
         let mut run = Run::new(app);
         let at = run.at("page");
         assert_eq!(run.click(at), vec![close_of(slot)], "{slot:?}");
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// G-2: `on_close_menus` (deprecated) does nothing for a slot.
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+/// **`on_close_menus` set beside a slot changes nothing for the slot**: a press outside and Escape publish the slot's own message, not
+/// that one. (For a list in the page it does what it did: `asks.rs` holds that.)
+#[test]
+fn on_close_menus_does_nothing_for_a_slot() {
+    for slot in SLOTS {
+        let mut app = with(slot, Own::Menu);
+        app.on_close_menus = true;
+        let mut run = Run::new(app.clone());
+        let at = run.at("page");
+        assert_eq!(run.click(at), vec![close_of(slot)], "{slot:?}: a press");
+        let mut run = Run::new(app);
+        assert_eq!(run.escape().1, vec![close_of(slot)], "{slot:?}: Escape");
     }
 }

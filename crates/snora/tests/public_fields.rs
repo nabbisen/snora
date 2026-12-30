@@ -15,6 +15,7 @@
 //! **What it would not catch:** a new field nobody added here (the struct is `#[non_exhaustive]`, so the compiler does not ask),
 //! a field renamed together with this file, and a field that is readable but no longer set by its builder in some case other
 //! than the one built here.
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 use snora::keyboard::{Escape, Shortcuts};
 use snora::{
     AppLayout, Dialog, LayoutDirection, Sheet, SheetEdge, SheetSize, Toast, ToastIntent,

@@ -16,6 +16,8 @@
 //! could.
 //!
 //! Renderer follows `ICED_TEST_BACKEND` (default tiny-skia); wgpu needs `--test-threads=1`.
+#![allow(deprecated)]
+// `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 // These drive the relay, deprecated in 0.70 and still working until it is removed.
 #![cfg(feature = "widgets")]
 mod common;

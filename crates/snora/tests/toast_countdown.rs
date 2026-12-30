@@ -4,6 +4,7 @@
 //! Time is whatever the redraw event says, so every instant here is chosen by the test, an hour
 //! from now: a stack that read a clock of its own would fail all of them.
 #![cfg(feature = "widgets")]
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 mod common;
 
 use std::time::{Duration, Instant};

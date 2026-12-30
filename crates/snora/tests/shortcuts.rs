@@ -16,7 +16,7 @@
 //!
 //! The renderer follows `ICED_TEST_BACKEND` (default tiny-skia). A wgpu run must
 //! use `--test-threads=1`.
-
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 #![cfg(all(feature = "widgets", feature = "design"))]
 
 mod common;

@@ -22,6 +22,7 @@
 //! * Q-3's reasons, read from the pinned `iced_widget`: an upgrade that gives one of iced's own a
 //!   focus target tells us here.
 #![cfg(all(feature = "widgets", feature = "design"))]
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 mod common;
 
 use std::sync::{Arc, Mutex};

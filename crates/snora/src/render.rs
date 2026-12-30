@@ -249,6 +249,7 @@ where
     // A menu open in the page (found in the tree, not told by a slot) covers it too,
     // unless a modal does (RFC-124). Escape closes it with the application's escape
     // message for menus if it set one, else the close message (Law 7).
+    #[allow(deprecated)] // still honoured for a list in the page until it is removed
     let menu_cover = layout.on_close_menus.clone();
     // A list that has a message of its own (a select's, a header menu's) asks with that where the application set none (RFC-164).
     // **A modal or a menu slot switches the page's menu cover off** (nothing of a covered layer floats above the dim or the slot); the

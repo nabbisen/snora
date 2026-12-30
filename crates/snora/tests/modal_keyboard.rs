@@ -37,7 +37,7 @@
 //!
 //! `render_semantics.rs` (gate 5) is untouched, and its unchanged pass is the
 //! evidence that the composition did not move.
-
+#![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
 #![cfg(all(feature = "widgets", feature = "design"))]
 
 use iced::widget::{column, scrollable, text, text_input, tooltip};
