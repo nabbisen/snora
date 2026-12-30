@@ -84,7 +84,7 @@ renders the content:
 
 Content is never silently dropped.
 
-**Held by:** `no_close_sink_means_no_dismiss_but_content_renders` (with no `on_close_modals`, a corner click produces no `CloseModals` and the dialog's button is still findable), `modal_with_no_close_sink_still_blocks_pointer_at_dim` and `modal_with_no_close_sink_also_blocks_wheel_scroll` (the dim still blocks a click and a wheel with no sink), and, for a menu, `menu_with_no_close_sink_still_renders` (with no `on_close_menus`, the menu's content is still findable), all in `render_semantics.rs`.
+**Held by:** `no_close_sink_means_no_dismiss_but_content_renders` (with no `on_close_modals`, a corner click produces no `CloseModals` and the dialog's button is still findable), `modal_with_no_close_sink_still_blocks_pointer_at_dim` and `modal_with_no_close_sink_also_blocks_wheel_scroll` (the dim still blocks a click and a wheel with no sink), and, for a menu, `context_menu_content_reachable` (a menu slot's content is findable and reachable), all in `render_semantics.rs`.
 
 ### Law 6 — Toasts are above modal state
 
