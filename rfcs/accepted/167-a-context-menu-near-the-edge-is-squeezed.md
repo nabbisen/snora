@@ -1,6 +1,6 @@
 # RFC-167 — A context menu near the window's edge is squeezed into what is left
 
-**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. Unit 1 waits for the owner's ruling on Unit 0.
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. A revision is proposed, 2027-01-01 (architect), and waits for the owner:** see "The revised proposal".
 
 **Raised.** By 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
@@ -51,6 +51,52 @@ would be silent.** That is the reason to do it now or not lightly.
   4. **Stop and report** if neither form serves the keyboard with nothing more to write than the pointer needs.
 - **Unit 1,** by what the owner rules.
 
+## What Unit 0 found (2026-12-31)
+
+`.git-exclude/review-request/rfc167-unit0/`. **The placing works:** with the code that places a header's menu, the whole menu is in the window in 116 of 120 cases, against 36 today.
+
+**But A and B, and a third form D (a task that asks snora where the reader asked), each leave the keyboard to the application.** It must listen for Shift+F10 and the Menu key, and ask which row has focus. That is the trap that
+RFC-161 took away for Tab: an application that handles only the right-click works, and nobody tells its author that the keyboard has no way in. **By R-2, none of the three is built.** B has two faults more: a menu that comes late opens at the wrong
+place, and code with the old empty space compiles and shows no menu.
+
+## The revised proposal (architect, 2027-01-01): the control has its context menu
+
+> **R-3. A control, or any content, is given its context menu as a select is given its list.** snora hears the right-click, Shift+F10 and the Menu key on it, and publishes one message. The application answers by showing the menu.
+
+A sketch; the names are settled in Unit 1:
+
+```rust,ignore
+// One line for each row. The pointer and the keyboard both come through it.
+context_menu(row, self.open == Some(id), menu, move |open| Message::RowMenu(id, open))
+```
+
+- **Where:** at the press, or beside the control for a key. The control remembers it, so a late answer still opens in the right place.
+- **Closing:** by [RFC-164](../done/164-an-open-menu-closes-only-if-the-application-remembers.md)'s rule. A press outside and Escape publish the message with `false`.
+- **Placing:** by the one rule. Where a menu fits on neither side, it scrolls, as a header's menu does. *(Unit 0's Q-1, sliding instead: no. It would be a second rule for 4 of 120 cases.)*
+- **Nothing is broken silently.** `AppLayout::context_menu` does not change its meaning. It is deprecated once Unit 1 shows that nothing needs it any more, so that there are not two ways.
+
+**Tried,** in 35 lines on the widget that carries a select's list (`.git-exclude/tasks/architect/rfc167-form-e/`), engine path, tiny-skia, a list of 60 rows:
+
+| | Result |
+|---|---|
+| Right-click at six places, both directions, scrolled and not | the whole menu in the window, 4 px from the press: 24 of 24 |
+| Shift+F10 and the Menu key, on a row near the bottom, scrolled and not | the whole menu beside the row: 8 of 8. The arrows and Enter choose |
+| The menu comes late, after a click elsewhere | at the first right-click |
+| A timer opens it, and nobody asked | beside its row |
+| Escape, a press outside | one message each |
+| 30 items in a window of 400 px | scrolls; the arrows reach the last |
+
+**Unit 1 measures these first, and stops if one has no clean answer:**
+
+1. **An old press must not be used again.** Right-click, close, then open the same menu from a "…" button: it must be beside the button's row, not at the old press.
+2. Text at 200 %, Japanese, the design path, wgpu.
+3. Inside a dialog, a sheet and a scrolled list in a sheet; a context menu within the content of another; a text input within the content.
+4. A row that is removed, moved or disabled between the press and the menu.
+5. What still needs `AppLayout::context_menu`.
+6. The cost for a list of 3,000 rows.
+
+**Release:** 0.79, if it is ready when RFC-166 is. An application then changes its context menu once, not twice. It does not hold the cut; otherwise 0.80.
+
 ## Checked against the owner's principles
 
 - **Accessible by default, and keyboard:** R-2 is a condition, not a wish.
@@ -58,6 +104,14 @@ would be silent.** That is the reason to do it now or not lightly.
 - **Less is more:** the example's empty space goes. No setting is added.
 - **Safe:** it does not hold back RFC-166, and it is dropped before it is forced.
 
-## Question for the owner, answered yes 2026-12-31
+*For the revised proposal:*
 
-- **Q-1.** Is this measured for 0.79, with R-2 as its condition? *Suggested: yes.*
+- **Keyboard and accessible by default:** the keyboard's way comes with the pointer's, and cannot be forgotten.
+- **Nobody can misunderstand it:** a header's menu, a select and a context menu are used, placed and closed in one way.
+- **Less is more:** no point, no pointer tracking, no subscription, no task.
+- **Safe:** the measurement above is a gate, and nothing changes silently.
+
+## Questions for the owner
+
+- **Q-1.** Is this measured for 0.79, with R-2 as its condition? *Answered yes, 2026-12-31.*
+- **Q-2.** Is the revised proposal (R-3) accepted, with its measurements as a gate? *Suggested: yes.*

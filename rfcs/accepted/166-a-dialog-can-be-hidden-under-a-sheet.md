@@ -1,6 +1,6 @@
 # RFC-166 — A dialog can be hidden under a sheet, and the keyboard still answers it
 
-**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 1: `rfcs/handoffs/166-a-dialog-can-be-hidden-under-a-sheet/unit1-handoff.md`. Unit 2: `rfcs/handoffs/166-a-dialog-can-be-hidden-under-a-sheet/unit2-handoff.md`.
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 1: `rfcs/handoffs/166-a-dialog-can-be-hidden-under-a-sheet/unit1-handoff.md`. Unit 2: `rfcs/handoffs/166-a-dialog-can-be-hidden-under-a-sheet/unit2-handoff.md`. **Unit 1 is on `main` since 2027-01-01.**
 
 **Raised.** By 0.79's scoping (2026-12-31), which drew a dialog and a sheet together. The scope is accepted by the owner the same day: "Accepted as recommended."
 

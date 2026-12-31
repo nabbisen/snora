@@ -8,6 +8,10 @@
 
 ---
 
+> **Found at Unit 1, 2027-01-01: the reason for this RFC is false. The architect proposes to withdraw it, and that waits for the owner.** See "Why it should be withdrawn", at the end. Unit 1 is built and does not land.
+
+---
+
 ## The finding
 
 A mouse is already hovering when it presses. Where *pressed* is drawn as *hovered* is, the press shows nothing. The controls of the suites' own list were drawn, on all eight presets and on the engine path, and the two frames compared. A header's menu and a radio group's options are not in it
@@ -46,6 +50,24 @@ darker, and `dark_aaa`'s `danger` 9.0:1, lighter. They must hold 7:1. The step i
 - **Predictable:** one rule for every control and preset.
 - **Less is more:** no new mark, no setting, no API. The look that changes is three presets' pressed state only.
 
-## Question for the owner, answered yes 2026-12-31
+## Why it should be withdrawn (architect, 2027-01-01)
 
-- **Q-1.** Are R-1 and R-2 accepted? *Suggested: yes.*
+**A press is seen today, on every preset.** [RFC-151](../done/151-a-button-chip-or-text-input-does-not-show-its-state.md) found this same fault as its F-5, and 0.75 mended it: a pressed control draws a 2 px ring in its label's color, by pointer, touch and key.
+The dev team found this in Unit 1. The architect's backlog note was older than 0.75, and the scoping compared the *commonest* changed color, which a thin ring never is. The sentence "the press shows nothing" is wrong.
+
+Pixels that change by 3:1 or more when a hovered control is pressed, tiny-skia at scale 1:
+
+| | `light_aaa` | `dark_aaa` | `high_contrast_dark` | the other five |
+|---|---|---|---|---|
+| `primary` | 416 | 417 | 417 | 413 to 417 |
+| `danger` | 464 | 464 | 464 | 461 to 464 |
+| an unselected chip | 379 | 398 | 405 | 379 to 402 |
+
+- **The three presets are no worse than the others.**
+- **What Unit 1 would add is a second cue on four looks,** with a longer rule in the search, a list of exceptions, and one control left out (the side bar's item on `high_contrast_dark`).
+- **Less is more:** there is one look for "pressed" everywhere, it is tested on every kind of control, and the book states it.
+
+## Questions for the owner
+
+- **Q-1.** Are R-1 and R-2 accepted? *Answered yes, 2026-12-31, on a false reason.*
+- **Q-2.** Is this RFC withdrawn, and Unit 1 not landed? *Suggested: yes.*

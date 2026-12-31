@@ -2,7 +2,7 @@
 
 **Governing RFC.** [RFC-166](../../accepted/166-a-dialog-can-be-hidden-under-a-sheet.md), R-3 and R-4, accepted by the owner 2026-12-31.
 **Scheduled.** 0.79 (ROADMAP, "Now"). **0.79 waits for it.**
-**Start when Unit 1 has landed,** on that `main`. Send this unit for review before it lands.
+**You can start now:** Unit 1 is on `main` since 2027-01-01. Send this unit for review before it lands.
 
 ## What lands
 
@@ -15,6 +15,7 @@
   - With `escape.menu` gone, Escape in a menu slot publishes the slot's message, and Escape on a list in the page publishes `on_close_menus` or the list's own message.
 - **The examples and the book's compiled snippets** move to it in the same commit, so that every commit compiles. Each example uses the name that is right for what it asks, not the first one in the list. **At least one shows a question asked over a sheet,** with the
   sheet still there after "Keep editing".
+- **The workbench's own words** give layer numbers that were wrong already (`examples/workbench/src/main.rs`, "layer 4" to "layer 7"). Say the order in words, with no numbers.
 
 ## Tests, each shown failing with its rule taken out
 
