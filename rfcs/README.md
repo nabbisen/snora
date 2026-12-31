@@ -223,8 +223,7 @@ state.
 |----|-------|--------|
 | 165 | [A context menu closes only if the application remembers to say how](./accepted/165-a-context-menu-closes-only-if-the-application-remembers.md) | 0.79 — the two menu slots take the message that closes them, and `on_close_menus` is deprecated — **accepted 2026-12-28**, revised 2026-12-29 |
 | 166 | [A dialog can be hidden under a sheet, and the keyboard still answers it](./accepted/166-a-dialog-can-be-hidden-under-a-sheet.md) | 0.79 — a dialog is above a sheet and covers it, and each says in its call how it closes; 0.79 waits for it — **accepted 2026-12-31** |
-| 167 | [A context menu near the window's edge is squeezed into what is left](./accepted/167-a-context-menu-near-the-edge-is-squeezed.md) | 0.79 if its Unit 0 finds a clean form — snora places a context menu whole in the window, for the pointer and the keyboard alike — **accepted 2026-12-31**; a revision proposed, 2027-01-01 |
-| 168 | [A press cannot be told from a hover on three presets](./accepted/168-a-press-cannot-be-told-from-a-hover.md) | 0.79, not holding the cut — pressed differs visibly from hovered — **accepted 2026-12-31**; proposed to be withdrawn, 2027-01-01 |
+| 167 | [A context menu near the window's edge is squeezed into what is left](./accepted/167-a-context-menu-near-the-edge-is-squeezed.md) | 0.79 if its Unit 0 finds a clean form — snora places a context menu whole in the window, for the pointer and the keyboard alike — **accepted 2026-12-31**, revised 2027-01-01 |
 
 ## Proposed
 
@@ -239,6 +238,5 @@ Withdrawn or superseded — see [`archive/README.md`](./archive/README.md).
 |----|-------|---------------|
 | 078 | [Measure what iced's `advanced` feature costs](./archive/078-measure-what-iceds-advanced-feature-costs.md) | The owner's ruling that `advanced` must never be a default, plus the finding that **no consumer ever requested it** — the measurement's only question |
 | 091 | [Trusted Publishing, and a deferral with a date on it](./archive/091-trusted-publishing.md) | **RFC-090**, which adopted Trusted Publishing directly — the deferral this RFC existed to keep honest turned out to be unnecessary |
+| 168 | [A press cannot be told from a hover on three presets](./archive/168-a-press-cannot-be-told-from-a-hover.md) | **RFC-151**, before it was written: the pressed ring of 0.75 had mended the fault, and the architect's note was older |
 
-
-_(none yet)_

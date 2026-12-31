@@ -35,10 +35,9 @@ These constrain what *can* be on the roadmap:
 - **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: the two menu slots take the message that closes them, and `on_close_menus` is deprecated.
   **On `main` since 2026-12-31.**
 - **[RFC-166](rfcs/accepted/166-a-dialog-can-be-hidden-under-a-sheet.md)**: a dialog is above a sheet and covers it, and each says in its call how it closes. **0.79 waits for it.** Its first unit, the order, is on `main` since 2027-01-01.
-- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: snora places a context menu, whole and in the window. Measured; a revised form waits for the owner. It does not hold the cut.
-- **[RFC-168](rfcs/accepted/168-a-press-cannot-be-told-from-a-hover.md)**: on three presets, a press is seen apart from a hover. **Proposed to be withdrawn:** 0.75 mended it already.
+- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. It does not hold the cut.
 
-The scope is the owner's, and all are accepted, 2026-12-31. **Next:** RFC-166's Unit 2.
+The scope is the owner's, 2026-12-31. RFC-168 was withdrawn 2027-01-01. **Next:** RFC-166's Unit 2, and RFC-167's Unit 1 beside it.
 
 ## Next
 

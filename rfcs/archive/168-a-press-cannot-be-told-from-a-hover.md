@@ -1,14 +1,11 @@
 # RFC-168 — A press cannot be told from a hover on three presets
 
-**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 1: `rfcs/handoffs/168-a-press-cannot-be-told-from-a-hover/unit1-handoff.md`.
+**Status.** **Archived — withdrawn 2027-01-01 (owner): "Yes. Agreed."** Nothing of it is in snora. **What superseded it:** [RFC-151](../done/151-a-button-chip-or-text-input-does-not-show-its-state.md), before it was written: 0.75's pressed ring had mended the fault. See "Why it should be withdrawn".
+Accepted 2026-12-31 (owner), on a false reason of the architect's. Unit 1 was built, and not landed: `rfcs/handoffs/168-a-press-cannot-be-told-from-a-hover/unit1-handoff.md`.
 
 **Raised.** By the architect's backlog (found 2026-12-10 for two presets) and 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
 **Release target.** 0.79. It does not hold the cut.
-
----
-
-> **Found at Unit 1, 2027-01-01: the reason for this RFC is false. The architect proposes to withdraw it, and that waits for the owner.** See "Why it should be withdrawn", at the end. Unit 1 is built and does not land.
 
 ---
 
@@ -70,4 +67,4 @@ Pixels that change by 3:1 or more when a hovered control is pressed, tiny-skia a
 ## Questions for the owner
 
 - **Q-1.** Are R-1 and R-2 accepted? *Answered yes, 2026-12-31, on a false reason.*
-- **Q-2.** Is this RFC withdrawn, and Unit 1 not landed? *Suggested: yes.*
+- **Q-2.** Is this RFC withdrawn, and Unit 1 not landed? *Answered yes, 2027-01-01.*

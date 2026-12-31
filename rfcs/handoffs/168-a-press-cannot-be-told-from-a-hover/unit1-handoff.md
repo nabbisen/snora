@@ -1,8 +1,8 @@
 # Developer handoff — RFC-168 Unit 1: a press is seen apart from a hover
 
-**Governing RFC.** [RFC-168](../../accepted/168-a-press-cannot-be-told-from-a-hover.md), R-1 and R-2, accepted by the owner 2026-12-31.
+**Governing RFC.** [RFC-168](../../archive/168-a-press-cannot-be-told-from-a-hover.md), R-1 and R-2, accepted by the owner 2026-12-31.
 **Scheduled.** 0.79 (ROADMAP, "Now"). It does not hold the cut. **RFC-166 comes first** where the two compete for your time.
-**You can start now,** on `origin/main`. Send this unit for review before it lands.
+**Withdrawn 2027-01-01. Do not start, and do not land.** It said: **You can start now,** on `origin/main`. Send this unit for review before it lands.
 
 ## Measure first, and report it in the same send
 

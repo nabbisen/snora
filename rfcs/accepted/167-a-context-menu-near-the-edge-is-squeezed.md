@@ -1,6 +1,6 @@
 # RFC-167 — A context menu near the window's edge is squeezed into what is left
 
-**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. A revision is proposed, 2027-01-01 (architect), and waits for the owner:** see "The revised proposal".
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. Revised 2027-01-01 (architect), and the revision accepted the same day (owner): "Yes. Agreed."** See "The revised proposal". Unit 1: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit1-handoff.md`.
 
 **Raised.** By 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
@@ -71,6 +71,9 @@ context_menu(row, self.open == Some(id), menu, move |open| Message::RowMenu(id, 
 ```
 
 - **Where:** at the press, or beside the control for a key. The control remembers it, so a late answer still opens in the right place.
+- **R-4. An old press is not used again.** Any other act of the reader on the control or its content (a click, a touch, a key that it takes) forgets the press. A menu that is then opened from a "…" button is beside the control.
+- **R-5. The pointer can ask only where the keyboard can.** Where nothing in the content can take focus (plain text, or a disabled control), a right-click asks for nothing either. The author sees it at the first run; a menu that only a mouse
+  can open is never shipped unseen. It is law 8 of the overlays, read the other way.
 - **Closing:** by [RFC-164](../done/164-an-open-menu-closes-only-if-the-application-remembers.md)'s rule. A press outside and Escape publish the message with `false`.
 - **Placing:** by the one rule. Where a menu fits on neither side, it scrolls, as a header's menu does. *(Unit 0's Q-1, sliding instead: no. It would be a second rule for 4 of 120 cases.)*
 - **Nothing is broken silently.** `AppLayout::context_menu` does not change its meaning. It is deprecated once Unit 1 shows that nothing needs it any more, so that there are not two ways.
@@ -86,14 +89,25 @@ context_menu(row, self.open == Some(id), menu, move |open| Message::RowMenu(id, 
 | Escape, a press outside | one message each |
 | 30 items in a window of 400 px | scrolls; the arrows reach the last |
 
+**R-4 and R-5 were added at the verification against the owner's principles, 2027-01-01 (architect).** The form as first proposed broke in both, silently:
+
+| | As first proposed | With R-4 and R-5 |
+|---|---|---|
+| Right-click at x 300, close, then open from "…", by click and by Enter | at the old press, x 300 | beside the row, x 0 |
+| Plain text, or a disabled control | right-click asks, and the keyboard never can | neither asks |
+
+In the same run (`results-2.txt`): in a dialog and in a sheet, by press and by key, the menu is whole, the arrows and Enter choose, and Escape and a press outside ask for the menu alone; of two contents, one in the other, the inner answers for
+itself; a text input asks by both keys; the design path in Japanese is whole at 100, 150 and 200 %; and 3,000 rows cost 0.14 ms more for a key or a move of the pointer, in a debug build.
+
+**What it does not give:** a finger has no right-click, and iced reports no long press. A menu's commands need a "…" button, or another way, for touch. The book says so.
+
 **Unit 1 measures these first, and stops if one has no clean answer:**
 
-1. **An old press must not be used again.** Right-click, close, then open the same menu from a "…" button: it must be beside the button's row, not at the old press.
-2. Text at 200 %, Japanese, the design path, wgpu.
-3. Inside a dialog, a sheet and a scrolled list in a sheet; a context menu within the content of another; a text input within the content.
+1. R-4 and R-5, by every way to act on the content.
+2. wgpu, and both directions in Japanese at every text step.
+3. In a scrolled list in a sheet; a list or a select within the content.
 4. A row that is removed, moved or disabled between the press and the menu.
 5. What still needs `AppLayout::context_menu`.
-6. The cost for a list of 3,000 rows.
 
 **Release:** 0.79, if it is ready when RFC-166 is. An application then changes its context menu once, not twice. It does not hold the cut; otherwise 0.80.
 
@@ -114,4 +128,4 @@ context_menu(row, self.open == Some(id), menu, move |open| Message::RowMenu(id, 
 ## Questions for the owner
 
 - **Q-1.** Is this measured for 0.79, with R-2 as its condition? *Answered yes, 2026-12-31.*
-- **Q-2.** Is the revised proposal (R-3) accepted, with its measurements as a gate? *Suggested: yes.*
+- **Q-2.** Is the revised proposal (R-3) accepted, with its measurements as a gate? *Answered yes, 2027-01-01.*
