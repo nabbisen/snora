@@ -45,7 +45,7 @@ Nothing else is scoped for it yet. The scope is the owner's to rule, and each it
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
 
 **A letter goes to an application team only when something concerns it in particular;** the migration guide speaks to everyone
-([release process](docs/src/contributing/release-process.md#5-after-the-tag)). The last to every team are at 0.69, 0.72, 0.74, 0.76 and 0.77.
+([release process](docs/src/contributing/release-process.md#5-after-the-tag)). The last to every team are at 0.69, 0.72, 0.74, 0.76, 0.77 and 0.78.
 
 ## Wanted, not scheduled
 
