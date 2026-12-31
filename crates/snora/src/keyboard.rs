@@ -295,8 +295,9 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
 ///
 /// **Only what the pointer can press.** Under an open dialog or sheet, and
 /// under a menu that has its outside-click backdrop, the page is out of
-/// reach: Tab moves between the overlay and the toasts (dialog, then sheet,
-/// then toasts), and nothing beneath takes focus or key presses. A menu with no
+/// reach: Tab moves between the overlay and the toasts (a dialog, or a sheet if
+/// there is no dialog; **a sheet beneath a dialog is covered by it**, so it is
+/// skipped), and nothing beneath takes focus or key presses. A menu with no
 /// backdrop leaves the page pressable, so Tab reaches it. Where focus starts
 /// when an overlay opens is still yours: give the control an id with
 /// [`Control::id`](crate::Control::id) and return iced's

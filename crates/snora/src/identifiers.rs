@@ -39,7 +39,9 @@
 pub(crate) const MENU_BACKDROP: &str = "snora-menu-backdrop";
 
 /// The modal dim — the full-window scrim shown while a dialog or sheet
-/// is open. **Shared** by both variants in `render.rs`
+/// is open. **One for each modal that is open, so two when a dialog is
+/// over a sheet** (the dialog's own dim dims the sheet beneath it); both
+/// are the window's size. **Shared** by both variants in `render.rs`
 /// (`dim_backdrop`, the click-capturing one, and `dim_without_capture`,
 /// used when the application supplied no `on_close_modals`) —
 /// deliberately the same name. An `Id` identifies *the surface*, not its

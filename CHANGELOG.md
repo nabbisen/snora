@@ -29,6 +29,12 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 
 ### Changed
 
+- **A dialog is above a sheet, and covers it as it covers the page (RFC-166).** The order is page, sheet, dialog, toasts, and the dialog has a
+  dim of its own, so that what is on top is seen. Before, the sheet was drawn above the dialog: a question asked in a dialog while a sheet was
+  open could lie under it, and Tab then Enter still pressed its first button (the larger the text, the less of the
+  dialog showed, since a sheet grows with it). The sheet beneath a dialog takes no press, no touch, no hover, no wheel and no key, and a list left open in it is not
+  drawn until the dialog goes. With both open, `on_close_modals` and `escape.modal` answer for the dialog alone. **A sheet that your dialog's
+  button opens is covered by that dialog:** close the dialog first. A dialog alone, and a sheet alone, are drawn as before.
 - **`AppLayout::context_menu` and `AppLayout::header_menu` take the message that closes the menu (RFC-165).** Write
   `.context_menu(menu, Message::CloseMenu)` where you wrote `.context_menu(menu)` and `.on_close_menus(Message::CloseMenu)`. A press or a
   touch outside the menu publishes it, and so does Escape, or `escape.menu` where that is set. Before, without `on_close_menus` a press
@@ -42,6 +48,11 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 
 ### Fixed
 
+- **A layer keeps what the reader left in it when another layer comes or goes (RFC-166).** Before, a layer's place in the stack depended on
+  which others were open, and iced keeps a widget's focus, its scroll and its caret by that place: a dialog that opened over a sheet took the
+  sheet's focus, caret and scroll position away and did not give them back when it closed, and a dialog or a sheet lost its focus when a menu
+  slot beneath it was emptied. Every layer now has its place whether or not it is open. A text input's caret comes back at the end of its
+  text, as it does in the page.
 - **A select open inside a menu slot closes first.** A press elsewhere, a touch or Escape closes the list and does nothing else; the next is
   the slot's. Before, a press on another control of the menu pressed that control and left the list open.
 - **The title or trigger of an open list has its focus back when a dialog or a sheet over it closes.** Before, nothing was focused until the

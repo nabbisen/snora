@@ -132,9 +132,10 @@ where
     // -----------------------------------------------------------------
     // Modal overlays.
     //
-    // These render above everything except toasts. The engine paints a
-    // dimmed backdrop behind them (when any modal is present) and wires
-    // outside-click to `on_close_modals`.
+    // These render above everything except toasts, in the order sheet, dialog. The
+    // engine paints a dimmed backdrop behind them (when any modal is present, and
+    // again over the sheet when a dialog is too) and wires outside-click to
+    // `on_close_modals`.
     // -----------------------------------------------------------------
     /// Centered modal content. The engine centers `Dialog`'s content and
     /// paints the dim backdrop around it; by default no card chrome is
@@ -296,7 +297,13 @@ where
     ///
     /// While it is open, **the keyboard reaches only what the pointer can
     /// press** (RFC-119): everything under the dim is out of the keyboard's
-    /// reach, and Tab moves between the dialog, any sheet, and the toasts.
+    /// reach, and Tab moves between the dialog and the toasts.
+    ///
+    /// **It is above a sheet, and covers it as it covers the page** (RFC-166): the sheet
+    /// beneath takes no press, no hover, no wheel and no key, a list left open in it is not
+    /// drawn until the dialog goes, and the dialog has a dim of its own over it. A sheet
+    /// that a button of this dialog opens is covered by the dialog: close the dialog first.
+    /// A layer keeps its focus, scroll and caret when another layer comes or goes.
     ///
     /// **When a modal closes, focus returns to the control that had it, unless
     /// the page now has a different number of controls, or the application has
@@ -315,6 +322,9 @@ where
     ///
     /// The keyboard is bound as for [`Self::dialog`], and focus returns to
     /// the control that had it when the sheet closes, on the same terms.
+    ///
+    /// **A dialog shown with it is above it** (the order is page, sheet, dialog, toasts), and
+    /// covers it; the sheet keeps its focus, scroll and caret while the dialog is open.
     #[must_use]
     pub fn sheet(mut self, sheet: Sheet<Node, Message>) -> Self {
         self.sheet = Some(sheet);
