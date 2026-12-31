@@ -103,12 +103,13 @@ the engine's contract tests. Among them:
 
 - skeleton body is reachable (layer 0 renders and handles clicks);
 - outside-click on a modal emits `on_close_modals` (layer 5 backdrop);
-- dialog interactive content is reachable above the dim (layer 6);
+- dialog interactive content is reachable above the dim (layer 8);
 - without an `on_close_modals` sink the content still renders, and the dim
   still paints and still blocks the pointer; it only publishes no dismiss
   message (Law 5);
-- toast dismiss button fires above a modal (layer 8 above layers 5–7);
-- sheet content is reachable via its `opaque` wrapper (layer 7);
+- toast dismiss button fires above a modal (layer 9 above layers 5–8);
+- sheet content is reachable via its `opaque` wrapper (layer 6), when no
+  dialog is over it;
 - toast ordering policy (unit tests in `crates/snora/src/toast.rs`).
 
 The others cover menus, right-to-left, wheel blocking, and a dialog and a

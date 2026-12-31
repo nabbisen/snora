@@ -1,7 +1,7 @@
 # Migration 0.78 → 0.79
 
 > **`context_menu` and `header_menu` take the message that closes the menu** (§1). **If you put an empty `Space` in `header_menu` while a
-> menu is open, delete that line:** it now hides the menu (§2). `on_close_menus` is deprecated (§3).
+> menu is open, delete that line:** it now hides the menu (§2). `on_close_menus` is deprecated (§3). **A dialog is now above a sheet** (§4).
 
 ## Who is affected
 
@@ -12,6 +12,7 @@
 | A menu in one of those slots, without `on_close_menus` | The page beneath is covered, and the menu closes on a click outside and on Escape (§1) | Answer the message |
 | The fields `context_menu` or `header_menu` | Each is `Option<(Node, Message)>` | Read the first part for the menu |
 | `on_close_menus` | Deprecated: the compiler warns (§3) | See §3 |
+| A dialog and a sheet open together | **The dialog is above the sheet, and covers it.** It was the other way round (§4) | If a dialog's button opens a sheet, close the dialog first |
 | `app_header`'s menus or a `select` only | Nothing | Nothing |
 
 ## 1. The slot takes the message
@@ -51,6 +52,18 @@ It is removed in 0.82.0. Until then it does what it did for a dropdown or a sele
 - **A `select`:** answer `on_open_change(false)`.
 
 Then delete the line.
+
+## 4. A dialog is above a sheet
+
+Before, the sheet was drawn above the dialog. A question such as "Discard your changes?" could lie under the sheet that it was about, more of
+it the larger the text was, and Tab and Enter still answered it (RFC-166).
+
+- **The dialog covers the sheet as it covers the page:** no click, no key, no hover, no wheel, and a list left open in the sheet is not drawn.
+- **When the dialog goes, the sheet is as the reader left it:** focus and scroll position. A text input's caret comes back at the end of its text.
+- **A sheet that a dialog's button opens is covered by that dialog.** Close the dialog in the same update.
+- **A test that looks for `snora-modal-dim`** finds two with both open, each the window's size.
+
+A dialog alone and a sheet alone are drawn as before.
 
 ## Fixed
 

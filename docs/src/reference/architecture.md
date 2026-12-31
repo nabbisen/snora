@@ -187,13 +187,15 @@ The `render` function composes layers in this order, bottom to top:
 3. menu backdrop     transparent click sink (if context_menu is filled)
 4. context_menu
 5. modal dim         44 % dim click sink (if a modal is present)
-6. dialog
-7. sheet
-8. toasts            always on top, even over modals
+6. sheet
+7. dialog's dim      the same dim, over the sheet (if both are present)
+8. dialog
+9. toasts            always on top, even over modals
 ```
 
-Layers 1 to 7 are conditional: each one materializes only when the
-corresponding `AppLayout` field is populated. The toast layer is always there, and draws nothing when the queue is empty. A click on the
+Every layer has its place whether or not its `AppLayout` field is populated: iced keeps a widget's state by its place, so a layer that
+came and went would take the focus and the scroll position of the layers above it. One that is not populated is an empty element: it
+draws nothing and takes no input. A click on the
 dim publishes `on_close_modals`; if that is `None`, the dim still renders,
 without click-outside dismissal. A menu backdrop publishes the message its slot was given with the menu. A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
 it while they are open, and ask to be closed themselves.

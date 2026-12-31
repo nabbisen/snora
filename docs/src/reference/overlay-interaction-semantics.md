@@ -18,21 +18,22 @@ framework contract; it must not change without an RFC.
 4. context_menu   — floating menu at click point
 5. modal dim      — dim click sink (if a modal is present), 44% on
                      both paths
-6. dialog         — centered; token-styled card via design::render
-7. sheet          — edge-anchored panel
-8. toasts         — always on top, RTL-aware anchor
+6. sheet          — edge-anchored panel
+7. dialog's dim   — the same dim again, over the sheet (if both a
+                     dialog and a sheet are present)
+8. dialog         — centered; token-styled card via design::render
+9. toasts         — always on top, RTL-aware anchor
 ```
 
 A dropdown of `app_header` and a select's list are not layers of this stack. Each floats over the layer its own control is in, and
 covers the page while it is open. **Under a layer that covers its own, it is not drawn, takes no key and asks nothing,** and is drawn
 again when that layer goes. The application is not told: for it, the list is still open.
 
-Layers 1–7 are conditional on the corresponding `AppLayout` fields being
-populated. Layer 8 is always evaluated but emits nothing when the toast
-queue is empty. It is composed above layers 0–7 as a whole, so that a menu or a
-modal coming or going does not rebuild the toasts.
+**A layer keeps its place whether or not the others are open.** One whose `AppLayout` field is not filled is there and empty: it
+draws nothing, takes no press and is no Tab stop. So what the reader left in a layer, their focus and their scroll position, is still
+there when another layer comes or goes, above it or beneath.
 
-**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (8) against sheet (6), `dialog_renders_above_sheet_when_both_overlap`; sheet (6) against the modal dim (5), `sheet_content_button_reachable`; toast (9) against modal state (5–8), `toast_dismiss_reachable_above_modal`; a menu slot (1–4) against the modal dim (5), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. In `menu_overlay/slots.rs`, `with_both_slots_filled_the_context_menu_is_the_upper_one` holds which slot is above, and `a_list_open_in_the_page_is_not_drawn_beneath_a_slot` that a covered list is not drawn. **Not held:** the full 0–8 sequence as one ordered whole. A test of the whole sequence would compare a constant with itself, because every push in `render_with_style` is guarded by a presence condition and none by a reordering one.
+**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (8) against sheet (6), `dialog_renders_above_sheet_when_both_overlap`; sheet (6) against the modal dim (5), `sheet_content_button_reachable`; toast (9) against modal state (5–8), `toast_dismiss_reachable_above_modal`; a menu slot (1–4) against the modal dim (5), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. In `menu_overlay/slots.rs`, `with_both_slots_filled_the_context_menu_is_the_upper_one` holds which slot is above, and `a_list_open_in_the_page_is_not_drawn_beneath_a_slot` that a covered list is not drawn. A layer's place is held in `covered_pointer/dialog_over_sheet.rs`, by `a_layers_place_is_kept_when_a_menu_slot_beneath_it_is_emptied_or_filled`, `a_dialogs_place_is_kept_when_the_sheet_beneath_it_closes_or_opens` and `an_absent_layer_is_no_pointer_and_no_tab_stop`. **Not held:** the full 0–9 sequence as one ordered whole. The boundaries between neighbors are.
 
 ### Law 2 — Menus are lightweight and below modal state
 
@@ -43,19 +44,25 @@ under a modal.
 
 **Held by:** `menu_and_modal_together_menu_is_dominated_but_dialog_still_works` (`render_semantics.rs`): with a header menu and a dialog together, a click aimed at the menu item is captured by the dim and produces `CloseModals`, not the menu's own message, and the dialog's button still fires.
 
-### Law 3 — Dialog and sheet may coexist (advanced)
+<a id="law-3--dialog-and-sheet-may-coexist-advanced"></a>
 
-If both `dialog` and `sheet` are present, both render and the sheet is above
-the dialog. This is supported (the z-stack guarantees it), but it is
-documented as **advanced**. Prefer one modal surface at a time.
+### Law 3 — A dialog is above a sheet, and covers it
 
-**Held by:** `dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered` (`render_semantics.rs`): with a dialog and a sheet both open, the dialog's button is pressed, the sheet's button is findable, and a click aimed at it is the dim's and never produces `SheetAction`; and `dialog_renders_above_sheet_when_both_overlap`, the test of Law 1's dialog and sheet boundary: a click aimed at the dialog's button, where the sheet lies beneath it, reaches `DialogOk`, so the dialog is above the sheet.
+If both are present, both are drawn. **The dialog covers the sheet as it covers the page:** the sheet is dimmed, takes no click, no key, no
+hover and no wheel, and a list left open in it is not drawn. When the dialog goes, the reader's focus and scroll position in the sheet are
+as they were. This is the way to ask a question about what is in the sheet, such as "Discard your changes?".
+
+**The order does not depend on which was opened first.** A sheet that a dialog's button opens is covered by that dialog: close the
+dialog first.
+
+**Held by:** `dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered` (`render_semantics.rs`): with a dialog and a sheet both open, the dialog's button is pressed, the sheet's button is findable, and a click aimed at it is the dim's and never produces `SheetAction`; and `dialog_renders_above_sheet_when_both_overlap`, the test of Law 1's dialog and sheet boundary: a click aimed at the dialog's button, where the sheet lies beneath it, reaches `DialogOk`, so the dialog is above the sheet. In `covered_pointer/dialog_over_sheet.rs`, among others, `a_dialogs_buttons_are_wholly_drawn_over_a_sheet_in_every_cell` and `a_sheets_place_is_kept_while_a_dialog_comes_and_goes_over_it`.
 
 ### Law 4 — One close message per overlay class
 
 - **A menu slot has its own.** `header_menu(menu, on_close)` and `context_menu(menu, on_close)` take it with the menu. It is
   published for a click outside that menu.
-- **The two modal slots share one,** `on_close_modals`, published for a click on the dim backdrop of a dialog or a sheet.
+- **The two modal slots share one,** `on_close_modals`, published for a click on the dim backdrop of a dialog or a sheet. With both
+  open it is published once, for the dialog, which is the upper one.
 
 Individual overlay values (`Dialog`, `Sheet`) do **not** carry their own
 outside-click close messages.
@@ -85,7 +92,7 @@ Content is never silently dropped.
 
 ### Law 6 — Toasts are above modal state
 
-Toasts render above modals (layer 8). Operational feedback stays visible
+Toasts render above modals (layer 9). Operational feedback stays visible
 even during a modal workflow. Use persistent error toasts sparingly — they
 visually compete with a simultaneously open modal.
 
@@ -142,6 +149,7 @@ a filled menu slot, and an open `app_header` menu or select. Screen-reader seman
 | Open | What is out of reach |
 |---|---|
 | a dialog or a sheet, with or without a close message | the skeleton and any menu |
+| a dialog, with a sheet open too | the sheet as well |
 | the `header_menu` slot | the skeleton |
 | the `context_menu` slot | the skeleton and the `header_menu` slot |
 | an `app_header` menu or a select | the page, the header included. **Its own title or trigger stays in the keyboard's reach,** and Enter on it closes the list |
@@ -152,7 +160,7 @@ Toasts stay reachable over everything (Law 6).
 moving, and its release still ends it. A wheel scrolls nothing beneath.
 
 **The keyboard.** Beneath a cover there is no focus target, no key press, no text input, and no overlay of its own drawn above it.
-Tab moves through the dialog, the sheet and the toasts, in that order, and **goes round:** past the last comes the first, and
+Tab moves through the upper overlay (the dialog, or the sheet where there is no dialog) and then the toasts, and **goes round:** past the last comes the first, and
 Shift+Tab goes the other way. **Inside an open snora menu** ↓ ↑ Home and End move between its items. F6 does nothing under a cover.
 
 **Where focus goes when the cover closes.** It returns to the control that had it, unless the page now has a different number of
@@ -179,7 +187,7 @@ arrows), `f6_zones.rs` (F6) and `overlay_laws.rs` (the dim as drawn, in
 | header + context menu | ✓ | rare | The context menu is the upper one, and closes first. |
 | dialog only | ✓ | ✓ | Normal modal use. |
 | sheet only | ✓ | ✓ | Normal workflow panel use. |
-| dialog + sheet | ✓ | advanced | Sheet renders above dialog. |
+| dialog + sheet | ✓ | for a question about the sheet | The dialog is above the sheet, and covers it. |
 | menu + dialog/sheet | ✓ | discouraged | Modal dim dominates menus; close menus first. |
 | toast + anything | ✓ | ✓ | Toasts always on top; use persistent toasts sparingly. |
 

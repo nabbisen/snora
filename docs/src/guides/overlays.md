@@ -6,7 +6,7 @@ a `select`'s list are not among them: each opens from its own control and closes
 
 | Surface | Modal? | Default dismiss | Layer |
 |---|---|---|---|
-| `Dialog` | yes | click backdrop or close button you provide | above modal dim |
+| `Dialog` | yes | click backdrop or close button you provide | above a sheet, with a dim of its own |
 | `Sheet` | yes | click backdrop or close button you provide | above modal dim |
 | `context_menu` slot | no (light overlay) | click anywhere outside | below modal dim |
 | `header_menu` slot | no (light overlay) | click anywhere outside | below modal dim |
@@ -161,13 +161,17 @@ From bottom of the stack to top:
 3. menu backdrop      transparent click sink (if context_menu is filled)
 4. context_menu       floating context menu
 5. modal dim          44 % dim click sink (if a modal is present)
-6. dialog             centered; token-styled card via design::render
-7. sheet              edge-anchored panel
-8. toasts             always on top so they survive over modals
+6. sheet              edge-anchored panel
+7. dialog's dim       the same dim, over the sheet (if both are present)
+8. dialog             centered; token-styled card via design::render
+9. toasts             always on top so they survive over modals
 ```
 
 An open menu of `app_header` or list of a `select` is not a layer of this stack. It floats over the layer its control is in,
 and covers the page while it is open. Under a filled slot, a dialog or a sheet it is not drawn, until that goes.
+
+**A dialog covers a sheet as it covers the page,** so a question about what is in the sheet can be seen and answered, and the sheet is as
+the reader left it when the dialog goes. If a dialog's button opens a sheet, close the dialog first.
 
 Toasts are deliberately on top of modals: a long-running export finishing while a dialog is open should not be invisible.
 

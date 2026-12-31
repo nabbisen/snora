@@ -303,7 +303,7 @@ where
     /// beneath takes no press, no hover, no wheel and no key, a list left open in it is not
     /// drawn until the dialog goes, and the dialog has a dim of its own over it. A sheet
     /// that a button of this dialog opens is covered by the dialog: close the dialog first.
-    /// A layer keeps its focus, scroll and caret when another layer comes or goes.
+    /// A layer keeps its focus and scroll when another layer comes or goes; a text input's caret comes back at the end of its text.
     ///
     /// **When a modal closes, focus returns to the control that had it, unless
     /// the page now has a different number of controls, or the application has
@@ -324,7 +324,8 @@ where
     /// the control that had it when the sheet closes, on the same terms.
     ///
     /// **A dialog shown with it is above it** (the order is page, sheet, dialog, toasts), and
-    /// covers it; the sheet keeps its focus, scroll and caret while the dialog is open.
+    /// covers it; the sheet has its focus and scroll back when the dialog goes, and a text input's caret at the
+    /// end of its text.
     #[must_use]
     pub fn sheet(mut self, sheet: Sheet<Node, Message>) -> Self {
         self.sheet = Some(sheet);

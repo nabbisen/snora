@@ -101,7 +101,7 @@ transparent backdrop. If implemented, the full z-stack becomes:
 10. toasts
 ```
 
-Modal state (layers 7–9) still dominates popover state.
+Modal state (layers 5–8) still dominates popover state.
 
 ## Proposed vocabulary (for reference, not adopted)
 

@@ -75,7 +75,7 @@ fields on `AppLayout`. Reasoning:
 `Dialog` and `Sheet` could each carry an `on_outside_click:
 Option<Message>`. We considered that and rejected it.
 
-- Two overlays can be present together (a sheet under a dialog).
+- Two overlays can be present together (a dialog over a sheet).
   With per-overlay sinks, two outside-clicks are needed to close
   both, which is unintuitive — usually the user wants the dim
   area to dismiss everything modal at once.

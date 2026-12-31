@@ -38,7 +38,7 @@ leaves nothing focused.
 What the two sentences mean exactly:
 
 - **"The same group"** is the innermost container that held the control and is still there: a chip row, the toast stack, the
-  breadcrumb bar, your list. It never reaches beyond its layer (the page, a dialog, a sheet, the toasts). **If your container
+  breadcrumb bar, your list. It never reaches beyond its layer (the page, a sheet, a dialog, the toasts). **If your container
   is left with no control in it, snora treats it as gone,** and focus moves to the nearest control in the container around it.
 - **"Otherwise"** is when the group has no control left, or snora cannot tell which controls went: you removed more than the
   pressed control, such as a row with both Edit and Delete, or the focused target is not a snora control. Leaving nothing
