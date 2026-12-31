@@ -182,21 +182,20 @@ The `render` function composes layers in this order, bottom to top:
 
 ```text
 0. skeleton          header / body+sidebar / footer
-1. menu backdrop     transparent click sink (if a menu is open)
+1. menu backdrop     transparent click sink (if header_menu is filled)
 2. header_menu
-3. context_menu
-4. modal dim         44 % dim click sink (if a modal is present)
-5. dialog
-6. sheet
-7. toasts            always on top, even over modals
+3. menu backdrop     transparent click sink (if context_menu is filled)
+4. context_menu
+5. modal dim         44 % dim click sink (if a modal is present)
+6. dialog
+7. sheet
+8. toasts            always on top, even over modals
 ```
 
-Layers 1 to 6 are conditional: each one materializes only when the
-corresponding `AppLayout` field is populated. The toast layer is always there, and draws nothing when the queue is empty. The dim layer's
-click-to-close behavior is driven by `on_close_modals` /
-`on_close_menus`. If `on_close_modals` is `None`, the dim still renders,
-without click-outside dismissal; if `on_close_menus` is `None`, the menu
-backdrop is omitted entirely. A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
+Layers 1 to 7 are conditional: each one materializes only when the
+corresponding `AppLayout` field is populated. The toast layer is always there, and draws nothing when the queue is empty. A click on the
+dim publishes `on_close_modals`; if that is `None`, the dim still renders,
+without click-outside dismissal. A menu backdrop publishes the message its slot was given with the menu. A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
 it while they are open, and ask to be closed themselves.
 
 Both paths dim at 44 %. See [Token-derived engine

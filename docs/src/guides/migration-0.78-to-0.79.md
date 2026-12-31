@@ -1,0 +1,58 @@
+# Migration 0.78 → 0.79
+
+> **`context_menu` and `header_menu` take the message that closes the menu** (§1). **If you put an empty `Space` in `header_menu` while a
+> menu is open, delete that line:** it now hides the menu (§2). `on_close_menus` is deprecated (§3).
+
+## Who is affected
+
+| You use… | What changes | Do |
+|---|---|---|
+| **`AppLayout::context_menu` or `header_menu`** | **It does not compile:** each takes a second argument (§1) | **Pass the message that closes the menu** |
+| **`header_menu` with an empty element, for `app_header`'s menus** | It covers the page, so **the open dropdown is not drawn** (§2) | **Delete the line** |
+| A menu in one of those slots, without `on_close_menus` | The page beneath is covered, and the menu closes on a click outside and on Escape (§1) | Answer the message |
+| The fields `context_menu` or `header_menu` | Each is `Option<(Node, Message)>` | Read the first part for the menu |
+| `on_close_menus` | Deprecated: the compiler warns (§3) | See §3 |
+| `app_header`'s menus or a `select` only | Nothing | Nothing |
+
+## 1. The slot takes the message
+
+Before, a menu in one of these slots closed on a click outside only if you had set `on_close_menus`, and nothing told you so (RFC-165).
+
+<!-- not compiled: the same line before and after; the 0.78 one no longer compiles -->
+```rust,ignore
+// 0.78
+.context_menu(menu)
+.on_close_menus(Message::CloseMenus)
+
+// 0.79
+.context_menu(menu, Message::CloseMenus)
+```
+
+A click outside the menu publishes the message, and so does Escape, or your `AppLayout::escape` message for menus if you set one.
+
+**What a filled slot does now:**
+
+- **The page beneath is covered:** no click, no key, no hover, no wheel. With `on_close_menus` set it was so already.
+- **A dropdown or a select left open in the page is not drawn,** and is drawn again when the slot is emptied.
+- **A select open inside the slot closes first.** That click or Escape closes the list only; the next one closes the menu.
+- **With both slots filled, the context menu is the upper one.** A click outside closes it alone; the next one closes the header's.
+
+## 2. An empty element in `header_menu`
+
+Up to 0.58 the guide told you to set `header_menu(space())` while a menu of `app_header` was open. It has not been needed since 0.59.
+**Do not give it a message: delete it.** A filled slot covers the page, and the dropdown with it.
+
+## 3. `on_close_menus` is deprecated
+
+It is removed in 0.82.0. Until then it does what it did for a dropdown or a select that is open in the page, and nothing for the two slots.
+
+- **A menu in a slot:** its message goes with it (§1).
+- **`app_header`'s menus:** answer `MenuAction::MenuCloseRequested` ([0.77 → 0.78, §1](migration-0.77-to-0.78.md#1-an-open-list-asks-to-be-closed)).
+- **A `select`:** answer `on_open_change(false)`.
+
+Then delete the line.
+
+## Fixed
+
+**A header menu is open with focus on its title, and a dialog opens and closes:** the title has its focus back at once. Before, nothing was
+focused until the menu closed.

@@ -502,7 +502,7 @@ fn the_two_render_paths_compose_the_same_elements() {
 /// layer (a context menu, a dialog, a sheet, a toast) is shown to change the frame, so that "the same" means something.
 ///
 /// **This is also audit 0.69 A's U-4** (coverage tranche 4, P51): "an empty toast queue draws no pixel". The toast layer is always
-/// built (`render.rs`, layer 7), so the bare layout already has it: that is why the bare layout is compared with the page drawn
+/// built (`render.rs`, layer 8), so the bare layout already has it: that is why the bare layout is compared with the page drawn
 /// alone, and `toasts(vec![])` with the bare layout. Shown failing with a 1 px border drawn around the empty layer.
 #[test]
 fn a_layer_exists_only_when_its_field_is_populated() {

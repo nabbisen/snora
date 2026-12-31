@@ -27,20 +27,20 @@ These constrain what *can* be on the roadmap:
 - **Vocabulary over flags.** New configuration is expressed via a
   named enum, not a `bool` or magic constant.
 - **No silent drops.** If an `AppLayout` field is populated, the
-  engine renders it; a missing close sink only suppresses the
-  click-outside backdrop, never the content.
+  engine renders it; a missing close message only leaves out the
+  close on a click outside, never the content.
 
 ## Now: 0.79
 
-- **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: a context menu closes only if the application remembers to say how. Its two slots take the
-  message that closes them, and `on_close_menus` is deprecated
-  ([handoff](rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md)).
+- **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: the two menu slots take the message that closes them, and `on_close_menus` is deprecated.
+  **On `main` since 2026-12-31.**
 
 Nothing else is scoped for it yet. The scope is the owner's to rule, and each item is written here before it is built.
 
 ## Next
 
 - **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77).
+- **0.82:** `AppLayout::on_close_menus` is removed (deprecated in 0.79).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).
 

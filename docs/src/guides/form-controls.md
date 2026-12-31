@@ -41,8 +41,7 @@ The shapes are iced's own, with `direction` last. Moving from iced's control is 
 - **Every label wraps** to the room it has, and breaks inside a word only when the word cannot fit on a line of its own. A
   select's trigger grows taller, and its chevron keeps its width.
 - **The select's open state is yours,** as a header menu's is. Choosing publishes `on_select` only: close it there. **A click
-  outside publishes `on_open_change(false)`,** as Escape does, with nothing to wire. Where your application sets
-  `on_close_menus`, that is published instead. In a dialog or a sheet, a click outside closes the list, and the dialog stays.
+  outside publishes `on_open_change(false)`,** as Escape does, with nothing to wire. In a menu slot, a dialog or a sheet, that click closes the list only, and the overlay stays.
   Outside `render`, a select keeps Tab, Enter, Space and Escape, and nothing covers the page.
 - **Slider values are `f32`.** The step is a hundredth of the range unless you set one.
 - **Labels take the page's one text size:** the host's `default_text_size` on the engine path, and `Typography::label` on the

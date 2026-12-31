@@ -102,13 +102,13 @@ the sidebar's rendered geometry is measured in
 the engine's contract tests. Among them:
 
 - skeleton body is reachable (layer 0 renders and handles clicks);
-- outside-click on a modal emits `on_close_modals` (layer 4 backdrop);
-- dialog interactive content is reachable above the dim (layer 5);
+- outside-click on a modal emits `on_close_modals` (layer 5 backdrop);
+- dialog interactive content is reachable above the dim (layer 6);
 - without an `on_close_modals` sink the content still renders, and the dim
   still paints and still blocks the pointer; it only publishes no dismiss
   message (Law 5);
-- toast dismiss button fires above a modal (layer 7 above layers 4–6);
-- sheet content is reachable via its `opaque` wrapper (layer 6);
+- toast dismiss button fires above a modal (layer 8 above layers 5–7);
+- sheet content is reachable via its `opaque` wrapper (layer 7);
 - toast ordering policy (unit tests in `crates/snora/src/toast.rs`).
 
 The others cover menus, right-to-left, wheel blocking, and a dialog and a

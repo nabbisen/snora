@@ -12,25 +12,27 @@ framework contract; it must not change without an RFC.
 
 ```text
 0. skeleton       — header + (side_bar | body) + footer
-1. menu backdrop  — transparent click sink (if a menu is open)
+1. menu backdrop  — transparent click sink (if header_menu is filled)
 2. header_menu    — menu content of your own, under the header
-3. context_menu   — floating menu at click point
-4. modal dim      — dim click sink (if a modal is present), 44% on
+3. menu backdrop  — transparent click sink (if context_menu is filled)
+4. context_menu   — floating menu at click point
+5. modal dim      — dim click sink (if a modal is present), 44% on
                      both paths
-5. dialog         — centered; token-styled card via design::render
-6. sheet          — edge-anchored panel
-7. toasts         — always on top, RTL-aware anchor
+6. dialog         — centered; token-styled card via design::render
+7. sheet          — edge-anchored panel
+8. toasts         — always on top, RTL-aware anchor
 ```
 
 A dropdown of `app_header` and a select's list are not layers of this stack. Each floats over the layer its own control is in, and
-covers the page while it is open.
+covers the page while it is open. **Under a layer that covers its own, it is not drawn, takes no key and asks nothing,** and is drawn
+again when that layer goes. The application is not told: for it, the list is still open.
 
-Layers 1–6 are conditional on the corresponding `AppLayout` fields being
-populated. Layer 7 is always evaluated but emits nothing when the toast
-queue is empty. It is composed above layers 0–6 as a whole, so that a menu or a
+Layers 1–7 are conditional on the corresponding `AppLayout` fields being
+populated. Layer 8 is always evaluated but emits nothing when the toast
+queue is empty. It is composed above layers 0–7 as a whole, so that a menu or a
 modal coming or going does not rebuild the toasts.
 
-**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (5) against sheet (6), `sheet_renders_above_dialog_when_both_overlap`; sheet (6) against the modal dim (4), `sheet_content_button_reachable`; toast (7) against modal state (4–6), `toast_dismiss_reachable_above_modal`; menu backdrop (1) against the modal dim (4), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. **Not held:** the full 0–7 sequence as one ordered whole, and the relative order of layers 1–3 (menu backdrop, `header_menu`, `context_menu`): no test builds enough overlap between them to tell their push order. A test of the whole sequence would compare a constant with itself, because every push in `render_with_style` is guarded by a presence condition and none by a reordering one.
+**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (6) against sheet (7), `sheet_renders_above_dialog_when_both_overlap`; sheet (7) against the modal dim (5), `sheet_content_button_reachable`; toast (8) against modal state (5–7), `toast_dismiss_reachable_above_modal`; a menu slot (1–4) against the modal dim (5), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. In `menu_overlay/slots.rs`, `with_both_slots_filled_the_context_menu_is_the_upper_one` holds which slot is above, and `a_list_open_in_the_page_is_not_drawn_beneath_a_slot` that a covered list is not drawn. **Not held:** the full 0–8 sequence as one ordered whole. A test of the whole sequence would compare a constant with itself, because every push in `render_with_style` is guarded by a presence condition and none by a reordering one.
 
 ### Law 2 — Menus are lightweight and below modal state
 
@@ -51,33 +53,28 @@ documented as **advanced**. Prefer one modal surface at a time.
 
 ### Law 4 — One close message per overlay class
 
-There are two close messages:
-
-- `on_close_menus` — dispatched when the user clicks outside an open
-  header or context menu.
-- `on_close_modals` — dispatched when the user clicks the dim backdrop of
-  a dialog or sheet.
+- **A menu slot has its own.** `header_menu(menu, on_close)` and `context_menu(menu, on_close)` take it with the menu. It is
+  published for a click outside that menu.
+- **The two modal slots share one,** `on_close_modals`, published for a click on the dim backdrop of a dialog or a sheet.
 
 Individual overlay values (`Dialog`, `Sheet`) do **not** carry their own
 outside-click close messages.
 
 **An open list is not an overlay value, and asks for itself.** A menu of `app_header` sends
-`MenuAction::MenuCloseRequested`, and a select `on_open_change(false)`, for a click outside and for Escape. Where
-`on_close_menus` is set, that is published instead, and the list sends nothing. In a dialog or a sheet a select always asks for itself.
+`MenuAction::MenuCloseRequested`, and a select `on_open_change(false)`, for a click outside and for Escape. **Inside a menu slot, a
+dialog or a sheet, an open select is closed first:** that click or Escape does nothing else, and the next one is the overlay's. The
+deprecated `on_close_menus` (removed in 0.82.0), where it is set, is published instead for a list that is open in the page.
 
-**Held by:** `outside_click_on_menu_emits_close_menus` (an outside click with a menu open produces `CloseMenus`) and `outside_click_on_modal_emits_close_modals` (an outside click on the dim produces `CloseModals`), both in `render_semantics.rs`. **Not held by a test:** that an individual overlay carries no close message of its own. `Dialog` and `Sheet` (`crates/snora-core/src/overlay.rs`) have no such field, and the type signature enforces that at compile time.
+**Held by:** `outside_click_on_menu_emits_close_menus` (an outside click with a menu open produces `CloseMenus`) and `outside_click_on_modal_emits_close_modals` (an outside click on the dim produces `CloseModals`), both in `render_semantics.rs`; and, in `menu_overlay/slots.rs`, `a_press_outside_a_slot_publishes_its_message_and_nothing_reaches_the_page` (each slot's own message) and `a_list_open_in_a_slot_closes_before_the_slot_does`. **Not held by a test:** that an individual overlay carries no close message of its own. `Dialog` and `Sheet` (`crates/snora-core/src/overlay.rs`) have no such field, and the type signature enforces that at compile time.
 
 ### Law 5 — A missing close message does not hide content
 
-If an overlay is populated but its close message is `None`, the engine still
-renders the content:
+A menu slot cannot be filled without its message. For the others:
 
-- **Modal overlays** — the dim layer still paints (to signal "this is
+- **Modal overlays, with no `on_close_modals`** — the content is drawn; the dim layer still paints (to signal "this is
   modal"), **and still blocks pointer input from reaching content
   beneath it**: a click or a scroll over the dim does nothing. The
   application must provide a close control inside the overlay.
-- **Menu overlays** (`header_menu`, `context_menu`) — the transparent outside-click backdrop is omitted;
-  the menu still renders, and the page stays live.
 - **An open list** (`app_header`'s dropdown, a select) — it covers the page all the same, and asks for itself (Law 4). **If it
   asked and is still open in the next view, the page is live again** until it closes, so an application that does not answer locks
   nobody in.
@@ -88,7 +85,7 @@ Content is never silently dropped.
 
 ### Law 6 — Toasts are above modal state
 
-Toasts render above modals (layer 7). Operational feedback stays visible
+Toasts render above modals (layer 8). Operational feedback stays visible
 even during a modal workflow. Use persistent error toasts sparingly — they
 visually compete with a simultaneously open modal.
 
@@ -102,9 +99,8 @@ newest: those that fit whole are shown and the older ones wait
 
 ### Law 7 — Escape closes an overlay that has an escape or a close message
 
-When a menu's backdrop or a modal's dim has a close
-message (`on_close_menus`, `on_close_modals`), **Escape publishes it**, exactly as a
-click on the backdrop does. The engine captures that Escape, so the application's
+Where a click outside an overlay publishes a close message (a menu slot's own, or `on_close_modals`), **Escape publishes it**, exactly as
+that click does. The engine captures that Escape, so the application's
 `iced::keyboard::listen()` never receives it. Order is Law 1's, from the top: an open
 modal closes before a menu beneath it. A focused `text_input` inside a dialog takes
 the first Escape itself, as iced does; the second closes the dialog.
@@ -140,14 +136,14 @@ two presses at most.
 ### Law 8 — The keyboard reaches only what the pointer can press
 
 **Whatever a cover hides from the pointer is out of the keyboard's reach too, and the other way round.** The covers are a modal's dim,
-a menu slot's backdrop (`on_close_menus`), and an open `app_header` menu or select. Screen-reader semantics are not provided: iced
+a filled menu slot, and an open `app_header` menu or select. Screen-reader semantics are not provided: iced
 0.14 has no accessibility tree.
 
 | Open | What is out of reach |
 |---|---|
 | a dialog or a sheet, with or without a close message | the skeleton and any menu |
-| a menu slot with `on_close_menus` | the skeleton |
-| a menu slot without it | nothing: the page stays live |
+| the `header_menu` slot | the skeleton |
+| the `context_menu` slot | the skeleton and the `header_menu` slot |
 | an `app_header` menu or a select | the page, the header included. **Its own title or trigger stays in the keyboard's reach,** and Enter on it closes the list |
 
 Toasts stay reachable over everything (Law 6).
@@ -168,7 +164,7 @@ the page's controls changed. [Where focus goes](../guides/focus.md) has every ca
 and focus, and every widget's state survive. While the cover is up, a covered control shows no focus ring and a covered text input
 no cursor. **A text input's cursor comes back at the end of its text,** because iced has no way to read where it was.
 
-**Held by:** `covered_pointer.rs` and `render_semantics.rs` (the pointer), `modal_keyboard.rs` (the keyboard, focus and the page's
+**Held by:** `covered_pointer.rs`, `render_semantics.rs` and `menu_overlay/slots.rs` (the pointer), `modal_keyboard.rs` (the keyboard, focus and the page's
 state, among them `opening_and_closing_any_overlay_keeps_the_pages_state`), `bars_keep_focus.rs` (the bars), `menu_arrows.rs` (the
 arrows), `f6_zones.rs` (F6) and `overlay_laws.rs` (the dim as drawn, in
 `the_dim_is_44_percent_with_and_without_a_close_message_on_the_engine_path` and its twin on the design path), all in
@@ -180,7 +176,7 @@ arrows), `f6_zones.rs` (F6) and `overlay_laws.rs` (the dim as drawn, in
 |---|:--:|:--:|---|
 | header menu only | ✓ | ✓ | Normal menu use. |
 | context menu only | ✓ | ✓ | Normal right-click menu use. |
-| header + context menu | ✓ | rare | Usually only one active menu surface. |
+| header + context menu | ✓ | rare | The context menu is the upper one, and closes first. |
 | dialog only | ✓ | ✓ | Normal modal use. |
 | sheet only | ✓ | ✓ | Normal workflow panel use. |
 | dialog + sheet | ✓ | advanced | Sheet renders above dialog. |
@@ -207,9 +203,9 @@ message, or else its click-outside close message.
 | Open | Escape publishes |
 |---|---|
 | a dialog or sheet, and a menu beneath | the modal's message (the top layer first) |
-| a menu | the menu's message |
-| a header menu or a select, with no `on_close_menus` | its own: `MenuCloseRequested`, `on_open_change(false)` |
-| any other overlay with neither message | nothing |
+| a menu in a slot | the slot's message; the context menu's first, if both are filled |
+| an `app_header` menu or a select, in the page or in an overlay | its own, before the overlay's: `MenuCloseRequested`, `on_open_change(false)` |
+| a dialog or sheet with neither message | nothing |
 | nothing | nothing |
 
 For an overlay of your own outside `AppLayout`, match the Escape key

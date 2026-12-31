@@ -17,18 +17,15 @@ a `select`'s list are not among them: each opens from its own control and closes
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_close}}
 ```
 
-**There is one message for the two modal slots and one for the two menu slots.** A `Dialog` or `Sheet` value carries no close
-message of its own.
+**There is one message for the two modal slots,** and a `Dialog` or `Sheet` value carries none of its own. **Each menu slot takes its
+message with the menu,** so it cannot be left out.
 
 **A press outside (a click or a tap) and Escape publish it. A wheel does not:** a scroll that strays off a dialog's card does
 nothing, and the page beneath a dialog or an open menu shows no hover and does not scroll. To close on Escape but not on a
 click outside, use [`AppLayout::escape`](keyboard.md#escape).
 
-**Without the message, the overlay is still drawn:**
-
-- **A dialog or a sheet** keeps its dim, and the page stays out of reach. A click outside and Escape do nothing, so give it a
-  close button.
-- **A menu slot** has no backdrop, so the page beneath stays live and a click outside presses it.
+**Without `on_close_modals`, a dialog or a sheet is still drawn.** It keeps its dim, and the page stays out of reach. A click outside
+and Escape do nothing, so give it a close button.
 
 ## Where focus starts in a dialog
 
@@ -133,8 +130,8 @@ less one target. A top or bottom sheet also grows to its content. What still doe
 
 ## Context menu
 
-A floating menu (right-click style). It uses `on_close_menus`, not
-`on_close_modals`. Set it: without it, a click outside presses the page.
+A floating menu (right-click style). Give it the message that closes it: a click outside and Escape publish it. While the menu is
+open the page beneath is covered.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_context_menu}}
@@ -150,7 +147,7 @@ rather than a complete recipe.
 
 ## Header menu
 
-The `header_menu` slot holds menu content of your own, under the header. The drop-down menus of `app_header` (File / Edit /
+The `header_menu` slot holds menu content of your own, under the header, and takes the message that closes it. The drop-down menus of `app_header` (File / Edit /
 View …) do not use it. See [Menus](menus.md).
 
 ## Z-order recap
@@ -159,17 +156,18 @@ From bottom of the stack to top:
 
 ```text
 0. skeleton           header / body+sidebar / footer
-1. menu backdrop      transparent click sink (if any menu is open)
+1. menu backdrop      transparent click sink (if header_menu is filled)
 2. header_menu        menu content of your own, under the header
-3. context_menu       floating context menu
-4. modal dim          44 % dim click sink (if a modal is present)
-5. dialog             centered; token-styled card via design::render
-6. sheet              edge-anchored panel
-7. toasts             always on top so they survive over modals
+3. menu backdrop      transparent click sink (if context_menu is filled)
+4. context_menu       floating context menu
+5. modal dim          44 % dim click sink (if a modal is present)
+6. dialog             centered; token-styled card via design::render
+7. sheet              edge-anchored panel
+8. toasts             always on top so they survive over modals
 ```
 
 An open menu of `app_header` or list of a `select` is not a layer of this stack. It floats over the layer its control is in,
-and covers the page while it is open.
+and covers the page while it is open. Under a filled slot, a dialog or a sheet it is not drawn, until that goes.
 
 Toasts are deliberately on top of modals: a long-running export finishing while a dialog is open should not be invisible.
 

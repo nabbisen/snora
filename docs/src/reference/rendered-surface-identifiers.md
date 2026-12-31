@@ -34,7 +34,7 @@ application also populates, which prevents collisions.
 
 | Identifier | Surface | Source |
 |---|---|---|
-| `snora-menu-backdrop` | The menu backdrop — a transparent, full-window click sink shown while a header or context menu is open. | `render.rs` |
+| `snora-menu-backdrop` | The menu backdrop — a transparent, full-window click sink behind a filled `header_menu` or `context_menu` slot. **One for each filled slot,** so two when both are. | `render.rs` |
 | `snora-modal-dim` | The modal dim — the full-window scrim shown while a dialog or sheet is open. Shared by both the click-capturing and non-capturing variants; see "Why the two dim variants share a name" below. | `render.rs` |
 | `snora-dialog` | The dialog's centring container — the full-window layer that positions dialog content. **Always present**, on both `snora::render` and `snora::design::render`. | `overlay/dialog.rs` |
 | `snora-dialog-card` | The dialog's styled card container (fill, border, radius). **`design` path only** — on the default `snora::render` path no card exists, so this identifier is never emitted there. | `overlay/dialog.rs` |

@@ -52,16 +52,15 @@ select's list follows the same rule.
   in view.
 - **While it is open,** the page beneath it, the header included, is covered for the
   pointer and the keyboard: no click, no key, no hover, no wheel. The same holds
-  for a context menu or a `header_menu` with its backdrop.
+  for a menu in the `context_menu` or `header_menu` slot.
 - **Its own title stays in the keyboard's reach:** it keeps its focus and its ring, and Enter on it
   closes the menu.
 - **A click outside, on any title too, or Escape** sends `MenuCloseRequested`, and presses nothing.
   There is nothing to wire: [answer it](#handling-the-actions) by closing the menu.
 - **If you do not close it,** the page is live again from the next view, so nobody is locked in. Escape goes on asking.
 
-**If you set `AppLayout::on_close_menus`,** that message is published instead, for a click outside and for Escape
-(or your `AppLayout::escape` message for Escape, if you set both). It is for menus in
-[a layer of their own](#what-header_menu-is-for); an application whose menus are all in `app_header` does not need it.
+**`AppLayout::on_close_menus` is deprecated,** and removed in 0.82.0. Until then, where you set it, it is published instead, for a
+click outside and for Escape (or your `AppLayout::escape` message for Escape, if you set both). Answer `MenuCloseRequested` and delete it.
 
 ## Handling the actions
 
@@ -81,9 +80,20 @@ since snora only emits the events.
 page, as the `starter` example does: the starter passes `app_header` an empty `items` list,
 and draws its menu itself. `app_header`'s own dropdown does not use the slot.
 
-**Set `AppLayout::on_close_menus` with it, and with `context_menu`.** A menu in those slots does not ask to be closed by
-itself, `render_menu` included: without that message a click outside presses the page, and Escape
-does nothing unless `AppLayout::escape` has a message for menus.
+**The slot takes the message that closes it,** and so does `context_menu`:
+
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_context_menu}}
+```
+
+- **A click outside, and Escape,** publish that message. Close the menu when it comes. If you set `AppLayout::escape`'s message for
+  menus, Escape publishes that one.
+- **While the slot is filled, the page is covered,** as it is under a dialog, but not dimmed. A dropdown or a select that is open in the page is not drawn,
+  and is drawn again when the slot is emptied.
+- **Fill the slot only while the menu is open.** An element in it covers the page even if it draws nothing, and hides an open
+  dropdown of `app_header`.
+- **A select open inside the slot closes first.** The next click outside, or Escape, is the slot's.
+- **With both slots filled, the context menu is the upper one,** and is closed first.
 
 ## The keyboard inside an open menu
 
@@ -95,7 +105,7 @@ every desktop menu answers:
 | `↓` / `↑` | The next / previous item. **Wraps** from the last to the first, and back. Held, it keeps moving |
 | `Home` / `End` | The first / last item |
 | `↓` / `↑` with **nothing focused** | The first / last item |
-| `Tab` / `Shift+Tab` | As everywhere: the next / previous control. The page beneath an open header menu is out of reach, except the menu's own title; so is the page beneath a menu with its outside-click backdrop |
+| `Tab` / `Shift+Tab` | As everywhere: the next / previous control. The page beneath an open header menu is out of reach, except the menu's own title; so is the page beneath a menu slot |
 | `Enter`, `Space` | Presses the focused item, publishing what a click publishes. **Moving never presses** |
 | `Escape` | Asks for the menu to be closed. When a header menu closes, focus is on its title |
 
@@ -111,15 +121,13 @@ the header is gone, nothing is focused.
   trigger, or by your application for a context menu. So from a focused trigger, **Enter then
   ↓** reaches the first item. A mouse user never sees a ring they did not ask for.
 - **The arrows are the menu's only while focus is on its trigger or one of its items, or
-  nowhere.** A focused text field keeps its arrows, as does a page control under a menu
-  without a backdrop, or a toast's ×. Then the key goes on as if no menu were open.
+  nowhere.** A focused text field keeps its arrows, as does a toast's ×. Then the key goes on as if no menu were open.
 - **Only the plain keys.** `Shift+↓` and `Ctrl+Home` are left alone, since a text field uses
   them to select.
 - **A shortcut, with a menu item focused** (the rules above and [the keyboard's rules
   2 and 4](keyboard.md#the-rules), put together): ↓ and ↑ are the menu's, and no shortcut takes
-  them. A shortcut with a modifier, such as `Alt+↑` for the parent, does nothing while a header's menu
-  is open, or a menu with its outside-click backdrop, since everything beneath is out of reach. Under a context menu
-  without a backdrop the page is live, and the shortcut works as it does with no menu open.
+  them. A shortcut with a modifier, such as `Alt+↑` for the parent, does nothing while a menu
+  is open, since everything beneath is out of reach.
 - **An arrow the menu answers is captured,** so your `iced::keyboard::listen()` never receives
   it.
 - **A long dropdown scrolls** to keep the focused item in view.

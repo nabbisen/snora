@@ -132,7 +132,7 @@ fn body_button_reachable_without_overlays() {
 
 /// Outside click on a modal dim backdrop emits `on_close_modals`.
 ///
-/// Verifies: layer 4 (modal backdrop with click sink) is installed when a
+/// Verifies: layer 5 (modal backdrop with click sink) is installed when a
 /// dialog is present and `on_close_modals` is wired.
 #[test]
 fn outside_click_on_modal_emits_close_modals() {
@@ -156,7 +156,7 @@ fn outside_click_on_modal_emits_close_modals() {
 
 /// Dialog content button is reachable while a modal is open.
 ///
-/// Verifies: layer 5 (dialog) is rendered above the dim; interactive
+/// Verifies: layer 6 (dialog) is rendered above the dim; interactive
 /// content inside the dialog fires its own message.
 #[test]
 fn dialog_content_button_reachable() {
@@ -402,8 +402,8 @@ fn toast_body_click_does_not_reach_content_beneath() {
 
 /// Toast dismiss button fires its message even while a modal is open.
 ///
-/// Verifies Law 6 (RFC-011-E): toasts (layer 7) render above modal state
-/// (layers 4–6) and remain interactive during a modal workflow.
+/// Verifies Law 6 (RFC-011-E): toasts (layer 8) render above modal state
+/// (layers 5–7) and remain interactive during a modal workflow.
 #[test]
 fn toast_dismiss_reachable_above_modal() {
     let toast = Toast::new(
@@ -434,8 +434,8 @@ fn toast_dismiss_reachable_above_modal() {
 /// Sheet content is reachable (sheet body uses `opaque`, preventing click
 /// fall-through to the modal dim).
 ///
-/// This also implicitly verifies z-order: sheet (layer 6) renders above
-/// the modal dim (layer 4), and the `opaque` wrapper captures clicks.
+/// This also implicitly verifies z-order: sheet (layer 7) renders above
+/// the modal dim (layer 5), and the `opaque` wrapper captures clicks.
 #[test]
 fn sheet_content_button_reachable() {
     let sheet: Sheet<Element<Msg>, Msg> =
@@ -616,11 +616,11 @@ fn toast_body_click_does_not_reach_content_beneath_under_rtl() {
     );
 }
 
-/// Context menu content (layer 3) is findable and interactive.
+/// Context menu content (layer 4) is findable and interactive.
 ///
 /// Verifies: the `context_menu` field uses a separate code path from
 /// `header_menu` in render.rs (both are pushed after the menu backdrop
-/// but as distinct stack entries). This test confirms layer 3 renders
+/// but as distinct stack entries). This test confirms layer 4 renders
 /// correctly and does not regress if the push order changes.
 #[test]
 fn context_menu_content_reachable() {
@@ -631,7 +631,7 @@ fn context_menu_content_reachable() {
 
     let mut ui = simulator(element);
     ui.find("Context action")
-        .expect("context_menu content must be findable (layer 3)");
+        .expect("context_menu content must be findable (layer 4)");
     ui.click("Context action")
         .expect("context_menu content must be clickable");
     let msgs: Vec<Msg> = ui.into_messages().collect();
@@ -642,10 +642,10 @@ fn context_menu_content_reachable() {
     );
 }
 
-/// Outside click emits `on_close_menus` when a menu is open and no modal
+/// An outside click publishes the message a menu slot was given, when no modal
 /// is present.
 ///
-/// Verifies: layer 1 (menu backdrop) dispatches `on_close_menus` on any
+/// Verifies: layer 1 (menu backdrop) dispatches that message on any
 /// click outside the menu area.
 #[test]
 fn outside_click_on_menu_emits_close_menus() {
@@ -673,7 +673,7 @@ fn outside_click_on_menu_emits_close_menus() {
 /// interactive content.
 ///
 /// Verifies Law 3 (RFC-011-E): dialog+sheet coexistence is supported.
-/// The sheet (layer 6) is above the dialog (layer 5); both wrap their
+/// The sheet (layer 7) is above the dialog (layer 6); both wrap their
 /// content in `opaque` (RFC-084), so each captures clicks within its own
 /// area regardless of which is on top. We verify the sheet content is
 /// findable and clickable in this coexistence layout specifically.
@@ -702,12 +702,12 @@ fn dialog_and_sheet_coexist_sheet_content_reachable() {
     );
 }
 
-/// Dialog (layer 5) and sheet (layer 6) actually overlap here — unlike
+/// Dialog (layer 6) and sheet (layer 7) actually overlap here — unlike
 /// [`dialog_and_sheet_coexist_sheet_content_reachable`], whose centered
 /// dialog and bottom-edge sheet never occupy the same screen space and
 /// so cannot distinguish push order between the two (RFC-094 Unit 1's
-/// own finding: that test proves both are reachable, not that layer 6
-/// paints over layer 5).
+/// own finding: that test proves both are reachable, not that layer 7
+/// paints over layer 6).
 ///
 /// A near-full-height sheet (`SheetSize::Ratio(1.0)`, `SheetEdge::Bottom`
 /// — the sheet's own `Length::Fill` width plus a spacer portion of 1 vs.
@@ -756,9 +756,9 @@ fn sheet_renders_above_dialog_when_both_overlap() {
 /// visually and interactively."* Both render — the menu item and the
 /// dialog button are both findable in the tree — but only the dialog is
 /// interactively reachable: the menu backdrop and content (layers 1–2)
-/// sit beneath the modal dim (layer 4), so a click aimed at the menu
+/// sit beneath the modal dim (layer 5), so a click aimed at the menu
 /// item is captured by the dim instead and produces `CloseModals`
-/// rather than the menu's own message, while the dialog (layer 5, above
+/// rather than the menu's own message, while the dialog (layer 6, above
 /// the dim) fires normally.
 #[test]
 fn menu_and_modal_together_menu_is_dominated_but_dialog_still_works() {

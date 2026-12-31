@@ -64,8 +64,8 @@ impl<Node, Message> CommandPalette<Node, Message> {
 Notes:
 
 - No `on_close` field — outside-click dismissal is wired via
-  `AppLayout::on_close_modals` (modal) or `on_close_menus`
-  (transient). Keep the rule consistent across overlay kinds.
+  `AppLayout::on_close_modals` (modal), or by a message that the slot's
+  setter takes with the content (transient, as `context_menu` does). Keep the rule consistent across overlay kinds.
 - The `_marker: PhantomData<Message>` keeps the `Message` type
   parameter available for future expansion (animations, lifecycle
   hooks) without being a breaking change.
@@ -173,10 +173,10 @@ directory once, in its Quick start, and needs no entry per example.
 - **Do not put physical anchoring (`Left` / `Right`) in
   `snora-core`.** That breaks ABDD. Always use logical edges and
   resolve to physical sides in the engine renderer.
-- **Do not let the new overlay carry its own close hook.** Outside-
-  click is wired once at `AppLayout` level. Per-overlay close
+- **Do not let the new overlay's value carry its own close hook.** Outside-
+  click is wired at `AppLayout` level, by the slot's setter or by `on_close_modals`. Per-overlay close
   buttons inside the content are fine; outside-click sinks are not.
 - **Do not change the dim layer's behavior.** If your overlay needs
-  no dim, classify it as a *menu* (uses transparent backdrop, fired
-  by `on_close_menus`), not a modal. The dim layer is shared by all
+  no dim, classify it as a *menu* (a transparent backdrop that publishes
+  the message its setter took), not a modal. The dim layer is shared by all
   modals.

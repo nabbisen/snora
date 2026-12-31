@@ -61,12 +61,12 @@ use crate::toast::{ToastStyle, render_toasts};
 /// (`design`-gated) share one implementation (RFC-039) instead of two
 /// that could drift.
 pub(crate) struct ChromeStyle {
-    /// Fill for the modal-backdrop layer (layer 4). Includes alpha.
+    /// Fill for the modal-backdrop layer (layer 5). Includes alpha.
     pub(crate) dim: DimFill,
-    /// Card wrapper for the dialog layer (layer 5). `None` renders
+    /// Card wrapper for the dialog layer (layer 6). `None` renders
     /// `dialog.content` centered with no card at all.
     pub(crate) dialog_card: Option<DialogCardStyle>,
-    /// How the toast layer (layer 7) sizes and colors itself
+    /// How the toast layer (layer 8) sizes and colors itself
     /// (RFC-104). The engine renders toasts itself, so without this the
     /// `design` path could not reach them at all: `ChromeStyle` carried
     /// only the dim and the dialog card.
@@ -301,7 +301,7 @@ where
     }
 
     // -----------------------------------------------------------------
-    // Layers 5-7 — modals.
+    // Layers 6-7 — modals.
     // -----------------------------------------------------------------
     if has_modal {
         if let Some(on_close) = layout.on_close_modals {
@@ -350,7 +350,7 @@ where
     }
 
     // -----------------------------------------------------------------
-    // Layer 7 — toasts.
+    // Layer 8 — toasts.
     // -----------------------------------------------------------------
     // **Above a stack of their own, not the last of the stack above** (0.69):
     // iced keeps a widget's state by its place, and the layers beneath come and

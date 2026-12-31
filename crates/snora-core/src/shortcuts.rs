@@ -335,7 +335,7 @@ impl<Message: Clone> Shortcuts<Message> {
 /// [`AppLayout::escape`](crate::AppLayout::escape).
 ///
 /// **The rule:** Escape publishes the overlay's escape message if one is set, and
-/// otherwise its click-outside message (`on_close_modals`, `on_close_menus`). The
+/// otherwise its click-outside message (`on_close_modals`, or the one a menu slot was given). The
 /// click-outside message still answers clicks. An overlay with neither is left for
 /// the application, and the key stays `Ignored`.
 ///

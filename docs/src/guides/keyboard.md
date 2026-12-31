@@ -85,8 +85,8 @@ table says, please tell us.
    application places outside the element `render` returns is its own.
 3. **Every shortcut needs a modifier** (Ctrl, Alt or Cmd). No single key is ever a shortcut, so a stray keystroke cannot
    trigger one.
-4. **The keyboard does what the pointer can.** With a dialog, a sheet, an open header menu or select, or another menu with
-   its outside-click backdrop, Tab, Enter and every shortcut reach only the overlay and the toasts. The one exception is the
+4. **The keyboard does what the pointer can.** With a dialog, a sheet, an open header menu or select, or a menu in a
+   slot, Tab, Enter and every shortcut reach only the overlay and the toasts. The one exception is the
    title or box of an open header menu or select: it keeps focus, and Enter on it closes the list.
 5. **A click presses a control, and does not focus it.** No ring appears, and the next Tab carries on from the control you
    clicked. **So it does from a control that was disabled while it had focus.** There is one starting point at a time, the
@@ -102,11 +102,12 @@ iced gives it, and every arrow key.
 | Your overlay has | Escape |
 |---|---|
 | an escape message (`.escape(Escape { modal, menu })`) | publishes it |
-| no escape message, but a click-outside close message (`on_close_modals`, `on_close_menus`) | publishes the close message |
+| no escape message, but a click-outside close message (`on_close_modals`, or a menu slot's own) | publishes the close message |
 | neither, and it is an open header menu or select | asks for it to be closed: `MenuCloseRequested`, `on_open_change(false)` |
 | neither, and it is anything else | does nothing: the overlay's own close button is the way out |
 
-For a header menu and a select, `escape.menu` counts only where `on_close_menus` is set too.
+**`escape.menu` is for the two menu slots.** An `app_header` menu and a select ask for themselves; only the deprecated `on_close_menus`
+changes that, until it is removed in 0.82.0.
 
 An escape message lets an overlay close on Escape but **not** on a stray click outside, which is right for a destructive
 confirmation. A focused text field in a dialog takes the first Escape itself; the second closes the dialog.

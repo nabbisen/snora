@@ -29,30 +29,29 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 
 ### Changed
 
-- **`AppLayout::header_menu` and `AppLayout::context_menu` take the message that closes them** (RFC-165): `.context_menu(menu, Message::CloseMenu)`.
-  A press outside the menu, a touch outside it and Escape publish that message, and the page beneath is covered as a dialog covers it
-  (not drawn on, no key, no hover, no wheel). **Before,** a slot closed on nothing unless `on_close_menus` was also set, and left the page live
-  under it; **now** the message is a parameter, so it cannot be left out. **Where `escape.menu` is set,** Escape publishes it, as before;
-  a press publishes the slot's message. **With both slots filled** the context menu is the upper one: a press outside it, and Escape, publish its
-  message alone, one per press; Tab and the arrows do not reach the header's slot beneath it.
-- **A filled slot covers the page's open lists as a dialog does.** A header dropdown or a `select` left open beneath a `header_menu` or a
-  `context_menu` is not drawn, takes no key and asks nothing; it is still open for the application, and is drawn again, with focus where it was
-  (on an item or on its trigger), when the slot is emptied. A list open in the header's slot is covered by the context menu the same way.
-  **If you kept an empty `Space` in `header_menu` while a dropdown is open (the old wiring), delete that line:** the slot now hides the dropdown.
-- **A list of your own inside a slot closes first.** With a `select` open in a `header_menu` or `context_menu`, a press elsewhere, a touch and
-  Escape close the list only (also where `escape.menu` is set); the next press or Escape is the slot's message.
+- **`AppLayout::context_menu` and `AppLayout::header_menu` take the message that closes the menu (RFC-165).** Write
+  `.context_menu(menu, Message::CloseMenu)` where you wrote `.context_menu(menu)` and `.on_close_menus(Message::CloseMenu)`. A press or a
+  touch outside the menu publishes it, and so does Escape, or `escape.menu` where that is set. Before, without `on_close_menus` a press
+  outside went to the page and the menu stayed, and nothing told you so. The two public fields are `Option<(Node, Message)>`.
+- **A filled slot always covers the page:** no press, no key, no hover, no wheel. Before, it did so only with `on_close_menus` set. With both
+  slots filled the context menu is the upper one: a press outside it, or Escape, publishes its message alone, and the header's slot is
+  out of reach until it is closed.
+- **A list left open in the page is not drawn beneath a filled slot,** takes no key and asks nothing, as under a dialog. It is drawn again,
+  with focus where it was, when the slot is emptied. **If you set an empty `Space` in `header_menu` while a menu of `app_header` is open,
+  delete that line:** it now hides the menu. It has not been needed since 0.59.
 
 ### Fixed
 
-- **The trigger of an open list has its focus back when the dialog or sheet over it goes.** With a header menu open and focus on its trigger, a
-  dialog that opened and closed left focus nowhere until the list closed; the trigger now has it, with its ring.
+- **A select open inside a menu slot closes first.** A press elsewhere, a touch or Escape closes the list and does nothing else; the next is
+  the slot's. Before, a press on another control of the menu pressed that control and left the list open.
+- **The title or trigger of an open list has its focus back when a dialog or a sheet over it closes.** Before, nothing was focused until the
+  list closed.
 
 ### Deprecated
 
-- **`AppLayout::on_close_menus`, the setter and the field** (`#[deprecated(since = "0.79.0")]`; removed in 0.82.0). Every list in the page now asks
-  with its own message (`MenuAction::MenuCloseRequested`, a select's `on_open_change(false)`) and a slot has its message as a parameter. **Instead:**
-  answer the list's own message, and give each slot its message. Until it is removed it does for a list in the page what it did, and nothing for the
-  slots.
+- **`AppLayout::on_close_menus`, the setter and the field;** removed in 0.82.0. A menu in a slot has its message as a parameter. For
+  `app_header`'s menus answer `MenuAction::MenuCloseRequested`, and for a select `on_open_change(false)`. Until it is removed it does what
+  it did for a list that is open in the page, and nothing for the slots.
 
 ## [0.78.0] — 2026-12-29
 

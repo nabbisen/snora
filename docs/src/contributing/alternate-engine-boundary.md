@@ -25,7 +25,7 @@ to implement:
 | Capability | Notes |
 |---|---|
 | Compose base skeleton | header + (sidebar ∣ body) + footer row; respect `LayoutDirection` |
-| Stack overlays deterministically | layers 0–7 per the z-stack contract |
+| Stack overlays deterministically | layers 0–8 per the z-stack contract |
 | Capture pointer events on backdrop layers | click-to-close for menus and modals |
 | Resolve logical Start/End to physical sides | under LTR and RTL |
 | Keep each transient toast's time and publish its `on_dismiss` | For iced, `snora_interaction::ToastStack` does (0.70, RFC-148); another engine keeps its own. An engine on iced may use it, but `snora-interaction` is internal: its items can change in any minor |

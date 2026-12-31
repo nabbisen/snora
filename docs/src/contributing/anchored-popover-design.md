@@ -51,10 +51,11 @@ a widget reference would couple Snora to iced's layout phase in fragile ways.
 ### 3. Does popover need its own close sink?
 
 Yes — a new `on_close_popovers: Option<Message>` field on `AppLayout`.
-Popover dismiss semantics are distinct from menus (`on_close_menus`) and
-modals (`on_close_modals`). A popover may coexist with an open menu; the
-menu backdrop must not dismiss it. This adds a third close channel — a
-tradeoff against the current two-channel simplicity.
+Popover dismiss semantics are distinct from menus (each slot takes its own
+message) and modals (`on_close_modals`). A popover may coexist with an open
+menu; the menu backdrop must not dismiss it. If it is built, compare this
+with a message that the setter takes, as `context_menu(menu, on_close)`
+does: that one cannot be left out.
 
 ### 4. Modal or non-modal?
 
@@ -83,23 +84,24 @@ provided a `#[must_use]` `.popover()` builder ships in the same PR.
 
 ### 8. Layer assignment?
 
-Between context_menu (layer 3) and modal dim (layer 4), with its own
+Between context_menu and the modal dim, with its own
 transparent backdrop. If implemented, the full z-stack becomes:
 
 ```text
 0. skeleton
-1. menu backdrop          (on_close_menus)
+1. menu backdrop          (header_menu's message)
 2. header_menu
-3. context_menu
-4. popover backdrop       (on_close_popovers, transparent)
-5. popover content
-6. modal dim              (on_close_modals)
-7. dialog
-8. sheet
-9. toasts
+3. menu backdrop          (context_menu's message)
+4. context_menu
+5. popover backdrop       (on_close_popovers, transparent)
+6. popover content
+7. modal dim              (on_close_modals)
+8. dialog
+9. sheet
+10. toasts
 ```
 
-Modal state (layers 6–8) still dominates popover state.
+Modal state (layers 7–9) still dominates popover state.
 
 ## Proposed vocabulary (for reference, not adopted)
 

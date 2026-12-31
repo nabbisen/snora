@@ -71,6 +71,7 @@
 # Migrating
 
 - [Migrating between versions](guides/migrations.md)
+  - [0.78 → 0.79](guides/migration-0.78-to-0.79.md)
   - [0.77 → 0.78](guides/migration-0.77-to-0.78.md)
   - [0.76 → 0.77](guides/migration-0.76-to-0.77.md)
   - [0.75 → 0.76](guides/migration-0.75-to-0.76.md)
