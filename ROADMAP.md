@@ -34,11 +34,11 @@ These constrain what *can* be on the roadmap:
 
 - **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: the two menu slots take the message that closes them, and `on_close_menus` is deprecated.
   **On `main` since 2026-12-31.**
-- **[RFC-166](rfcs/proposed/166-a-dialog-can-be-hidden-under-a-sheet.md)** (proposed): a dialog is above a sheet and covers it, and each says in its call how it closes. **0.79 waits for it.**
-- **[RFC-167](rfcs/proposed/167-a-context-menu-near-the-edge-is-squeezed.md)** (proposed): snora places a context menu, whole and in the window. Measured first; 0.79 ships without it if no clean form is found.
-- **[RFC-168](rfcs/proposed/168-a-press-cannot-be-told-from-a-hover.md)** (proposed): on three presets, a press is seen apart from a hover. It does not hold the cut.
+- **[RFC-166](rfcs/accepted/166-a-dialog-can-be-hidden-under-a-sheet.md)**: a dialog is above a sheet and covers it, and each says in its call how it closes. **0.79 waits for it.**
+- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: snora places a context menu, whole and in the window. Measured first; 0.79 ships without it if no clean form is found.
+- **[RFC-168](rfcs/accepted/168-a-press-cannot-be-told-from-a-hover.md)**: on three presets, a press is seen apart from a hover. It does not hold the cut.
 
-The scope is the owner's, 2026-12-31. No work starts on a proposed RFC.
+The scope is the owner's, and all are accepted, 2026-12-31. RFC-166's Unit 1, RFC-167's Unit 0 and RFC-168's Unit 1 can go on side by side.
 
 ## Next
 

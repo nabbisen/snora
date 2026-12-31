@@ -1,6 +1,6 @@
 # RFC-167 — A context menu near the window's edge is squeezed into what is left
 
-**Status.** Proposed 2026-12-31 (architect).
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. Unit 1 waits for the owner's ruling on Unit 0.
 
 **Raised.** By 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
@@ -58,6 +58,6 @@ would be silent.** That is the reason to do it now or not lightly.
 - **Less is more:** the example's empty space goes. No setting is added.
 - **Safe:** it does not hold back RFC-166, and it is dropped before it is forced.
 
-## Question for the owner
+## Question for the owner, answered yes 2026-12-31
 
 - **Q-1.** Is this measured for 0.79, with R-2 as its condition? *Suggested: yes.*

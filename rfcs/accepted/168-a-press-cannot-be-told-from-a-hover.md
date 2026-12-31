@@ -1,6 +1,6 @@
 # RFC-168 — A press cannot be told from a hover on three presets
 
-**Status.** Proposed 2026-12-31 (architect).
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 1: `rfcs/handoffs/168-a-press-cannot-be-told-from-a-hover/unit1-handoff.md`.
 
 **Raised.** By the architect's backlog (found 2026-12-10 for two presets) and 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
@@ -46,6 +46,6 @@ darker, and `dark_aaa`'s `danger` 9.0:1, lighter. They must hold 7:1. The step i
 - **Predictable:** one rule for every control and preset.
 - **Less is more:** no new mark, no setting, no API. The look that changes is three presets' pressed state only.
 
-## Question for the owner
+## Question for the owner, answered yes 2026-12-31
 
 - **Q-1.** Are R-1 and R-2 accepted? *Suggested: yes.*

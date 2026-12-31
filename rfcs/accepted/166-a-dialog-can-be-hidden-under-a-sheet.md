@@ -1,6 +1,6 @@
 # RFC-166 — A dialog can be hidden under a sheet, and the keyboard still answers it
 
-**Status.** Proposed 2026-12-31 (architect).
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 1: `rfcs/handoffs/166-a-dialog-can-be-hidden-under-a-sheet/unit1-handoff.md`. Unit 2: `rfcs/handoffs/166-a-dialog-can-be-hidden-under-a-sheet/unit2-handoff.md`.
 
 **Raised.** By 0.79's scoping (2026-12-31), which drew a dialog and a sheet together. The scope is accepted by the owner the same day: "Accepted as recommended."
 
@@ -46,6 +46,9 @@ Without `on_close_modals`, neither Escape nor a click outside closes a dialog, a
 Each has its own dim, so that what is on top is seen.
 
 **R-2. The reader's place in the sheet is kept.** When the dialog goes, focus and scroll are as they were. A text input's caret comes back at the end of its text, as it does in the page: iced cannot say where it was.
+
+*Added at the handoff, 2026-12-31 (architect).* **The same holds for the dialog, and for whatever comes or goes beneath.** The prototype keeps the sheet's place when a dialog comes, but a dialog that stays while the sheet beneath it closes or opens
+loses its focus, and so do a dialog and a sheet when a menu slot beneath them is emptied (`scope079-evidence/place-of-each-layer.txt`). It is the same cause as F-2, so the rule is one: **a layer's place does not depend on which other layers are open.**
 
 **R-3. `dialog(dialog, closes)` and `sheet(sheet, closes)`,** where `closes` is one of three names:
 
@@ -104,7 +107,7 @@ caret differs. In the suites run, the tests that failed were those that hold the
 - **Less is more:** two settings and a type go, one type comes. One way to close every overlay.
 - **Predictable:** the order never depends on what came first.
 
-## Questions for the owner
+## Questions for the owner, both answered yes 2026-12-31
 
 - **Q-1.** Are R-1 to R-3 accepted? *Suggested: yes.*
 - **Q-2.** Are `on_close_modals` and `escape` removed at once, not deprecated first (R-4)? *Suggested: yes.* The scope proposal said "deprecated, and removed in 0.82"; that was wrong, for the reason in R-4.
