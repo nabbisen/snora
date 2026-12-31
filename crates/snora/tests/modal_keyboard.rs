@@ -576,17 +576,26 @@ fn a_sheet_covers_the_page_from_the_keyboard() {
     }
 }
 
-/// **Q-4: Tab goes dialog, sheet, then toasts**: the order of the layers.
+/// **Q-4: Tab goes dialog, then toasts** (RFC-166 R-1): the sheet beneath a dialog is covered as the page is, so it is not in the order.
 #[test]
-fn tab_order_is_dialog_then_sheet_then_toasts() {
+fn tab_order_is_dialog_then_toasts_and_the_sheet_beneath_is_skipped() {
     let mut rig = Rig::new(window(
         Scene::buttons().with_dialog().with_sheet().with_toast(),
     ));
-    let published = tab_enter(&mut rig, 3);
     assert_eq!(
-        published,
-        vec![Msg::DialogOk, Msg::SheetOk, Msg::ToastDismiss],
-        "Tab order"
+        rig.targets().len(),
+        2,
+        "the dialog's control and the toast's: the sheet beneath the dialog is covered, as the page is"
+    );
+    let published = tab_enter(&mut rig, 6);
+    assert_eq!(
+        &published[..2],
+        &[Msg::DialogOk, Msg::ToastDismiss],
+        "Tab order: the dialog, then the toast"
+    );
+    assert!(
+        !published.contains(&Msg::SheetOk),
+        "Tab reached the sheet beneath the dialog and Enter pressed it: {published:?}"
     );
 }
 

@@ -771,14 +771,14 @@ fn bytes_of(c: Color) -> [u8; 3] {
 #[test]
 fn the_z_stack_is_drawn_and_pressed_in_order() {
     let top_down: [(&str, Layers, Color); 5] = [
-        ("sheet", ALL, RED),
+        ("dialog", ALL, GREEN),
         (
-            "dialog",
+            "sheet",
             Layers {
-                sheet: false,
+                dialog: false,
                 ..ALL
             },
-            GREEN,
+            RED,
         ),
         (
             "context menu",
@@ -891,44 +891,65 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
             drawn.iter().zip(want).all(|(a, b)| a.abs_diff(b) <= 1),
             "path {path_index}: the context menu under a dialog is drawn {drawn:?}, dimmed 44 % it is {want:?}"
         );
-        // A toast is above the sheet: over the sheet's panel at the bottom end, it answers, and nothing under it does.
-        let toast_card = Rig::new(on_both_paths(|| stacked(ALL)).remove(path_index).1)
+        // A toast is above the sheet: over the sheet's panel at the bottom end, it answers, and nothing under it does. With a dialog
+        // open too (RFC-166: the dialog is above the sheet, and the sheet is dimmed by the dialog's own dim) the toast is above that dim as
+        // well: undimmed, and a click on it reaches nothing beneath.
+        let sheet_on_top = Layers {
+            dialog: false,
+            ..ALL
+        };
+        let toast_card = Rig::new(on_both_paths(|| stacked(sheet_on_top)).remove(path_index).1)
             .container_bounds("snora-toast-7")
             .expect("the toast's card");
         let on_toast = toast_card.center();
-        let mut with = Rig::new(on_both_paths(|| stacked(ALL)).remove(path_index).1);
-        let mut without = Rig::new(
-            on_both_paths(|| {
-                stacked(Layers {
-                    toast: false,
-                    ..ALL
+        for (what, layers, beneath, answers) in [
+            (
+                "a sheet",
+                sheet_on_top,
+                bytes_of(RED),
+                Msg::Pressed("sheet"),
+            ),
+            (
+                "a sheet under a dialog's dim",
+                ALL,
+                bytes_of(Color::from_rgb(RED.r * 0.56, RED.g * 0.56, RED.b * 0.56)),
+                Msg::CloseModals,
+            ),
+        ] {
+            let mut with = Rig::new(on_both_paths(|| stacked(layers)).remove(path_index).1);
+            let mut without = Rig::new(
+                on_both_paths(|| {
+                    stacked(Layers {
+                        toast: false,
+                        ..layers
+                    })
                 })
-            })
-            .remove(path_index)
-            .1,
-        );
-        assert_eq!(
-            pixel_at(&without.frame(), on_toast),
-            bytes_of(RED),
-            "path {path_index}: premise: the sheet is under the toast's place"
-        );
-        assert_ne!(
-            pixel_at(&with.frame(), on_toast),
-            bytes_of(RED),
-            "path {path_index}: the sheet is drawn over the toast"
-        );
-        with.click_at(on_toast);
-        assert_eq!(
-            with.messages,
-            Vec::<Msg>::new(),
-            "path {path_index}: a click on the toast reached something under it"
-        );
-        without.click_at(on_toast);
-        assert_eq!(
-            without.messages,
-            vec![Msg::Pressed("sheet")],
-            "path {path_index}: premise: the sheet answers there without the toast"
-        );
+                .remove(path_index)
+                .1,
+            );
+            let seen = pixel_at(&without.frame(), on_toast);
+            assert!(
+                seen.iter().zip(beneath).all(|(a, b)| a.abs_diff(b) <= 1),
+                "path {path_index}: premise: {what} is under the toast's place ({seen:?}, expected {beneath:?})"
+            );
+            assert_ne!(
+                pixel_at(&with.frame(), on_toast),
+                seen,
+                "path {path_index}: {what} is drawn over the toast"
+            );
+            with.click_at(on_toast);
+            assert_eq!(
+                with.messages,
+                Vec::<Msg>::new(),
+                "path {path_index}: a click on the toast reached something under it ({what})"
+            );
+            without.click_at(on_toast);
+            assert_eq!(
+                without.messages,
+                vec![answers],
+                "path {path_index}: premise: {what} answers there without the toast"
+            );
+        }
     }
 }
 

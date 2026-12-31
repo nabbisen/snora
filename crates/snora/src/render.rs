@@ -16,9 +16,11 @@
 //! 3. menu backdrop     — the same for context_menu; it covers header_menu
 //! 4. context_menu      — floating menu at click point
 //! 5. modal backdrop    — 44%-dim mouse_area, dispatches on_close_modals
-//! 6. dialog            — centered; token-styled card via `design::render`
-//! 7. sheet             — edge-anchored panel, size per SheetSize
-//! 8. toasts            — stacked at the configured ToastPosition (RTL-aware),
+//! 6. sheet             — edge-anchored panel, size per SheetSize
+//! 7. dialog's own dim  — the same dim again, **only with a sheet open too**:
+//!                        it dims the sheet beneath the dialog
+//! 8. dialog            — centered; token-styled card via `design::render`
+//! 9. toasts            — stacked at the configured ToastPosition (RTL-aware),
 //!                        newest toast closest to the anchor edge
 //! ```
 //!
@@ -26,9 +28,17 @@
 //! [overlay interaction semantics](https://nabbisen.github.io/snora/reference/overlay-interaction-semantics.html)
 //! reference page for the normative behavioral rules.
 //!
-//! Layers 1–7 are conditional on the corresponding `AppLayout` fields
-//! being populated. Layer 8 is always there, so that the toast stack keeps
-//! its state; with an empty queue it draws nothing and has no identifier.
+//! **The order is page, sheet, dialog, toasts** (RFC-166): a dialog is above a
+//! sheet and covers it as it covers the page, so a question asked in a dialog is
+//! never under the panel it is about.
+//!
+//! **Every layer from 1 to 8 is built whether or not its field is populated.**
+//! A layer that is not open is an empty element: it draws nothing, takes no press
+//! and is no Tab stop. iced keeps a widget's state (focus, scroll, a caret) by its
+//! place in the stack, so a layer that was pushed only when open would move every
+//! layer above it when one beneath came or went, and the reader would lose their
+//! place. Layer 9 is always there, so that the toast stack keeps its state; with an
+//! empty queue it draws nothing and has no identifier.
 //!
 //! # Graceful degradation
 //!
@@ -63,10 +73,10 @@ use crate::toast::{ToastStyle, render_toasts};
 pub(crate) struct ChromeStyle {
     /// Fill for the modal-backdrop layer (layer 5). Includes alpha.
     pub(crate) dim: DimFill,
-    /// Card wrapper for the dialog layer (layer 6). `None` renders
+    /// Card wrapper for the dialog layer (layer 8). `None` renders
     /// `dialog.content` centered with no card at all.
     pub(crate) dialog_card: Option<DialogCardStyle>,
-    /// How the toast layer (layer 8) sizes and colors itself
+    /// How the toast layer (layer 9) sizes and colors itself
     /// (RFC-104). The engine renders toasts itself, so without this the
     /// `design` path could not reach them at all: `ChromeStyle` carried
     /// only the dim and the dialog card.
@@ -263,94 +273,134 @@ where
     } else {
         skeleton.beneath_menus(menu_cover, layout.escape.menu.clone())
     };
-    let mut layers = stack![skeleton];
+    let layers = stack![skeleton];
 
     // -----------------------------------------------------------------
     // Layers 1-4 — light overlays (menus), each slot with a backdrop of its own.
     // -----------------------------------------------------------------
     // A press outside a slot's menu publishes the slot's message, and Escape does (the backdrop's own answer) unless the application set
     // an escape message for menus, which the menu's layer answers first (RFC-116 R-2), inside the `Inert`, so it is silent while a modal
-    // covers the menu. The layers are built either way.
-    if let Some((header_menu, on_close)) = layout.header_menu {
-        layers = layers.push(Inert::new(transparent_backdrop(on_close), header_inert));
-        let content = Inert::new(
-            OnEscape::maybe(header_menu, layout.escape.menu.clone()),
-            header_inert,
+    // covers the menu.
+    //
+    // **Every layer from here to the dialog is built whether or not it is open** (RFC-166 R-2): iced keeps a widget's state (its focus, its
+    // scroll, a caret) by its place in the stack, so a layer that is pushed only when present moves every layer above it when one below comes
+    // or goes. An absent layer is an empty element, which draws nothing, takes no press and is no Tab stop.
+    let (header_backdrop, header_content) = match layout.header_menu {
+        Some((header_menu, on_close)) => {
+            let content = Inert::new(
+                OnEscape::maybe(header_menu, layout.escape.menu.clone()),
+                header_inert,
+            )
+            .right_to_left(rtl);
+            // A list of the application's own inside the slot closes first (RFC-165): a press elsewhere and Escape are the list's ask, and the
+            // next is the slot's. A slot that is itself covered (by a modal, or the header's by the context menu) is not offered a list.
+            (
+                Inert::new(transparent_backdrop(on_close), header_inert).into(),
+                if header_inert {
+                    content.into()
+                } else {
+                    content.beneath_menus(None, None).into()
+                },
+            )
+        }
+        None => (absent(), absent()),
+    };
+    let (context_backdrop, context_content) = match layout.context_menu {
+        Some((context_menu, on_close)) => {
+            let content = Inert::new(
+                OnEscape::maybe(context_menu, layout.escape.menu.clone()),
+                context_inert,
+            )
+            .right_to_left(rtl);
+            (
+                Inert::new(transparent_backdrop(on_close), context_inert).into(),
+                if context_inert {
+                    content.into()
+                } else {
+                    content.beneath_menus(None, None).into()
+                },
+            )
+        }
+        None => (absent(), absent()),
+    };
+    let mut layers = layers
+        .push(header_backdrop)
+        .push(header_content)
+        .push(context_backdrop)
+        .push(context_content);
+
+    // -----------------------------------------------------------------
+    // Layers 5-8 — modals: a dim, the sheet, the dialog's own dim, the dialog.
+    // -----------------------------------------------------------------
+    // **The order is page, sheet, dialog** (RFC-166 R-1): a question asked in a dialog while a sheet is open is above the sheet, and covers
+    // it as it covers the page (pointer, hover, wheel, keyboard and its open lists), so that nobody answers a question they cannot see. Each
+    // has a dim of its own, so that what is on top is seen. With both open the one message `on_close_modals` there is answers for the
+    // upper dim (the dialog's); the sheet, covered, is silent.
+    //
+    // A dialog and a sheet are layers of their own for where focus goes after a removal (RFC-120): the group is never wider than the layer,
+    // so a control removed in a dialog never hands focus to the page. Escape on the overlay's own layer (RFC-116 R-2): the overlay's escape
+    // message if one is set; otherwise nothing here, and the dim's own answer (its click-outside message) is reached.
+    let both = layout.dialog.is_some() && layout.sheet.is_some();
+    let dim_of = |on_close: &Option<Message>| -> Element<'a, Message> {
+        match on_close {
+            Some(on_close) => dim_backdrop(on_close.clone(), style.dim),
+            // No click-to-close requested: still paint the dim to signal "this is modal", but don't capture clicks.
+            None => dim_without_capture(style.dim),
+        }
+    };
+    let first_dim = if has_modal {
+        dim_of(&layout.on_close_modals)
+    } else {
+        absent()
+    };
+    let sheet_layer: Element<'a, Message> = match layout.sheet {
+        Some(sheet) => {
+            let content = Inert::new(
+                OnEscape::maybe(
+                    render_sheet(sheet, layout.direction, style.sheet),
+                    layout.escape.modal.clone(),
+                ),
+                both,
+            )
+            .right_to_left(rtl);
+            // Under the dialog the sheet is covered, and a list left open in it is not drawn, takes no key and asks nothing (RFC-165's rule for
+            // a slot under a modal); it is drawn again when the dialog goes.
+            if both {
+                content.into()
+            } else {
+                content.beneath_menus(None, None).into()
+            }
+        }
+        None => absent(),
+    };
+    let second_dim = if both {
+        dim_of(&layout.on_close_modals)
+    } else {
+        absent()
+    };
+    let dialog_layer: Element<'a, Message> = match layout.dialog {
+        Some(dialog) => Inert::new(
+            OnEscape::maybe(
+                render_dialog(dialog, style.dialog_card.as_ref(), style.sheet),
+                layout.escape.modal.clone(),
+            ),
+            false,
         )
-        .right_to_left(rtl);
-        // A list of the application's own inside the slot closes first (RFC-165): a press elsewhere and Escape are the list's ask, and the
-        // next is the slot's. A slot that is itself covered (by a modal, or the header's by the context menu) is not offered a list.
-        layers = layers.push(if header_inert {
-            content
-        } else {
-            content.beneath_menus(None, None)
-        });
-    }
-    if let Some((context_menu, on_close)) = layout.context_menu {
-        layers = layers.push(Inert::new(transparent_backdrop(on_close), context_inert));
-        let content = Inert::new(
-            OnEscape::maybe(context_menu, layout.escape.menu.clone()),
-            context_inert,
-        )
-        .right_to_left(rtl);
-        layers = layers.push(if context_inert {
-            content
-        } else {
-            content.beneath_menus(None, None)
-        });
-    }
+        .right_to_left(rtl)
+        // A list in the card asks with its own message, and a press on the dim is the list's before it is the dialog's
+        // (RFC-164 F-1): `on_close_menus` does not reach under a dialog.
+        .beneath_menus(None, None)
+        .into(),
+        None => absent(),
+    };
+    layers = layers
+        .push(first_dim)
+        .push(sheet_layer)
+        .push(second_dim)
+        .push(dialog_layer);
 
     // -----------------------------------------------------------------
-    // Layers 6-7 — modals.
-    // -----------------------------------------------------------------
-    if has_modal {
-        if let Some(on_close) = layout.on_close_modals {
-            layers = layers.push(dim_backdrop(on_close, style.dim));
-        } else {
-            // No click-to-close requested — still paint the dim to signal
-            // "this is modal", but don't capture clicks.
-            layers = layers.push(dim_without_capture(style.dim));
-        }
-
-        // A dialog and a sheet are layers of their own for where focus goes
-        // after a removal (RFC-120): the group is never wider than the layer,
-        // so a control removed in a dialog never hands focus to the page.
-        // Never inert: nothing covers them.
-        // Escape on the overlay's own layer (RFC-116 R-2): the overlay's escape
-        // message if one is set; otherwise nothing here, and the backdrop's own
-        // answer (its click-outside message) is reached.
-        if let Some(dialog) = layout.dialog {
-            layers = layers.push(
-                Inert::new(
-                    OnEscape::maybe(
-                        render_dialog(dialog, style.dialog_card.as_ref(), style.sheet),
-                        layout.escape.modal.clone(),
-                    ),
-                    false,
-                )
-                .right_to_left(rtl)
-                // A list in the card asks with its own message, and a press on the dim is the list's before it is the dialog's
-                // (RFC-164 F-1): `on_close_menus` does not reach under a dialog.
-                .beneath_menus(None, None),
-            );
-        }
-        if let Some(sheet) = layout.sheet {
-            layers = layers.push(
-                Inert::new(
-                    OnEscape::maybe(
-                        render_sheet(sheet, layout.direction, style.sheet),
-                        layout.escape.modal.clone(),
-                    ),
-                    false,
-                )
-                .right_to_left(rtl)
-                .beneath_menus(None, None),
-            );
-        }
-    }
-
-    // -----------------------------------------------------------------
-    // Layer 8 — toasts.
+    // Layer 9 — toasts.
     // -----------------------------------------------------------------
     // **Above a stack of their own, not the last of the stack above** (0.69):
     // iced keeps a widget's state by its place, and the layers beneath come and
@@ -535,6 +585,12 @@ where
 // -----------------------------------------------------------------------
 // Backdrops.
 // -----------------------------------------------------------------------
+
+/// A layer that is not open: nothing is drawn, nothing takes a press, and it is no Tab stop. It stands in the layer's place so that the layers
+/// above it keep theirs (RFC-166 R-2).
+fn absent<'a, Message: 'a>() -> Element<'a, Message> {
+    space().into()
+}
 
 /// A full-window, fully transparent click target. Used above the skeleton
 /// and below menus so that any click outside an open menu dismisses it.

@@ -1177,3 +1177,8 @@ fn a_toast_over_a_sheet_and_a_dialog_takes_the_click() {
         );
     }
 }
+
+// RFC-166: a dialog above a sheet, and a layer keeps its place.
+#[cfg(feature = "design")]
+#[path = "covered_pointer/dialog_over_sheet.rs"]
+mod dialog_over_sheet;

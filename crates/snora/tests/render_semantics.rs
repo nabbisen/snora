@@ -669,16 +669,13 @@ fn outside_click_on_menu_emits_close_menus() {
     );
 }
 
-/// When both dialog and sheet are present, both render and both contain
-/// interactive content.
+/// When both dialog and sheet are present, both render, the dialog is reachable, and the sheet beneath it is covered.
 ///
-/// Verifies Law 3 (RFC-011-E): dialog+sheet coexistence is supported.
-/// The sheet (layer 7) is above the dialog (layer 6); both wrap their
-/// content in `opaque` (RFC-084), so each captures clicks within its own
-/// area regardless of which is on top. We verify the sheet content is
-/// findable and clickable in this coexistence layout specifically.
+/// Verifies Law 3 (RFC-011-E, RFC-166 R-1): dialog+sheet coexistence is supported, and the dialog is the upper one. The sheet's content
+/// is drawn and findable, and a click aimed at it is the dialog's dim's (`CloseModals`), not the sheet's: the sheet is covered as the page
+/// is. The dialog's own button is pressed.
 #[test]
-fn dialog_and_sheet_coexist_sheet_content_reachable() {
+fn dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("Dialog btn", Msg::DialogOk));
     let sheet: Sheet<Element<Msg>, Msg> =
         Sheet::new(btn("Sheet action", Msg::SheetAction)).at(SheetEdge::Bottom);
@@ -689,36 +686,48 @@ fn dialog_and_sheet_coexist_sheet_content_reachable() {
     let element = render(layout);
 
     let mut ui = simulator(element);
-    // Sheet content must be findable (sheet is topmost modal surface).
+    // The sheet's content is drawn: findable in the tree.
     ui.find("Sheet action")
         .expect("sheet content must be findable when both dialog and sheet are present");
-    ui.click("Sheet action")
-        .expect("sheet action button should be clickable");
+    ui.click("Dialog btn")
+        .expect("the dialog's button should be clickable");
     let msgs: Vec<Msg> = ui.into_messages().collect();
+    assert_eq!(
+        msgs,
+        vec![Msg::DialogOk],
+        "the dialog's button press must produce DialogOk in the coexistence layout"
+    );
 
-    assert!(
-        msgs.contains(&Msg::SheetAction),
-        "sheet button click must produce SheetAction in coexistence layout; got {msgs:?}",
+    let layout = AppLayout::new(btn("body", Msg::BodyPressed))
+        .dialog(Dialog::new(btn("Dialog btn", Msg::DialogOk)))
+        .sheet(Sheet::new(btn("Sheet action", Msg::SheetAction)).at(SheetEdge::Bottom))
+        .on_close_modals(Msg::CloseModals);
+    let mut ui = simulator(render(layout));
+    ui.click("Sheet action")
+        .expect("sheet action button should be findable");
+    let msgs: Vec<Msg> = ui.into_messages().collect();
+    assert_eq!(
+        msgs,
+        vec![Msg::CloseModals],
+        "a click aimed at the sheet under a dialog is the dialog's dim's, and does not press the sheet"
     );
 }
 
-/// Dialog (layer 6) and sheet (layer 7) actually overlap here — unlike
-/// [`dialog_and_sheet_coexist_sheet_content_reachable`], whose centered
+/// Dialog (layer 8) and sheet (layer 6) actually overlap here — unlike
+/// [`dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered`], whose centered
 /// dialog and bottom-edge sheet never occupy the same screen space and
-/// so cannot distinguish push order between the two (RFC-094 Unit 1's
-/// own finding: that test proves both are reachable, not that layer 7
-/// paints over layer 6).
+/// so cannot distinguish the order of the two.
 ///
 /// A near-full-height sheet (`SheetSize::Ratio(1.0)`, `SheetEdge::Bottom`
 /// — the sheet's own `Length::Fill` width plus a spacer portion of 1 vs.
 /// the sheet's 100, see `render.rs`'s `portions`) covers the dialog's
-/// own button location. The sheet's opaque surface, pushed after the
-/// dialog's in `render_with_style`, must intercept a click aimed at the
-/// dialog before it reaches the button beneath it — this is the
-/// **order** claim itself, not a consequence of one, RFC-094's z-stack
-/// row can name again once this exists.
+/// own button location. The dialog's surface, pushed after the sheet's
+/// in `render_with_style`, must intercept the click aimed at its button
+/// before the sheet beneath it does — this is the **order** claim itself,
+/// not a consequence of one (RFC-166 R-1: the order is page, sheet,
+/// dialog).
 #[test]
-fn sheet_renders_above_dialog_when_both_overlap() {
+fn dialog_renders_above_sheet_when_both_overlap() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("Dialog btn", Msg::DialogOk));
     let sheet: Sheet<Element<Msg>, Msg> = Sheet::new(btn("Sheet action", Msg::SheetAction))
         .at(SheetEdge::Bottom)
@@ -730,17 +739,15 @@ fn sheet_renders_above_dialog_when_both_overlap() {
     let element = render(layout);
 
     let mut ui = simulator(element);
-    ui.click("Dialog btn").expect(
-        "dialog button must still be findable in the tree, even though \
-         the overlapping sheet covers it",
-    );
+    ui.click("Dialog btn")
+        .expect("dialog button must be findable in the tree");
     let msgs: Vec<Msg> = ui.into_messages().collect();
 
-    assert!(
-        !msgs.contains(&Msg::DialogOk),
-        "a click aimed at the dialog, where an overlapping sheet also \
-         renders, must be captured by the sheet (pushed after the \
-         dialog) rather than reaching the dialog's own button; got {msgs:?}",
+    assert_eq!(
+        msgs,
+        vec![Msg::DialogOk],
+        "a click aimed at the dialog, where an overlapping sheet also renders, must reach the dialog's own button (the dialog is above \
+         the sheet); got {msgs:?}",
     );
 }
 
