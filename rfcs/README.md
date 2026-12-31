@@ -227,8 +227,9 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-
-_(none)_
+| 166 | [A dialog can be hidden under a sheet, and the keyboard still answers it](./proposed/166-a-dialog-can-be-hidden-under-a-sheet.md) | 0.79 — a dialog is above a sheet and covers it, and each says in its call how it closes; 0.79 waits for it |
+| 167 | [A context menu near the window's edge is squeezed into what is left](./proposed/167-a-context-menu-near-the-edge-is-squeezed.md) | 0.79 if its Unit 0 finds a clean form — snora places a context menu whole in the window, for the pointer and the keyboard alike |
+| 168 | [A press cannot be told from a hover on three presets](./proposed/168-a-press-cannot-be-told-from-a-hover.md) | 0.79, not holding the cut — pressed differs visibly from hovered |
 
 ## Archive
 
