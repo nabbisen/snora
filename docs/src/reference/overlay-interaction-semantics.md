@@ -32,7 +32,7 @@ populated. Layer 8 is always evaluated but emits nothing when the toast
 queue is empty. It is composed above layers 0–7 as a whole, so that a menu or a
 modal coming or going does not rebuild the toasts.
 
-**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (6) against sheet (7), `sheet_renders_above_dialog_when_both_overlap`; sheet (7) against the modal dim (5), `sheet_content_button_reachable`; toast (8) against modal state (5–7), `toast_dismiss_reachable_above_modal`; a menu slot (1–4) against the modal dim (5), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. In `menu_overlay/slots.rs`, `with_both_slots_filled_the_context_menu_is_the_upper_one` holds which slot is above, and `a_list_open_in_the_page_is_not_drawn_beneath_a_slot` that a covered list is not drawn. **Not held:** the full 0–8 sequence as one ordered whole. A test of the whole sequence would compare a constant with itself, because every push in `render_with_style` is guarded by a presence condition and none by a reordering one.
+**Held by:** four tests, in `crates/snora/tests/render_semantics.rs`, each of which fails if the two layers it names are pushed the other way round: dialog (8) against sheet (6), `dialog_renders_above_sheet_when_both_overlap`; sheet (6) against the modal dim (5), `sheet_content_button_reachable`; toast (9) against modal state (5–8), `toast_dismiss_reachable_above_modal`; a menu slot (1–4) against the modal dim (5), `menu_and_modal_together_menu_is_dominated_but_dialog_still_works`. In `menu_overlay/slots.rs`, `with_both_slots_filled_the_context_menu_is_the_upper_one` holds which slot is above, and `a_list_open_in_the_page_is_not_drawn_beneath_a_slot` that a covered list is not drawn. **Not held:** the full 0–8 sequence as one ordered whole. A test of the whole sequence would compare a constant with itself, because every push in `render_with_style` is guarded by a presence condition and none by a reordering one.
 
 ### Law 2 — Menus are lightweight and below modal state
 
@@ -49,7 +49,7 @@ If both `dialog` and `sheet` are present, both render and the sheet is above
 the dialog. This is supported (the z-stack guarantees it), but it is
 documented as **advanced**. Prefer one modal surface at a time.
 
-**Held by:** `dialog_and_sheet_coexist_sheet_content_reachable` (`render_semantics.rs`): with a dialog and a sheet both open, the sheet's button is findable and its click produces `SheetAction`, so both render; and `sheet_renders_above_dialog_when_both_overlap`, the test of Law 1's dialog and sheet boundary: a click aimed at the dialog's button, where the sheet covers it, is captured by the sheet and never reaches `DialogOk`, so the sheet is above the dialog.
+**Held by:** `dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered` (`render_semantics.rs`): with a dialog and a sheet both open, the dialog's button is pressed, the sheet's button is findable, and a click aimed at it is the dim's and never produces `SheetAction`; and `dialog_renders_above_sheet_when_both_overlap`, the test of Law 1's dialog and sheet boundary: a click aimed at the dialog's button, where the sheet lies beneath it, reaches `DialogOk`, so the dialog is above the sheet.
 
 ### Law 4 — One close message per overlay class
 
