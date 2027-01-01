@@ -28,6 +28,12 @@ To use Tab for something else, take it in the widget that has focus, and give th
 
 *Not known: whether a Wayland system sends Tab while a word is being composed (Japanese input, say).*
 
+## Scrolling
+
+Page Up, Page Down, Home and End scroll snora's own surfaces. **They do not scroll a `scrollable` of your own:** iced 0.14's answers no
+key. Text in one that has no control near it cannot be read from the keyboard
+([what to do](accessibility.md#what-snora-does-not-provide)).
+
 ## Shortcuts
 
 snora installs no subscription. **The shortcuts are yours to ask for,** from the same data your widgets get:

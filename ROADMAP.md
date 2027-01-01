@@ -55,6 +55,7 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 | Wanted | Trigger |
 |---|---|
 | A caption role (about 12 px) and a monospace role in the typography tokens (apimokka, 2026-12-15, the first to raise it; not asked for) | a second team needs them |
+| A toast that leaves a dialog's question in sight (0.80 scope, 2027-01-01). At 480 × 640 px and 200 % text, an error toast covers the question and half of the first button until it is closed. Its × is in reach, and it stands aside when the keyboard is on the button. At 800 × 600 px it covers neither | an adopter reports it, or supports windows that small at large text |
 | Type-ahead in menus, and arrow keys in the tab bar (RFC-116 L-10, L-11) | an adopter asks |
 | A header that leaves the page more room in a very small window (0.77 scope; owner, 2026-12-24). At 320 × 480 px and 200 % text, a header of four menus and two buttons, with a side bar and a footer, leaves the page 6 px of height; in the windows measured at 480 px wide and more it keeps 97 px or more | an adopter supports windows under 480 px wide at large text |
 | A tab bar for very many tabs, which keeps each in reach when they are taller than the window together (RFC-159; owner, 2026-12-24). 20 short names fit at 200 % text in 480 × 640 px | an adopter needs more tabs than fit |

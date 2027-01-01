@@ -30,6 +30,11 @@ page it links to.
   [Position on assistive technology](../contributing/semantic-accessibility.md#position-on-assistive-technology).
 - **No keyboard access for iced's own controls.** iced 0.14's `button`, `checkbox`, `slider` and the rest are not focus
   targets. Use snora's ([Form controls](form-controls.md)).
+- **No scrolling of your own `scrollable` from the keyboard.** iced 0.14's `scrollable` answers the wheel and the pointer, and no
+  key. snora scrolls its own surfaces (a dialog, a sheet, the side bar, a menu, a toast) with Page Up, Page Down, Home and End, and
+  Tab brings each **control** in any scroll area into view. **Text in a scroll area of yours, with no control near it, is out of
+  the keyboard's reach,** and WCAG 2.1.1 is not met there. Until snora answers these keys for it, give the `scrollable` an `id`,
+  route the keys from `iced::keyboard::listen()`, and scroll it with `iced::widget::operation::scroll_by`.
 - **No first focus in a dialog.** Tab inside an open modal goes round through the modal and the toasts only, but where focus
   *starts* is your application's to set ([Overlays](overlays.md#where-focus-starts-in-a-dialog)).
 - **WCAG 2.4.11 (focus not obscured) is not claimed in full.** A menu can still cover a focused control, and toasts stand aside

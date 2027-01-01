@@ -85,8 +85,11 @@ of yours; do not paint a second card inside it. See [Token-derived engine surfac
 separates only by a shadow can vanish: the high-contrast presets draw none. Give it a border.
 
 **A dialog that does not fit scrolls,** on both paths. It is never taller than the window, and Tab brings each
-control into view. Page Up, Page Down, Home and End scroll it when nothing in it uses those keys. **To keep the buttons in view while
-a long text scrolls,** put the text in a `scrollable` of limited height, and the buttons after it.
+control into view. Page Up, Page Down, Home and End scroll it when nothing in it uses those keys.
+
+**Let snora do the scrolling where the dialog holds a long text.** A `scrollable` of your own around the text keeps the buttons in
+view, but **the keyboard cannot scroll it,** so a reader without a pointer reaches "Agree" and cannot read the rest
+([why](accessibility.md#what-snora-does-not-provide)).
 
 ## Sheet
 

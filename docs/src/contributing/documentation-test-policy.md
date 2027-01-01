@@ -132,13 +132,13 @@ are two streams.
 
 | Crate | Full run + `no_run` | `ignore` |
 |---|---|---|
-| `snora-core` | 27 | 0 |
+| `snora-core` | 26 | 0 |
 | `snora-design` | 16 | 0 |
 | `snora-style` | 7 | 1 |
 | `snora-interaction` | 1 | 0 |
 | `snora-widgets` | 15 | 0 |
 | `snora` | 21 | 1 |
-| **Total** | **87** | **2** |
+| **Total** | **86** | **2** |
 
 Update the table when a doc-test is added, removed, promoted or newly ignored.
 
