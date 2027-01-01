@@ -1174,13 +1174,14 @@ mod audit {
     fn a_page_control_is_out_of_reach_under_a_sheet() {
         let layout = || {
             snora::render(
-                snora::AppLayout::new(row_of(&["page"]))
-                    .sheet(snora::Sheet::new(
+                snora::AppLayout::new(row_of(&["page"])).sheet(
+                    snora::Sheet::new(
                         snora::control(text("sheet"), snora::LayoutDirection::Ltr)
                             .on_press(Msg("sheet"))
                             .into(),
-                    ))
-                    .on_close_modals(Msg("close")),
+                    ),
+                    snora::Closes::OutsideOrEscape(Msg("close")),
+                ),
             )
         };
         let mut rig = Rig::new(layout());

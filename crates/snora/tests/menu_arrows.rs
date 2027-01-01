@@ -284,13 +284,14 @@ impl Scene {
             )]);
         }
         if self.dialog {
-            l = l
-                .dialog(snora::Dialog::new(
+            l = l.dialog(
+                snora::Dialog::new(
                     snora::control(text("OK"), snora::LayoutDirection::Ltr)
                         .on_press(Msg::Page)
                         .into(),
-                ))
-                .on_close_modals(Msg::Close);
+                ),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            );
         }
         snora::render(l)
     }
@@ -1434,13 +1435,14 @@ fn own_menu(context: bool, dialog: bool) -> Element<'static, Msg> {
         l.header_menu(items(), Msg::Close)
     };
     if dialog {
-        l = l
-            .dialog(snora::Dialog::new(
+        l = l.dialog(
+            snora::Dialog::new(
                 snora::control(text("OK"), snora::LayoutDirection::Ltr)
                     .on_press(Msg::Page)
                     .into(),
-            ))
-            .on_close_modals(Msg::Close);
+            ),
+            snora::Closes::OutsideOrEscape(Msg::Close),
+        );
     }
     snora::render(l)
 }

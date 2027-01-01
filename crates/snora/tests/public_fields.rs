@@ -16,7 +16,7 @@
 //! a field renamed together with this file, and a field that is readable but no longer set by its builder in some case other
 //! than the one built here.
 #![allow(deprecated)] // `on_close_menus` is deprecated (RFC-165); this file holds what it still does until it is removed
-use snora::keyboard::{Escape, Shortcuts};
+use snora::keyboard::Shortcuts;
 use snora::{
     AppLayout, Dialog, LayoutDirection, Sheet, SheetEdge, SheetSize, Toast, ToastIntent,
     ToastPosition,
@@ -26,7 +26,6 @@ use snora::{
 enum Msg {
     CloseMenus,
     CloseModals,
-    Escaped,
     Dismiss(u64),
 }
 
@@ -41,11 +40,15 @@ fn every_public_field_is_readable_through_snora() {
         .footer("footer")
         .header_menu("header menu", Msg::CloseMenus)
         .context_menu("context menu", Msg::CloseMenus)
-        .dialog(Dialog::new("dialog"))
+        .dialog(
+            Dialog::new("dialog"),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        )
         .sheet(
             Sheet::new("sheet")
                 .at(SheetEdge::End)
                 .with_size(SheetSize::Half),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
         )
         .toasts(vec![Toast::new(
             7,
@@ -58,12 +61,7 @@ fn every_public_field_is_readable_through_snora() {
         .toast_marks(true)
         .direction(LayoutDirection::Rtl)
         .on_close_menus(Msg::CloseMenus)
-        .on_close_modals(Msg::CloseModals)
-        .shortcuts(Shortcuts::new())
-        .escape(Escape {
-            modal: Some(Msg::Escaped),
-            menu: None,
-        });
+        .shortcuts(Shortcuts::new());
 
     assert_eq!(layout.body, "body");
     assert_eq!(layout.header, Some("header"));
@@ -71,8 +69,17 @@ fn every_public_field_is_readable_through_snora() {
     assert_eq!(layout.footer, Some("footer"));
     assert_eq!(layout.header_menu, Some(("header menu", Msg::CloseMenus)));
     assert_eq!(layout.context_menu, Some(("context menu", Msg::CloseMenus)));
-    assert_eq!(layout.dialog.as_ref().map(|d| d.content), Some("dialog"));
-    assert_eq!(layout.sheet.as_ref().map(|s| s.content), Some("sheet"));
+    assert_eq!(
+        layout
+            .dialog
+            .as_ref()
+            .map(|(d, closes)| (d.content, closes)),
+        Some(("dialog", &snora::Closes::OutsideOrEscape(Msg::CloseModals)))
+    );
+    assert_eq!(
+        layout.sheet.as_ref().map(|(s, closes)| (s.content, closes)),
+        Some(("sheet", &snora::Closes::OutsideOrEscape(Msg::CloseModals)))
+    );
     assert_eq!(layout.toasts.len(), 1);
     let toast = &layout.toasts[0];
     assert_eq!(
@@ -95,12 +102,7 @@ fn every_public_field_is_readable_through_snora() {
     assert!(layout.toast_marks);
     assert_eq!(layout.direction, LayoutDirection::Rtl);
     assert_eq!(layout.on_close_menus, Some(Msg::CloseMenus));
-    assert_eq!(layout.on_close_modals, Some(Msg::CloseModals));
     assert!(layout.shortcuts.is_some());
-    assert_eq!(
-        (&layout.escape.modal, &layout.escape.menu),
-        (&Some(Msg::Escaped), &None)
-    );
 
     // `Dialog` and `Sheet`, on their own.
     let dialog: Dialog<&str, Msg> = Dialog::new("are you sure?");

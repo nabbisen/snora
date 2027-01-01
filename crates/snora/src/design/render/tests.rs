@@ -359,8 +359,7 @@ fn dialog_card_identifier_resolves_to_the_card_not_the_window() {
     let dialog: Dialog<Element<'_, Msg>, Msg> =
         Dialog::new(iced::widget::text("dialog content").into());
     let layout = AppLayout::new(iced::widget::text("body").into())
-        .dialog(dialog)
-        .on_close_modals(Msg::Noop);
+        .dialog(dialog, crate::Closes::OutsideOrEscape(Msg::Noop));
 
     let element = render(layout, &tokens);
     let mut sim = Simulator::with_size(iced_test::core::Settings::default(), window_size, element);
@@ -424,8 +423,7 @@ fn responsive_render_keeps_the_design_chrome() {
             let dialog: Dialog<Element<'_, Msg>, Msg> =
                 Dialog::new(iced::widget::text("dialog content").into());
             AppLayout::new(iced::widget::text("body").into())
-                .dialog(dialog)
-                .on_close_modals(Msg::Noop)
+                .dialog(dialog, crate::Closes::OutsideOrEscape(Msg::Noop))
         },
         &tokens,
     );

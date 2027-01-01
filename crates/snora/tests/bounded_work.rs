@@ -382,11 +382,16 @@ fn laying_out_every_surface_plus_toasts_is_linear_in_the_toasts() {
                         snora::LayoutDirection::Ltr,
                     ))
                     .footer(iced::widget::text("footer").into())
-                    .dialog(snora::Dialog::new(iced::widget::text("dialog").into()))
-                    .sheet(snora::Sheet::new(iced::widget::text("sheet").into()))
+                    .dialog(
+                        snora::Dialog::new(iced::widget::text("dialog").into()),
+                        snora::Closes::OutsideOrEscape(Msg::Go),
+                    )
+                    .sheet(
+                        snora::Sheet::new(iced::widget::text("sheet").into()),
+                        snora::Closes::OutsideOrEscape(Msg::Go),
+                    )
                     .toasts(toasts)
-                    .on_close_menus(Msg::Go)
-                    .on_close_modals(Msg::Go),
+                    .on_close_menus(Msg::Go),
             )
         })
     };

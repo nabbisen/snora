@@ -238,9 +238,12 @@ fn page(kind: Kind, banner: u32) -> Element<'static, Msg> {
 }
 
 fn with_dialog(kind: Kind, open: bool) -> Element<'static, Msg> {
-    let mut layout = AppLayout::new(list(kind, 0)).on_close_modals(Msg::Close);
+    let mut layout = AppLayout::new(list(kind, 0));
     if open {
-        layout = layout.dialog(Dialog::new(item(Kind::Control, 200)));
+        layout = layout.dialog(
+            Dialog::new(item(Kind::Control, 200)),
+            snora::Closes::OutsideOrEscape(Msg::Close),
+        );
     }
     snora::render(layout)
 }
@@ -311,11 +314,10 @@ fn focus_moved_without_the_pointer_is_scrolled_into_view() {
                 .height(200)
                 .width(300)
                 .into();
-        let mut rig = Rig::new(snora::render(
-            AppLayout::new(text("page").into())
-                .on_close_modals(Msg::Close)
-                .dialog(Dialog::new(inside)),
-        ));
+        let mut rig = Rig::new(snora::render(AppLayout::new(text("page").into()).dialog(
+            Dialog::new(inside),
+            snora::Closes::OutsideOrEscape(Msg::Close),
+        )));
         focus(&mut rig, 30);
         rig.redraw();
         check("inside a dialog's scrollable", shown(&mut rig, reach));
@@ -1222,9 +1224,12 @@ fn shaped(shape: Shape, ids: &[u32], chips: bool, dialog: bool) -> Element<'stat
             .into()
         }
     };
-    let mut layout = AppLayout::new(body).on_close_modals(Msg::Close);
+    let mut layout = AppLayout::new(body);
     if dialog {
-        layout = layout.dialog(Dialog::new(item(Kind::Control, 200)));
+        layout = layout.dialog(
+            Dialog::new(item(Kind::Control, 200)),
+            snora::Closes::OutsideOrEscape(Msg::Close),
+        );
     }
     snora::render(layout)
 }
@@ -1549,11 +1554,10 @@ fn a_control_in_a_sheets_scrollable_is_shown() {
     .width(Length::Fill)
     .height(Length::Fill)
     .into();
-    let mut rig = Rig::new(snora::render(
-        AppLayout::new(text("page").into())
-            .on_close_modals(Msg::Close)
-            .sheet(Sheet::new(inside)),
-    ));
+    let mut rig = Rig::new(snora::render(AppLayout::new(text("page").into()).sheet(
+        Sheet::new(inside),
+        snora::Closes::OutsideOrEscape(Msg::Close),
+    )));
     focus(&mut rig, 30);
     rig.redraw();
     let seen = focused(&mut rig).expect("focused");

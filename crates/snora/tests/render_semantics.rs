@@ -130,16 +130,15 @@ fn body_button_reachable_without_overlays() {
     assert_eq!(msgs, vec![Msg::BodyPressed]);
 }
 
-/// Outside click on a modal dim backdrop emits `on_close_modals`.
+/// Outside click on a modal dim backdrop emits the dialog's `Closes` message.
 ///
 /// Verifies: layer 5 (modal backdrop with click sink) is installed when a
-/// dialog is present and `on_close_modals` is wired.
+/// dialog is present and its `Closes` is `OutsideOrEscape`.
 #[test]
 fn outside_click_on_modal_emits_close_modals() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(dialog)
-        .on_close_modals(Msg::CloseModals);
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -162,8 +161,7 @@ fn outside_click_on_modal_emits_close_modals() {
 fn dialog_content_button_reachable() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(center(btn("OK", Msg::DialogOk)).into());
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(dialog)
-        .on_close_modals(Msg::CloseModals);
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -183,7 +181,7 @@ fn dialog_content_button_reachable() {
 /// Before the fix: `render_dialog` wraps content in `center(...)` with no
 /// `opaque`, so a click that the content itself does not capture falls
 /// through the dialog layer to the modal backdrop beneath it and fires
-/// `on_close_modals` — a click on the dialog's own body dismisses it.
+/// `Closes::OutsideOrEscape` — a click on the dialog's own body dismisses it.
 ///
 /// Verifies Law 8 ("pointer blocking — yes"): the dialog is part of what
 /// pointer input must not fall through, not just the backdrop.
@@ -192,8 +190,7 @@ fn dialog_click_does_not_dismiss_modal() {
     let content: Element<Msg> = container(text("Are you sure…")).padding(80).into();
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(content);
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(dialog)
-        .on_close_modals(Msg::CloseModals);
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -209,7 +206,7 @@ fn dialog_click_does_not_dismiss_modal() {
     );
 }
 
-/// When `on_close_modals` is `None`, outside click produces no dismiss message.
+/// When a dialog is `Closes::FromInside`, outside click produces no dismiss message.
 ///
 /// Verifies Law 5 (RFC-011-E): missing close sink omits the backdrop click
 /// capture but still renders the content. The dialog remains visible (its
@@ -217,8 +214,9 @@ fn dialog_click_does_not_dismiss_modal() {
 #[test]
 fn no_close_sink_means_no_dismiss_but_content_renders() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
-    let layout = AppLayout::new(btn("body", Msg::BodyPressed)).dialog(dialog);
-    // on_close_modals intentionally absent.
+    let layout =
+        AppLayout::new(btn("body", Msg::BodyPressed)).dialog(dialog, snora::Closes::FromInside);
+    // `Closes::FromInside`: nothing closes it.
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -234,14 +232,15 @@ fn no_close_sink_means_no_dismiss_but_content_renders() {
 
     // Dialog content still renders.
     let rebuild: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
-    let layout2 = AppLayout::new(btn("body", Msg::BodyPressed)).dialog(rebuild);
+    let layout2 =
+        AppLayout::new(btn("body", Msg::BodyPressed)).dialog(rebuild, snora::Closes::FromInside);
     let element2 = render(layout2);
     let mut ui2 = simulator(element2);
     ui2.find("OK")
         .expect("dialog content should still be renderable with no close sink");
 }
 
-/// A modal with no `on_close_modals` sink must still block pointer input
+/// A modal that is `Closes::FromInside` must still block pointer input
 /// from reaching content beneath it (RFC-084 F-02 / Law 8).
 ///
 /// Before the fix: `dim_without_capture` is a plain `container(space())` —
@@ -259,8 +258,8 @@ fn modal_with_no_close_sink_still_blocks_pointer_at_dim() {
         .on_press(Msg::BodyPressed)
         .into();
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
-    let layout = AppLayout::new(body).dialog(dialog);
-    // on_close_modals intentionally absent.
+    let layout = AppLayout::new(body).dialog(dialog, snora::Closes::FromInside);
+    // `Closes::FromInside`: nothing closes it.
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -307,9 +306,8 @@ fn modal_dim_with_close_sink_blocks_wheel_scroll() {
         .on_scroll(|_delta| Msg::BodyPressed)
         .into();
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
-    let layout = AppLayout::new(body)
-        .dialog(dialog)
-        .on_close_modals(Msg::CloseModals);
+    let layout =
+        AppLayout::new(body).dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -348,8 +346,8 @@ fn modal_with_no_close_sink_also_blocks_wheel_scroll() {
         .on_scroll(|_delta| Msg::BodyPressed)
         .into();
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
-    let layout = AppLayout::new(body).dialog(dialog);
-    // on_close_modals intentionally absent.
+    let layout = AppLayout::new(body).dialog(dialog, snora::Closes::FromInside);
+    // `Closes::FromInside`: nothing closes it.
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -415,8 +413,7 @@ fn toast_dismiss_reachable_above_modal() {
     );
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("OK", Msg::DialogOk));
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(dialog)
-        .on_close_modals(Msg::CloseModals)
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals))
         .toasts(vec![toast]);
     let element = render(layout);
 
@@ -441,8 +438,7 @@ fn sheet_content_button_reachable() {
     let sheet: Sheet<Element<Msg>, Msg> =
         Sheet::new(btn("Sheet action", Msg::SheetAction)).at(SheetEdge::Bottom);
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .sheet(sheet)
-        .on_close_modals(Msg::CloseModals);
+        .sheet(sheet, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -458,7 +454,7 @@ fn sheet_content_button_reachable() {
 }
 
 /// **G16 (A3-023): a click in a sheet's body reaches neither the dim nor the page.** A sheet of text and empty space (no control
-/// anywhere in it), with `on_close_modals` wired, over a page that is one big press target: a click inside the sheet publishes
+/// anywhere in it), with `Closes::OutsideOrEscape`, over a page that is one big press target: a click inside the sheet publishes
 /// no `CloseModals` and no `BodyPressed`. (Only the `opaque` wrapper keeps a sheet's own empty area from being the dim.)
 /// Premise: a click above the sheet, on the dim, does publish `CloseModals`, so the sink is live.
 #[test]
@@ -474,11 +470,7 @@ fn a_click_in_a_sheets_body_reaches_neither_the_dim_nor_the_page() {
         let sheet: Sheet<Element<Msg>, Msg> = Sheet::new(content)
             .at(SheetEdge::Bottom)
             .with_size(SheetSize::Ratio(0.5));
-        render(
-            AppLayout::new(page)
-                .sheet(sheet)
-                .on_close_modals(Msg::CloseModals),
-        )
+        render(AppLayout::new(page).sheet(sheet, snora::Closes::OutsideOrEscape(Msg::CloseModals)))
     };
     let click = |at: Point| -> Vec<Msg> {
         let mut ui = simulator(build());
@@ -517,9 +509,8 @@ fn sheet_end_edge_reachable_under_rtl() {
     let sheet: Sheet<Element<Msg>, Msg> =
         Sheet::new(btn("RTL Sheet", Msg::SheetAction)).at(SheetEdge::End);
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .sheet(sheet)
-        .direction(LayoutDirection::Rtl)
-        .on_close_modals(Msg::CloseModals);
+        .sheet(sheet, snora::Closes::OutsideOrEscape(Msg::CloseModals))
+        .direction(LayoutDirection::Rtl);
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -680,9 +671,8 @@ fn dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered() {
     let sheet: Sheet<Element<Msg>, Msg> =
         Sheet::new(btn("Sheet action", Msg::SheetAction)).at(SheetEdge::Bottom);
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(dialog)
-        .sheet(sheet)
-        .on_close_modals(Msg::CloseModals);
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals))
+        .sheet(sheet, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -699,9 +689,14 @@ fn dialog_and_sheet_coexist_the_dialog_is_reachable_and_the_sheet_is_covered() {
     );
 
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(Dialog::new(btn("Dialog btn", Msg::DialogOk)))
-        .sheet(Sheet::new(btn("Sheet action", Msg::SheetAction)).at(SheetEdge::Bottom))
-        .on_close_modals(Msg::CloseModals);
+        .dialog(
+            Dialog::new(btn("Dialog btn", Msg::DialogOk)),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        )
+        .sheet(
+            Sheet::new(btn("Sheet action", Msg::SheetAction)).at(SheetEdge::Bottom),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        );
     let mut ui = simulator(render(layout));
     ui.click("Sheet action")
         .expect("sheet action button should be findable");
@@ -733,9 +728,8 @@ fn dialog_renders_above_sheet_when_both_overlap() {
         .at(SheetEdge::Bottom)
         .with_size(SheetSize::Ratio(1.0));
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
-        .dialog(dialog)
-        .sheet(sheet)
-        .on_close_modals(Msg::CloseModals);
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals))
+        .sheet(sheet, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -773,8 +767,7 @@ fn menu_and_modal_together_menu_is_dominated_but_dialog_still_works() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(btn("Dialog btn", Msg::DialogOk));
     let layout = AppLayout::new(btn("body", Msg::BodyPressed))
         .header_menu(menu_el, Msg::CloseMenus)
-        .dialog(dialog)
-        .on_close_modals(Msg::CloseModals);
+        .dialog(dialog, snora::Closes::OutsideOrEscape(Msg::CloseModals));
     let element = render(layout);
 
     let mut ui = simulator(element);
@@ -800,8 +793,10 @@ fn menu_and_modal_together_menu_is_dominated_but_dialog_still_works() {
     let element = render(
         AppLayout::new(btn("body", Msg::BodyPressed))
             .header_menu(btn("File item", Msg::MenuItem), Msg::CloseMenus)
-            .dialog(Dialog::new(btn("Dialog btn", Msg::DialogOk)))
-            .on_close_modals(Msg::CloseModals),
+            .dialog(
+                Dialog::new(btn("Dialog btn", Msg::DialogOk)),
+                snora::Closes::OutsideOrEscape(Msg::CloseModals),
+            ),
     );
     let mut ui = simulator(element);
     ui.click("Dialog btn")

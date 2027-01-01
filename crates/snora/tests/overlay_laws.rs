@@ -56,11 +56,11 @@ fn the_dim_is_44_percent_with_and_without_a_close_message_on_the_engine_path() {
         "premise: the empty page pixel is white"
     );
 
-    let mut sinkless = Rig::new(snora::render(AppLayout::new(page()).dialog(dialog())));
+    let mut sinkless = Rig::new(snora::render(
+        AppLayout::new(page()).dialog(dialog(), snora::Closes::FromInside),
+    ));
     let mut sink = Rig::new(snora::render(
-        AppLayout::new(page())
-            .dialog(dialog())
-            .on_close_modals(Msg::CloseModals),
+        AppLayout::new(page()).dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals)),
     ));
     for (what, rig) in [
         ("no close message", &mut sinkless),
@@ -87,13 +87,11 @@ fn the_dim_is_44_percent_with_and_without_a_close_message_on_the_design_path() {
     );
 
     let mut sinkless = Rig::new(snora::design::render(
-        AppLayout::new(page()).dialog(dialog()),
+        AppLayout::new(page()).dialog(dialog(), snora::Closes::FromInside),
         t,
     ));
     let mut sink = Rig::new(snora::design::render(
-        AppLayout::new(page())
-            .dialog(dialog())
-            .on_close_modals(Msg::CloseModals),
+        AppLayout::new(page()).dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals)),
         t,
     ));
     for (what, rig) in [
@@ -142,7 +140,7 @@ fn dialog_card_failures(word: &'static str) -> Vec<String> {
         let t: &'static snora::design::Tokens = Box::leak(Box::new(tokens));
         let theme = snora::design::theme(t);
         let mut rig = Rig::new(snora::design::render(
-            AppLayout::new(page()).dialog(dialog_of(word)),
+            AppLayout::new(page()).dialog(dialog_of(word), snora::Closes::FromInside),
             t,
         ));
         let frame = rig.frame_scaled(&theme, S as f32);
@@ -280,7 +278,7 @@ fn a_dialog_is_centred_on_both_paths_and_both_directions() {
         for word in ["dialog", "d"] {
             for (path, element) in on_both_paths(move || {
                 AppLayout::new(page())
-                    .dialog(dialog_of(word))
+                    .dialog(dialog_of(word), snora::Closes::FromInside)
                     .direction(dir)
             }) {
                 let mut rig = Rig::new(element);
@@ -309,15 +307,15 @@ fn a_dialog_is_centred_on_both_paths_and_both_directions() {
 fn a_sheets_dim_is_a_dialogs_dim() {
     let sheet = || Sheet::new(text("sheet").into()).at(SheetEdge::Start);
     for close in [false, true] {
-        let with_close = move |l: Layout| {
+        let closes = move || {
             if close {
-                l.on_close_modals(Msg::CloseModals)
+                snora::Closes::OutsideOrEscape(Msg::CloseModals)
             } else {
-                l
+                snora::Closes::FromInside
             }
         };
-        let dialogs = on_both_paths(move || with_close(AppLayout::new(page()).dialog(dialog())));
-        let sheets = on_both_paths(move || with_close(AppLayout::new(page()).sheet(sheet())));
+        let dialogs = on_both_paths(move || AppLayout::new(page()).dialog(dialog(), closes()));
+        let sheets = on_both_paths(move || AppLayout::new(page()).sheet(sheet(), closes()));
         let bare = on_both_paths(|| AppLayout::new(page()));
         for (((path, d), (_, s)), (_, b)) in dialogs.into_iter().zip(sheets).zip(bare) {
             let (pd, ps, pb) = (
@@ -346,7 +344,7 @@ fn a_toast_is_drawn_above_the_dim_undimmed() {
     let under = on_both_paths(move || {
         AppLayout::new(page())
             .toasts(vec![toast()])
-            .dialog(dialog())
+            .dialog(dialog(), snora::Closes::FromInside)
     });
     for ((path, a), (_, u)) in alone.into_iter().zip(under) {
         let (mut a, mut u) = (Rig::new(a), Rig::new(u));
@@ -397,9 +395,12 @@ fn the_design_card_exists_only_with_a_dialog() {
     let t: &'static snora::design::Tokens = Box::leak(Box::new(snora::design::Tokens::light()));
     let render = |l: Layout| Rig::new(snora::design::render(l, t));
     let mut bare = render(AppLayout::new(page()));
-    let mut sheet_only =
-        render(AppLayout::new(page()).sheet(Sheet::new(text("sheet").into()).at(SheetEdge::Start)));
-    let mut dialog_only = render(AppLayout::new(page()).dialog(dialog()));
+    let mut sheet_only = render(AppLayout::new(page()).sheet(
+        Sheet::new(text("sheet").into()).at(SheetEdge::Start),
+        snora::Closes::FromInside,
+    ));
+    let mut dialog_only =
+        render(AppLayout::new(page()).dialog(dialog(), snora::Closes::FromInside));
     assert_eq!(
         bare.container_bounds("snora-dialog-card"),
         None,
@@ -454,11 +455,14 @@ fn the_two_render_paths_compose_the_same_elements() {
             "message",
             Msg::CloseModals,
         )])
-        .dialog(Dialog::new(
-            snora::control(text("dialog button"), snora::LayoutDirection::Ltr)
-                .on_press(Msg::CloseModals)
-                .into(),
-        ))
+        .dialog(
+            Dialog::new(
+                snora::control(text("dialog button"), snora::LayoutDirection::Ltr)
+                    .on_press(Msg::CloseModals)
+                    .into(),
+            ),
+            snora::Closes::FromInside,
+        )
     };
     let mut both = on_both_paths(layout).into_iter().map(|(_, e)| Rig::new(e));
     let (mut engine, mut design) = (both.next().unwrap(), both.next().unwrap());
@@ -527,10 +531,6 @@ fn a_layer_exists_only_when_its_field_is_populated() {
             "on_close_menus with no menu",
             Box::new(move || AppLayout::new(page_button()).on_close_menus(Msg::CloseModals)),
         ),
-        (
-            "on_close_modals with no modal",
-            Box::new(move || AppLayout::new(page_button()).on_close_modals(Msg::CloseModals)),
-        ),
     ];
     let populated: Vec<Maker> = vec![
         (
@@ -544,13 +544,17 @@ fn a_layer_exists_only_when_its_field_is_populated() {
         ),
         (
             "a dialog",
-            Box::new(move || AppLayout::new(page_button()).dialog(dialog())),
+            Box::new(move || {
+                AppLayout::new(page_button()).dialog(dialog(), snora::Closes::FromInside)
+            }),
         ),
         (
             "a sheet",
             Box::new(move || {
-                AppLayout::new(page_button())
-                    .sheet(Sheet::new(text("sheet").into()).at(SheetEdge::Start))
+                AppLayout::new(page_button()).sheet(
+                    Sheet::new(text("sheet").into()).at(SheetEdge::Start),
+                    snora::Closes::FromInside,
+                )
             }),
         ),
         (
@@ -701,8 +705,7 @@ fn stacked(l: Layers) -> Layout {
             .into()
     };
     let fixed = |name, c| slab(name, c, Length::Fixed(40.0), Length::Fixed(40.0));
-    let mut layout = AppLayout::new(slab("page", MAGENTA, Length::Fill, Length::Fill))
-        .on_close_modals(Msg::CloseModals);
+    let mut layout = AppLayout::new(slab("page", MAGENTA, Length::Fill, Length::Fill));
     if l.header_menu {
         layout = layout.header_menu(
             at(380.0, 300.0, fixed("header menu", YELLOW)),
@@ -716,18 +719,22 @@ fn stacked(l: Layers) -> Layout {
         );
     }
     if l.dialog {
-        layout = layout.dialog(Dialog::new(slab(
-            "dialog",
-            GREEN,
-            Length::Fixed(120.0),
-            Length::Fixed(80.0),
-        )));
+        layout = layout.dialog(
+            Dialog::new(slab(
+                "dialog",
+                GREEN,
+                Length::Fixed(120.0),
+                Length::Fixed(80.0),
+            )),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        );
     }
     if l.sheet {
         layout = layout.sheet(
             Sheet::new(slab("sheet", RED, Length::Fill, Length::Fill))
                 .at(SheetEdge::Bottom)
                 .with_size(snora::SheetSize::Half),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
         );
     }
     if l.toast {
@@ -855,12 +862,15 @@ fn the_z_stack_is_drawn_and_pressed_in_order() {
                     toast: false,
                     ..ALL
                 })
-                .dialog(Dialog::new(slab(
-                    "dialog",
-                    GREEN,
-                    Length::Fixed(20.0),
-                    Length::Fixed(20.0),
-                )))
+                .dialog(
+                    Dialog::new(slab(
+                        "dialog",
+                        GREEN,
+                        Length::Fixed(20.0),
+                        Length::Fixed(20.0),
+                    )),
+                    snora::Closes::FromInside,
+                )
             })
             .remove(path_index)
             .1,
@@ -1027,9 +1037,7 @@ fn the_menu_backdrop_draws_nothing_over_the_page() {
 #[test]
 fn the_engine_responsive_render_has_no_card_and_renders_dim() {
     let layout = || {
-        AppLayout::new(page())
-            .dialog(dialog())
-            .on_close_modals(Msg::CloseModals)
+        AppLayout::new(page()).dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals))
     };
     let mut through_render = Rig::new(snora::render(layout()));
     let mut through_responsive = Rig::new(snora::responsive_render(move |_| layout()));
@@ -1088,9 +1096,7 @@ fn the_design_responsive_render_keeps_the_card_and_the_token_dim() {
         ))
     };
     let layout = || {
-        AppLayout::new(page())
-            .dialog(dialog())
-            .on_close_modals(Msg::CloseModals)
+        AppLayout::new(page()).dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals))
     };
     let pixel = |frame: &[u8]| px(frame);
     let mut failures = Vec::new();

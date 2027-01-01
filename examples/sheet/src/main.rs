@@ -7,8 +7,11 @@
 //! * Every [`SheetSize`] variant — `OneThird` / `Half` / `TwoThirds`,
 //!   plus an arbitrary `Ratio` and a fixed `Pixels`.
 //!
-//! The sheet shares `AppLayout::on_close_modals` with dialogs — there is
-//! one close sink for both kinds of modal.
+//! A sheet says how it closes where it is shown (`Closes::OutsideOrEscape`
+//! here). **A question asked over a sheet** is a dialog above it: "Discard
+//! your changes?" closes by Escape only (`Closes::EscapeOnly`), so that a
+//! stray click on the dim cannot answer it. "Keep editing" closes the
+//! dialog and leaves the sheet, with the reader's place in it, where it was.
 //!
 //! Run with:
 //!
@@ -20,18 +23,26 @@ use iced::{
     Element, Length, Padding, Task,
     widget::{column, container, row, scrollable, space, text},
 };
-use snora::{AppLayout, LayoutDirection, Sheet, SheetEdge, SheetSize, render};
+use snora::{AppLayout, Closes, Dialog, LayoutDirection, Sheet, SheetEdge, SheetSize, render};
 
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
     Open(SheetEdge, SheetSize),
     SetDirection(LayoutDirection),
-    CloseModals,
+    CloseSheet,
+    /// "Discard…": ask before the sheet goes.
+    AskDiscard,
+    /// "Keep editing": the question goes, the sheet stays.
+    KeepEditing,
+    /// "Discard": the question and the sheet go.
+    Discard,
 }
 
 #[derive(Default)]
 pub(crate) struct App {
     open: Option<(SheetEdge, SheetSize)>,
+    /// "Discard your changes?" is asked, over the sheet.
+    asking: bool,
     direction: LayoutDirection,
 }
 
@@ -40,7 +51,13 @@ impl App {
         match msg {
             Message::Open(edge, size) => self.open = Some((edge, size)),
             Message::SetDirection(d) => self.direction = d,
-            Message::CloseModals => self.open = None,
+            Message::CloseSheet => self.open = None,
+            Message::AskDiscard => self.asking = true,
+            Message::KeepEditing => self.asking = false,
+            Message::Discard => {
+                self.asking = false;
+                self.open = None;
+            }
         }
         Task::none()
     }
@@ -134,16 +151,24 @@ impl App {
         )
         .height(Length::Fill);
 
-        let mut layout = AppLayout::new(body.into())
-            .direction(self.direction)
-            .on_close_modals(Message::CloseModals);
+        let mut layout = AppLayout::new(body.into()).direction(self.direction);
 
         if let Some((edge, size)) = self.open {
             layout = layout.sheet(
                 Sheet::new(sheet_content(self.direction, edge, size))
                     .at(edge)
                     .with_size(size),
+                // A click outside the sheet, and Escape, close it.
+                Closes::OutsideOrEscape(Message::CloseSheet),
             );
+            if self.asking {
+                // The question is above the sheet and covers it. Only Escape closes it, and
+                // that keeps the sheet: a stray click on the dim answers nothing.
+                layout = layout.dialog(
+                    Dialog::new(discard_question(self.direction)),
+                    Closes::EscapeOnly(Message::KeepEditing),
+                );
+            }
         }
 
         render(layout)
@@ -190,13 +215,33 @@ fn sheet_content(
             .size(13),
             space().height(Length::Fixed(12.0)),
             snora::control(text("Close from inside").size(13), direction)
-                .on_press(Message::CloseModals),
+                .on_press(Message::CloseSheet),
+            snora::control(text("Discard…").size(13), direction).on_press(Message::AskDiscard),
         ]
         .spacing(8),
     )
     .padding(Padding::from([20.0, 24.0]))
     .width(Length::Fill)
     .height(Length::Fill)
+    .into()
+}
+
+/// The question, a card of its own: the engine paints the dim and centers it.
+fn discard_question(direction: LayoutDirection) -> Element<'static, Message> {
+    container(
+        column![
+            text("Discard your changes?").size(18),
+            row![
+                snora::control(text("Keep editing").size(13), direction)
+                    .on_press(Message::KeepEditing),
+                snora::control(text("Discard").size(13), direction).on_press(Message::Discard),
+            ]
+            .spacing(8),
+        ]
+        .spacing(12),
+    )
+    .padding(24)
+    .style(container::rounded_box)
     .into()
 }
 

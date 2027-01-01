@@ -1390,11 +1390,10 @@ fn a_bare_control_on_the_dim_has_a_ring_under_3_to_1_in_exactly_the_recorded_the
         "Ferra",
     ];
     let bare = subject("a bare control on the dim", &["dialog"], || {
-        render(
-            snora::AppLayout::new(space().into()).dialog(snora::Dialog::new(
-                common::aaai_cases::glyph_label_engine(msg("dialog")),
-            )),
-        )
+        render(snora::AppLayout::new(space().into()).dialog(
+            snora::Dialog::new(common::aaai_cases::glyph_label_engine(msg("dialog"))),
+            snora::Closes::FromInside,
+        ))
     });
     let mut under = Vec::new();
     let mut clear = Vec::new();

@@ -212,7 +212,7 @@ impl<'a, Message> MenuAnchor<'a, Message> {
     }
 
     /// While the dropdown is open, a press outside it and Escape publish `ask()`, and go no further, **unless the application set a
-    /// message for it** (`on_close_menus`, `escape.menu`): that is published instead, as before (RFC-164 F-1, F-5).
+    /// message for it** (`on_close_menus`): that is published instead, as before (RFC-164 F-1, F-5).
     ///
     /// A press is the layer's to hand over, so that what stands above the page (a toast, a dialog's own layer) takes its own first: the
     /// anchor asks from where the cover answers, not from its overlay.

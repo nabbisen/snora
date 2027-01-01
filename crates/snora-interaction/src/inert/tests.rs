@@ -568,7 +568,7 @@ mod reach {
         // The cover is off where the layer is built without one (a modal above, in the engine).
         let layer = Inert::new(Element::new(anchor), inert);
         let layer = if cover {
-            layer.beneath_menus(Some(Msg::CloseMenu), None)
+            layer.beneath_menus(Some(Msg::CloseMenu))
         } else {
             layer
         };

@@ -291,7 +291,7 @@ fn with_dialog(
     let ok: Element<'static, Msg> = snora::control(text("OK"), snora::LayoutDirection::Ltr)
         .on_press(Msg::Press(999))
         .into();
-    snora::render(layout.dialog(Dialog::new(ok)))
+    snora::render(layout.dialog(Dialog::new(ok), snora::Closes::FromInside))
 }
 
 /// What Enter presses now: the item, or nothing.

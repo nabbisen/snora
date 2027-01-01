@@ -3,10 +3,9 @@
 //! **Shortcuts (RFC-116 R-2).** [`Shortcuts`], passed with
 //! [`AppLayout::shortcuts`](snora_core::AppLayout::shortcuts), is the one router for
 //! the keys that jump: `Ctrl/Cmd + 1…9`, next and previous tab, the breadcrumb's
-//! parent. [`Digits`] says where the digits go, and
-//! [`Escape`], passed with
-//! [`AppLayout::escape`](snora_core::AppLayout::escape), says what Escape does on each
-//! overlay. The rules and the bindings are in [`snora_core::shortcuts`].
+//! parent. [`Digits`] says where the digits go. The rules and the bindings are in
+//! [`snora_core::shortcuts`]. What Escape does on an overlay is said where the overlay is shown
+//! ([`Closes`](snora_core::Closes), and the message of a menu slot).
 //! **The macOS bindings follow Apple's conventions but have not been checked on
 //! a Mac.**
 //!
@@ -40,7 +39,7 @@
 //! Beyond those, Snora does not own application shortcut routing, but it provides
 //! small helpers for the patterns every multi-region application
 //! needs: cycling between frame-level zones, and (for a window that holds more than `render`) Tab. Escape on an overlay is
-//! `AppLayout::escape`, and an overlay of your own, outside `AppLayout`, writes
+//! the overlay's own message, and an overlay of your own, outside `AppLayout`, writes
 //! the three-line `match` itself. See
 //! [overlay interaction semantics](https://nabbisen.github.io/snora/reference/overlay-interaction-semantics.html)
 //! Laws 7 and 8 for the normative policy.
@@ -48,9 +47,7 @@
 use iced::keyboard::{Key, Modifiers, key::Named};
 use snora_core::focus::Cycle;
 
-pub use snora_core::{
-    Digits, Escape, Platform, ShortcutAction, ShortcutRoute, Shortcuts, TargetRole,
-};
+pub use snora_core::{Digits, Platform, ShortcutAction, ShortcutRoute, Shortcuts, TargetRole};
 
 /// Returns the [`Cycle`] direction for `F6` / `Shift+F6`, snora's recommended binding for
 /// frame-level zone navigation. Pass it to [`focus_zone`], which moves focus.

@@ -113,8 +113,10 @@ impl Path {
 
     fn rig(self, content: Element<'static, Msg>, d: LayoutDirection, window: Size) -> Rig<Msg> {
         let layout = AppLayout::new(text("page").into())
-            .dialog(Dialog::new(content))
-            .on_close_modals(Msg::Close)
+            .dialog(
+                Dialog::new(content),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            )
             .direction(d);
         if self.design {
             Rig::sized(snora::design::render(layout, &self.tokens()), window)

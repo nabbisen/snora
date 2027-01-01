@@ -61,10 +61,9 @@ fn identifiers_present_in_rendered_output() {
         .side_bar(el())
         .footer(el())
         .header_menu(el(), Msg::Noop)
-        .dialog(dialog)
-        .sheet(sheet)
-        .toasts(vec![toast])
-        .on_close_modals(Msg::Noop);
+        .dialog(dialog, crate::Closes::OutsideOrEscape(Msg::Noop))
+        .sheet(sheet, crate::Closes::OutsideOrEscape(Msg::Noop))
+        .toasts(vec![toast]);
 
     let element = crate::render::render(layout);
     let mut sim = simulator(element);
@@ -88,17 +87,17 @@ fn identifiers_present_in_rendered_output() {
     );
 }
 
-/// `dim_without_capture` (no `on_close_modals` wired) is a distinct code
+/// `dim_without_capture` (`Closes::FromInside`, nothing wired to a click) is a distinct code
 /// path from `dim_backdrop` — both must carry [`MODAL_DIM`]. The test
 /// above only exercises the click-capturing variant (since it sets
-/// `on_close_modals`); this one exercises the other, per the Handoff's
+/// `Closes::OutsideOrEscape`); this one exercises the other, per the Handoff's
 /// explicit instruction not to skip either dim variant "because they look
 /// alike."
 #[test]
 fn modal_dim_present_without_close_handler() {
     let dialog: Dialog<Element<Msg>, Msg> = Dialog::new(el());
-    let layout = AppLayout::new(el()).dialog(dialog);
-    // on_close_modals intentionally absent — triggers dim_without_capture.
+    let layout = AppLayout::new(el()).dialog(dialog, crate::Closes::FromInside);
+    // `Closes::FromInside` — triggers dim_without_capture.
 
     let element = crate::render::render(layout);
     let mut sim = simulator(element);

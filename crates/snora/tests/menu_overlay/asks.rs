@@ -77,8 +77,6 @@ enum Msg {
     Menu(MenuAction<u8, u8>),
     /// A shortcut of the application's that opens the File menu (what an application that ignores `MenuPressed` opens it with).
     OpenFile,
-    /// What the application set for Escape on a menu (`AppLayout::escape`).
-    EscapeMenu,
     Page,
     Toast,
     ListOpen(bool),
@@ -154,8 +152,6 @@ struct App {
     dialog_up: bool,
     /// Key events offered to the page's `Tap`.
     keys: Arc<AtomicUsize>,
-    /// `AppLayout::escape.menu` is set.
-    escape_menu: bool,
 }
 
 impl App {
@@ -177,7 +173,6 @@ impl App {
             menu_open: None,
             dialog_up: false,
             keys: Arc::default(),
-            escape_menu: false,
         }
     }
 
@@ -238,7 +233,6 @@ impl App {
             },
             Msg::Menu(MenuAction::MenuItemPressed { .. }) => self.menu_open = None,
             Msg::OpenFile => self.menu_open = Some(0),
-            Msg::EscapeMenu => {}
             Msg::ListOpen(false) if self.ignores_ask => {}
             Msg::ListOpen(open) => self.list_open = *open,
             Msg::List2Open(false) if self.ignores_ask2 => {}
@@ -302,15 +296,13 @@ impl App {
             ));
         }
         if self.dialog_up {
-            layout = layout
-                .dialog(Dialog::new(text("dialog").into()))
-                .on_close_modals(Msg::Modal);
+            layout = layout.dialog(
+                Dialog::new(text("dialog").into()),
+                snora::Closes::OutsideOrEscape(Msg::Modal),
+            );
         }
         if self.wired {
             layout = layout.on_close_menus(Msg::CloseMenus);
-        }
-        if self.escape_menu {
-            layout.escape.menu = Some(Msg::EscapeMenu);
         }
         if self.toast {
             layout = layout.toasts(vec![Toast::new(
@@ -323,11 +315,20 @@ impl App {
         }
         if self.modal_up {
             match self.place {
-                Place::Dialog => layout = layout.dialog(Dialog::new(select())),
-                Place::Sheet => layout = layout.sheet(Sheet::new(select())),
+                Place::Dialog => {
+                    layout = layout.dialog(
+                        Dialog::new(select()),
+                        snora::Closes::OutsideOrEscape(Msg::Modal),
+                    )
+                }
+                Place::Sheet => {
+                    layout = layout.sheet(
+                        Sheet::new(select()),
+                        snora::Closes::OutsideOrEscape(Msg::Modal),
+                    )
+                }
                 Place::Page => {}
             }
-            layout = layout.on_close_modals(Msg::Modal);
         }
         snora::render(layout)
     }
@@ -602,7 +603,7 @@ fn a_press_on_the_dim_closes_the_list_and_the_next_closes_the_modal() {
     }
 }
 
-/// Escape in a dialog closes the list, not the dialog, and the next one the dialog's own way (`escape.modal` is not set here, so the
+/// Escape in a dialog closes the list, not the dialog, and the next one the dialog's own way (`Closes::OutsideOrEscape` is the dialog's, so the
 /// dim's answer).
 #[test]
 fn escape_closes_the_list_in_a_dialog_and_the_modal_stays() {
@@ -1028,17 +1029,15 @@ fn a_header_menu_and_a_select_open_together_each_ask() {
     );
 }
 
-/// **`escape.menu` alone does not silence a list** (F-5, corrected after the first review): an application that sets it for its context
-/// menu still hears the list's own ask for Escape, for a header menu and for a select, round after round, and a reader with only the
-/// keyboard is not locked in: after **one unanswered Escape, Tab reaches the page** (the architect's `zz_kb.rs`).
+/// **A list whose application ignores its ask does not lock the keyboard reader in:** a header menu and a select hear the list's own ask
+/// for Escape, round after round, and after **one unanswered Escape, Tab reaches the page** (the architect's `zz_kb.rs`).
 #[test]
-fn escape_menu_alone_does_not_silence_a_list_and_the_keyboard_reader_is_not_locked_in() {
+fn an_ignored_ask_does_not_lock_the_keyboard_reader_in() {
     let at = header_places(false);
     // A header menu whose application ignores the ask.
-    let mut app = App::new(Place::Page, false)
+    let app = App::new(Place::Page, false)
         .with_header(Kind::Ignore)
         .menu_open(0);
-    app.escape_menu = true;
     let mut run = Run::new(app);
     for round in 0..3 {
         assert_eq!(
@@ -1056,8 +1055,7 @@ fn escape_menu_alone_does_not_silence_a_list_and_the_keyboard_reader_is_not_lock
     );
     // The same for a select, in a scene where the page's control is found before and after.
     let page = places(Place::Page, false).page_control;
-    let mut app = App::new(Place::Page, false).ignoring().open();
-    app.escape_menu = true;
+    let app = App::new(Place::Page, false).ignoring().open();
     let mut run = Run::new(app);
     let reaches = |run: &mut Run| {
         run.rig()
@@ -1073,21 +1071,6 @@ fn escape_menu_alone_does_not_silence_a_list_and_the_keyboard_reader_is_not_lock
         "select: Tab reaches the page after one Escape"
     );
     assert_eq!(run.escape().1, vec![Msg::ListOpen(false)], "and asks again");
-}
-
-/// **Together with `on_close_menus`, `escape.menu` goes first, as today** (F-5): Escape publishes it, and the list says nothing.
-#[test]
-fn with_on_close_menus_escape_menu_is_what_escape_publishes() {
-    let mut app = App::new(Place::Page, true)
-        .with_header(Kind::Ignore)
-        .menu_open(0);
-    app.escape_menu = true;
-    let mut run = Run::new(app);
-    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "header");
-    let mut app = App::new(Place::Page, true).open();
-    app.escape_menu = true;
-    let mut run = Run::new(app);
-    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "select");
 }
 
 // ---------------------------------------------------------------------------
@@ -1621,12 +1604,16 @@ mod dim {
         };
         match over {
             Some(Over::Dialog) => {
-                layout = layout
-                    .dialog(Dialog::new(card()))
-                    .on_close_modals(Msg::Modal)
+                layout = layout.dialog(
+                    Dialog::new(card()),
+                    snora::Closes::OutsideOrEscape(Msg::Modal),
+                )
             }
             Some(Over::Sheet) => {
-                layout = layout.sheet(Sheet::new(card())).on_close_modals(Msg::Modal)
+                layout = layout.sheet(
+                    Sheet::new(card()),
+                    snora::Closes::OutsideOrEscape(Msg::Modal),
+                )
             }
             None => {}
         }

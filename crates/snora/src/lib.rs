@@ -142,9 +142,9 @@
 
 // ---- Re-export the vocabulary from snora-core --------------------------
 pub use snora_core::{
-    AppLayout, BreadcrumbAction, Crumb, Dialog, Edge, Icon, LayoutDirection, Menu, MenuAction,
-    MenuItem, Sheet, SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast,
-    ToastIntent, ToastLifetime, ToastPosition,
+    AppLayout, BreadcrumbAction, Closes, Crumb, Dialog, Edge, Icon, LayoutDirection, Menu,
+    MenuAction, MenuItem, Sheet, SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction,
+    TabBar, Toast, ToastIntent, ToastLifetime, ToastPosition,
 };
 
 /// Zone-navigation vocabulary (RFC-060): [`focus::Cycle`] is the binding's direction, passed to

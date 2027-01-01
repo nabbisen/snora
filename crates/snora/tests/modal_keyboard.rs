@@ -8,7 +8,7 @@
 //! | nothing | unchanged |
 //! | a menu **with** its backdrop | cannot reach the page; **Escape closes the menu** |
 //! | a menu **without** a backdrop | reaches the page (unchanged) |
-//! | a dialog or sheet **with** `on_close_modals` | cannot reach beneath; **Escape closes it** |
+//! | a dialog or sheet `Closes::OutsideOrEscape` | cannot reach beneath; **Escape closes it** |
 //! | a dialog or sheet **without** it | cannot reach beneath; Escape is the application's |
 //! | toasts, in any case | reachable; Tab goes dialog, sheet, toasts |
 //!
@@ -208,6 +208,14 @@ fn window(scene: Scene) -> Element<'static, Msg> {
             layout = layout.context_menu(btn("Context item", Msg::MenuItem), Msg::CloseMenus);
         }
     }
+    // How a modal closes in this scene: a click outside and Escape, or from inside only.
+    let closes = || {
+        if scene.close_modals {
+            snora::Closes::OutsideOrEscape(Msg::CloseModals)
+        } else {
+            snora::Closes::FromInside
+        }
+    };
     if scene.dialog {
         let content: Element<'static, Msg> = if scene.dialog_input {
             column![
@@ -218,13 +226,10 @@ fn window(scene: Scene) -> Element<'static, Msg> {
         } else {
             btn("OK", Msg::DialogOk)
         };
-        layout = layout.dialog(Dialog::new(content));
+        layout = layout.dialog(Dialog::new(content), closes());
     }
     if scene.sheet {
-        layout = layout.sheet(Sheet::new(btn("Sheet OK", Msg::SheetOk)));
-    }
-    if (scene.dialog || scene.sheet) && scene.close_modals {
-        layout = layout.on_close_modals(Msg::CloseModals);
+        layout = layout.sheet(Sheet::new(btn("Sheet OK", Msg::SheetOk)), closes());
     }
     if scene.toast {
         layout = layout.toasts(vec![Toast::new(
@@ -628,7 +633,7 @@ fn escape_closes_the_modal_and_the_menu_beneath_it_stays_open() {
 /// message is nothing, and the status is `Ignored`, so the application's own
 /// Escape handling still sees it.
 #[test]
-fn escape_without_on_close_modals_publishes_nothing_and_is_ignored() {
+fn escape_from_inside_only_publishes_nothing_and_is_ignored() {
     let scene = Scene::buttons()
         .with_menu(Menu::WithBackdrop)
         .with_dialog()
@@ -1133,13 +1138,10 @@ fn a_covered_text_input_draws_no_caret_and_gets_it_back() {
 
 /// A window around `page` with a two-control dialog (OK, Cancel): for the tests that need more than one control to land on.
 fn two_control_dialog(page: Page) -> Element<'static, Msg> {
-    render(
-        AppLayout::new(body(page))
-            .dialog(Dialog::new(
-                column![btn("OK", Msg::DialogOk), btn("Cancel", Msg::CloseModals)].into(),
-            ))
-            .on_close_modals(Msg::CloseModals),
-    )
+    render(AppLayout::new(body(page)).dialog(
+        Dialog::new(column![btn("OK", Msg::DialogOk), btn("Cancel", Msg::CloseModals)].into()),
+        snora::Closes::OutsideOrEscape(Msg::CloseModals),
+    ))
 }
 
 /// **G1 (O-017, O-018, O-065): a dialog over a focused control sets focus aside at once, and the first Tab reaches the dialog's first

@@ -232,11 +232,10 @@ impl Scene {
                 .on_press(Msg::Other)
                 .into();
             layout = if self.sheet {
-                layout.sheet(Sheet::new(ok))
+                layout.sheet(Sheet::new(ok), snora::Closes::OutsideOrEscape(Msg::Other))
             } else {
-                layout.dialog(Dialog::new(ok))
-            }
-            .on_close_modals(Msg::Other);
+                layout.dialog(Dialog::new(ok), snora::Closes::OutsideOrEscape(Msg::Other))
+            };
         }
         snora::render(layout.shortcuts(shortcuts))
     }

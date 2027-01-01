@@ -38,7 +38,10 @@ impl App {
         let dialog: Dialog<Element<'_, Message>, Message> =
             Dialog::new(text("dialog").size(14).into());
         let tokens = Tokens::light();
-        render(AppLayout::new(body).dialog(dialog), &tokens)
+        render(
+            AppLayout::new(body).dialog(dialog, snora::Closes::FromInside),
+            &tokens,
+        )
     }
 }
 

@@ -50,10 +50,17 @@ match msg {
 fn layout(body: Element<'static, Message>) -> Element<'static, Message> {
 // ANCHOR: overlays_layout
 let layout = snora::AppLayout::new(body)
-    .on_close_modals(Message::CloseModals)   // a click outside, and Escape
+    // a click outside, and Escape
+    .dialog(
+        snora::Dialog::new(iced::widget::space().into()),
+        snora::Closes::OutsideOrEscape(Message::CloseModals),
+    )
     .context_menu(iced::widget::space().into(), Message::CloseMenus)
-    // Optional: Escape alone, for a modal that a stray click must not close.
-    .escape(snora::keyboard::Escape { modal: Some(Message::CancelDelete), menu: None });
+    // Escape alone, for a question that a stray click must not answer.
+    .sheet(
+        snora::Sheet::new(iced::widget::space().into()),
+        snora::Closes::EscapeOnly(Message::CancelDelete),
+    );
 // ANCHOR_END: overlays_layout
 snora::render(layout)
 }

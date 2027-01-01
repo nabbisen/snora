@@ -103,7 +103,7 @@ fn page_control() -> Element<'static, Msg> {
 fn with_dialog(open: bool) -> Element<'static, Msg> {
     let mut layout = AppLayout::new(page_control());
     if open {
-        layout = layout.dialog(Dialog::new(dialog_card()));
+        layout = layout.dialog(Dialog::new(dialog_card()), snora::Closes::FromInside);
     }
     snora::render(layout)
 }
@@ -113,7 +113,9 @@ fn with_sheet() -> Element<'static, Msg> {
     let side = snora::control(text("Side"), snora::LayoutDirection::Ltr)
         .on_press(Msg::Side)
         .id("side");
-    snora::render(AppLayout::new(page_control()).sheet(Sheet::new(side.into())))
+    snora::render(
+        AppLayout::new(page_control()).sheet(Sheet::new(side.into()), snora::Closes::FromInside),
+    )
 }
 
 fn focused(rig: &mut Rig<Msg>) -> Vec<usize> {

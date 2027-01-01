@@ -25,7 +25,8 @@ fn my_floating_menu(point: iced::Point) -> Element<'static, Message> {
 fn close(body: Element<'static, Message>) -> Element<'static, Message> {
 // ANCHOR: overlays_close
 let layout = AppLayout::new(body)
-    .on_close_modals(Message::CloseModals)   // dialog / sheet
+    // a dialog and a sheet say how they close in the call that shows them
+    .dialog(snora::Dialog::new(my_card_element()), snora::Closes::OutsideOrEscape(Message::CloseModals))
     // a context or header menu is given its close message with it
     .context_menu(my_floating_menu(iced::Point::ORIGIN), Message::CloseMenus);
 // ANCHOR_END: overlays_close
@@ -35,11 +36,10 @@ snora::render(layout)
 #[rustfmt::skip]
 fn dialog(body: Element<'static, Message>) -> Element<'static, Message> {
 // ANCHOR: overlays_dialog
-use snora::{AppLayout, Dialog};
+use snora::{AppLayout, Closes, Dialog};
 
 let layout = AppLayout::new(body)
-    .dialog(Dialog::new(my_card_element()))
-    .on_close_modals(Message::CloseModals);
+    .dialog(Dialog::new(my_card_element()), Closes::OutsideOrEscape(Message::CloseModals));
 // ANCHOR_END: overlays_dialog
 snora::render(layout)
 }
@@ -47,15 +47,14 @@ snora::render(layout)
 #[rustfmt::skip]
 fn sheet(body: Element<'static, Message>) -> Element<'static, Message> {
 // ANCHOR: overlays_sheet
-use snora::{AppLayout, Sheet, SheetEdge, SheetSize};
+use snora::{AppLayout, Closes, Sheet, SheetEdge, SheetSize};
 
 let sheet = Sheet::new(my_drawer_content())
     .at(SheetEdge::Bottom)
     .with_size(SheetSize::Half);
 
 let layout = AppLayout::new(body)
-    .sheet(sheet)
-    .on_close_modals(Message::CloseModals);
+    .sheet(sheet, Closes::OutsideOrEscape(Message::CloseModals));
 // ANCHOR_END: overlays_sheet
 snora::render(layout)
 }

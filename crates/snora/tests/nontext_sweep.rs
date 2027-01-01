@@ -1784,9 +1784,10 @@ fn list_and_sheet_scrollbar_cells(out: &mut Vec<Cell>) {
         let rows: Vec<Element<'static, Msg>> =
             (0..80).map(|i| text(format!("Row {i}")).into()).collect();
         let sheet = snora::design::render(
-            AppLayout::new(page())
-                .sheet(Sheet::new(iced::widget::Column::with_children(rows).into()))
-                .on_close_modals(Msg::Go),
+            AppLayout::new(page()).sheet(
+                Sheet::new(iced::widget::Column::with_children(rows).into()),
+                snora::Closes::OutsideOrEscape(Msg::Go),
+            ),
             t,
         );
         for (what, scene, pick) in [
@@ -1966,11 +1967,12 @@ fn modal_scene(kind: &'static str, modal: bool, t: &'static Tokens) -> Element<'
                 .spacing(8)
                 .into();
         l = match kind {
-            "dialog" => l.dialog(snora::Dialog::new(content)),
+            "dialog" => l.dialog(snora::Dialog::new(content), snora::Closes::FromInside),
             _ => l.sheet(
                 snora::Sheet::new(content)
                     .at(snora::SheetEdge::End)
                     .with_size(snora::SheetSize::OneThird),
+                snora::Closes::FromInside,
             ),
         };
     }

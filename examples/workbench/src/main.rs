@@ -25,7 +25,7 @@ use iced::{
     widget::{column, container, row, scrollable, space, text},
 };
 use snora::{
-    AppLayout, BreadcrumbAction, Crumb, Dialog, LayoutDirection, Menu, MenuAction, Sheet,
+    AppLayout, BreadcrumbAction, Closes, Crumb, Dialog, LayoutDirection, Menu, MenuAction, Sheet,
     SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast, ToastIntent,
     ToastPosition, render,
     widget::{app_breadcrumb, app_footer, app_header, app_side_bar, app_tab_bar},
@@ -349,11 +349,7 @@ impl Workbench {
             .footer(footer)
             .toasts(self.toasts.clone())
             .toast_position(self.toast_position)
-            .direction(self.direction)
-            // What a click outside a dialog or sheet publishes, and Escape: the
-            // engine closes the dialog or sheet first, then the menus, and
-            // captures the key.
-            .on_close_modals(Message::CloseModals);
+            .direction(self.direction);
 
         // File menu dropdown overlay (below modal dim — Law 2).
         if self.file_menu_open {
@@ -364,13 +360,19 @@ impl Workbench {
             layout = layout.context_menu(self.build_context_menu_overlay(), Message::CloseMenus);
         }
         if self.show_dialog {
-            layout = layout.dialog(Dialog::new(self.build_dialog()));
+            // A click outside the dialog publishes this, and so does Escape: the engine
+            // closes the dialog or sheet first, then the menus, and captures the key.
+            layout = layout.dialog(
+                Dialog::new(self.build_dialog()),
+                Closes::OutsideOrEscape(Message::CloseModals),
+            );
         }
         if self.show_sheet {
             layout = layout.sheet(
                 Sheet::new(self.build_sheet())
                     .at(SheetEdge::End) // logical End — mirrors under RTL (ABDD)
                     .with_size(SheetSize::OneThird),
+                Closes::OutsideOrEscape(Message::CloseModals),
             );
         }
         render(layout)
@@ -413,8 +415,8 @@ impl Workbench {
         container(
             column![
                 text("About Snora Workbench").size(18),
-                text("Demonstrates the centered modal surface (layer 5)."),
-                text("The dim layer (layer 4) blocks menu access while this is open."),
+                text("Demonstrates the centered modal surface."),
+                text("Its dim blocks menu access while this is open."),
                 row![
                     space().width(Length::Fill),
                     btn(self.direction, "Close", Message::CloseModals)
@@ -430,7 +432,7 @@ impl Workbench {
     fn build_sheet(&self) -> Element<'_, Message> {
         column![
             text("Settings Sheet").size(16),
-            text("Anchored to the logical End edge (layer 6)."),
+            text("Anchored to the logical End edge."),
             text("Under RTL the sheet appears on the left — try toggling direction."),
             space().height(Length::Fill),
             btn(self.direction, "Close sheet", Message::CloseModals),
@@ -457,8 +459,8 @@ impl Workbench {
         column![
             text("Overlay Lab").size(16),
             text("Open overlays via the header buttons. Observe z-stack behavior:"),
-            text("  • File menu: layer 2 (below modal dim)."),
-            text("  • Dialog: layer 5. Sheet: layer 6. Toasts: layer 7."),
+            text("  • File menu: below the modal dim."),
+            text("  • Bottom to top: the page, menus, the sheet, the dialog, toasts."),
             text("  • Toast dismiss is reachable even while a modal is open."),
             row![
                 btn(self.direction, "Open dialog", Message::OpenDialog),

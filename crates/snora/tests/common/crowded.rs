@@ -145,8 +145,10 @@ fn dialog_of(t: T, d: LayoutDirection, content: El) -> El {
     page_of(
         t,
         AppLayout::new(sweep::page())
-            .dialog(Dialog::new(content))
-            .on_close_modals(Msg::Go)
+            .dialog(
+                Dialog::new(content),
+                snora::Closes::OutsideOrEscape(Msg::Go),
+            )
             .direction(d),
     )
 }
@@ -386,8 +388,10 @@ pub fn surfaces() -> Vec<Surface> {
             page_of(
                 t,
                 AppLayout::new(sweep::page())
-                    .sheet(Sheet::new(col.padding(12).into()).at(edge))
-                    .on_close_modals(Msg::Go)
+                    .sheet(
+                        Sheet::new(col.padding(12).into()).at(edge),
+                        snora::Closes::OutsideOrEscape(Msg::Go),
+                    )
                     .direction(d),
             )
         }));

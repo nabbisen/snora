@@ -15,7 +15,7 @@
 //!                        the page from its trigger, and covers the page while open)
 //! 3. menu backdrop     — the same for context_menu; it covers header_menu
 //! 4. context_menu      — floating menu at click point
-//! 5. modal backdrop    — 44%-dim mouse_area, dispatches on_close_modals
+//! 5. modal backdrop    — 44%-dim mouse_area, dispatches the close message of `Closes::OutsideOrEscape`
 //! 6. sheet             — edge-anchored panel, size per SheetSize
 //! 7. dialog's own dim  — the same dim again, **only with a sheet open too**:
 //!                        it dims the sheet beneath the dialog
@@ -45,8 +45,8 @@
 //! A menu slot carries the message that closes it, so its backdrop is there
 //! whenever the slot is: there is no menu without a click-outside layer.
 //! The modal dim is never omitted either. It still paints and still blocks
-//! pointer input from reaching content beneath it (RFC-084); with no
-//! `on_close_modals` it simply produces no dismiss message when clicked or
+//! pointer input from reaching content beneath it (RFC-084); with `Closes::EscapeOnly`
+//! or `Closes::FromInside` it simply produces no dismiss message when clicked or
 //! scrolled, rather than reaching through to whatever is underneath. An
 //! application can offer an explicit close button instead of
 //! click-outside-to-close without losing the overlay or its pointer
@@ -58,7 +58,9 @@ use iced::{
 };
 
 use iced::keyboard::Modifiers;
-use snora_core::{AppLayout, LayoutDirection, Platform, ShortcutAction, Shortcuts, TargetRole};
+use snora_core::{
+    AppLayout, Closes, LayoutDirection, Platform, ShortcutAction, Shortcuts, TargetRole,
+};
 use snora_interaction::{Inert, KeyMatch, OnEscape, Role, Route, Router, Tag};
 
 use crate::identifiers;
@@ -257,8 +259,7 @@ where
     let skeleton = Router::new(skeleton, routes);
 
     // A menu open in the page (found in the tree, not told by a slot) covers it too,
-    // unless a modal does (RFC-124). Escape closes it with the application's escape
-    // message for menus if it set one, else the close message (Law 7).
+    // unless a modal does (RFC-124). Escape closes it with the close message (Law 7).
     #[allow(deprecated)] // still honoured for a list in the page until it is removed
     let menu_cover = layout.on_close_menus.clone();
     // A list that has a message of its own (a select's, a header menu's) asks with that where the application set none (RFC-164).
@@ -271,27 +272,22 @@ where
         // drawn again when the cover goes (RFC-165).
         skeleton
     } else {
-        skeleton.beneath_menus(menu_cover, layout.escape.menu.clone())
+        skeleton.beneath_menus(menu_cover)
     };
     let layers = stack![skeleton];
 
     // -----------------------------------------------------------------
     // Layers 1-4 — light overlays (menus), each slot with a backdrop of its own.
     // -----------------------------------------------------------------
-    // A press outside a slot's menu publishes the slot's message, and Escape does (the backdrop's own answer) unless the application set
-    // an escape message for menus, which the menu's layer answers first (RFC-116 R-2), inside the `Inert`, so it is silent while a modal
-    // covers the menu.
+    // A press outside a slot's menu publishes the slot's message, and Escape does (the backdrop's own answer), inside the `Inert`, so it is
+    // silent while a modal covers the menu.
     //
     // **Every layer from here to the dialog is built whether or not it is open** (RFC-166 R-2): iced keeps a widget's state (its focus, its
     // scroll, a caret) by its place in the stack, so a layer that is pushed only when present moves every layer above it when one below comes
     // or goes. An absent layer is an empty element, which draws nothing, takes no press and is no Tab stop.
     let (header_backdrop, header_content) = match layout.header_menu {
         Some((header_menu, on_close)) => {
-            let content = Inert::new(
-                OnEscape::maybe(header_menu, layout.escape.menu.clone()),
-                header_inert,
-            )
-            .right_to_left(rtl);
+            let content = Inert::new(header_menu, header_inert).right_to_left(rtl);
             // A list of the application's own inside the slot closes first (RFC-165): a press elsewhere and Escape are the list's ask, and the
             // next is the slot's. A slot that is itself covered (by a modal, or the header's by the context menu) is not offered a list.
             (
@@ -299,7 +295,7 @@ where
                 if header_inert {
                     content.into()
                 } else {
-                    content.beneath_menus(None, None).into()
+                    content.beneath_menus(None).into()
                 },
             )
         }
@@ -307,17 +303,13 @@ where
     };
     let (context_backdrop, context_content) = match layout.context_menu {
         Some((context_menu, on_close)) => {
-            let content = Inert::new(
-                OnEscape::maybe(context_menu, layout.escape.menu.clone()),
-                context_inert,
-            )
-            .right_to_left(rtl);
+            let content = Inert::new(context_menu, context_inert).right_to_left(rtl);
             (
                 Inert::new(transparent_backdrop(on_close), context_inert).into(),
                 if context_inert {
                     content.into()
                 } else {
-                    content.beneath_menus(None, None).into()
+                    content.beneath_menus(None).into()
                 },
             )
         }
@@ -334,31 +326,48 @@ where
     // -----------------------------------------------------------------
     // **The order is page, sheet, dialog** (RFC-166 R-1): a question asked in a dialog while a sheet is open is above the sheet, and covers
     // it as it covers the page (pointer, hover, wheel, keyboard and its open lists), so that nobody answers a question they cannot see. Each
-    // has a dim of its own, so that what is on top is seen. With both open the one message `on_close_modals` there is answers for the
-    // upper dim (the dialog's); the sheet, covered, is silent.
+    // has a dim of its own, so that what is on top is seen.
+    //
+    // **Each says how it closes** (`Closes`, RFC-166 R-3), and **the upper one answers alone**: with both open, the dialog's dim and the
+    // dialog's layer answer a press and Escape, and the sheet's, covered, is silent whatever it says: its layer is inert, and the dim
+    // beneath it takes no press and has no Escape. So `FromInside` on the dialog closes nothing, and a stray press cannot reach the sheet.
     //
     // A dialog and a sheet are layers of their own for where focus goes after a removal (RFC-120): the group is never wider than the layer,
-    // so a control removed in a dialog never hands focus to the page. Escape on the overlay's own layer (RFC-116 R-2): the overlay's escape
-    // message if one is set; otherwise nothing here, and the dim's own answer (its click-outside message) is reached.
+    // so a control removed in a dialog never hands focus to the page. A press on a dim publishes the message of `OutsideOrEscape`, and the
+    // dim answers Escape with it as well; `EscapeOnly` is answered by the overlay's own layer (RFC-116 R-2), with a dim that takes no press.
     let both = layout.dialog.is_some() && layout.sheet.is_some();
-    let dim_of = |on_close: &Option<Message>| -> Element<'a, Message> {
+    let dim_of = |on_close: Option<Message>| -> Element<'a, Message> {
         match on_close {
-            Some(on_close) => dim_backdrop(on_close.clone(), style.dim),
+            Some(on_close) => dim_backdrop(on_close, style.dim),
             // No click-to-close requested: still paint the dim to signal "this is modal", but don't capture clicks.
             None => dim_without_capture(style.dim),
         }
     };
-    let first_dim = if has_modal {
-        dim_of(&layout.on_close_modals)
+    // What a press on a dim publishes, and what the overlay's own layer answers Escape with, by the name given.
+    let outside_of = |closes: &Closes<Message>| match closes {
+        Closes::OutsideOrEscape(message) => Some(message.clone()),
+        Closes::EscapeOnly(_) | Closes::FromInside => None,
+    };
+    let escape_of = |closes: &Closes<Message>| match closes {
+        Closes::EscapeOnly(message) => Some(message.clone()),
+        Closes::OutsideOrEscape(_) | Closes::FromInside => None,
+    };
+    // The dim beneath the sheet is the dialog's when there is no sheet, and is covered, so it answers nothing, when there are both.
+    let first_dim = if both {
+        dim_without_capture(style.dim)
+    } else if let Some((_, closes)) = &layout.sheet {
+        dim_of(outside_of(closes))
+    } else if let Some((_, closes)) = &layout.dialog {
+        dim_of(outside_of(closes))
     } else {
         absent()
     };
     let sheet_layer: Element<'a, Message> = match layout.sheet {
-        Some(sheet) => {
+        Some((sheet, closes)) => {
             let content = Inert::new(
                 OnEscape::maybe(
                     render_sheet(sheet, layout.direction, style.sheet),
-                    layout.escape.modal.clone(),
+                    escape_of(&closes),
                 ),
                 both,
             )
@@ -368,28 +377,27 @@ where
             if both {
                 content.into()
             } else {
-                content.beneath_menus(None, None).into()
+                content.beneath_menus(None).into()
             }
         }
         None => absent(),
     };
-    let second_dim = if both {
-        dim_of(&layout.on_close_modals)
-    } else {
-        absent()
+    let second_dim = match (&layout.dialog, both) {
+        (Some((_, closes)), true) => dim_of(outside_of(closes)),
+        _ => absent(),
     };
     let dialog_layer: Element<'a, Message> = match layout.dialog {
-        Some(dialog) => Inert::new(
+        Some((dialog, closes)) => Inert::new(
             OnEscape::maybe(
                 render_dialog(dialog, style.dialog_card.as_ref(), style.sheet),
-                layout.escape.modal.clone(),
+                escape_of(&closes),
             ),
             false,
         )
         .right_to_left(rtl)
         // A list in the card asks with its own message, and a press on the dim is the list's before it is the dialog's
         // (RFC-164 F-1): `on_close_menus` does not reach under a dialog.
-        .beneath_menus(None, None)
+        .beneath_menus(None)
         .into(),
         None => absent(),
     };
@@ -640,7 +648,7 @@ where
 }
 
 /// Same visual as [`dim_backdrop`] but without the click sink — used when
-/// the application chose not to provide `on_close_modals`.
+/// the overlay's `Closes` has no press to answer (`EscapeOnly`, `FromInside`), or a covered sheet's dim.
 ///
 /// **This dim has no pointer role of its own.** What keeps the pointer and the wheel from the
 /// page beneath any dim, with a close message or without one, is the cover: the skeleton sits

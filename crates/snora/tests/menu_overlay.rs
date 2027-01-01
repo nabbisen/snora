@@ -20,10 +20,8 @@ use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem};
 enum Msg {
     Menu(MenuAction<u8, u8>),
     Close,
-    /// `on_close_modals`, where a test needs it told apart from `Close` (`on_close_menus`).
+    /// A dialog's or sheet's close message, where a test needs it told apart from `Close` (`on_close_menus`).
     CloseModals,
-    /// What the application set for Escape on a menu (`AppLayout::escape`).
-    EscapeMenu,
     Page,
 }
 static ON_MENU: fn(MenuAction<u8, u8>) -> Msg = Msg::Menu;
@@ -65,27 +63,9 @@ fn header_scene(
     dir: LayoutDirection,
     items: u8,
 ) -> Element<'static, Msg> {
-    header_scene_escaping(open, wiring, dir, items, None)
-}
-
-/// The same, with the application's own Escape message for menus, if any.
-fn header_scene_escaping(
-    open: bool,
-    wiring: Wiring,
-    dir: LayoutDirection,
-    items: u8,
-    escape_menu: Option<Msg>,
-) -> Element<'static, Msg> {
     let active = open.then_some(&0u8);
     let header = snora::widget::app_header("App", vec![menu(items)], &ON_MENU, active, None, dir);
-    let mut l =
-        AppLayout::new(page())
-            .header(header)
-            .direction(dir)
-            .escape(snora::keyboard::Escape {
-                menu: escape_menu,
-                ..Default::default()
-            });
+    let mut l = AppLayout::new(page()).header(header).direction(dir);
     if wiring != Wiring::Bare {
         l = l.on_close_menus(Msg::Close);
     }
@@ -493,8 +473,10 @@ fn dialog_scene(menu_open: bool) -> Element<'static, Msg> {
         AppLayout::new(page())
             .header(header)
             .on_close_menus(Msg::Close)
-            .dialog(snora::Dialog::new(text("dialog").into()))
-            .on_close_modals(Msg::Close),
+            .dialog(
+                snora::Dialog::new(text("dialog").into()),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            ),
     )
 }
 
@@ -534,7 +516,7 @@ fn a_modal_covers_the_open_menu_too() {
 /// never open first; it is not edited, and states what it states. Here the menu is open and laid
 /// out, and then the dialog opens (a rebuild keeping the widget state, as `view` does after
 /// `update`): the dropdown is not drawn above the dim, and a click where its first item was is the
-/// dim's, publishing `on_close_modals` and nothing else.
+/// dim's, publishing the dialog's `Closes` message and nothing else.
 #[test]
 fn a_dialog_opened_over_a_laid_out_dropdown_covers_it_and_takes_its_clicks() {
     let scene = |menu_open: bool, dialog: bool| {
@@ -550,9 +532,10 @@ fn a_dialog_opened_over_a_laid_out_dropdown_covers_it_and_takes_its_clicks() {
             .header(header)
             .on_close_menus(Msg::Close);
         if dialog {
-            layout = layout
-                .dialog(snora::Dialog::new(text("dialog").into()))
-                .on_close_modals(Msg::CloseModals);
+            layout = layout.dialog(
+                snora::Dialog::new(text("dialog").into()),
+                snora::Closes::OutsideOrEscape(Msg::CloseModals),
+            );
         }
         snora::render(layout)
     };
@@ -690,46 +673,6 @@ fn a_page_tooltip_showing_when_a_menu_opens() {
         0,
         "the tooltip is still showing after the pointer left"
     );
-}
-
-// ---------------------------------------------------------------------------
-// Law 7: Escape publishes the escape message if one is set, else the close message
-// ---------------------------------------------------------------------------
-
-#[test]
-fn escape_publishes_the_applications_escape_message_when_it_set_one() {
-    for wiring in COVERED {
-        let mut rig = Rig::new(header_scene_escaping(
-            true,
-            wiring,
-            LTR,
-            3,
-            Some(Msg::EscapeMenu),
-        ));
-        rig.press(
-            iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
-            iced::keyboard::Modifiers::empty(),
-        );
-        assert_eq!(
-            rig.messages,
-            vec![Msg::EscapeMenu],
-            "[{wiring:?}] Escape must publish the application's escape message, once, and not the close message"
-        );
-    }
-}
-
-/// And a click outside still publishes the close message: the escape message is Escape's only.
-#[test]
-fn a_click_outside_still_publishes_the_close_message_when_an_escape_message_is_set() {
-    let mut rig = Rig::new(header_scene_escaping(
-        true,
-        Wiring::SinkOnly,
-        LTR,
-        3,
-        Some(Msg::EscapeMenu),
-    ));
-    rig.click_at(PAGE_POINT);
-    assert_eq!(rig.messages, vec![Msg::Close]);
 }
 
 // ---------------------------------------------------------------------------
@@ -1671,7 +1614,7 @@ mod open_card {
         }
     }
 
-    /// The same for a select in a dialog: a press on the card's edge neither closes the dialog (`on_close_modals`) nor the list.
+    /// The same for a select in a dialog: a press on the card's edge neither closes the dialog (its `Closes` message) nor the list.
     #[test]
     fn a_selects_card_in_a_dialog_keeps_its_presses() {
         for close in [false, true] {

@@ -310,11 +310,10 @@ fn a_toast_waiting_for_room_does_not_expire_and_then_has_its_whole_time() {
 fn a_dialog_opening_does_not_restart_a_toasts_time() {
     let clock = Clock::new();
     let rig = shown(vec![toast(1, 6)], clock);
-    let behind = snora::render(
-        layout(vec![toast(1, 6)])
-            .dialog(Dialog::new(Element::from(iced::widget::text("A dialog"))))
-            .on_close_modals(Msg::Close),
-    );
+    let behind = snora::render(layout(vec![toast(1, 6)]).dialog(
+        Dialog::new(Element::from(iced::widget::text("A dialog"))),
+        snora::Closes::OutsideOrEscape(Msg::Close),
+    ));
     let mut rig = rig.rebuilt_at(behind, clock.at(3_000));
     rig.redraw_at(clock.at(6_000));
     assert_eq!(heard(&mut rig), vec![Msg::Dismiss(1)]);
@@ -409,11 +408,7 @@ fn a_view_that_rebuilds_the_stack_every_few_seconds_keeps_a_toast() {
 fn no_menu_cover_or_tooltip_of_snoras_takes_the_wake_up_away() {
     const RAIL: Point = Point::new(32.0, 40.0);
     const MIDDLE: Point = Point::new(400.0, 200.0);
-    let base = || {
-        layout(vec![toast(1, 6)])
-            .on_close_menus(Msg::Close)
-            .on_close_modals(Msg::Close)
-    };
+    let base = || layout(vec![toast(1, 6)]).on_close_menus(Msg::Close);
     let menu = || Menu {
         id: 0u8,
         label: "File".into(),
@@ -443,10 +438,20 @@ fn no_menu_cover_or_tooltip_of_snoras_takes_the_wake_up_away() {
     };
     let words = || Element::from(iced::widget::text("words"));
     let cases = [
-        ("a dialog", base().dialog(Dialog::new(words())), MIDDLE),
+        (
+            "a dialog",
+            base().dialog(
+                Dialog::new(words()),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            ),
+            MIDDLE,
+        ),
         (
             "a sheet",
-            base().sheet(Sheet::new(words())),
+            base().sheet(
+                Sheet::new(words()),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            ),
             Point::new(780.0, 100.0),
         ),
         (

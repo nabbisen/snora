@@ -576,9 +576,12 @@ fn tab_reaches_an_enabled_field_and_not_a_disabled_one() {
 fn under_a_dialog(spec: &Spec, dialog: bool) -> Element<'static, Msg> {
     let mut layout = AppLayout::new(field(spec)).direction(spec.dir);
     if dialog {
-        layout = layout.dialog(Dialog::new(Element::from(
-            snora::control(iced::widget::text("OK"), spec.dir).on_press(Msg::Submit),
-        )));
+        layout = layout.dialog(
+            Dialog::new(Element::from(
+                snora::control(iced::widget::text("OK"), spec.dir).on_press(Msg::Submit),
+            )),
+            snora::Closes::FromInside,
+        );
     }
     render(layout)
 }

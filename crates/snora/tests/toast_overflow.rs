@@ -78,9 +78,10 @@ impl Stack {
             .toast_position(self.position)
             .direction(self.direction);
         if self.dialog {
-            layout = layout
-                .dialog(Dialog::new(Element::from(text("A dialog"))))
-                .on_close_modals(Msg::Close);
+            layout = layout.dialog(
+                Dialog::new(Element::from(text("A dialog"))),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            );
         }
         snora::render(layout)
     }

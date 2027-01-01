@@ -84,7 +84,7 @@ fn dialog() -> Dialog<Element<'static, Msg>, Msg> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Cover {
     None,
-    /// A dialog, with `on_close_modals`.
+    /// A dialog, with `Closes::OutsideOrEscape`.
     Dialog,
     /// A dialog with no close message.
     DialogNoSink,
@@ -139,12 +139,15 @@ fn scene(page: Element<'static, Msg>, cover: Cover) -> Element<'static, Msg> {
     let layout = AppLayout::new(page);
     let layout = match cover {
         Cover::None => layout,
-        Cover::Dialog => layout.dialog(dialog()).on_close_modals(Msg::CloseModals),
-        Cover::DialogNoSink => layout.dialog(dialog()),
-        Cover::Sheet => layout
-            .sheet(Sheet::new(text("sheet").into()))
-            .on_close_modals(Msg::CloseModals),
-        Cover::SheetNoSink => layout.sheet(Sheet::new(text("sheet").into())),
+        Cover::Dialog => layout.dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals)),
+        Cover::DialogNoSink => layout.dialog(dialog(), snora::Closes::FromInside),
+        Cover::Sheet => layout.sheet(
+            Sheet::new(text("sheet").into()),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        ),
+        Cover::SheetNoSink => {
+            layout.sheet(Sheet::new(text("sheet").into()), snora::Closes::FromInside)
+        }
         Cover::ContextMenu => layout.context_menu(
             snora::widget::render_menu(menu(1), &ON_MENU, true, snora::LayoutDirection::Ltr),
             Msg::CloseMenus,
@@ -252,11 +255,10 @@ fn dialog_with_a_card_that_scrolls() -> Element<'static, Msg> {
     ))
     .width(300)
     .height(200);
-    snora::render(
-        AppLayout::new(page_scroller())
-            .dialog(Dialog::new(card.into()))
-            .on_close_modals(Msg::CloseModals),
-    )
+    snora::render(AppLayout::new(page_scroller()).dialog(
+        Dialog::new(card.into()),
+        snora::Closes::OutsideOrEscape(Msg::CloseModals),
+    ))
 }
 
 /// The constraint on R-2: the layer above the cover is offered the wheel first, so a wheel
@@ -561,10 +563,13 @@ fn a_toast_under_no_cover_gets_the_pointer_and_its_close_control_is_pressable() 
         let toast = Toast::new(7, ToastIntent::Info, "Saved", "All good.", Msg::Dismiss(7));
         let base = AppLayout::new(page_scroller()).toasts(vec![toast]);
         snora::render(match cover {
-            Cover::Dialog => base.dialog(dialog()).on_close_modals(Msg::CloseModals),
-            Cover::Sheet => base
-                .sheet(Sheet::new(text("sheet").into()).with_size(SheetSize::Ratio(1.0)))
-                .on_close_modals(Msg::CloseModals),
+            Cover::Dialog => {
+                base.dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals))
+            }
+            Cover::Sheet => base.sheet(
+                Sheet::new(text("sheet").into()).with_size(SheetSize::Ratio(1.0)),
+                snora::Closes::OutsideOrEscape(Msg::CloseModals),
+            ),
             _ => base,
         })
     }
@@ -792,11 +797,14 @@ fn a_header_menu_under_a_context_menu_is_covered_and_a_press_outside_closes_once
 fn a_sheet_with_no_close_message_blocks_the_pointer_the_wheel_and_tab() {
     let view = || {
         snora::render(
-            AppLayout::new(page_button()).sheet(Sheet::new(
-                snora::control(text("sheet"), snora::LayoutDirection::Ltr)
-                    .on_press(Msg::SheetOk)
-                    .into(),
-            )),
+            AppLayout::new(page_button()).sheet(
+                Sheet::new(
+                    snora::control(text("sheet"), snora::LayoutDirection::Ltr)
+                        .on_press(Msg::SheetOk)
+                        .into(),
+                ),
+                snora::Closes::FromInside,
+            ),
         )
     };
     let mut r = Rig::new(view());
@@ -840,13 +848,14 @@ fn menu_and_dialog(dialog_up: bool) -> Element<'static, Msg> {
         Msg::CloseMenus,
     );
     if dialog_up {
-        l = l
-            .dialog(Dialog::new(
+        l = l.dialog(
+            Dialog::new(
                 snora::control(text("OK"), snora::LayoutDirection::Ltr)
                     .on_press(Msg::Own)
                     .into(),
-            ))
-            .on_close_modals(Msg::CloseModals);
+            ),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        );
     }
     snora::render(l)
 }
@@ -913,7 +922,7 @@ fn a_press_under_a_dialog_and_a_context_menu_closes_the_dialog_only() {
 }
 
 /// **G13 (L-035): every overlay gets the pointer over its own bounds, with and without a close message.** A click at the overlay's own
-/// control publishes that control's message and no close message: a dialog and a sheet (with and without `on_close_modals`), a
+/// control publishes that control's message and no close message: a dialog and a sheet (`OutsideOrEscape` and `FromInside`), a
 /// header menu and a context menu (each always has its message), an open dropdown (with and without one) and a toast. (A sinkless
 /// sheet is a `Cover`, and joins `Cover::ALL`; a menu slot has no sinkless form since RFC-165.)
 #[test]
@@ -935,33 +944,35 @@ fn every_overlay_gets_the_pointer_over_its_own_bounds_with_and_without_a_close_m
         (
             "a dialog, a close message",
             Box::new(move || {
-                snora::render(
-                    base()
-                        .dialog(Dialog::new(own()))
-                        .on_close_modals(Msg::CloseModals),
-                )
+                snora::render(base().dialog(
+                    Dialog::new(own()),
+                    snora::Closes::OutsideOrEscape(Msg::CloseModals),
+                ))
             }),
             Msg::Own,
         ),
         (
             "a dialog, none",
-            Box::new(move || snora::render(base().dialog(Dialog::new(own())))),
+            Box::new(move || {
+                snora::render(base().dialog(Dialog::new(own()), snora::Closes::FromInside))
+            }),
             Msg::Own,
         ),
         (
             "a sheet, a close message",
             Box::new(move || {
-                snora::render(
-                    base()
-                        .sheet(Sheet::new(own()))
-                        .on_close_modals(Msg::CloseModals),
-                )
+                snora::render(base().sheet(
+                    Sheet::new(own()),
+                    snora::Closes::OutsideOrEscape(Msg::CloseModals),
+                ))
             }),
             Msg::Own,
         ),
         (
             "a sheet, none",
-            Box::new(move || snora::render(base().sheet(Sheet::new(own())))),
+            Box::new(move || {
+                snora::render(base().sheet(Sheet::new(own()), snora::Closes::FromInside))
+            }),
             Msg::Own,
         ),
         (
@@ -1118,12 +1129,12 @@ fn a_toast_over_a_sheet_and_a_dialog_takes_the_click() {
     let toast = || Toast::new(7, ToastIntent::Info, "TTitle", "message", Msg::Dismiss(7));
     let alone = || snora::render(AppLayout::new(page_scroller()).toasts(vec![toast()]));
     let covered = |with_dialog: bool| {
-        let mut l = AppLayout::new(page_scroller())
-            .toasts(vec![toast()])
-            .sheet(Sheet::new(text("sheet").into()).with_size(SheetSize::Ratio(1.0)))
-            .on_close_modals(Msg::CloseModals);
+        let mut l = AppLayout::new(page_scroller()).toasts(vec![toast()]).sheet(
+            Sheet::new(text("sheet").into()).with_size(SheetSize::Ratio(1.0)),
+            snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        );
         if with_dialog {
-            l = l.dialog(dialog());
+            l = l.dialog(dialog(), snora::Closes::OutsideOrEscape(Msg::CloseModals));
         }
         snora::render(l)
     };

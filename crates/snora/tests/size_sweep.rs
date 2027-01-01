@@ -543,7 +543,9 @@ fn planted_below_the_fold(kind: &str, step: f32) -> Element<'static, Msg> {
         .push(last)
         // Clear of the sheet's own border, which the huge window, where nothing scrolls, would read as the ink of a run beside it.
         .padding(12);
-    snora::render(AppLayout::new(page()).sheet(Sheet::new(content.into())))
+    snora::render(
+        AppLayout::new(page()).sheet(Sheet::new(content.into()), snora::Closes::FromInside),
+    )
 }
 
 #[test]
@@ -775,7 +777,7 @@ fn extra_items() -> Vec<Item> {
             paged(
                 t,
                 AppLayout::new(page())
-                    .dialog(Dialog::new(dialog_body(t)))
+                    .dialog(Dialog::new(dialog_body(t)), snora::Closes::FromInside)
                     .direction(d),
             )
         }),
@@ -803,6 +805,7 @@ fn extra_items() -> Vec<Item> {
                                 Sheet::new(dialog_body_in(t, wrapped))
                                     .at(edge)
                                     .with_size(size),
+                                snora::Closes::FromInside,
                             )
                             .direction(d),
                     )
@@ -862,13 +865,19 @@ fn extra_items() -> Vec<Item> {
             match t {
                 Some(t) => snora::design::render(
                     AppLayout::new(page())
-                        .sheet(Sheet::new(content).at(SheetEdge::Bottom))
+                        .sheet(
+                            Sheet::new(content).at(SheetEdge::Bottom),
+                            snora::Closes::FromInside,
+                        )
                         .direction(d),
                     t,
                 ),
                 None => snora::render(
                     AppLayout::new(page())
-                        .sheet(Sheet::new(content).at(SheetEdge::Bottom))
+                        .sheet(
+                            Sheet::new(content).at(SheetEdge::Bottom),
+                            snora::Closes::FromInside,
+                        )
                         .direction(d),
                 ),
             }

@@ -12,7 +12,7 @@
 //! * `snora::widget::render_menu` as the menu, so ↓ ↑ Home End move in it with
 //!   nothing to wire. A card you build yourself gets no arrows.
 //! * `AppLayout::context_menu(menu, on_close)` — the menu and the message a
-//!   click outside it, and Escape, publish. Separate from `on_close_modals`
+//!   click outside it, and Escape, publish. A dialog or a sheet has its own,
 //!   so that menus and modals can close independently.
 //! * Manual positioning inside the overlay, since iced 0.14 has no
 //!   absolute-position primitive for overlays.

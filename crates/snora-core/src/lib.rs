@@ -14,7 +14,7 @@
 //!   [`TabBar`], [`Tab`], [`Crumb`].
 //! * The messages those surfaces publish: [`MenuAction`], [`TabAction`],
 //!   [`BreadcrumbAction`], [`ShortcutAction`].
-//! * The keyboard's data: [`Shortcuts`] and its routes, and [`Escape`].
+//! * The keyboard's data: [`Shortcuts`] and its routes.
 //!
 //! The full list is the crate's item index.
 //!
@@ -31,8 +31,8 @@
 //! * **No user-extensible close hooks.** Closing an overlay is the layout's
 //!   concern, not each overlay's: a press outside publishes the message a
 //!   menu slot was given ([`AppLayout::context_menu`], [`AppLayout::header_menu`])
-//!   or [`AppLayout::on_close_modals`], and Escape publishes those or
-//!   [`AppLayout::escape`]'s own messages.
+//!   or the [`Closes`] a dialog or a sheet was given ([`AppLayout::dialog`],
+//!   [`AppLayout::sheet`]), and Escape publishes the same message, where its name says so.
 //!   Individual `Dialog` / `Sheet` values do *not* carry their own close
 //!   messages.
 
@@ -68,10 +68,8 @@ pub use focus::Cycle;
 pub use icon::Icon;
 pub use layout::AppLayout;
 pub use menu::{Menu, MenuAction, MenuItem};
-pub use overlay::{Dialog, Sheet, SheetEdge, SheetSize};
-pub use shortcuts::{
-    Digits, Escape, Platform, ShortcutAction, ShortcutRoute, Shortcuts, TargetRole,
-};
+pub use overlay::{Closes, Dialog, Sheet, SheetEdge, SheetSize};
+pub use shortcuts::{Digits, Platform, ShortcutAction, ShortcutRoute, Shortcuts, TargetRole};
 pub use sidebar::{SideBar, SideBarItem};
 pub use tab::{Tab, TabAction, TabBar};
 pub use toast::{Toast, ToastIntent, ToastLifetime, ToastPosition};

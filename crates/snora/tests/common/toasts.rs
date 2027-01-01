@@ -553,7 +553,10 @@ pub fn page_under(
         .toasts(toasts)
         .toast_position(position);
     if let Some(content) = dialog {
-        a = a.dialog(Dialog::new(content)).on_close_modals(Msg::Go);
+        a = a.dialog(
+            Dialog::new(content),
+            snora::Closes::OutsideOrEscape(Msg::Go),
+        );
     }
     snora::design::render(a, t)
 }

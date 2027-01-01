@@ -33,11 +33,19 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   dim of its own, so that what is on top is seen. Before, the sheet was drawn above the dialog: a question asked in a dialog while a sheet was
   open could lie under it, and Tab then Enter still pressed its first button (the larger the text, the less of the
   dialog showed, since a sheet grows with it). The sheet beneath a dialog takes no press, no touch, no hover, no wheel and no key, and a list left open in it is not
-  drawn until the dialog goes. With both open, `on_close_modals` and `escape.modal` answer for the dialog alone. **A sheet that your dialog's
+  drawn until the dialog goes. With both open, the dialog's message alone answers a press outside and Escape. **A sheet that your dialog's
   button opens is covered by that dialog:** close the dialog first. A dialog alone, and a sheet alone, are drawn as before.
+- **`AppLayout::dialog` and `AppLayout::sheet` say how they close (RFC-166).** Write
+  `.dialog(dialog, Closes::OutsideOrEscape(Message::CloseDialog))` where you wrote `.dialog(dialog)` and `.on_close_modals(Message::CloseDialog)`,
+  and the same for `.sheet`. There are three names, and no call without one, so the choice is always written where the overlay is shown:
+  `OutsideOrEscape(message)`, a click outside and Escape publish it; `EscapeOnly(message)`, Escape publishes it and a click outside does
+  nothing, for a question that a stray click must not answer; `FromInside`, neither does anything, for a dialog that must be answered with a
+  control in it. **The upper one answers alone:** with a dialog over a sheet, Escape and a click outside publish the dialog's message, or
+  nothing where it is `FromInside`, and never the sheet's; the next Escape, once you have closed the dialog, is the sheet's. The two public
+  fields are `Option<(Dialog, Closes)>` and `Option<(Sheet, Closes)>`. `Closes` is in `snora` and `snora-core`.
 - **`AppLayout::context_menu` and `AppLayout::header_menu` take the message that closes the menu (RFC-165).** Write
   `.context_menu(menu, Message::CloseMenu)` where you wrote `.context_menu(menu)` and `.on_close_menus(Message::CloseMenu)`. A press or a
-  touch outside the menu publishes it, and so does Escape, or `escape.menu` where that is set. Before, without `on_close_menus` a press
+  touch outside the menu publishes it, and so does Escape. Before, without `on_close_menus` a press
   outside went to the page and the menu stayed, and nothing told you so. The two public fields are `Option<(Node, Message)>`.
 - **A filled slot always covers the page:** no press, no key, no hover, no wheel. Before, it did so only with `on_close_menus` set. With both
   slots filled the context menu is the upper one: a press outside it, or Escape, publishes its message alone, and the header's slot is
@@ -57,6 +65,14 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   the slot's. Before, a press on another control of the menu pressed that control and left the list open.
 - **The title or trigger of an open list has its focus back when a dialog or a sheet over it closes.** Before, nothing was focused until the
   list closed.
+
+### Removed
+
+- **`AppLayout::on_close_modals` and `AppLayout::escape`, the setters and the fields, and the type `Escape`** (`snora::keyboard::Escape`,
+  `snora_core::Escape`), with no deprecation first (RFC-166): a setting that is kept and does nothing is a silent drop, and the calls beside
+  them stop compiling anyway. What each did is said by the call that shows the overlay: `Closes` for a dialog and a sheet, and the message
+  of `header_menu` and `context_menu` for a menu, which Escape publishes too. **A different message for Escape and for a click outside can no
+  longer be given.** `Inert::beneath_menus` in `snora-interaction` no longer takes an Escape message: it takes the one close message.
 
 ### Deprecated
 

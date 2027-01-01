@@ -543,7 +543,7 @@ fn dup_controls(keys: &[u32], dialog: bool) -> Element<'static, Msg> {
         let ok: Element<'static, Msg> = snora::control(text("OK"), snora::LayoutDirection::Ltr)
             .on_press(Msg::Press(999))
             .into();
-        snora::render(layout.dialog(snora::Dialog::new(ok)))
+        snora::render(layout.dialog(snora::Dialog::new(ok), snora::Closes::FromInside))
     } else {
         snora::render(layout)
     }

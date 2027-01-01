@@ -1,4 +1,4 @@
-//! The shortcuts router's data, and the Escape field (RFC-116 R-2).
+//! The shortcuts router's data (RFC-116 R-2).
 //!
 //! Iced-free, like the rest of this crate: what an application builds in `view`
 //! is **data**, a list of routes (an action, the message a click on the target
@@ -327,38 +327,6 @@ impl<Message: Clone> Shortcuts<Message> {
             });
         }
         routes
-    }
-}
-
-/// What Escape does on an overlay of the layout, with named fields: the dialog and
-/// the sheet (`modal`), the menus (`menu`). Passed with
-/// [`AppLayout::escape`](crate::AppLayout::escape).
-///
-/// **The rule:** Escape publishes the overlay's escape message if one is set, and
-/// otherwise its click-outside message (`on_close_modals`, or the one a menu slot was given). The
-/// click-outside message still answers clicks. An overlay with neither is left for
-/// the application, and the key stays `Ignored`.
-///
-/// It replaced `snora::keyboard::dismiss_on_escape` (deprecated in 0.57.0, removed in
-/// 0.60.0), whose two `bool`s and two
-/// `Option`s in a row were easy to pass in the wrong order with no compiler error.
-/// The field answers on the overlay's own layer, so it works while the overlay is
-/// open; and **Escape does not dismiss toasts**, so a stray key cannot clear an
-/// unread persistent error.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Escape<Message> {
-    /// What Escape publishes while a dialog or a sheet is open.
-    pub modal: Option<Message>,
-    /// What Escape publishes while a menu is open.
-    pub menu: Option<Message>,
-}
-
-impl<Message> Default for Escape<Message> {
-    fn default() -> Self {
-        Self {
-            modal: None,
-            menu: None,
-        }
     }
 }
 

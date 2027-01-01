@@ -168,7 +168,7 @@ pub fn input_between(ids: &[u8]) -> Element<'static, Msg> {
 pub fn sheet_with_chips(ids: &[u8]) -> Element<'static, Msg> {
     use snora::Sheet;
     let page: Element<'static, Msg> = button::ghost(tokens(), "Open", msg("open")).into();
-    render(AppLayout::new(page).sheet(Sheet::new(chips(ids))))
+    render(AppLayout::new(page).sheet(Sheet::new(chips(ids)), snora::Closes::FromInside))
 }
 
 /// The toast stack of `ids` anchored at `position`, read in `direction` (0.68 H5).
@@ -486,7 +486,7 @@ pub fn list_of_rows_with_two_controls(ids: &[u8]) -> Element<'static, Msg> {
 pub fn dialog_with_chips(ids: &[u8]) -> Element<'static, Msg> {
     use snora::Dialog;
     let page: Element<'static, Msg> = button::ghost(tokens(), "Open", msg("open")).into();
-    render(AppLayout::new(page).dialog(Dialog::new(chips(ids))))
+    render(AppLayout::new(page).dialog(Dialog::new(chips(ids)), snora::Closes::FromInside))
 }
 
 /// The same cases, in a right-to-left page. The tree is in logical order under both directions

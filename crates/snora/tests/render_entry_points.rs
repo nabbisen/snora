@@ -42,9 +42,10 @@ fn px(frame: &[u8]) -> [u8; 3] {
 fn snora_render_under_a_design_theme_draws_no_card_and_the_engines_dim() {
     let near = |a: [u8; 3], b: [u8; 3]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
     let layout = || {
-        AppLayout::new(Element::from(column![text("page")]))
-            .dialog(Dialog::new(text("dialog").into()))
-            .on_close_modals(Msg::Close)
+        AppLayout::new(Element::from(column![text("page")])).dialog(
+            Dialog::new(text("dialog").into()),
+            snora::Closes::OutsideOrEscape(Msg::Close),
+        )
     };
     let mut failures = Vec::new();
     for (preset, tokens) in common::par::presets() {

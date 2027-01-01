@@ -1267,11 +1267,10 @@ fn page_cover(l: Layout, on: [bool; 4], dialog: bool) -> Element<'static, Msg> {
     };
     let mut layout = AppLayout::new(body);
     if dialog {
-        layout = layout
-            .dialog(snora::Dialog::new(
-                column![ctl('X', true), ctl('Y', true)].into(),
-            ))
-            .on_close_modals(Msg::Go('!'));
+        layout = layout.dialog(
+            snora::Dialog::new(column![ctl('X', true), ctl('Y', true)].into()),
+            snora::Closes::OutsideOrEscape(Msg::Go('!')),
+        );
     }
     snora::render(layout)
 }

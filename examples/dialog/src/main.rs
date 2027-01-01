@@ -4,10 +4,10 @@
 //!
 //! * `Dialog::new(content)` — pure content, no close hook on the dialog
 //!   itself.
-//! * `AppLayout::on_close_modals` — the one place to wire
-//!   click-outside-to-close.
-//! * Graceful degradation — if you remove `.on_close_modals(...)` the
-//!   dialog still renders, it just cannot be closed by clicking outside.
+//! * `AppLayout::dialog(dialog, closes)` — says, where the dialog is shown,
+//!   how it closes: `Closes::OutsideOrEscape` here, `EscapeOnly` for a
+//!   question that a stray click must not answer, `FromInside` for one that
+//!   must be answered with a control in it.
 //!
 //! Run with:
 //!
@@ -20,7 +20,7 @@ use iced::{
     Background, Border, Color, Element, Length, Padding, Task,
     widget::{column, container, row, space, text},
 };
-use snora::{AppLayout, Dialog, render};
+use snora::{AppLayout, Closes, Dialog, render};
 
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
@@ -57,13 +57,14 @@ impl App {
         .width(Length::Fill)
         .height(Length::Fill);
 
-        let mut layout = AppLayout::new(body.into())
-            // Wire the outside-click sink once. Both `Dialog` and
-            // `Sheet` (if present) share this single channel.
-            .on_close_modals(Message::CloseModals);
+        let mut layout = AppLayout::new(body.into());
 
         if self.open {
-            layout = layout.dialog(Dialog::new(dialog_card()));
+            // A click outside the dialog, and Escape, publish the message.
+            layout = layout.dialog(
+                Dialog::new(dialog_card()),
+                Closes::OutsideOrEscape(Message::CloseModals),
+            );
         }
 
         render(layout)
@@ -80,7 +81,7 @@ fn dialog_card() -> Element<'static, Message> {
                 "This dialog was opened by setting `AppLayout::dialog = \
                  Some(Dialog::new(...))`. The framework painted the dim \
                  backdrop and centered this card.\n\nYou can close it by \
-                 clicking outside (because we set `on_close_modals`) or by \
+                 clicking outside (because we chose `Closes::OutsideOrEscape`) or by \
                  pressing the button below.",
             )
             .size(14),

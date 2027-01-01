@@ -353,7 +353,10 @@ pub fn unstyled() -> Vec<Subject> {
                             ..Default::default()
                         })
                         .into();
-                render(snora::AppLayout::new(body).dialog(snora::Dialog::new(ok)))
+                render(
+                    snora::AppLayout::new(body)
+                        .dialog(snora::Dialog::new(ok), snora::Closes::FromInside),
+                )
             },
         ),
     ]
@@ -503,7 +506,8 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                     button::primary(tokens, "Delete", msg("page")).into();
                 let ok: Element<'static, Msg> = button::primary(tokens, "OK", msg("dialog")).into();
                 snora::design::render(
-                    snora::AppLayout::new(body).dialog(snora::Dialog::new(ok)),
+                    snora::AppLayout::new(body)
+                        .dialog(snora::Dialog::new(ok), snora::Closes::FromInside),
                     tokens,
                 )
             },
@@ -686,7 +690,8 @@ pub fn designed(tokens: &'static snora::design::Tokens) -> Vec<Subject> {
                 let body = super::aaai_cases::glyph_label_design(tokens, msg("page"));
                 let ok = super::aaai_cases::glyph_label_design(tokens, msg("dialog"));
                 snora::design::render(
-                    snora::AppLayout::new(body).dialog(snora::Dialog::new(ok)),
+                    snora::AppLayout::new(body)
+                        .dialog(snora::Dialog::new(ok), snora::Closes::FromInside),
                     tokens,
                 )
             },

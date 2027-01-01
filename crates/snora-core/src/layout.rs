@@ -13,10 +13,10 @@
 //! other slot has a sensible default and is set via a chainable method:
 //!
 //! ```rust,no_run
-//! use snora_core::{AppLayout, LayoutDirection};
+//! use snora_core::{AppLayout, Closes, Dialog, LayoutDirection};
 //!
 //! #[derive(Clone)]
-//! enum Message { CloseMenus, CloseModals }
+//! enum Message { CloseMenus, CloseDialog }
 //!
 //! fn my_body() -> () {}
 //! fn my_header() -> () {}
@@ -28,7 +28,7 @@
 //!     .side_bar(my_sidebar())
 //!     .footer(my_footer())
 //!     .direction(LayoutDirection::Rtl)
-//!     .on_close_modals(Message::CloseModals);
+//!     .dialog(Dialog::new(()), Closes::OutsideOrEscape(Message::CloseDialog));
 //! ```
 //!
 //! The struct is `#[non_exhaustive]` so future top-level surfaces can be
@@ -44,8 +44,8 @@
 
 use crate::{
     direction::LayoutDirection,
-    overlay::{Dialog, Sheet},
-    shortcuts::{Escape, Shortcuts},
+    overlay::{Closes, Dialog, Sheet},
+    shortcuts::Shortcuts,
     toast::{Toast, ToastPosition},
 };
 
@@ -62,10 +62,10 @@ use crate::{
 /// stable, long-term construction path:
 ///
 /// ```rust,no_run
-/// use snora_core::AppLayout;
+/// use snora_core::{AppLayout, Closes, Dialog};
 ///
 /// #[derive(Clone)]
-/// enum Message { CloseMenu, CloseModals }
+/// enum Message { CloseMenu, CloseDialog }
 ///
 /// let body: () = ();
 /// let header: () = ();
@@ -76,7 +76,7 @@ use crate::{
 ///     .header(header)
 ///     .side_bar(sidebar)
 ///     .context_menu(menu, Message::CloseMenu)
-///     .on_close_modals(Message::CloseModals);
+///     .dialog(Dialog::new(()), Closes::OutsideOrEscape(Message::CloseDialog));
 /// ```
 ///
 /// Fields are `pub` for readability and in-crate access. Direct struct
@@ -110,8 +110,8 @@ where
     // -----------------------------------------------------------------
     /// Menu content of the application's own, under the header, **and the message that closes it**: [`Self::header_menu`] sets both.
     ///
-    /// A press anywhere outside the menu publishes the message, and so does Escape (or [`Escape::menu`](crate::shortcuts::Escape::menu)
-    /// where that is set, see [`Self::escape`]). While the slot is filled the page beneath is covered: it takes no press, no key, no
+    /// A press anywhere outside the menu publishes the message, and so does Escape. While the slot is filled the page beneath is
+    /// covered: it takes no press, no key, no
     /// hover and no wheel, and **a list that is open in the page** (a header's dropdown, a select) is not drawn and asks nothing, as
     /// under a dialog. It is still open for the application, and is drawn again when the slot is emptied. **With
     /// [`Self::context_menu`] filled too, that is the upper one:** a press outside it publishes its message only, and this one is
@@ -134,18 +134,17 @@ where
     //
     // These render above everything except toasts, in the order sheet, dialog. The
     // engine paints a dimmed backdrop behind them (when any modal is present, and
-    // again over the sheet when a dialog is too) and wires outside-click to
-    // `on_close_modals`.
+    // again over the sheet when a dialog is too). Each carries how it closes.
     // -----------------------------------------------------------------
-    /// Centered modal content. The engine centers `Dialog`'s content and
+    /// Centered modal content **and how it closes**: [`Self::dialog`] sets both. The engine centers `Dialog`'s content and
     /// paints the dim backdrop around it; by default no card chrome is
     /// drawn — the application supplies its own, or opts into a
     /// token-styled card via `snora::design::render` (see the `snora`
     /// crate's overlays guide).
-    pub dialog: Option<Dialog<Node, Message>>,
-    /// A modal panel anchored to one of the four window edges. The
+    pub dialog: Option<(Dialog<Node, Message>, Closes<Message>)>,
+    /// A modal panel anchored to one of the four window edges **and how it closes**: [`Self::sheet`] sets both. The
     /// specific edge is configured on the [`Sheet`] itself.
-    pub sheet: Option<Sheet<Node, Message>>,
+    pub sheet: Option<(Sheet<Node, Message>, Closes<Message>)>,
 
     // -----------------------------------------------------------------
     // Toasts.
@@ -176,11 +175,10 @@ where
     pub direction: LayoutDirection,
 
     // -----------------------------------------------------------------
-    // Close sinks.
+    // Close sink of the page's own lists.
     //
-    // Single source of truth for outside-click dismissal. Individual
-    // overlay values do *not* carry their own close messages — the
-    // engine dispatches through these two channels.
+    // A menu slot, a dialog and a sheet each carry the message that closes
+    // it, as a parameter of the call that shows it.
     // -----------------------------------------------------------------
     /// Published instead of its own message when a list that is open **in the page** is closed by a press outside it or by Escape
     /// (RFC-164): a header's dropdown or a select. Where it is `None`, such a list asks with its own message
@@ -199,23 +197,11 @@ where
     )]
     pub on_close_menus: Option<Message>,
 
-    /// Dispatched when the user clicks the dim backdrop of a dialog or
-    /// sheet, at any edge.
-    ///
-    /// **Published on a press, and on Escape. Not on a wheel** (RFC-125): before 0.60 a
-    /// wheel scroll over the dim published it too, once per wheel event, so a scroll that
-    /// strayed off a dialog closed it.
-    pub on_close_modals: Option<Message>,
-
     /// The shortcuts router (RFC-116 R-2): keys with a modifier that jump, built
     /// in `view` from the same side bar, tab bar and crumbs the widgets get. The
     /// engine places it around the skeleton **inside the page's `Inert`**, so it
     /// is silent under every overlay that blocks the pointer.
     pub shortcuts: Option<Shortcuts<Message>>,
-
-    /// What Escape does on each overlay (RFC-116 R-2). The rule: the overlay's
-    /// escape message if set, otherwise its click-outside message.
-    pub escape: Escape<Message>,
 }
 
 impl<Node, Message> AppLayout<Node, Message>
@@ -240,9 +226,7 @@ where
             toast_marks: true,
             direction: LayoutDirection::default(),
             on_close_menus: None,
-            on_close_modals: None,
             shortcuts: None,
-            escape: Escape::default(),
         }
     }
 
@@ -274,7 +258,7 @@ where
     // Overlay setters.
     // ---------------------------------------------------------------
     /// Set menu content of the application's own, under the header, **while that menu is open**, and `on_close`, the message a press
-    /// anywhere outside it publishes, and Escape too (or [`Self::escape`]'s `menu` message where that is set). The page beneath takes no
+    /// anywhere outside it publishes, and Escape too. The page beneath takes no
     /// click, no key and no focus, and a list that is open in it is not drawn. Leave it unset when the menu is closed.
     ///
     /// `app_header`'s own dropdown does not need it: see [`Self::header_menu`].
@@ -285,7 +269,7 @@ where
     }
 
     /// Set the floating context menu, while it is open, and `on_close`, the message a press anywhere outside it publishes, and Escape
-    /// too (or [`Self::escape`]'s `menu` message where that is set). Pass a positioned element. Where [`Self::header_menu`] is filled
+    /// too. Pass a positioned element. Where [`Self::header_menu`] is filled
     /// too, this is the upper one: a press outside it publishes `on_close` and nothing else, and the other menu is covered by it.
     #[must_use]
     pub fn context_menu(mut self, menu: Node, on_close: Message) -> Self {
@@ -293,7 +277,7 @@ where
         self
     }
 
-    /// Show a modal dialog.
+    /// Show a modal dialog, and say **how it closes** (`closes`, see [`Closes`]): there is no call without it.
     ///
     /// While it is open, **the keyboard reaches only what the pointer can
     /// press** (RFC-119): everything under the dim is out of the keyboard's
@@ -305,6 +289,10 @@ where
     /// that a button of this dialog opens is covered by the dialog: close the dialog first.
     /// A layer keeps its focus and scroll when another layer comes or goes; a text input's caret comes back at the end of its text.
     ///
+    /// **The upper one answers alone.** With a sheet open too, Escape and a click on the dim publish what the dialog's `closes` says, or
+    /// nothing where it is [`Closes::FromInside`], and never the sheet's message. `closes` may change while the dialog is open (a
+    /// dialog that must be answered while something is saved): the dialog keeps its focus and its scroll.
+    ///
     /// **When a modal closes, focus returns to the control that had it, unless
     /// the page now has a different number of controls, or the application has
     /// focused something itself. Then focus is wherever the application put
@@ -312,12 +300,12 @@ where
     /// items are given focus back even when the page changed, if they are
     /// still in their place, under the same name or renamed alone.
     #[must_use]
-    pub fn dialog(mut self, dialog: Dialog<Node, Message>) -> Self {
-        self.dialog = Some(dialog);
+    pub fn dialog(mut self, dialog: Dialog<Node, Message>, closes: Closes<Message>) -> Self {
+        self.dialog = Some((dialog, closes));
         self
     }
 
-    /// Show a modal sheet anchored to one of the window edges.
+    /// Show a modal sheet anchored to one of the window edges, and say **how it closes** (`closes`, see [`Closes`]).
     /// Configure the anchor with `Sheet::at(...)` on the value passed in.
     ///
     /// The keyboard is bound as for [`Self::dialog`], and focus returns to
@@ -325,10 +313,10 @@ where
     ///
     /// **A dialog shown with it is above it** (the order is page, sheet, dialog, toasts), and
     /// covers it; the sheet has its focus and scroll back when the dialog goes, and a text input's caret at the
-    /// end of its text.
+    /// end of its text. While the dialog is open the sheet's `closes` answers nothing: the dialog's does.
     #[must_use]
-    pub fn sheet(mut self, sheet: Sheet<Node, Message>) -> Self {
-        self.sheet = Some(sheet);
+    pub fn sheet(mut self, sheet: Sheet<Node, Message>, closes: Closes<Message>) -> Self {
+        self.sheet = Some((sheet, closes));
         self
     }
 
@@ -367,29 +355,6 @@ where
     #[must_use]
     pub fn shortcuts(mut self, shortcuts: Shortcuts<Message>) -> Self {
         self.shortcuts = Some(shortcuts);
-        self
-    }
-
-    /// What Escape does on each overlay, with named fields (RFC-116 R-2). Escape
-    /// publishes the overlay's escape message if one is set, and otherwise its
-    /// click-outside message; the click-outside message still answers clicks.
-    /// Replaced `snora::keyboard::dismiss_on_escape`, removed in 0.60.0. See [`Escape`].
-    ///
-    /// ```
-    /// use snora_core::{AppLayout, Escape};
-    ///
-    /// #[derive(Clone, Debug)]
-    /// enum Message { CloseDialog }
-    ///
-    /// let layout: AppLayout<(), Message> = AppLayout::new(()).escape(Escape {
-    ///     modal: Some(Message::CloseDialog),
-    ///     menu: None,
-    /// });
-    /// assert!(layout.escape.modal.is_some());
-    /// ```
-    #[must_use]
-    pub fn escape(mut self, escape: Escape<Message>) -> Self {
-        self.escape = escape;
         self
     }
 
@@ -453,19 +418,6 @@ where
         self.on_close_menus = Some(msg);
         self
     }
-
-    /// Wire the click-outside-to-close handler for dialog / bottom sheet.
-    ///
-    /// **Also published on Escape** (RFC-119), as for [`Self::on_close_menus`].
-    /// With no handler here, neither a click outside nor Escape closes the
-    /// modal: Escape is then the application's, through its own `keyboard::listen()`
-    /// (the function that used to wrap that, `dismiss_on_escape`, was removed in 0.60.0).
-    /// **Not published on a wheel** (RFC-125).
-    #[must_use]
-    pub fn on_close_modals(mut self, msg: Message) -> Self {
-        self.on_close_modals = Some(msg);
-        self
-    }
 }
 
 #[cfg(test)]
@@ -476,7 +428,6 @@ mod tests {
     /// and handler is `None`, there are no toasts, the direction is left-to-right, toasts sit at the top end, and toasts carry their
     /// marks. The fields are public, so an application reads these defaults directly; the values are written out here.
     ///
-    /// **What it would not catch:** `escape`'s default, which `escape.rs` holds.
     #[test]
     fn p21_new_is_the_body_alone_with_the_defaults() {
         let l: AppLayout<u8, ()> = AppLayout::new(7);
@@ -493,7 +444,6 @@ mod tests {
         {
             assert!(l.on_close_menus.is_none(), "on_close_menus");
         }
-        assert!(l.on_close_modals.is_none(), "on_close_modals");
         assert!(l.toasts.is_empty(), "toasts");
         assert_eq!(l.direction, LayoutDirection::Ltr);
         assert_eq!(LayoutDirection::default(), LayoutDirection::Ltr);

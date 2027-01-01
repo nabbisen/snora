@@ -43,7 +43,7 @@ use iced::keyboard::{Key, Modifiers};
 use iced::widget::{column, text};
 use iced_runtime::core::event::Status;
 
-use snora::keyboard::{Digits, Escape, Platform, Shortcuts};
+use snora::keyboard::{Digits, Platform, Shortcuts};
 use snora::{
     AppLayout, BreadcrumbAction, Crumb, Dialog, Menu, MenuAction, MenuItem, Tab, TabAction, TabBar,
 };
@@ -55,7 +55,6 @@ enum Msg {
     Pressed,
     EscapeModal,
     Menu(MenuAction<u8, u8>),
-    CloseModals,
 }
 
 static ON_TAB: fn(TabAction<u8>) -> Msg = |a| {
@@ -378,13 +377,10 @@ fn press_keys() -> BTreeSet<String> {
 
 /// What publishes an escape message with a dialog open.
 fn escape_keys() -> BTreeSet<String> {
-    let layout = AppLayout::new(Element::from(text("page")))
-        .dialog(Dialog::new(text("dialog").into()))
-        .on_close_modals(Msg::CloseModals)
-        .escape(Escape {
-            modal: Some(Msg::EscapeModal),
-            menu: None,
-        });
+    let layout = AppLayout::new(Element::from(text("page"))).dialog(
+        Dialog::new(text("dialog").into()),
+        snora::Closes::EscapeOnly(Msg::EscapeModal),
+    );
     let mut rig = Rig::new(snora::render(layout));
     let mut found = BTreeSet::new();
     for cand in grid() {

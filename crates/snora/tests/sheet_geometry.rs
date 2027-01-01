@@ -53,7 +53,11 @@ fn scene(
     sheet: Sheet<Element<'static, Msg>, Msg>,
     direction: LayoutDirection,
 ) -> Element<'static, Msg> {
-    snora::render(AppLayout::new(page()).direction(direction).sheet(sheet))
+    snora::render(
+        AppLayout::new(page())
+            .direction(direction)
+            .sheet(sheet, snora::Closes::FromInside),
+    )
 }
 
 fn sheet(edge: SheetEdge, size: SheetSize) -> Sheet<Element<'static, Msg>, Msg> {
@@ -184,7 +188,7 @@ fn a_sheet_on_the_right_has_the_width_that_was_asked_for_not_the_spacers() {
 fn a_sheet_made_with_new_is_a_third_of_the_window_along_the_bottom() {
     // O-040, O-035: the defaults, drawn.
     let mut rig = Rig::new(snora::render(
-        AppLayout::new(page()).sheet(Sheet::new(text("sheet").into())),
+        AppLayout::new(page()).sheet(Sheet::new(text("sheet").into()), snora::Closes::FromInside),
     ));
     let b = bounds_of(&mut rig, PANEL).expect("the sheet panel is laid out");
     assert!(near(b.width, 800.0), "full width: {b:?}");
@@ -257,9 +261,10 @@ fn the_engine_paths_sheet_has_a_fill_and_a_border_and_its_dialog_has_neither() {
 
     // The dialog: nothing behind its content. The content is a transparent space, so the pixel at
     // its centre is the dim's.
-    let mut rig = Rig::new(snora::render(
-        AppLayout::new(page()).dialog(Dialog::new(space().width(200).height(100).into())),
-    ));
+    let mut rig = Rig::new(snora::render(AppLayout::new(page()).dialog(
+        Dialog::new(space().width(200).height(100).into()),
+        snora::Closes::FromInside,
+    )));
     let frame = rig.frame();
     let beside = px(&frame, width, 100, 300);
     let centre = px(&frame, width, 400, 300);
@@ -358,7 +363,7 @@ fn a_sheets_inside_facing_corners_are_the_rounded_ones_as_drawn() {
 fn a_dialog_on_the_engine_path_has_no_rim_every_pixel_round_it_is_the_dimmed_page() {
     let differing = |content: Element<'static, Msg>| -> (usize, [u8; 3]) {
         let mut rig = Rig::new(snora::render(
-            AppLayout::new(page()).dialog(Dialog::new(content)),
+            AppLayout::new(page()).dialog(Dialog::new(content), snora::Closes::FromInside),
         ));
         let frame = rig.frame();
         let dim = px(&frame, 800, 780, 20);
@@ -414,7 +419,12 @@ fn a_dialog_on_the_engine_path_has_no_rim_every_pixel_round_it_is_the_dimmed_pag
 #[test]
 fn a_sheet_is_drawn_the_same_by_the_engine_and_by_the_design_render() {
     let window = Size::new(800.0, 600.0);
-    let layout = || AppLayout::new(page()).sheet(sheet(SheetEdge::Bottom, SheetSize::OneThird));
+    let layout = || {
+        AppLayout::new(page()).sheet(
+            sheet(SheetEdge::Bottom, SheetSize::OneThird),
+            snora::Closes::FromInside,
+        )
+    };
     // The panel's bounds and its pixels, in `theme`, through the path `render`.
     let read = |render: Element<'static, Msg>, theme: &Theme| -> (Rectangle, Vec<[u8; 3]>) {
         let mut rig = Rig::sized(render, window);

@@ -14,9 +14,6 @@ pub(super) struct Cover<Message> {
     /// A press the menu did not take, if the application set a message for it (`on_close_menus`). `None`: a list that has a message of
     /// its own asks with that (RFC-164).
     pub(super) close: Option<Message>,
-    /// Escape: the application's escape message, else `close`. `None` where there is no `close`: `escape.menu` alone does not silence a
-    /// list, which asks with its own message (RFC-164 F-5).
-    pub(super) escape: Option<Message>,
 }
 
 /// What the last survey found.
@@ -74,10 +71,10 @@ impl Operation for HandOver {
 }
 
 impl<'a, Message: Clone> Inert<'a, Message> {
-    /// While a menu is open in the content, this layer is covered by it. `close` is what a press outside the menu publishes; `escape`
-    /// is what Escape publishes if the application set one, else `close` is.
+    /// While a menu is open in the content, this layer is covered by it. `close` is what a press outside the menu publishes, and Escape
+    /// publishes it too.
     ///
-    /// **With neither** (RFC-164), a list that has a message of its own asks with that, for a press outside and for Escape: see
+    /// **With none** (RFC-164), a list that has a message of its own asks with that, for a press outside and for Escape: see
     /// [`MenuAnchor::asks_with`](crate::MenuAnchor::asks_with). A list that has none leaves the layer uncovered, as it was.
     ///
     /// # The cover (RFC-124)
@@ -97,8 +94,7 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     /// - **the pointer does not reach it either**: a press that the menu did not take
     ///   closes the menu and goes no further, and the page gets no cursor at all, so no
     ///   hover, no pointer cursor, and a tooltip already showing goes away;
-    /// - **Escape closes the menu** (Law 7: the application's escape message if it set
-    ///   one, otherwise the close message);
+    /// - **Escape closes the menu** (Law 7), with the close message;
     /// - **the menu's own overlay is let through** where any other overlay of a covered
     ///   layer is hidden. `Inert` is handed an overlay it cannot look into, so it cannot
     ///   pick the menu's out of a group; it relies on the page having no cursor instead.
@@ -124,13 +120,8 @@ impl<'a, Message: Clone> Inert<'a, Message> {
     /// it updates anything: a survey that waited for the first event would draw the
     /// dropdown a frame late.
     #[must_use]
-    pub fn beneath_menus(mut self, close: Option<Message>, escape: Option<Message>) -> Self {
-        self.menu = Some(Cover {
-            escape: close
-                .as_ref()
-                .map(|close| escape.unwrap_or_else(|| close.clone())),
-            close,
-        });
+    pub fn beneath_menus(mut self, close: Option<Message>) -> Self {
+        self.menu = Some(Cover { close });
         self
     }
 }
@@ -187,7 +178,7 @@ impl<Message: Clone> Inert<'_, Message> {
                 key: keyboard::Key::Named(key::Named::Escape),
                 repeat: false,
                 ..
-            }) if tree.state.downcast_ref::<State>().menu.any => &cover.escape,
+            }) if tree.state.downcast_ref::<State>().menu.any => &cover.close,
             Event::Mouse(mouse::Event::ButtonPressed(_))
             | Event::Touch(touch::Event::FingerPressed { .. })
                 if self.covered_by_menu(tree) =>

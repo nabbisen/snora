@@ -292,6 +292,7 @@ fn sheet_of(edge: SheetEdge, size: SheetSize) -> AppLayout<El, ()> {
         Sheet::new(El::from(text("the sheet")))
             .at(edge)
             .with_size(size),
+        snora::Closes::FromInside,
     )
 }
 

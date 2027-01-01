@@ -1,4 +1,4 @@
-//! The shortcuts router and the Escape field (RFC-116 R-2, Unit 1).
+//! The shortcuts router, and Escape on an overlay (RFC-116 R-2, Unit 1; the overlay says how it closes: RFC-166).
 //!
 //! > **A shortcut does exactly what a click on that control does.** Every binding
 //! > has a modifier. A shortcut works unless the focused control uses that key; a
@@ -29,7 +29,7 @@ use iced::widget::{column, text_editor, text_input};
 use iced_runtime::core::event::Status;
 
 use snora::design::{Tokens, button};
-use snora::keyboard::{Digits, Escape, Platform, Shortcuts};
+use snora::keyboard::{Digits, Platform, Shortcuts};
 use snora::widget::SideBarLabels;
 use snora::{
     AppLayout, BreadcrumbAction, Crumb, Dialog, Icon, LayoutDirection, Sheet, SideBar, SideBarItem,
@@ -55,7 +55,6 @@ enum Msg {
     CloseMenus,
     CloseModals,
     EscapeModal,
-    EscapeMenu,
     Typed,
     Edit,
     Menu(snora::MenuAction<u8, u8>),
@@ -103,13 +102,24 @@ enum Menu {
     WithBackdrop,
 }
 
+/// How the dialog or sheet of a scene closes (`snora::Closes`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Closing {
+    /// A click outside and Escape publish `CloseModals`.
+    OutsideOrEscape,
+    /// Escape publishes `EscapeModal`; a click outside does nothing.
+    EscapeOnly,
+    /// Neither does anything.
+    FromInside,
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Open {
     menu: Menu,
     dialog: bool,
     sheet: bool,
     toast: bool,
-    close_modals: bool,
+    closing: Closing,
 }
 
 impl Open {
@@ -118,7 +128,7 @@ impl Open {
         dialog: false,
         sheet: false,
         toast: false,
-        close_modals: true,
+        closing: Closing::OutsideOrEscape,
     };
 }
 
@@ -139,7 +149,6 @@ struct Scene {
     view: u8,
     content: Content,
     open: Open,
-    escape: Escape<Msg>,
     /// Hand the layout a router at all.
     shortcuts: bool,
 }
@@ -159,7 +168,6 @@ impl Scene {
             view: 0,
             content: Content::Buttons,
             open: Open::NOTHING,
-            escape: Escape::default(),
             shortcuts: true,
         }
     }
@@ -257,9 +265,7 @@ fn window(sc: &Scene) -> Element<'static, Msg> {
     body = body.push(content);
     let body: Element<'static, Msg> = body.into();
 
-    let mut layout = AppLayout::new(body)
-        .direction(sc.direction)
-        .escape(sc.escape.clone());
+    let mut layout = AppLayout::new(body).direction(sc.direction);
 
     if sc.side_bar {
         layout = layout.side_bar(snora::widget::app_side_bar_with(
@@ -291,14 +297,17 @@ fn window(sc: &Scene) -> Element<'static, Msg> {
             layout = layout.header_menu(btn("Menu item", Msg::MenuItem), Msg::CloseMenus);
         }
     }
+    // How a modal closes in this scene: a click outside and Escape, or from inside only.
+    let closes = || match sc.open.closing {
+        Closing::OutsideOrEscape => snora::Closes::OutsideOrEscape(Msg::CloseModals),
+        Closing::EscapeOnly => snora::Closes::EscapeOnly(Msg::EscapeModal),
+        Closing::FromInside => snora::Closes::FromInside,
+    };
     if sc.open.dialog {
-        layout = layout.dialog(Dialog::new(btn("OK", Msg::DialogOk)));
+        layout = layout.dialog(Dialog::new(btn("OK", Msg::DialogOk)), closes());
     }
     if sc.open.sheet {
-        layout = layout.sheet(Sheet::new(btn("Sheet OK", Msg::SheetOk)));
-    }
-    if (sc.open.dialog || sc.open.sheet) && sc.open.close_modals {
-        layout = layout.on_close_modals(Msg::CloseModals);
+        layout = layout.sheet(Sheet::new(btn("Sheet OK", Msg::SheetOk)), closes());
     }
     if sc.open.toast {
         layout = layout.toasts(vec![Toast::new(
@@ -391,7 +400,7 @@ fn the_router_is_silent_under_an_overlay_and_captures_when_it_answers() {
             "a dialog with NO click-outside close",
             Open {
                 dialog: true,
-                close_modals: false,
+                closing: Closing::FromInside,
                 ..Open::NOTHING
             },
             false,
@@ -866,7 +875,7 @@ fn each_platform_answers_its_own_table() {
     assert!(rig.messages.is_empty(), "macOS: Ctrl+PageDown is not bound");
 }
 
-// ---- the Escape field --------------------------------------------------------------------------
+// ---- Escape on an overlay ----------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Overlay {
@@ -875,73 +884,68 @@ enum Overlay {
     Menu,
 }
 
-fn escape_scene(overlay: Overlay, field: bool, click_outside: bool) -> Scene {
-    let escape = Escape {
-        modal: field.then_some(Msg::EscapeModal),
-        menu: field.then_some(Msg::EscapeMenu),
-    };
+fn escape_scene(overlay: Overlay, closing: Closing) -> Scene {
     let open = match overlay {
         Overlay::Dialog => Open {
             dialog: true,
-            close_modals: click_outside,
+            closing,
             ..Open::NOTHING
         },
         Overlay::Sheet => Open {
             sheet: true,
-            close_modals: click_outside,
+            closing,
             ..Open::NOTHING
         },
         Overlay::Menu => Open {
-            // A menu slot always has its click-outside message (RFC-165).
+            // A menu slot always has its close message (RFC-165).
             menu: Menu::WithBackdrop,
             ..Open::NOTHING
         },
     };
     Scene {
-        escape,
         open,
         shortcuts: false,
         ..Scene::tabs()
     }
 }
 
-/// **The Escape field, on the overlay's own layer.** Escape publishes the overlay's
-/// escape message if one is set, and otherwise its click-outside message; with
-/// neither it publishes nothing and is left `Ignored` for the application. Four rows
-/// for a dialog, a sheet and a menu.
+/// **Escape, on the overlay's own layer.** A dialog or a sheet says how it closes (`Closes`): `OutsideOrEscape` publishes its message
+/// for Escape, `EscapeOnly` publishes its message, and `FromInside` publishes nothing and leaves the key `Ignored` for the application.
+/// A menu slot publishes the message it was given. Rows for a dialog, a sheet and a menu.
 #[test]
-fn the_escape_field_is_answered_on_the_overlay_layer() {
+fn escape_is_answered_on_the_overlay_layer() {
     let mut off = Vec::new();
-    for overlay in [Overlay::Dialog, Overlay::Sheet, Overlay::Menu] {
-        let (field_message, close_message) = match overlay {
-            Overlay::Menu => (Msg::EscapeMenu, Msg::CloseMenus),
-            _ => (Msg::EscapeModal, Msg::CloseModals),
-        };
-        let rows: [(bool, bool, Vec<Msg>, Status); 4] = [
-            // The field alone: it answers, and captures.
-            (true, false, vec![field_message.clone()], Status::Captured),
-            // Both: the field's message, once.
-            (true, true, vec![field_message.clone()], Status::Captured),
-            // Only the click-outside message: RFC-119, unchanged.
-            (false, true, vec![close_message], Status::Captured),
-            // Neither: nothing, and the application's own handling still sees it.
-            (false, false, vec![], Status::Ignored),
+    for overlay in [Overlay::Dialog, Overlay::Sheet] {
+        let rows: [(Closing, Vec<Msg>, Status); 3] = [
+            (
+                Closing::OutsideOrEscape,
+                vec![Msg::CloseModals],
+                Status::Captured,
+            ),
+            (
+                Closing::EscapeOnly,
+                vec![Msg::EscapeModal],
+                Status::Captured,
+            ),
+            (Closing::FromInside, vec![], Status::Ignored),
         ];
-        for (field, click_outside, want_messages, want_status) in rows {
-            // A menu slot always has its message, so a menu is never "neither" (RFC-165): that row is for the modals.
-            if overlay == Overlay::Menu && !click_outside && !field {
-                continue;
-            }
-            let mut rig = Rig::new(window(&escape_scene(overlay, field, click_outside)));
+        for (closing, want_messages, want_status) in rows {
+            let mut rig = Rig::new(window(&escape_scene(overlay, closing)));
             rig.messages.clear();
             let status = rig.press(Key::Named(Named::Escape), Modifiers::empty());
             if rig.messages != want_messages || status != want_status {
                 off.push(format!(
-                    "{overlay:?} field={field} click_outside={click_outside}: {:?} {status:?}",
+                    "{overlay:?} {closing:?}: {:?} {status:?}",
                     rig.messages
                 ));
             }
         }
+    }
+    let mut rig = Rig::new(window(&escape_scene(Overlay::Menu, Closing::FromInside)));
+    rig.messages.clear();
+    let status = rig.press(Key::Named(Named::Escape), Modifiers::empty());
+    if rig.messages != vec![Msg::CloseMenus] || status != Status::Captured {
+        off.push(format!("Menu: {:?} {status:?}", rig.messages));
     }
     assert!(off.is_empty(), "rows off: {off:?}");
 }
@@ -950,15 +954,11 @@ fn the_escape_field_is_answered_on_the_overlay_layer() {
 /// switches on): Escape goes to the modal, once.
 #[test]
 fn escape_goes_to_the_modal_and_not_the_menu_it_covers() {
-    let escape = Escape {
-        modal: Some(Msg::EscapeModal),
-        menu: Some(Msg::EscapeMenu),
-    };
     let sc = Scene {
-        escape,
         open: Open {
             menu: Menu::WithBackdrop,
             dialog: true,
+            closing: Closing::EscapeOnly,
             ..Open::NOTHING
         },
         shortcuts: false,
@@ -1197,18 +1197,12 @@ fn a_disabled_target_does_nothing() {
 }
 
 /// **R-005: snora installs no other key binding** than Tab and Shift+Tab (RFC-161). On an unfocused page with the router and the
-/// Escape field set, F6, Shift+F6, Enter, Space and an arrow are `Ignored`, publish nothing and focus nothing. **Tab and Shift+Tab are
+/// a dialog's close message set, F6, Shift+F6, Enter, Space and an arrow are `Ignored`, publish nothing and focus nothing. **Tab and Shift+Tab are
 /// answered:** `Captured`, they publish nothing, and they move focus, which is all they do. (Those two are pressed last: after them a
 /// control has focus, and Enter would press it.)
 #[test]
 fn the_engine_answers_no_key_that_was_not_routed_but_tab() {
-    let mut rig = Rig::new(window(&Scene {
-        escape: Escape {
-            modal: Some(Msg::EscapeModal),
-            menu: Some(Msg::EscapeMenu),
-        },
-        ..Scene::tabs()
-    }));
+    let mut rig = Rig::new(window(&Scene::tabs()));
     let mut off = Vec::new();
     for (key, mods) in [
         (Named::F6, Modifiers::empty()),
@@ -1244,42 +1238,37 @@ fn the_engine_answers_no_key_that_was_not_routed_but_tab() {
     );
 }
 
-/// **K-024, R-073, L-067 row 4: the Escape field and the click-outside message, composed.**
-/// A dialog or a sheet with only an escape message is not closed by a click outside, and closes on
-/// Escape (captured); with both, a click still publishes the click-outside message and Escape the
-/// escape message; with nothing open, Escape is `Ignored` and publishes nothing.
+/// **K-024, R-073, L-067 row 4: Escape and a click outside, by the name a dialog or a sheet closes with.**
+/// With `EscapeOnly` a click outside does nothing, and Escape publishes the message (captured); with `OutsideOrEscape`
+/// a click publishes the message; with nothing open, Escape is `Ignored` and publishes nothing.
 #[test]
-fn the_escape_message_and_the_click_outside_message_compose() {
+fn escape_and_a_click_outside_compose_by_the_name_given() {
     let corner = iced::Point::new(4.0, 4.0);
     let far = iced::Point::new(790.0, 590.0);
     for (overlay, spot) in [(Overlay::Dialog, far), (Overlay::Sheet, corner)] {
         // Escape only: a click outside does nothing.
-        let mut rig = Rig::new(window(&escape_scene(overlay, true, false)));
+        let mut rig = Rig::new(window(&escape_scene(overlay, Closing::EscapeOnly)));
         rig.click_at(spot);
         assert!(
             rig.messages.is_empty(),
-            "{overlay:?} with only an escape message: a click outside published {:?}",
+            "{overlay:?} with EscapeOnly: a click outside published {:?}",
             rig.messages
         );
         let status = rig.press(Key::Named(Named::Escape), Modifiers::empty());
         assert_eq!(rig.messages, vec![Msg::EscapeModal], "{overlay:?}");
         assert_eq!(status, Status::Captured, "{overlay:?}");
 
-        // Both: the click still closes.
-        let mut rig = Rig::new(window(&escape_scene(overlay, true, true)));
+        // Outside or Escape: the click closes.
+        let mut rig = Rig::new(window(&escape_scene(overlay, Closing::OutsideOrEscape)));
         rig.click_at(spot);
         assert_eq!(
             rig.messages,
             vec![Msg::CloseModals],
-            "{overlay:?} with both: a click outside still publishes the close message"
+            "{overlay:?} with OutsideOrEscape: a click outside publishes the close message"
         );
     }
     // Nothing open: Escape is left to the application.
     let mut rig = Rig::new(window(&Scene {
-        escape: Escape {
-            modal: Some(Msg::EscapeModal),
-            menu: Some(Msg::EscapeMenu),
-        },
         shortcuts: false,
         ..Scene::tabs()
     }));
@@ -1293,12 +1282,7 @@ fn the_escape_message_and_the_click_outside_message_compose() {
 /// the dialog's message.
 #[test]
 fn escape_does_not_dismiss_a_toast() {
-    let escape = Escape {
-        modal: Some(Msg::EscapeModal),
-        menu: Some(Msg::EscapeMenu),
-    };
     let only_toast = Scene {
-        escape: escape.clone(),
         open: Open {
             toast: true,
             ..Open::NOTHING
@@ -1328,10 +1312,10 @@ fn escape_does_not_dismiss_a_toast() {
 
     // A dialog and a toast: only the dialog answers.
     let both = Scene {
-        escape,
         open: Open {
             toast: true,
             dialog: true,
+            closing: Closing::EscapeOnly,
             ..Open::NOTHING
         },
         shortcuts: false,

@@ -1615,7 +1615,7 @@ fn dim_page(dialog: bool) -> Element<'static, DimMsg> {
         let content: Element<'static, DimMsg> = iced::widget::button(iced::widget::text("OK"))
             .on_press(DimMsg::Ok)
             .into();
-        snora::render(layout.dialog(snora::Dialog::new(content)))
+        snora::render(layout.dialog(snora::Dialog::new(content), snora::Closes::FromInside))
     } else {
         snora::render(layout)
     }

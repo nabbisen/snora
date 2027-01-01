@@ -125,35 +125,55 @@ fn each_slot_draws_its_content_and_an_absent_slot_adds_nothing() {
         ),
         (
             "dialog",
-            Box::new(move || body().dialog(Dialog::new(part("Dialog")))),
+            Box::new(move || body().dialog(Dialog::new(part("Dialog")), snora::Closes::FromInside)),
             &["Body", "Dialog"],
             1,
             true,
         ),
         (
             "sheet, bottom",
-            Box::new(move || body().sheet(Sheet::new(part("Sheet")).at(SheetEdge::Bottom))),
+            Box::new(move || {
+                body().sheet(
+                    Sheet::new(part("Sheet")).at(SheetEdge::Bottom),
+                    snora::Closes::FromInside,
+                )
+            }),
             &["Body", "Sheet"],
             1,
             true,
         ),
         (
             "sheet, top",
-            Box::new(move || body().sheet(Sheet::new(part("Sheet")).at(SheetEdge::Top))),
+            Box::new(move || {
+                body().sheet(
+                    Sheet::new(part("Sheet")).at(SheetEdge::Top),
+                    snora::Closes::FromInside,
+                )
+            }),
             &["Body", "Sheet"],
             1,
             true,
         ),
         (
             "sheet, start",
-            Box::new(move || body().sheet(Sheet::new(part("Sheet")).at(SheetEdge::Start))),
+            Box::new(move || {
+                body().sheet(
+                    Sheet::new(part("Sheet")).at(SheetEdge::Start),
+                    snora::Closes::FromInside,
+                )
+            }),
             &["Body", "Sheet"],
             1,
             true,
         ),
         (
             "sheet, end",
-            Box::new(move || body().sheet(Sheet::new(part("Sheet")).at(SheetEdge::End))),
+            Box::new(move || {
+                body().sheet(
+                    Sheet::new(part("Sheet")).at(SheetEdge::End),
+                    snora::Closes::FromInside,
+                )
+            }),
             &["Body", "Sheet"],
             1,
             true,

@@ -189,12 +189,13 @@ impl Scene {
             l = l.on_close_menus(Msg::Close);
         }
         if self.dialog {
-            l = l
-                .dialog(Dialog::new(column![ctl("D1"), ctl("D2")].into()))
-                .on_close_modals(Msg::Close);
+            l = l.dialog(
+                Dialog::new(column![ctl("D1"), ctl("D2")].into()),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            );
         }
         if self.sheet {
-            l = l.sheet(Sheet::new(ctl("Sheet1")));
+            l = l.sheet(Sheet::new(ctl("Sheet1")), snora::Closes::FromInside);
         }
         if self.toast {
             l = l.toasts(vec![Toast::new(

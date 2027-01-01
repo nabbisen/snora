@@ -201,8 +201,7 @@ impl Sc {
             ]
             .into(),
         )
-        .direction(self.dir())
-        .on_close_modals(M::Close);
+        .direction(self.dir());
         if let Some((edge, size)) = self.sheet {
             let mut c = column![self.words(self.say("Edit profile", "プロフィール"))].spacing(12);
             if self.field {
@@ -225,7 +224,10 @@ impl Sc {
                     .on_open_change(M::ListOpen),
                 );
             }
-            l = l.sheet(Sheet::new(c.into()).at(edge).with_size(size));
+            l = l.sheet(
+                Sheet::new(c.into()).at(edge).with_size(size),
+                snora::Closes::OutsideOrEscape(M::Close),
+            );
         }
         if self.dialog {
             let card = container(
@@ -240,7 +242,10 @@ impl Sc {
             .style(|th: &iced::Theme| {
                 container::background(th.extended_palette().background.base.color)
             });
-            l = l.dialog(Dialog::new(card.into()));
+            l = l.dialog(
+                Dialog::new(card.into()),
+                snora::Closes::OutsideOrEscape(M::Close),
+            );
         }
         match self.slot {
             Some(Slot::Context) => {

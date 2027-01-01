@@ -1300,8 +1300,14 @@ fn every_slot_is_a_plain_node_with_no_trait_to_implement() {
         .footer(plain("footer-word"))
         .header_menu(plain("menu-word"), Msg::Close)
         .context_menu(plain("context-word"), Msg::Close)
-        .dialog(snora::Dialog::new(plain("dialog-word")))
-        .sheet(snora::Sheet::new(plain("sheet-word")));
+        .dialog(
+            snora::Dialog::new(plain("dialog-word")),
+            snora::Closes::FromInside,
+        )
+        .sheet(
+            snora::Sheet::new(plain("sheet-word")),
+            snora::Closes::FromInside,
+        );
     let mut sim = iced_test::simulator(snora::render(layout));
     for w in [
         "body-word",
@@ -2413,21 +2419,22 @@ fn carries_a_message(t: &[String]) -> bool {
         .any(|x| matches!(x.as_str(), "Message" | "Fn" | "FnMut" | "FnOnce" | "fn"))
 }
 
-/// **P64 (A3-087). The close sinks are two, both `AppLayout`'s: no overlay carries its own close message.** The rule
-/// (`snora-core/src/overlay.rs`): "Click-outside dismissal is wired at the `AppLayout` level via
-/// `AppLayout::on_close_modals`", and menus by `on_close_menus`. Read from `snora-core`'s source:
+/// **P64 (A3-087). The page's close sink is one, `AppLayout`'s: no overlay carries its own close message.** The rule
+/// (`snora-core/src/overlay.rs`): a dialog and a sheet say how they close in the call that shows them (`Closes`), a menu slot
+/// takes its message there too, and a list open in the page is answered by `on_close_menus` or its own. Read from `snora-core`'s
+/// source:
 ///
 /// 1. **no public field and no public method of `Dialog`, `Sheet` or `Menu`** is named for a close (`on_*`, `*close*`,
 ///    `*dismiss*`) or takes a message or a callback (its type names `Message`, `Fn*` or `fn`); premise: the fields and
 ///    methods read include, written out, `Dialog { content }` with `new`, `Sheet { content, edge, size }` with `new`, `at`
 ///    and `with_size`, and `Menu { id, label, icon, items }`;
-/// 2. **`AppLayout`'s public builders and fields named `on_close*` are exactly `on_close_menus` and `on_close_modals`**, and
+/// 2. **`AppLayout`'s public builders and fields named `on_close*` are exactly `on_close_menus`**, and
 ///    nothing else of it names a close.
 ///
 /// **What it would not catch:** a close message carried under another name and a type that is not `Message` (a
 /// `MenuId` used as one, say); a method added to these types in a trait impl.
 #[test]
-fn the_close_sinks_are_the_layouts_two() {
+fn the_close_sink_is_the_layouts_one() {
     let files = crate_sources();
     let core: Vec<&Src> = files.iter().filter(|f| f.krate == "snora_core").collect();
     let fields_of = |ty: &str| -> Vec<(String, Vec<String>)> {
@@ -2465,21 +2472,21 @@ fn the_close_sinks_are_the_layouts_two() {
         for (n, t) in &fields {
             assert!(
                 !names_a_close(n) && !carries_a_message(t),
-                "{ty} has a public field `{n}: {}`, which would carry a close message of its own; the close sinks are \
-                 AppLayout's on_close_menus and on_close_modals (A3-087)",
+                "{ty} has a public field `{n}: {}`, which would carry a close message of its own; the close sink is \
+                 AppLayout's on_close_menus (A3-087)",
                 t.join(" ")
             );
         }
         for (n, params) in &methods {
             assert!(
                 !names_a_close(n) && !carries_a_message(params),
-                "{ty} has a public method `{n}({})`, which would carry a close message of its own; the close sinks \
-                 are AppLayout's on_close_menus and on_close_modals (A3-087)",
+                "{ty} has a public method `{n}({})`, which would carry a close message of its own; the close sink \
+                 is AppLayout's on_close_menus (A3-087)",
                 params.join(" ")
             );
         }
     }
-    let sinks = names(&["on_close_menus", "on_close_modals"]);
+    let sinks = names(&["on_close_menus"]);
     let layout_fields: BTreeSet<String> = fields_of("AppLayout")
         .into_iter()
         .map(|(n, _)| n)
@@ -2496,7 +2503,7 @@ fn the_close_sinks_are_the_layouts_two() {
     );
     assert_eq!(
         layout_methods, sinks,
-        "AppLayout's public builders that name a close: exactly the two sinks"
+        "AppLayout's public builders that name a close: exactly the one sink"
     );
 }
 

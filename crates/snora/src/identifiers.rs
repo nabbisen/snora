@@ -43,7 +43,7 @@ pub(crate) const MENU_BACKDROP: &str = "snora-menu-backdrop";
 /// over a sheet** (the dialog's own dim dims the sheet beneath it); both
 /// are the window's size. **Shared** by both variants in `render.rs`
 /// (`dim_backdrop`, the click-capturing one, and `dim_without_capture`,
-/// used when the application supplied no `on_close_modals`) —
+/// used when the overlay's `Closes` has no press to answer) —
 /// deliberately the same name. An `Id` identifies *the surface*, not its
 /// interactive behavior: a test looking for "the dim" wants either
 /// variant regardless of whether a close handler was wired, and the two

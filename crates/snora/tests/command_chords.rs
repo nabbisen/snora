@@ -241,11 +241,11 @@ fn surfaces() -> Vec<(&'static str, Element<'static, Msg>)> {
         ("header", render(page(empty()).header(field("hello")))),
         (
             "dialog",
-            render(page(empty()).dialog(Dialog::new(field("hello")))),
+            render(page(empty()).dialog(Dialog::new(field("hello")), snora::Closes::FromInside)),
         ),
         (
             "sheet",
-            render(page(empty()).sheet(Sheet::new(field("hello")))),
+            render(page(empty()).sheet(Sheet::new(field("hello")), snora::Closes::FromInside)),
         ),
         (
             "header menu",
@@ -294,7 +294,7 @@ fn the_design_path_keeps_the_same_rule() {
         ("design page", page(field("hello"))),
         (
             "design dialog",
-            page(column![].into()).dialog(Dialog::new(field("hello"))),
+            page(column![].into()).dialog(Dialog::new(field("hello")), snora::Closes::FromInside),
         ),
     ] {
         let mut rig = focused(render(layout, &tokens));

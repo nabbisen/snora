@@ -139,8 +139,10 @@ fn select(open: bool, close: bool, toasts: bool) -> Element<'static, Msg> {
 }
 
 fn dialog(toasts: bool) -> Element<'static, Msg> {
-    let mut l =
-        AppLayout::new(page()).dialog(Dialog::new(column![button("OK"), button("Cancel")].into()));
+    let mut l = AppLayout::new(page()).dialog(
+        Dialog::new(column![button("OK"), button("Cancel")].into()),
+        snora::Closes::FromInside,
+    );
     if toasts {
         l = l.toasts(toast());
     }
@@ -148,9 +150,10 @@ fn dialog(toasts: bool) -> Element<'static, Msg> {
 }
 
 fn sheet(toasts: bool) -> Element<'static, Msg> {
-    let mut l = AppLayout::new(page()).sheet(Sheet::new(
-        column![button("Sheet OK"), button("Sheet Cancel")].into(),
-    ));
+    let mut l = AppLayout::new(page()).sheet(
+        Sheet::new(column![button("Sheet OK"), button("Sheet Cancel")].into()),
+        snora::Closes::FromInside,
+    );
     if toasts {
         l = l.toasts(toast());
     }

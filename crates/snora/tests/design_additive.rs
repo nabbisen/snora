@@ -71,7 +71,7 @@ fn scene(without: Option<&str>) -> Element<'static, Msg> {
         layout = layout.side_bar(side_bar);
     }
     if without != Some("dialog") {
-        layout = layout.dialog(dialog);
+        layout = layout.dialog(dialog, snora::Closes::FromInside);
     }
     if without != Some("toast") {
         layout = layout.toasts(vec![toast]);

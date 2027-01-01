@@ -1,10 +1,9 @@
 //! Dialogs and edge-anchored sheets — the modal overlay surfaces.
 //!
 //! Both overlay types are **pure content carriers**. They do not own close
-//! handlers; outside-click dismissal is installed once at the
-//! [`crate::AppLayout`] level via [`crate::AppLayout::on_close_modals`], so
-//! there is exactly one place to wire the close message regardless of which
-//! modal is showing.
+//! handlers: how each closes is said in the call that shows it
+//! ([`crate::AppLayout::dialog`], [`crate::AppLayout::sheet`]), by one of the three names of
+//! [`Closes`], so that the choice is always written where the overlay is shown.
 //!
 //! # Sheets
 //!
@@ -31,9 +30,8 @@ use std::marker::PhantomData;
 
 /// A modal dialog.
 ///
-/// The engine centers the content on the screen and installs a dim backdrop
-/// that captures outside clicks (configured via the parent
-/// [`crate::AppLayout::on_close_modals`]).
+/// The engine centers the content on the screen and paints a dim backdrop around it.
+/// How it closes is the [`Closes`] given with it to [`crate::AppLayout::dialog`].
 ///
 /// The `Message` type parameter is preserved for future extension (e.g.
 /// per-dialog animations or lifecycle hooks) without breaking API shape.
@@ -57,6 +55,42 @@ impl<Node, Message> Dialog<Node, Message> {
             _marker: PhantomData,
         }
     }
+}
+
+/// **How a dialog or a sheet closes**, written where it is shown: the second argument of
+/// [`AppLayout::dialog`](crate::AppLayout::dialog) and [`AppLayout::sheet`](crate::AppLayout::sheet).
+///
+/// There is no default and no call without it, so the choice is always made on purpose. Without
+/// it, a dialog that nothing closes would look the same as a forgotten line.
+///
+/// **When to choose each:**
+///
+/// * [`OutsideOrEscape`](Closes::OutsideOrEscape): the ordinary case. A panel of options or
+///   details that a reader may leave at once, by a click on the dim or by Escape.
+/// * [`EscapeOnly`](Closes::EscapeOnly): a question that a stray click must not answer ("Discard
+///   your changes?"), which a reader who means it can still leave with the keyboard.
+/// * [`FromInside`](Closes::FromInside): a dialog that must be answered, such as one that is open
+///   while something is saved. **Put a control in it that closes it.** Neither Escape nor a click
+///   outside does anything, and the reader who uses only the keyboard needs that control to be
+///   reachable by Tab.
+///
+/// **With a dialog and a sheet open, the upper one answers alone**: Escape and a click outside
+/// publish the dialog's message, or nothing where the dialog is `FromInside`, and never the
+/// sheet's beneath it, which is covered. The next Escape, once the application has closed the
+/// dialog, is the sheet's.
+///
+/// A click on the dim never reaches the page, whichever name is chosen, and neither does the
+/// wheel: only what is published differs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Closes<Message> {
+    /// A click outside the dialog or sheet, and Escape, publish the message.
+    OutsideOrEscape(Message),
+    /// Escape publishes the message. A click outside does nothing: for a question that a stray
+    /// click must not answer.
+    EscapeOnly(Message),
+    /// Neither Escape nor a click outside does anything: it closes from inside only. Put a
+    /// control in it that closes it.
+    FromInside,
 }
 
 /// Which window edge a sheet attaches to.

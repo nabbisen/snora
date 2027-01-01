@@ -49,8 +49,8 @@ use snora::design::style::text::{body_size, label_size, title_size};
 use snora::design::widget::{app_footer, app_header, app_side_bar, app_tab_bar};
 use snora::design::{Appearance, ContrastLevel, Scheme, TextScale, Tokens};
 use snora::{
-    AppLayout, Dialog, LayoutDirection, Menu, MenuAction, SideBar, SideBarItem, Tab, TabAction,
-    TabBar, Toast, ToastIntent, ToastPosition,
+    AppLayout, Closes, Dialog, LayoutDirection, Menu, MenuAction, SideBar, SideBarItem, Tab,
+    TabAction, TabBar, Toast, ToastIntent, ToastPosition,
 };
 
 // ---------------------------------------------------------------------------
@@ -613,17 +613,19 @@ impl App {
             .footer(footer)
             .toasts(self.toasts.clone())
             .toast_position(ToastPosition::TopEnd)
-            .direction(self.direction) // ← drives all mirroring
-            // What closes a dialog, by a click outside it or by Escape. Escape
-            // closes the modal first, then the menu, and needs no listener.
-            .on_close_modals(Message::CloseModals);
+            .direction(self.direction); // ← drives all mirroring
 
         if self.menu_open {
             // The menu says how it closes: a click outside it and Escape publish this.
             layout = layout.header_menu(menu_el, Message::CloseMenus);
         }
         if self.show_dialog {
-            layout = layout.dialog(Dialog::new(dialog_el));
+            // How a dialog closes is said where it is shown: a click outside it, or Escape.
+            // Escape closes the modal first, then the menu, and needs no listener.
+            layout = layout.dialog(
+                Dialog::new(dialog_el),
+                Closes::OutsideOrEscape(Message::CloseModals),
+            );
         }
 
         snora::design::render::render(layout, &self.tokens) // ← the single Snora entry point

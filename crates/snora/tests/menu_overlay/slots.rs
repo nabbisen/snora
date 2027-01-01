@@ -1,6 +1,6 @@
 //! RFC-165: **the two menu slots take the message that closes them**, and a filled slot covers the page as a dialog does.
 //! `AppLayout::context_menu(menu, on_close)` and `header_menu(menu, on_close)`: a press outside the menu publishes `on_close`, and so
-//! does Escape (or `escape.menu` where that is set). A list that is open beneath a slot is not drawn and asks nothing; a list inside a
+//! does Escape. A list that is open beneath a slot is not drawn and asks nothing; a list inside a
 //! slot closes first.
 //!
 //! The scenes are run as the runtime runs them: the events go in, every message goes to the application's `update`, and the view is
@@ -33,8 +33,6 @@ enum Msg {
     CloseCtx,
     /// What the header's slot was given.
     CloseHdr,
-    /// `escape.menu`.
-    EscapeMenu,
     /// `on_close_menus`, which the slots do not use.
     CloseMenus,
     Modal,
@@ -136,8 +134,6 @@ struct App {
     page_select: Option<bool>,
     /// The select inside a slot is open.
     slot_list: bool,
-    /// `escape.menu` is set.
-    escape_menu: bool,
     /// `on_close_menus` is set (the deprecated way, for a list in the page).
     on_close_menus: bool,
     toast: bool,
@@ -155,7 +151,6 @@ impl App {
             dropdown: None,
             page_select: None,
             slot_list: true,
-            escape_menu: false,
             on_close_menus: false,
             toast: false,
             dialog: false,
@@ -170,10 +165,6 @@ impl App {
     }
     fn hdr(mut self, own: Own) -> Self {
         self.hdr = Some(own);
-        self
-    }
-    fn escape_menu(mut self) -> Self {
-        self.escape_menu = true;
         self
     }
     fn toast(mut self) -> Self {
@@ -199,13 +190,6 @@ impl App {
             Msg::Menu(_) => {}
             Msg::CloseCtx => self.ctx = None,
             Msg::CloseHdr => self.hdr = None,
-            Msg::EscapeMenu => {
-                if self.ctx.is_some() {
-                    self.ctx = None;
-                } else {
-                    self.hdr = None;
-                }
-            }
             Msg::CloseMenus => {
                 self.dropdown = self.dropdown.map(|_| false);
                 self.page_select = self.page_select.map(|_| false);
@@ -295,20 +279,18 @@ impl App {
             };
             layout = layout.context_menu(self.slot(Slot::Ctx, own, at), Msg::CloseCtx);
         }
-        if self.escape_menu {
-            layout.escape.menu = Some(Msg::EscapeMenu);
-        }
         if self.on_close_menus {
             layout = layout.on_close_menus(Msg::CloseMenus);
         }
         if self.dialog {
-            layout = layout
-                .dialog(Dialog::new(
+            layout = layout.dialog(
+                Dialog::new(
                     snora::control(text("dialog ok"), LTR)
                         .on_press(Msg::Modal)
                         .into(),
-                ))
-                .on_close_modals(Msg::Modal);
+                ),
+                snora::Closes::OutsideOrEscape(Msg::Modal),
+            );
         }
         if self.toast {
             layout = layout.toasts(vec![Toast::new(
@@ -556,45 +538,23 @@ fn a_press_on_the_slots_own_content_is_its_own() {
     }
 }
 
-/// **Escape publishes the slot's message**, or `escape.menu` where that is set; and nothing else asks. A page control that watches
-/// keys is offered none while the slot is open.
+/// **Escape publishes the slot's message**; and nothing else asks. A page control that watches keys is offered none while the slot is
+/// open.
 #[test]
-fn escape_publishes_the_slots_message_or_escape_menu() {
+fn escape_publishes_the_slots_message() {
     for slot in SLOTS {
         for own in CONTENT {
-            for escape_menu in [false, true] {
-                let what = format!("{slot:?} slot, {own:?}, escape.menu {escape_menu}");
-                let app = if escape_menu {
-                    with(slot, own).escape_menu()
-                } else {
-                    with(slot, own)
-                };
-                let mut run = Run::new(app);
-                let (status, got) = run.escape();
-                let want = if escape_menu {
-                    Msg::EscapeMenu
-                } else {
-                    close_of(slot)
-                };
-                assert_eq!(status, Status::Captured, "{what}");
-                assert_eq!(got, vec![want], "{what}");
-                assert_eq!(
-                    run.app.keys.load(Ordering::SeqCst),
-                    0,
-                    "{what}: the page was offered the key"
-                );
-            }
+            let what = format!("{slot:?} slot, {own:?}");
+            let mut run = Run::new(with(slot, own));
+            let (status, got) = run.escape();
+            assert_eq!(status, Status::Captured, "{what}");
+            assert_eq!(got, vec![close_of(slot)], "{what}");
+            assert_eq!(
+                run.app.keys.load(Ordering::SeqCst),
+                0,
+                "{what}: the page was offered the key"
+            );
         }
-    }
-}
-
-/// **A press outside publishes `on_close` even where `escape.menu` is set**; the two are different ways out.
-#[test]
-fn a_press_outside_publishes_on_close_where_escape_menu_is_set() {
-    for slot in SLOTS {
-        let mut run = Run::new(with(slot, Own::Menu).escape_menu());
-        let at = run.at("page");
-        assert_eq!(run.click(at), vec![close_of(slot)], "{slot:?}");
     }
 }
 
@@ -798,10 +758,6 @@ fn with_both_slots_filled_the_context_menu_is_the_upper_one() {
         downs.iter().flatten().all(|n| n.starts_with("Ctx")),
         "an arrow reached the lower slot: {downs:?}"
     );
-
-    let mut run = Run::new(both().escape_menu());
-    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "escape.menu, first");
-    assert_eq!(run.escape().1, vec![Msg::EscapeMenu], "escape.menu, second");
 }
 
 /// **The page keeps its state while a slot opens and closes**: the list's scroll position, and the control that had focus has it back.
@@ -1115,38 +1071,6 @@ fn a_list_open_in_a_slot_closes_before_the_slot_does() {
                 );
             }
         }
-    }
-}
-
-/// **With `escape.menu` set**, Escape closes the list first, and the next Escape is `escape.menu`; a press is `on_close`.
-#[test]
-fn a_list_open_in_a_slot_closes_first_where_escape_menu_is_set() {
-    for slot in SLOTS {
-        let mut run = Run::new(with(slot, Own::Select).escape_menu());
-        assert_eq!(
-            run.escape().1,
-            vec![Msg::SlotList(false)],
-            "{slot:?}: the list first"
-        );
-        assert_eq!(
-            run.escape().1,
-            vec![Msg::EscapeMenu],
-            "{slot:?}: then escape.menu"
-        );
-
-        let mut run = Run::new(with(slot, Own::Select).escape_menu());
-        let at = run.at("page");
-        assert_eq!(
-            run.click(at),
-            vec![Msg::SlotList(false)],
-            "{slot:?}: a press, the list first"
-        );
-        let at = run.at("page");
-        assert_eq!(
-            run.click(at),
-            vec![close_of(slot)],
-            "{slot:?}: then on_close"
-        );
     }
 }
 

@@ -258,15 +258,16 @@ pub fn build(c: &Case, design: Option<&'static Tokens>) -> Element<'static, Msg>
             };
             if c.dialog {
                 // The select is the dialog's content, over the page rows; a press beyond the dialog is the dialog's backdrop's.
-                layout = AppLayout::new(page_rows(c))
-                    .dialog(snora::Dialog::new(
+                layout = AppLayout::new(page_rows(c)).dialog(
+                    snora::Dialog::new(
                         // as short as the trigger: the list hangs out of the dialog's surface, over its backdrop
                         container(sel)
                             .padding(Padding::new(8.0))
                             .height(Length::Fixed(56.0))
                             .into(),
-                    ))
-                    .on_close_modals(Msg::CloseModals);
+                    ),
+                    snora::Closes::OutsideOrEscape(Msg::CloseModals),
+                );
             } else {
                 let body: Element<'static, Msg> = if c.place == 2 {
                     // the trigger at the bottom of the window, over the page rows

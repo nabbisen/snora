@@ -91,8 +91,10 @@ impl Path {
         window: Size,
     ) -> Rig<Msg> {
         let layout = AppLayout::new(text("page").into())
-            .sheet(Sheet::new(content).at(edge).with_size(size))
-            .on_close_modals(Msg::Close)
+            .sheet(
+                Sheet::new(content).at(edge).with_size(size),
+                snora::Closes::OutsideOrEscape(Msg::Close),
+            )
             .direction(direction);
         if self.design {
             Rig::sized(snora::design::render(layout, &self.tokens()), window)
@@ -248,6 +250,7 @@ fn text_smaller_than_16_px_does_not_shrink_a_sheet() {
             Sheet::new(text("sheet").into())
                 .at(edge)
                 .with_size(SheetSize::Half),
+            snora::Closes::FromInside,
         );
         let mut rig: Rig<Msg> =
             Rig::sized_hosted(snora::render(layout), Size::new(800.0, 600.0), 12.0);
@@ -1006,10 +1009,10 @@ fn content_built_from_its_height_keeps_what_its_widgets_hold() {
             }
         })
         .into();
-        snora::render(
-            AppLayout::new(text("page").into())
-                .sheet(Sheet::new(content).with_size(SheetSize::Half)),
-        )
+        snora::render(AppLayout::new(text("page").into()).sheet(
+            Sheet::new(content).with_size(SheetSize::Half),
+            snora::Closes::FromInside,
+        ))
     };
     let mut rig: Rig<Msg> = Rig::sized(view(), Size::new(800.0, 600.0));
     rig.tab(false);

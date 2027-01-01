@@ -107,9 +107,10 @@ fn the_sheets_twelve_figures_are_what_the_book_prints_in_every_base_preset() {
                 ..Default::default()
             })
             .into();
-        let layout = snora::AppLayout::new(content)
-            .sheet(snora::Sheet::new(text("sheet").into()).with_size(snora::SheetSize::OneThird))
-            .on_close_modals(Msg::Close);
+        let layout = snora::AppLayout::new(content).sheet(
+            snora::Sheet::new(text("sheet").into()).with_size(snora::SheetSize::OneThird),
+            snora::Closes::OutsideOrEscape(Msg::Close),
+        );
         let mut rig = Rig::new(snora::render(layout));
         let frame = rig.frame_scaled(&theme, 1.0);
         let px = |x: usize, y: usize| {
