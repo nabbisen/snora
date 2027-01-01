@@ -2,7 +2,7 @@
 
 **Governing RFC.** [RFC-167](../../accepted/167-a-context-menu-near-the-edge-is-squeezed.md), "The revised proposal", R-3 to R-5, accepted by the owner 2027-01-01.
 **Scheduled.** 0.79 (ROADMAP, "Now"), if it is ready when RFC-166 is; otherwise 0.80. **RFC-166's Unit 2 comes first** where the two compete for your time.
-**You can start now,** on `origin/main`. **There is a gate: stop after "Measure first", and send that.** Nothing lands before the review.
+**The gate is passed, 2027-01-01. You can start the build now,** on `origin/main`: see "The build". "Measure first" is done, and is kept as the record.
 
 ## Where to begin
 
@@ -29,14 +29,28 @@ build:** the code is not in the repository's style, and has no public name.
 
 **Stop and report at once** if one of these has no clean answer.
 
-## After the review, what lands
+## The build
 
-R-3, R-4 and R-5 with the reviewed signature; the `context_menu` example, moved to it, with no subscription of its own; the deprecation of the slot, **only if point 6 shows that nothing needs it.** Each test is shown failing with its rule taken out.
+**What lands:** R-3 to R-10 of the RFC ("Rulings after the gate" holds where the text above it differs); the engine and the design form; the `context_menu` example, moved to it, with no subscription of its own; the workbench's "Context menu" button, moved to it; the
+CHANGELOG entry under `Added`. The slot stays, and its tests with it.
+
+**Tests, each shown failing with its rule taken out:**
+
+1. R-4 (a), (b) and (c), each by pointer and by key, and that a wheel, a pointer move and a click elsewhere keep a press whose menu is late. For (c): a row removed, and two swapped, in a plain column and in `snora::list`.
+2. R-5: plain text, a disabled control, words with a button, a text input.
+3. Whole in the window and chosen by the arrows: your matrix of 50 cells, or a part of it that fails when the placing is taken out. Say which.
+4. The published `menu_id` is the one given to `context_menu`, when an item's says otherwise.
+5. In a dialog, a sheet and a scrolled list in a sheet. Escape, and a press outside, ask for the menu alone.
+6. One area in another; a select and a header's menu in the same window.
+7. **The page beneath is covered, read from frames** (a pointer over it changes nothing), also under a toast, whose countdown goes on as it does over a select's list.
+8. F6 from an open menu does what it does from a select's list.
+
+**Stop and report** if (c) needs more than `Id: PartialEq + 'static`, or if the shared code of a header's menu or a select must change what it draws.
 
 ## Not to do
 
 - No setting, no timer, no long press. No second placing: `place` is the one rule, and it scrolls.
-- The book is the architect's; list the lines that would change.
+- The book is the architect's; list the lines that would change. A new public function may need one line in a page for a guard to pass: put that in a commit of its own.
 - No real windows. **Never touch the owner's settings.** Builds and tests go through `.git-exclude/tools/heat-guard.sh`; report duration and peak.
 
 Send `.git-exclude/review-request/rfc167-unit1/README.md`, with `evidence/`.

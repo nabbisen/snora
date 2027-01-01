@@ -1,6 +1,6 @@
 # RFC-167 — A context menu near the window's edge is squeezed into what is left
 
-**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. Revised 2027-01-01 (architect), and the revision accepted the same day (owner): "Yes. Agreed."** See "The revised proposal". Unit 1: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit1-handoff.md`.
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. Revised 2027-01-01 (architect), and the revision accepted the same day (owner): "Yes. Agreed."** See "The revised proposal". Unit 1: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit1-handoff.md`. **Its gate is passed, 2027-01-01: see "Rulings after the gate". The build can start.**
 
 **Raised.** By 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
@@ -129,3 +129,20 @@ itself; a text input asks by both keys; the design path in Japanese is whole at 
 
 - **Q-1.** Is this measured for 0.79, with R-2 as its condition? *Answered yes, 2026-12-31.*
 - **Q-2.** Is the revised proposal (R-3) accepted, with its measurements as a gate? *Answered yes, 2027-01-01.*
+
+## Rulings after the gate (architect, 2027-01-01)
+
+Evidence: `.git-exclude/review-request/rfc167-unit1/`. R-3 and R-5 held in all that was tried, on both renderers and in both directions at the five text steps. R-4 did not, and is mended here.
+
+- **R-4, in full: a press belongs to one control and to one menu.** It is forgotten (a) by any act of the reader on the content, (b) **when the menu that it asked for has closed,** and (c) **when the place in the tree is given to another `id`.** A
+  wheel, a pointer move, an act elsewhere and a late answer keep it.
+  - (b) was found by the dev team: a menu that a timer opened after the first had closed was still at the old press.
+  - (c) is the architect's. In a plain column, when row 3 was removed, row 4's menu opened at row 3's press. The widget is told the control's `id`, so it can keep the press with the `id` and compare. **No advice to use `snora::list` is then needed:** a rule
+    that the author must remember is worse than one that holds.
+- **R-6. The signature is the one proposed:** `context_menu(content, id, menu: Option<Vec<MenuItem<Id, ItemId>>>, on_action, direction)`, and its design-path twin. It says the open state once, and its three messages are those of a header's menu, so an author learns
+  one vocabulary, and one handler serves all rows. It replaces the `on_open_change` in the sketch above.
+- **R-7. `MenuItem::menu_id` is not read here:** what is published always has the `id` given to `context_menu`, and the rustdoc says so. A header's menu has the same field twice over today. To take the field out is a change to both, and is in the backlog.
+- **R-8. `AppLayout::context_menu` is not deprecated.** It is for a panel of the application's own, such as a color picker. Its rustdoc begins by sending a menu of items to the new form. Two things have the same name for now; that too is in the backlog.
+- **R-9. No warning for content that nothing can focus.** It cannot be told from a control that is disabled on purpose.
+- **R-10. With a menu or a list open, the first right-click closes it and the second opens.** It is what a left click does (RFC-164), on every list. Accepted as a cost.
+- **Limits that the rustdoc and the book state:** touch has no right-click and no long press, so give a "…" button. On macOS, Control+click is not a right-click: the window library reports a left one (read in winit 0.30's source, not run). A two-finger click is one.

@@ -34,10 +34,10 @@ These constrain what *can* be on the roadmap:
 
 - **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: the two menu slots take the message that closes them, and `on_close_menus` is deprecated.
   **On `main` since 2026-12-31.**
-- **[RFC-166](rfcs/accepted/166-a-dialog-can-be-hidden-under-a-sheet.md)**: a dialog is above a sheet and covers it, and each says in its call how it closes. **0.79 waits for it.** Its first unit, the order, is on `main` since 2027-01-01.
-- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. It does not hold the cut.
+- **[RFC-166](rfcs/accepted/166-a-dialog-can-be-hidden-under-a-sheet.md)**: a dialog is above a sheet and covers it, and each says in its call how it closes. **On `main` since 2027-01-01.**
+- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. It does not hold the cut. Measured, and its build can start.
 
-The scope is the owner's, 2026-12-31. RFC-168 was withdrawn 2027-01-01. **Next:** RFC-166's Unit 2, and RFC-167's Unit 1 beside it.
+The scope is the owner's, 2026-12-31. RFC-168 was withdrawn 2027-01-01. **What 0.79 waits for is on `main`. Next:** the owner's word on the cut, and RFC-167's build.
 
 ## Next
 
@@ -74,6 +74,8 @@ adopter asks" can be reached: an adopter who cannot see what is wanted cannot as
 | Mirroring a vertical scrollbar under right to left (a sheet's, a menu's, a select's list): iced 0.14 draws it on the right in either direction and offers no setting to move it ([Direction](docs/src/guides/direction.md)) | iced offers a way to place it |
 | Drawing a focus task of an application's own that completes later, with no message in front of it: iced 0.14 asks for no redraw after an operation ([Keyboard](docs/src/guides/keyboard.md)) | iced asks for a redraw after an operation, or offers a way to |
 | GitHub's "require SHA pinning" for Actions and "Immutable releases" on this repository (owner, 2026-11-28): each is one switch in the repository's settings, the owner's. Not needed now: one account has write access, CI's `check-action-pins.sh` refuses an unpinned action on every push (RFC-140), and crates.io keeps every published version | any one of: a second account gets write access; a release tag is moved or deleted, by anyone; a release starts attaching files to its GitHub release |
+| One name for one thing: `AppLayout::context_menu` holds a panel of the application's own, and the form of RFC-167 is a context menu (RFC-167 R-8) | RFC-167 has been in a release for two minors, or an adopter takes one for the other |
+| Taking out `MenuItem::menu_id`, which repeats the menu's own id and can disagree with it (RFC-167 R-7) | the next change that breaks `Menu` or `MenuItem` anyway |
 | Making the `design` feature default-on | an explicit size and build-cost review, then an RFC or a release decision: measurement alone does not flip a default |
 
 ## Toward 1.0
