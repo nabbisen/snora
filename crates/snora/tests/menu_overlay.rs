@@ -2078,3 +2078,7 @@ mod asks;
 /// RFC-165: the two menu slots take the message that closes them, and a filled slot covers the page.
 #[path = "menu_overlay/slots.rs"]
 mod slots;
+
+/// RFC-167: a control has its context menu: asked for by a right-click and by two keys, placed whole in the window.
+#[path = "menu_overlay/context.rs"]
+mod context;
