@@ -137,7 +137,7 @@ jobs:
 
       - name: Commit and push to main
         if: startsWith(github.ref, 'refs/tags/')
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           # `[skip ci]` is the primary recursion guard.
           commit_message: |
