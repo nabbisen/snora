@@ -1277,8 +1277,14 @@ fn every_slot_is_a_plain_node_with_no_trait_to_implement() {
         ("footer", "Node"),
         ("header_menu", "Node , on_close : Message"),
         ("context_menu", "Node , on_close : Message"),
-        ("dialog", "Dialog < Node , Message >"),
-        ("sheet", "Sheet < Node , Message >"),
+        (
+            "dialog",
+            "Dialog < Node , Message > , closes : Closes < Message >",
+        ),
+        (
+            "sheet",
+            "Sheet < Node , Message > , closes : Closes < Message >",
+        ),
     ]
     .into_iter()
     .map(|(a, b)| (a.to_owned(), b.to_owned()))
