@@ -27,7 +27,7 @@ feature bridge), not a gate on whether a guide is written at all.
 Inside a workspace cycle, **all member crates share one version**. It is enforced by `[workspace.package].version`
 inheritance: one edit moves every crate (the release process says how).
 
-**Which enums are exhaustive.** On `main`, 11 of `snora-core`'s 16 public enums are exhaustive (the five
+**Which enums are exhaustive.** On `main`, 12 of `snora-core`'s 17 public enums are exhaustive (the five
 `#[non_exhaustive]` ones are `Icon`, `Platform`, `Digits`, `ShortcutAction` and `TargetRole`).
 `snora-design`'s `Tone`, `Density`, `TextContrast`, `Scheme` and `TextScale` are exhaustive too. `Icon` became `#[non_exhaustive]` in
 0.67 (RFC-142), because a feature turned on elsewhere adds a variant. Whether the others stay exhaustive is part of

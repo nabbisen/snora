@@ -3,6 +3,7 @@
 > **`context_menu` and `header_menu` take the message that closes the menu** (§1). **If you put an empty `Space` in `header_menu` while a
 > menu is open, delete that line:** it now hides the menu (§2). `on_close_menus` is deprecated (§3). **A dialog is now above a sheet** (§4).
 > **`dialog` and `sheet` say how they close,** and `on_close_modals` and `escape` are gone (§5).
+> **On Linux, run `cargo update -p zbus -p zvariant`,** also if you did it for 0.78 (§6).
 
 ## Who is affected
 
@@ -16,6 +17,7 @@
 | A dialog and a sheet open together | **The dialog is above the sheet, and covers it.** It was the other way round (§4) | If a dialog's button opens a sheet, close the dialog first |
 | **`AppLayout::dialog` or `sheet`** | **It does not compile:** each takes a second argument (§5) | **Say how it closes** |
 | **`on_close_modals` or `escape`** | **Removed** (§5) | Move the message into that argument |
+| **Linux, with iced's defaults or `system-appearance`** | Two dependencies have security fixes (§6) | **`cargo update -p zbus -p zvariant`** |
 | `app_header`'s menus or a `select` only | Nothing | Nothing |
 
 ## 1. The slot takes the message
@@ -92,6 +94,19 @@ A dialog alone and a sheet alone are drawn as before.
   own, so that the sheet stays when the question goes.
 - **The fields** are `Option<(Dialog, Closes)>` and `Option<(Sheet, Closes)>`.
 - **`snora_interaction::Inert::beneath_menus`,** if you build a layer of your own with it, takes the close message only.
+
+## 6. On Linux: update `zbus` and `zvariant`
+
+Three advisories were published after 0.78: `RUSTSEC-2026-0740`, `-0741` and `-0752`. With `zbus` before 5.19.3 and `zvariant` before 5.15.2, a
+program that may send to yours over D-Bus can cut it off, make it use up memory or make it panic. (The third concerns only a program that offers a D-Bus
+service.) They are in your application on Linux through iced's default `linux-theme-detection`, or snora's `system-appearance`; both read the
+desktop's color scheme with them. **They are not new in 0.79, and upgrading snora does not change your lockfile:**
+
+```sh
+cargo update -p zbus -p zvariant
+```
+
+**Do it again if you did it for 0.78:** that fix was 5.19.1.
 
 ## Fixed
 

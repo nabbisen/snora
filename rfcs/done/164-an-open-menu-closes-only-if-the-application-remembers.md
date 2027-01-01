@@ -94,7 +94,7 @@ Unit 2: `rfcs/handoffs/164-an-open-menu-closes-only-if-the-application-remembers
 
 - **Why.** Unit 1 found that it needs a mechanism of its own: it is drawn in place, not as an overlay, and the cover does not look for it.
 - **Nobody is locked in:** the page stays live under it, as today. What stays is the trap: with neither message set, Escape does nothing.
-- **It has its own RFC,** [RFC-165](../accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
+- **It has its own RFC,** [RFC-165](./165-a-context-menu-closes-only-if-the-application-remembers.md), for 0.79.
 
 **Not in this RFC:** one press that switches from an open menu to another, with the header left in reach. It would change what `on_close_menus` does as well. *Reopened by:* a consumer that asks, or a reader who is reported to lose a press there.
 

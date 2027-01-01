@@ -8,7 +8,7 @@ needs too (it uses `let` chains, stable from 1.88).
 ```toml
 [dependencies]
 iced  = "0.14"
-snora = "0.78"
+snora = "0.79"
 ```
 
 **snora runs your application on iced's `tokio` executor,** so you need not name one. It is kept on purpose: under
@@ -40,7 +40,7 @@ The default is `["widgets", "iced-default"]`: the prefab widgets, and iced's own
 windowing backends and the rest). Everything else is opt-in, on the `snora` line:
 
 ```toml
-snora = { version = "0.78", features = ["design", "lucide-icons"] }
+snora = { version = "0.79", features = ["design", "lucide-icons"] }
 ```
 
 The six features are `widgets`, `iced-default`, `design`, `system-appearance`, `lucide-icons` and `svg-icons`. What each
@@ -59,7 +59,7 @@ footer, menu) and do not want the prefab widgets compiled in can opt
 out:
 
 ```toml
-snora = { version = "0.78", default-features = false }
+snora = { version = "0.79", default-features = false }
 ```
 
 In this configuration the `snora-widgets` crate is not pulled in,

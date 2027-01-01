@@ -1,7 +1,7 @@
 # Developer handoff — RFC-167 Unit 1: a control has its context menu
 
 **Governing RFC.** [RFC-167](../../accepted/167-a-context-menu-near-the-edge-is-squeezed.md), "The revised proposal", R-3 to R-5, accepted by the owner 2027-01-01.
-**Scheduled.** 0.79 (ROADMAP, "Now"), if it is ready when RFC-166 is; otherwise 0.80. **RFC-166's Unit 2 comes first** where the two compete for your time.
+**Scheduled.** 0.80 (ROADMAP, "Now").
 **The gate is passed, 2027-01-01. You can start the build now,** on `origin/main`: see "The build". "Measure first" is done, and is kept as the record.
 
 ## Where to begin

@@ -212,6 +212,8 @@ Numbers remain stable forever and are never reused.
 | 162 | [An open list lets clicks through between its items](./done/162-an-open-list-lets-clicks-through.md) | **v0.78.0** — a list's row is as wide as the list, and the list keeps every press on it — **accepted 2026-12-27**, amended the same day |
 | 163 | [One press of Tab leaves the window with nothing focused](./done/163-tab-leaves-the-window-without-focus.md) | **v0.78.0** — Tab goes round at both ends — **accepted 2026-12-27** |
 | 164 | [An open menu closes only if the application remembers to say how](./done/164-an-open-menu-closes-only-if-the-application-remembers.md) | **v0.78.0** — an open list asks to be closed, by a press outside it and by Escape, with nothing to wire, and its trigger keeps its focus — **accepted 2026-12-27**, the final rule 2026-12-28 |
+| 165 | [A context menu closes only if the application remembers to say how](./done/165-a-context-menu-closes-only-if-the-application-remembers.md) | **v0.79.0** — the two menu slots take the message that closes them, and `on_close_menus` is deprecated — **accepted 2026-12-28**, revised 2026-12-29 |
+| 166 | [A dialog can be hidden under a sheet, and the keyboard still answers it](./done/166-a-dialog-can-be-hidden-under-a-sheet.md) | **v0.79.0** — a dialog is above a sheet and covers it, and each says in its call how it closes — **accepted 2026-12-31** |
 
 ## Accepted
 
@@ -221,9 +223,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
-| 165 | [A context menu closes only if the application remembers to say how](./accepted/165-a-context-menu-closes-only-if-the-application-remembers.md) | 0.79 — the two menu slots take the message that closes them, and `on_close_menus` is deprecated — **accepted 2026-12-28**, revised 2026-12-29 |
-| 166 | [A dialog can be hidden under a sheet, and the keyboard still answers it](./accepted/166-a-dialog-can-be-hidden-under-a-sheet.md) | 0.79 — a dialog is above a sheet and covers it, and each says in its call how it closes; 0.79 waits for it — **accepted 2026-12-31** |
-| 167 | [A context menu near the window's edge is squeezed into what is left](./accepted/167-a-context-menu-near-the-edge-is-squeezed.md) | 0.79 if its Unit 0 finds a clean form — snora places a context menu whole in the window, for the pointer and the keyboard alike — **accepted 2026-12-31**, revised 2027-01-01 |
+| 167 | [A context menu near the window's edge is squeezed into what is left](./accepted/167-a-context-menu-near-the-edge-is-squeezed.md) | 0.80 — snora places a context menu whole in the window, for the pointer and the keyboard alike — **accepted 2026-12-31**, revised 2027-01-01 |
 
 ## Proposed
 

@@ -160,7 +160,7 @@ fix is elsewhere. Indicators trigger a discussion, not a refactor.
 
 ## Current status
 
-*Snora 0.78.0, re-derived 2026-12-29 (RFC-062); indicator 2 is read after the tag.*
+*Snora 0.79.0, re-derived 2027-01-01 (RFC-062); indicator 2 is read after the tag.*
 
 **Every row states a measured value against its threshold and whether
 the threshold is met.**
@@ -169,8 +169,8 @@ the threshold is met.**
 |---|---|---|---|
 | 1. Compile time | 30 000 ms, developer machine, cold | **~0.2 s marginal** (2026-09-12), about 150× under. The cold closure, 29 523 ms on the same machine, is iced's and is paid with or without a widget | **No** |
 | 2. Binary size | 150 KiB (153,600 B) stripped (`widgets_diff_bytes`) | **127,232 B (~124 KiB)**, from `binary-size.csv`'s 0.78.0 row, read back after the tag. **82.8% of the 153,600 B bar**. It moved **+9,728 B** from 0.77.0's 117,504, a clean comparison (rustc 1.101.0, `ubuntu-latest` in both rows): `engine_bytes` rose 113,280 and `widgets_bytes` rose 123,008. (`design_bytes` rose 120,832, and `design_diff_bytes` is 15,104, from 17,280: noted, not an indicator.) Earlier releases are in the CSV | **No** |
-| 3. Heavy optional dep | >500 KB compiled crate, not already shared | None — re-checked for 0.78.0 against the manifests: they name no new third-party crate since 0.77.0; the lists and Tab (RFC-162 to RFC-164) are snora's own code. 0.72's opt-in `system-appearance` brings, on Linux, the D-Bus crates iced's own theme detection already uses (`zbus` through `mundy` under `iced_winit`): in the default build nothing new is compiled for it, and an application that turned iced's theme detection off compiles them for this feature alone. | **No** |
-| 4. Platform-specific dep | Any system library not already required | None — re-checked for 0.78.0: `Cargo.lock` changed since 0.77.0 in snora's own versions, and in `zbus` 5.19.1 with what it needs (`RUSTSEC-2026-0724`), which links no system library. `system-appearance` links no system library: `cargo tree -p snora -e normal` lists the same four `-sys` crates with and without it | **No** |
+| 3. Heavy optional dep | >500 KB compiled crate, not already shared | None — re-checked for 0.79.0 against the manifests: they name no new third-party crate since 0.78.0; the overlays' changes (RFC-165, RFC-166) are snora's own code. 0.72's opt-in `system-appearance` brings, on Linux, the D-Bus crates iced's own theme detection already uses (`zbus` through `mundy` under `iced_winit`): in the default build nothing new is compiled for it, and an application that turned iced's theme detection off compiles them for this feature alone. | **No** |
+| 4. Platform-specific dep | Any system library not already required | None — re-checked for 0.79.0: `Cargo.lock` changed since 0.78.0 in snora's own versions, and in `zbus` 5.19.3 and `zvariant` 5.15.3 (`RUSTSEC-2026-0740`, `-0741`, `-0752`), which link no system library. `system-appearance` links no system library: `cargo tree -p snora -e normal` lists the same four `-sys` crates with and without it | **No** |
 | 5. Field requests | Three independent applications | None received | **No** |
 
 **No indicator is met, and that is now measured rather than open.**

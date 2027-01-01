@@ -4,7 +4,7 @@
 
 **Raised.** By 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
-**Release target.** 0.79, **if Unit 0 finds a clean form.** If not, 0.79 ships without it, and `context_menu(menu, on_close)` stays as RFC-165 built it.
+**Release target.** **0.80:** 0.79 was cut without it, 2027-01-01, as this line allowed. It was 0.79, **if Unit 0 finds a clean form.** If not, 0.79 ships without it, and `context_menu(menu, on_close)` stays as RFC-165 built it.
 
 ---
 

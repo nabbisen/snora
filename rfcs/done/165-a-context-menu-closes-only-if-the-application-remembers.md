@@ -1,8 +1,8 @@
 # RFC-165 — A context menu closes only if the application remembers to say how
 
-**Status.** Accepted 2026-12-28 (owner): "Accepted as recommended." Unit 0: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
+**Status.** Done — shipped v0.79.0. Accepted 2026-12-28 (owner): "Accepted as recommended." Unit 0: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit0-handoff.md`. Proposed the same day (architect).
 **Revised 2026-12-29 (architect), after Unit 0; the revision accepted the same day (owner): "Yes to both."** See "The revised proposal". Unit 1: `rfcs/handoffs/165-a-context-menu-closes-only-if-the-application-remembers/unit1-handoff.md`.
-**Built and landed on `main` 2026-12-31,** with the book. It moves to `done/` when 0.79.0 ships.
+**Built and landed on `main` 2026-12-31,** with the book.
 
 **Raised.** By [RFC-164](../done/164-an-open-menu-closes-only-if-the-application-remembers.md)'s Unit 1. That RFC's rule covers a select and a header menu. A menu that `render_menu` draws in a layer of its own was to follow it, and needs another mechanism.
 

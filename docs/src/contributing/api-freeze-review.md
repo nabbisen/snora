@@ -6,12 +6,13 @@ The register of evidence for declaring snora 1.0. Update it in the change that m
 > decides it. Their definitions, including gate 3's "third-party" and "production-grade", are not open questions for the
 > architect.
 
-**Core gates: nine of eleven met.** Open: gate 1 (an iced major upgrade) and gate 3 (a confirmed third-party production app).
+**Core gates: eight of eleven met.** Open: gate 1 (an iced major upgrade), gate 2 (the core vocabulary unchanged for two minors) and gate 3 (a
+confirmed third-party production app).
 **Design gates: two of eight met** (D-7 and D-8). Open: D-1 to D-6. **This is the only place the counts are stated.**
 
-**Every open gate but two waits on something outside this project:** D-1, D-2 and gate 1 on an upstream iced major; D-5, D-6 and
-gate 3 on adopters. The other two, D-3 and D-4, were reopened by a change snora made at 0.75, and are earned by waiting: 0.80 at
-the earliest.
+**Every open gate but three waits on something outside this project:** D-1, D-2 and gate 1 on an upstream iced major; D-5, D-6 and
+gate 3 on adopters. The other three were reopened by snora's own changes, and are earned by waiting: D-3 and D-4 at 0.75, so 0.80 at the earliest,
+and gate 2 at 0.79, so 0.81 at the earliest.
 
 A date on a row is when its evidence was last re-derived. **A row with no date rests on a judgment** that no command settles. The
 long form of each row, with how it came to be, is [this page as of 0.78.0](https://github.com/nabbisen/snora/blob/0.78.0/docs/src/contributing/api-freeze-review.md).
@@ -21,7 +22,7 @@ long form of each row, with how it came to be, is [this page as of 0.78.0](https
 | Gate | Status |
 |---|---|
 | 1. One iced major upgrade completed, and lived on for a minor or more | ⬜ Waits on iced. [What to re-check when it comes](#when-iced-moves-to-a-new-major) |
-| 2. Two consecutive minors without vocabulary churn | ✅ v0.13 to v0.16. It covers `snora-core`'s vocabulary: no type renamed or removed since. The design vocabulary has D-3 and D-4. 0.78 added a variant to `MenuAction`, which is not churn by this gate's count |
+| 2. Two consecutive minors without vocabulary churn | ⬜ **Reopened at 0.79 (RFC-166):** the type `Escape` is removed, the first `snora-core` type to go since the gate was met at v0.16. **0.81 at the earliest.** It covers `snora-core`'s vocabulary: a type renamed or removed. An addition (`Closes` in 0.79, a variant of `MenuAction` in 0.78) is not churn by this gate's count. The design vocabulary has D-3 and D-4 |
 | 3. At least one third-party or production-grade app | ⬜ Seven teams have corresponded, and six adopted: **apimokka**, **arama**, **orbok**, **knotra** (published on crates.io), **aaai** and **logolig**. tekstide evaluated snora and declined. All are adjacent to snora's owner, and none has told us of users outside its own. Whether that meets the two words is the owner's judgment |
 | 4. `AppLayout` construction policy decided | ✅ v0.11 |
 | 5. Render-semantics tests cover z-stack, dismissal, toast and RTL | ✅ v0.43.0. Each of the four asserts that something is **blocked**, not only that something is reachable, and each test was seen to fail with its mechanism removed (`render_semantics.rs`). [What it does not establish](#what-gate-5-does-not-establish) |
@@ -58,7 +59,7 @@ These are apart from the core gates and do not block snora's 1.0. The process be
 | D-4. Style bridge stable for two consecutive minors | ⬜ Reopened with D-3: the covenant resets both together. The bridge itself did not change |
 | D-5. A real app in serious production use of the design tokens | ⬜ Comes with gate 3 |
 | D-6. The promotion process used at least once, with evidence | ⬜ Waits on adopters: a promotion needs a recipe in use in two applications, or one and an outside request, and none has been reported. Promoting one to close the gate would prove the opposite of what it tests *(2026-09-12)* |
-| D-7. No component-catalog creep | ✅ Reviewed at every minor's cut against the [scope boundary](api-governance.md#scope-boundary). Clean at 0.78 *(2026-12-29)*. Next at 0.79 |
+| D-7. No component-catalog creep | ✅ Reviewed at every minor's cut against the [scope boundary](api-governance.md#scope-boundary). Clean at 0.79 *(2027-01-01)*. Next at 0.80 |
 | D-8. `snora-design` published | ✅ v0.20.0 |
 
 ## The surface under review
@@ -86,9 +87,9 @@ These are apart from the core gates and do not block snora's 1.0. The process be
 **A new variant on an exhaustive enum is a breaking change** (a downstream exhaustive `match` stops compiling), so
 whether each public enum stays exhaustive is part of what 1.0 freezes. `snora-core`'s public enums are:
 
-| Exhaustive (11) | `#[non_exhaustive]` (5) |
+| Exhaustive (12) | `#[non_exhaustive]` (5) |
 |---|---|
-| `BreadcrumbAction`, `Cycle`, `Edge`, `LayoutDirection`, `MenuAction`, `SheetEdge`, `SheetSize`, `TabAction`, `ToastIntent`, `ToastLifetime`, `ToastPosition` | `Digits`, `Icon`, `Platform`, `ShortcutAction`, `TargetRole` |
+| `BreadcrumbAction`, `Closes`, `Cycle`, `Edge`, `LayoutDirection`, `MenuAction`, `SheetEdge`, `SheetSize`, `TabAction`, `ToastIntent`, `ToastLifetime`, `ToastPosition` | `Digits`, `Icon`, `Platform`, `ShortcutAction`, `TargetRole` |
 
 - **`Icon` became `#[non_exhaustive]` in 0.67** (RFC-142). Two of its variants exist only
   under a feature, so a feature turned on by another crate breaks an exhaustive match on it.

@@ -71,7 +71,7 @@ To choose them yourself, for example to drop `linux-theme-detection` and the
 your own line:
 
 ```toml
-snora = { version = "0.78", default-features = false, features = ["widgets", "design"] }
+snora = { version = "0.79", default-features = false, features = ["widgets", "design"] }
 iced  = { version = "0.14", default-features = false, features = [
     "wgpu", "tiny-skia", "thread-pool", "x11", "wayland",
 ] }
@@ -92,7 +92,7 @@ can stop the application from starting. (On some software GPU drivers, such as l
 `iced_wgpu` 0.14 panics at start instead of falling back.)
 
 ```toml
-snora = { version = "0.78", default-features = false, features = ["widgets", "design"] }
+snora = { version = "0.79", default-features = false, features = ["widgets", "design"] }
 iced  = { version = "0.14", default-features = false, features = [
     "tiny-skia", "thread-pool", "x11", "wayland",
 ] }
@@ -115,19 +115,19 @@ tested by snora.
 
 ```toml
 # Minimal (engine only)
-snora = { version = "0.78", default-features = false }
+snora = { version = "0.79", default-features = false }
 
 # Default (layout + prefab widgets)
-snora = { version = "0.78" }
+snora = { version = "0.79" }
 
 # Design tokens + helpers, no prefab widgets
-snora = { version = "0.78", default-features = false, features = ["design"] }
+snora = { version = "0.79", default-features = false, features = ["design"] }
 
 # Widgets + design tokens
-snora = { version = "0.78", features = ["widgets", "design"] }
+snora = { version = "0.79", features = ["widgets", "design"] }
 
 # Widgets + design + Lucide icons
-snora = { version = "0.78", features = ["widgets", "design", "lucide-icons"] }
+snora = { version = "0.79", features = ["widgets", "design", "lucide-icons"] }
 ```
 
 ## Token-only use (no iced dependency in your crate)
@@ -136,7 +136,7 @@ Use `snora-design` directly for a pure-Rust token library with no iced
 dependency:
 
 ```toml
-snora-design = { version = "0.78" }
+snora-design = { version = "0.79" }
 ```
 
 This is useful for testing token values, computing contrast in a CLI tool,

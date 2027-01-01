@@ -55,19 +55,19 @@ Enabled via the `design` feature (opt-in; the default is `["widgets", "iced-defa
 **Minimal** — the engine only, with no prefab widgets and no design:
 
 ```toml
-snora = { version = "0.78", default-features = false }
+snora = { version = "0.79", default-features = false }
 ```
 
 **Default** — snora's existing layout + prefab widgets, no design tokens:
 
 ```toml
-snora = { version = "0.78" }   # default = ["widgets", "iced-default"]
+snora = { version = "0.79" }   # default = ["widgets", "iced-default"]
 ```
 
 **Design** — layout + widgets + Snora Design tokens and helpers:
 
 ```toml
-snora = { version = "0.78", features = ["widgets", "design"] }
+snora = { version = "0.79", features = ["widgets", "design"] }
 ```
 
 For the full feature flag reference see [Feature flags](../reference/feature-flags.md).

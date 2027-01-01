@@ -1,6 +1,6 @@
 # Developer handoff — RFC-165 Unit 0: a context menu asks to be closed, measured, with a prototype
 
-**Governing RFC.** [RFC-165](../../accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), accepted by the owner 2026-12-28.
+**Governing RFC.** [RFC-165](../../done/165-a-context-menu-closes-only-if-the-application-remembers.md), accepted by the owner 2026-12-28.
 **Scheduled.** 0.79 (ROADMAP, "Next").
 **Start when RFC-164 has landed,** on that `main`. Nothing lands from this unit: no push, no commit on `main`.
 

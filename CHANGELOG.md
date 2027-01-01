@@ -27,6 +27,22 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.79.0] — 2027-01-01
+
+**Upgrading from 0.78:** read the [0.78 → 0.79 migration guide](docs/src/guides/migration-0.78-to-0.79.md).
+
+> **In short:** **A dialog is above a sheet, and covers it,** so that a question is never hidden under what it is about (RFC-166). A dialog, a sheet
+> and a menu in a slot each say how they close in the call that shows them (RFC-165, RFC-166).
+>
+> **Code:** **`AppLayout::dialog`, `sheet`, `context_menu` and `header_menu` take a second argument,** and the compiler names each place.
+> `on_close_modals`, `escape` and the type `Escape` are removed. `on_close_menus` is deprecated.
+>
+> **Appearance:** a dialog over a sheet is drawn on top of it, and the sheet is dimmed. A dialog alone and a sheet alone are unchanged.
+>
+> **Security:** **on Linux, run `cargo update -p zbus -p zvariant` in your application, again if you did it for 0.78** (see Security).
+
 ### Changed
 
 - **A dialog is above a sheet, and covers it as it covers the page (RFC-166).** The order is page, sheet, dialog, toasts, and the dialog has a
@@ -54,6 +70,20 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   with focus where it was, when the slot is emptied. **If you set an empty `Space` in `header_menu` while a menu of `app_header` is open,
   delete that line:** it now hides the menu. It has not been needed since 0.59.
 
+### Deprecated
+
+- **`AppLayout::on_close_menus`, the setter and the field;** removed in 0.82.0. A menu in a slot has its message as a parameter. For
+  `app_header`'s menus answer `MenuAction::MenuCloseRequested`, and for a select `on_open_change(false)`. Until it is removed it does what
+  it did for a list that is open in the page, and nothing for the slots.
+
+### Removed
+
+- **`AppLayout::on_close_modals` and `AppLayout::escape`, the setters and the fields, and the type `Escape`** (`snora::keyboard::Escape`,
+  `snora_core::Escape`), with no deprecation first (RFC-166): a setting that is kept and does nothing is a silent drop, and the calls beside
+  them stop compiling anyway. What each did is said by the call that shows the overlay: `Closes` for a dialog and a sheet, and the message
+  of `header_menu` and `context_menu` for a menu, which Escape publishes too. **A different message for Escape and for a click outside can no
+  longer be given.** `Inert::beneath_menus` in `snora-interaction` no longer takes an Escape message: it takes the one close message.
+
 ### Fixed
 
 - **A layer keeps what the reader left in it when another layer comes or goes (RFC-166).** Before, a layer's place in the stack depended on
@@ -66,19 +96,12 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 - **The title or trigger of an open list has its focus back when a dialog or a sheet over it closes.** Before, nothing was focused until the
   list closed.
 
-### Removed
+### Security
 
-- **`AppLayout::on_close_modals` and `AppLayout::escape`, the setters and the fields, and the type `Escape`** (`snora::keyboard::Escape`,
-  `snora_core::Escape`), with no deprecation first (RFC-166): a setting that is kept and does nothing is a silent drop, and the calls beside
-  them stop compiling anyway. What each did is said by the call that shows the overlay: `Closes` for a dialog and a sheet, and the message
-  of `header_menu` and `context_menu` for a menu, which Escape publishes too. **A different message for Escape and for a click outside can no
-  longer be given.** `Inert::beneath_menus` in `snora-interaction` no longer takes an Escape message: it takes the one close message.
-
-### Deprecated
-
-- **`AppLayout::on_close_menus`, the setter and the field;** removed in 0.82.0. A menu in a slot has its message as a parameter. For
-  `app_header`'s menus answer `MenuAction::MenuCloseRequested`, and for a select `on_open_change(false)`. Until it is removed it does what
-  it did for a list that is open in the page, and nothing for the slots.
+- **On Linux, run `cargo update -p zbus -p zvariant` in your application,** also if you did it for 0.78: three advisories have been published
+  since, `RUSTSEC-2026-0740`, `-0741` and `-0752`. With `zbus` before 5.19.3 and `zvariant` before 5.15.2, a program that may send to yours over
+  D-Bus can cut it off, make it use up memory or make it panic; the third concerns only programs that offer a D-Bus service. They come with iced's default
+  `linux-theme-detection` and with snora's `system-appearance`. Upgrading snora does not change your lockfile; snora's own has the fixed versions.
 
 ## [0.78.0] — 2026-12-29
 
@@ -835,7 +858,8 @@ has the lines.
   (`snora-toast-{id}-close`, on the rendered-surface identifiers page), so the warning never asks it for one and
   your `focus(id)` can reach it.
 
-[Unreleased]: https://github.com/nabbisen/snora/compare/0.78.0...HEAD
+[Unreleased]: https://github.com/nabbisen/snora/compare/0.79.0...HEAD
+[0.79.0]: https://github.com/nabbisen/snora/compare/0.78.0...0.79.0
 [0.78.0]: https://github.com/nabbisen/snora/compare/0.77.0...0.78.0
 [0.77.0]: https://github.com/nabbisen/snora/compare/0.76.0...0.77.0
 [0.76.0]: https://github.com/nabbisen/snora/compare/0.75.0...0.76.0

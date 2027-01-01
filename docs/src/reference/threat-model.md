@@ -197,10 +197,11 @@ Each has an `ignore` entry in `deny.toml` that states its reachability, why it i
 gate runs with `--deny advisory-not-detected`, so an entry that stops matching the graph **fails the job and names itself for
 deletion.** `scripts/check-dependency-edges.sh` holds that, with iced's defaults on, `system-appearance` adds no third-party crate.
 
-**One in the same tree was a vulnerability, and it is fixed:** `RUSTSEC-2026-0724`, published 2026-12-26. `zbus` before
-5.19.1 stops reading its connection at one message with a header field it does not know, so any program that may send to it can cut it off
-from D-Bus. snora's lockfile has 5.19.1. **An application has its own lockfile, and snora's does not change it:** on Linux, with iced's
-default `linux-theme-detection` or snora's `system-appearance` on, run `cargo update -p zbus`.
+**Four in the same tree were vulnerabilities, and they are fixed:** `RUSTSEC-2026-0724` (published 2026-12-26), and `-0740`, `-0741` and `-0752` (after
+0.78.0). Before `zbus` 5.19.3 and `zvariant` 5.15.2, a program that may send to yours over D-Bus can cut it off from D-Bus, make it use up memory or
+make it panic. `-0752` concerns only a program that offers a D-Bus service, which snora and iced do not. snora's lockfile has the fixed versions. **An
+application has its own lockfile, and snora's does not change it:** on Linux, with iced's default `linux-theme-detection` or snora's
+`system-appearance` on, run `cargo update -p zbus -p zvariant`.
 
 `unpinned-build`, the weekly job that re-resolves the graph and fails if
 it stops compiling, is the older mechanism and is not a substitute. It

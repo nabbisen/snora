@@ -1,6 +1,6 @@
 # Developer handoff — RFC-165 Unit 1: the two menu slots take the message that closes them
 
-**Governing RFC.** [RFC-165](../../accepted/165-a-context-menu-closes-only-if-the-application-remembers.md), "The revised proposal", G-1 and G-2, accepted by the owner 2026-12-29; G-3 and G-4, "Amended at Unit 1's gate", 2026-12-30.
+**Governing RFC.** [RFC-165](../../done/165-a-context-menu-closes-only-if-the-application-remembers.md), "The revised proposal", G-1 and G-2, accepted by the owner 2026-12-29; G-3 and G-4, "Amended at Unit 1's gate", 2026-12-30.
 **Scheduled.** 0.79 (ROADMAP, "Now").
 **You can go on now.** Send this unit for review before it lands.
 

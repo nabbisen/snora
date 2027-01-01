@@ -30,14 +30,11 @@ These constrain what *can* be on the roadmap:
   engine renders it; a missing close message only leaves out the
   close on a click outside, never the content.
 
-## Now: 0.79
+## Now: 0.80
 
-- **[RFC-165](rfcs/accepted/165-a-context-menu-closes-only-if-the-application-remembers.md)**: the two menu slots take the message that closes them, and `on_close_menus` is deprecated.
-  **On `main` since 2026-12-31.**
-- **[RFC-166](rfcs/accepted/166-a-dialog-can-be-hidden-under-a-sheet.md)**: a dialog is above a sheet and covers it, and each says in its call how it closes. **On `main` since 2027-01-01.**
-- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. It does not hold the cut. Measured, and its build can start.
+- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. Measured, and its build can start.
 
-The scope is the owner's, 2026-12-31. RFC-168 was withdrawn 2027-01-01. **What 0.79 waits for is on `main`. Next:** the owner's word on the cut, and RFC-167's build.
+Nothing else is scoped for it yet but the removal below. The scope is the owner's to rule, and each item is written here before it is built.
 
 ## Next
 
@@ -132,6 +129,8 @@ CHANGELOG does not repeat:
 Where it and the CHANGELOG differ, the CHANGELOG holds.
 
 **0.7x** ([CHANGELOG.md](CHANGELOG.md))
+- **0.79** (2027-01-01) — a dialog is above a sheet and covers it, and a dialog, a sheet and a menu in a slot each say how they close in
+  the call that shows them (RFC-165, RFC-166). `on_close_modals` and `escape` are removed.
 - **0.78** (2026-12-29) — an open menu or select asks to be closed by itself (RFC-164); Tab goes round (RFC-163); a list's rows are as
   wide as the list, and it lets no click through (RFC-162). What 0.75 deprecated is removed.
 - **0.77** (2026-12-27) — Tab works with nothing to wire (RFC-161); a toast grows with the text, scrolls what does not fit, and stands

@@ -34,7 +34,7 @@ triggers depend on something no check can derive, such as what a consumer says, 
 | Theme-producing, not theme-owning | Accepted; theme-*owning* stays Firm boundary | Owning: an RFC with a concrete scenario. Producing: evidence the emission approach itself needs revision. | 2026-08-20 |
 | Tab goes round inside a modal; no separate focus trap | Accepted (0.78, RFC-163) | An application that needs focus held somewhere snora's covered layers do not hold it | 2026-12-29 |
 | Binary size measured via three feature-exercising probes | Accepted | Probe drift makes the marginal-cost diff unreliable across releases | 2026-08-20 |
-| No interim accessibility tree; ABDD bounded to layout + visual | Accepted | iced exposes an accessibility API — checked via `cargo tree -p snora --all-features \| grep -i accesskit` | 2026-12-29 (the 0.78 cut) — re-run fresh, still empty |
+| No interim accessibility tree; ABDD bounded to layout + visual | Accepted | iced exposes an accessibility API — checked via `cargo tree -p snora --all-features \| grep -i accesskit` | 2027-01-01 (the 0.79 cut) — re-run fresh, still empty |
 
 ## Why no `PageContract` trait
 

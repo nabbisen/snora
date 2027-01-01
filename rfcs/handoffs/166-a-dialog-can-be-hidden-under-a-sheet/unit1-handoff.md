@@ -1,6 +1,6 @@
 # Developer handoff — RFC-166 Unit 1: a dialog is above a sheet, and the reader's place is kept
 
-**Governing RFC.** [RFC-166](../../accepted/166-a-dialog-can-be-hidden-under-a-sheet.md), R-1 and R-2, accepted by the owner 2026-12-31.
+**Governing RFC.** [RFC-166](../../done/166-a-dialog-can-be-hidden-under-a-sheet.md), R-1 and R-2, accepted by the owner 2026-12-31.
 **Scheduled.** 0.79 (ROADMAP, "Now"). **0.79 waits for it. It is the first of the three to do.**
 **You can start now,** on `origin/main`. Send this unit for review before it lands.
 

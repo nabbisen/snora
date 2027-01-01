@@ -1,6 +1,6 @@
 # Developer handoff — RFC-166 Unit 2: a dialog and a sheet say in their call how they close
 
-**Governing RFC.** [RFC-166](../../accepted/166-a-dialog-can-be-hidden-under-a-sheet.md), R-3 and R-4, accepted by the owner 2026-12-31.
+**Governing RFC.** [RFC-166](../../done/166-a-dialog-can-be-hidden-under-a-sheet.md), R-3 and R-4, accepted by the owner 2026-12-31.
 **Scheduled.** 0.79 (ROADMAP, "Now"). **0.79 waits for it.**
 **You can start now:** Unit 1 is on `main` since 2027-01-01. Send this unit for review before it lands.
 
