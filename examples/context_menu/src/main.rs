@@ -1,21 +1,19 @@
 //! # Example: context_menu
 //!
-//! Floating context menu (right-click-style) with click-outside dismissal, opened
-//! by pointer and by keyboard. Demonstrates:
+//! A context menu for each row of a list, asked for by the pointer, by the keyboard and by a
+//! button. Demonstrates:
 //!
-//! * `AppLayout::context_menu` — a light overlay above the skeleton.
-//! * **Shift+F10 and the Menu key** open the menu at the focused control. snora
-//!   leaves that to the application (it cannot know what opened a context menu),
-//!   so copy it: each opener has an id, the key arm in `update` asks iced which
-//!   of them has focus (`operation::is_focused`), and the menu opens there. Then
-//!   ↓ is the first item, and Escape closes the menu and gives focus back.
-//! * `snora::widget::render_menu` as the menu, so ↓ ↑ Home End move in it with
-//!   nothing to wire. A card you build yourself gets no arrows.
-//! * `AppLayout::context_menu(menu, on_close)` — the menu and the message a
-//!   click outside it, and Escape, publish. A dialog or a sheet has its own,
-//!   so that menus and modals can close independently.
-//! * Manual positioning inside the overlay, since iced 0.14 has no
-//!   absolute-position primitive for overlays.
+//! * `snora::widget::context_menu(content, id, menu, on_action, direction)`: **a control has
+//!   its context menu**, as a select has its list. A right-click on the row, and Shift+F10 or the
+//!   Menu key with focus in it, ask for it; the application answers by giving `menu`. Nothing
+//!   listens for a key, and nothing places the menu: snora puts it beside the press, or beside
+//!   the row for a key, whole and in the window.
+//! * **One handler for every row.** The menu's three messages are a header menu's
+//!   ([`MenuAction`]): `MenuPressed(id)` asks for it, `MenuCloseRequested(id)` closes it (a press
+//!   outside, Escape), `MenuItemPressed { .. }` is an item.
+//! * **The "…" button** asks for the same menu with a click, a touch or Enter. A finger has no
+//!   right-click, so give a touch reader a button. ↓ is the first item; Escape closes the menu and
+//!   gives focus back.
 //!
 //! Run with:
 //!
@@ -24,195 +22,112 @@
 //! ```
 
 use iced::{
-    Background, Border, Color, Element, Length, Point, Subscription, Task,
-    keyboard::{Key, Modifiers, key::Named},
-    widget::{column, container, operation, row, space, text},
+    Element, Length,
+    widget::{column, row, space, text},
 };
-use snora::{AppLayout, LayoutDirection, Menu, MenuAction, MenuItem, render};
+use snora::{AppLayout, LayoutDirection, MenuAction, MenuItem, render, widget::context_menu};
 
-/// The page's padding, and the size of the two controls that open the menu: fixed,
-/// so that the menu can be put just under the one that opened it.
-const PADDING: f32 = 32.0;
-const OPENER: (f32, f32) = (140.0, 32.0);
-const GAP: f32 = 8.0;
+/// The rows: an id, and what they show.
+const FILES: [(u8, &str); 4] = [
+    (0, "Report.txt"),
+    (1, "Budget.csv"),
+    (2, "Notes.md"),
+    (3, "Photo.png"),
+];
 
-/// The id of opener `i`, so that iced can be asked whether it has focus.
-fn opener_id(i: usize) -> String {
-    format!("opener-{i}")
-}
-
-/// Where the menu goes for opener `i`: under its start edge.
-fn under_opener(i: usize) -> Point {
-    Point::new(
-        PADDING + i as f32 * (OPENER.0 + GAP),
-        PADDING + OPENER.1 + 4.0,
-    )
-}
+/// What the menu does, by the item's id.
+const COMMANDS: [&str; 3] = ["Copy", "Paste", "Delete"];
 
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
-    Open(Point),
-    /// From the menu itself: an item, or its heading.
-    Menu(MenuAction<(), &'static str>),
-    CloseMenus,
-    /// A context-menu key was pressed: does opener `i` have focus?
-    AskedOpener(usize, bool),
-    /// A key press: the two keys that open a context menu.
-    KeyPressed(Key, Modifiers),
-    Ignored,
+    /// From the menu of one row: asked for, left, or an item.
+    Menu(MenuAction<u8, &'static str>),
+    /// The row itself was pressed.
+    Select(u8),
 }
 
 #[derive(Default)]
 pub(crate) struct App {
-    open_at: Option<Point>,
-    last_pick: Option<&'static str>,
+    /// The row whose menu is open.
+    open: Option<u8>,
+    selected: Option<u8>,
+    last_pick: Option<(&'static str, u8)>,
 }
 
 impl App {
-    fn update(&mut self, msg: Message) -> Task<Message> {
+    fn update(&mut self, msg: Message) {
         match msg {
-            Message::Open(p) => self.open_at = Some(p),
-            Message::Menu(MenuAction::MenuItemPressed { menu_item_id, .. }) => {
-                self.last_pick = Some(menu_item_id);
-                self.open_at = None;
+            Message::Menu(MenuAction::MenuPressed(id)) => self.open = Some(id),
+            Message::Menu(MenuAction::MenuCloseRequested(_)) => self.open = None,
+            Message::Menu(MenuAction::MenuItemPressed {
+                menu_id,
+                menu_item_id,
+            }) => {
+                self.last_pick = Some((menu_item_id, menu_id));
+                self.open = None;
             }
-            Message::Menu(MenuAction::MenuPressed(()) | MenuAction::MenuCloseRequested(()))
-            | Message::CloseMenus => {
-                self.open_at = None;
-            }
-            Message::AskedOpener(i, focused) => {
-                if focused {
-                    self.open_at = Some(under_opener(i));
-                }
-            }
-            Message::KeyPressed(key, modifiers) => {
-                // The two keys every desktop uses for a context menu, for the
-                // control that has focus.
-                let asks = key == Key::Named(Named::ContextMenu)
-                    || (key == Key::Named(Named::F10) && modifiers == Modifiers::SHIFT);
-                if asks && self.open_at.is_none() {
-                    return Task::batch((0..2).map(|i| {
-                        operation::is_focused(opener_id(i))
-                            .map(move |focused| Message::AskedOpener(i, focused))
-                    }));
-                }
-            }
-            Message::Ignored => {}
+            Message::Select(id) => self.selected = Some(id),
         }
-        Task::none()
-    }
-
-    /// Key presses, for the context-menu keys (see `update`). Tab needs none: `render` answers it.
-    fn subscription(&self) -> Subscription<Message> {
-        iced::keyboard::listen().map(|event| match event {
-            iced::keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Message::KeyPressed(key, modifiers)
-            }
-            _ => Message::Ignored,
-        })
     }
 
     pub(crate) fn view(&self) -> Element<'_, Message> {
-        // A click opens it where this opener's keyboard route does.
-        let opener = |i: usize, label: &'static str| {
-            snora::control(text(label).size(13), snora::LayoutDirection::Ltr)
-                .width(Length::Fixed(OPENER.0))
-                .height(Length::Fixed(OPENER.1))
-                .id(opener_id(i))
-                .on_press(Message::Open(under_opener(i)))
-        };
-
-        let body = container(
-            column![
-                row![opener(0, "Open here"), opener(1, "Open elsewhere")].spacing(GAP),
-                space().height(Length::Fixed(160.0)),
-                text("Context menu demo").size(28),
-                text(
-                    "Click a button above, or Tab to it and press Shift+F10 or \
-                     the Menu key. iced 0.14 does not report the pointer \
-                     coordinate alongside a button press, so this demo puts the \
-                     menu under the button. In a real app you would hook into a \
-                     `mouse::Event` via a subscription or the advanced widget \
-                     API to get the real click position.",
-                )
-                .size(13),
-                text(match self.last_pick {
-                    Some(p) => format!("Last pick: {p}"),
-                    None => "Last pick: (nothing yet)".into(),
-                })
-                .size(13),
+        let direction = LayoutDirection::Ltr;
+        let mut rows = column![].spacing(8);
+        for (id, name) in FILES {
+            // The row: the file, and the button that asks for its menu with a click, a touch or Enter.
+            let content = row![
+                snora::control(text(name).size(13), direction)
+                    .id(format!("file-{id}"))
+                    .width(Length::Fill)
+                    .on_press(Message::Select(id)),
+                snora::control(text("…").size(13), direction)
+                    .id(format!("more-{id}"))
+                    .on_press(Message::Menu(MenuAction::MenuPressed(id))),
             ]
-            .spacing(8),
-        )
-        .padding(PADDING)
-        .width(Length::Fill)
-        .height(Length::Fill);
-
-        let mut layout = AppLayout::new(body.into());
-
-        if let Some(p) = self.open_at {
-            // Any outside click dismisses the menu, and so does Escape: they
-            // publish the message given with it. snora installs the
-            // transparent backdrop for you.
-            layout = layout.context_menu(menu_at(p), Message::CloseMenus);
+            .spacing(8);
+            // The menu is given while it is open, and not otherwise: the state is said once.
+            let menu = (self.open == Some(id)).then(|| commands(id));
+            rows = rows.push(context_menu(content, id, menu, &Message::Menu, direction));
         }
 
-        render(layout)
+        let body = column![
+            text("Context menu demo").size(28),
+            text(
+                "Right-click a row, or Tab to it and press Shift+F10 or the Menu key. \
+                 The … button asks for the same menu: use it with a finger.",
+            )
+            .size(13),
+            space().height(Length::Fixed(8.0)),
+            rows,
+            text(match (self.selected, self.last_pick) {
+                (_, Some((command, id))) => format!("Last pick: {command} on file {id}"),
+                (Some(id), None) => format!("Selected: file {id}"),
+                _ => "Last pick: (nothing yet)".into(),
+            })
+            .size(13),
+        ]
+        .spacing(12)
+        .padding(32)
+        .width(Length::Fill);
+
+        render(AppLayout::new(body.into()))
     }
 }
 
-fn menu_at(p: Point) -> Element<'static, Message> {
-    let menu = Menu {
-        id: (),
-        label: "Actions".into(),
-        icon: None,
-        items: ["Copy", "Paste", "Delete"]
-            .map(|label| MenuItem {
-                menu_id: (),
-                id: label,
-                label: label.into(),
-                icon: None,
-            })
-            .into(),
-    };
-    // `render_menu` draws the heading and the items; the card around them is ours.
-    let card = container(snora::widget::render_menu(
-        menu,
-        &Message::Menu,
-        true,
-        LayoutDirection::Ltr,
-    ))
-    .padding(8)
-    .width(Length::Fixed(160.0))
-    .style(|theme: &iced::Theme| {
-        let ep = theme.extended_palette();
-        container::Style {
-            background: Some(Background::Color(ep.background.base.color)),
-            text_color: Some(ep.background.base.text),
-            border: Border {
-                radius: 6.0.into(),
-                width: 1.0,
-                color: Color {
-                    a: 0.25,
-                    ..ep.background.strong.color
-                },
-            },
-            ..Default::default()
-        }
-    });
-
-    // Position the card with Space padding — iced 0.14 has no absolute
-    // positioning primitive in overlay layers.
-    column![
-        space().height(Length::Fixed(p.y)),
-        row![space().width(Length::Fixed(p.x)), card],
-    ]
-    .into()
+/// The menu of row `id`: the same items for each, given the row's own id.
+fn commands(id: u8) -> Vec<MenuItem<u8, &'static str>> {
+    COMMANDS
+        .map(|command| MenuItem {
+            menu_id: id,
+            id: command,
+            label: command.into(),
+            icon: None,
+        })
+        .into()
 }
 
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
         .title(|_: &App| String::from("snora — context menu"))
-        .subscription(App::subscription)
         .run()
 }

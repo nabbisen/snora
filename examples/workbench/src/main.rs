@@ -25,9 +25,9 @@ use iced::{
     widget::{column, container, row, scrollable, space, text},
 };
 use snora::{
-    AppLayout, BreadcrumbAction, Closes, Crumb, Dialog, LayoutDirection, Menu, MenuAction, Sheet,
-    SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast, ToastIntent,
-    ToastPosition, render,
+    AppLayout, BreadcrumbAction, Closes, Crumb, Dialog, LayoutDirection, Menu, MenuAction,
+    MenuItem, Sheet, SheetEdge, SheetSize, SideBar, SideBarItem, Tab, TabAction, TabBar, Toast,
+    ToastIntent, ToastPosition, render,
     widget::{app_breadcrumb, app_footer, app_header, app_side_bar, app_tab_bar},
 };
 
@@ -79,6 +79,8 @@ pub(crate) enum Message {
     HeaderAction(MenuAction<MenuId, MenuItemId>),
     ToggleDirection,
     OpenContextMenu,
+    /// From the context menu of the "Context menu" button: asked for, left, or an item.
+    ContextMenu(MenuAction<(), &'static str>),
     CloseMenus,
     OpenDialog,
     CloseModals,
@@ -148,6 +150,16 @@ impl Workbench {
                     self.file_menu_open = false;
                 }
             }
+            // Asked for (a right-click on the button, Shift+F10, the Menu key), left (a press outside, Escape), or an item.
+            Message::ContextMenu(MenuAction::MenuPressed(())) => {
+                if !self.show_dialog && !self.show_sheet {
+                    self.context_menu_open = true;
+                    self.file_menu_open = false;
+                }
+            }
+            Message::ContextMenu(
+                MenuAction::MenuCloseRequested(()) | MenuAction::MenuItemPressed { .. },
+            ) => self.context_menu_open = false,
             Message::CloseMenus => {
                 self.file_menu_open = false;
                 self.context_menu_open = false;
@@ -220,7 +232,23 @@ impl Workbench {
                     ),
                     btn(self.direction, "Dialog", Message::OpenDialog),
                     btn(self.direction, "Sheet", Message::OpenSheet),
-                    btn(self.direction, "Context menu", Message::OpenContextMenu),
+                    // The button has a context menu: a click opens it, and so do a right-click, Shift+F10 and the Menu key.
+                    snora::widget::context_menu(
+                        btn(self.direction, "Context menu", Message::OpenContextMenu),
+                        (),
+                        self.context_menu_open.then(|| {
+                            ["Action A", "Action B"]
+                                .map(|label| MenuItem {
+                                    menu_id: (),
+                                    id: label,
+                                    label: label.into(),
+                                    icon: None,
+                                })
+                                .into()
+                        }),
+                        &Message::ContextMenu,
+                        self.direction,
+                    ),
                 ]
                 // A row that wraps (RFC-159 Unit 3): in a narrow window or at a large text size the buttons go on a further row.
                 .spacing(6)
@@ -355,10 +383,6 @@ impl Workbench {
         if self.file_menu_open {
             layout = layout.header_menu(self.build_file_menu_overlay(), Message::CloseMenus);
         }
-        // Context menu overlay.
-        if self.context_menu_open {
-            layout = layout.context_menu(self.build_context_menu_overlay(), Message::CloseMenus);
-        }
         if self.show_dialog {
             // A click outside the dialog publishes this, and so does Escape: the engine
             // closes the dialog or sheet first, then the menus, and captures the key.
@@ -384,25 +408,6 @@ impl Workbench {
                 btn(self.direction, "New", Message::CloseMenus),
                 btn(self.direction, "Open", Message::CloseMenus),
                 btn(self.direction, "Close menu", Message::CloseMenus),
-            ]
-            .spacing(4)
-            .padding(8),
-        )
-        .style(menu_style)
-        .into()
-    }
-
-    fn build_context_menu_overlay(&self) -> Element<'_, Message> {
-        container(
-            column![
-                btn(self.direction, "Action A", Message::CloseMenus),
-                btn(self.direction, "Action B", Message::CloseMenus),
-                btn_id(
-                    self.direction,
-                    "close-context-menu",
-                    "Close menu",
-                    Message::CloseMenus
-                ),
             ]
             .spacing(4)
             .padding(8),

@@ -19,7 +19,7 @@ use iced::{
 
 use crate::row_look::RowLook;
 use crate::whole_rows::{StartPinned, WholeRows};
-use snora_core::{LayoutDirection, Menu, MenuAction};
+use snora_core::{LayoutDirection, Menu, MenuAction, MenuItem};
 pub(crate) use snora_interaction::scrollbar_style;
 use snora_interaction::{ItemPlace, MenuAnchor, MenuPart};
 
@@ -168,55 +168,11 @@ where
     };
 
     // Dropdown items — only built when this menu is active.
-    let mut items: Vec<Element<'a, Message>> = Vec::new();
-    if is_active {
-        for item in menu.items {
-            let mut btn_content = LogicalRow::new(direction)
-                .spacing(geometry.gap)
-                .align_y(Center);
-            if let Some(ref ic) = item.icon {
-                btn_content = btn_content.push(icon_beside_label(ic, geometry.label_size));
-            }
-            let mut item_label =
-                text(item.label).wrapping(iced::widget::text::Wrapping::WordOrGlyph);
-            if let Some(size) = geometry.label_size {
-                item_label = item_label.size(size);
-            }
-            btn_content = btn_content.push(item_label);
-            // The row is as wide as the card (RFC-162 R-1), and the label stands against the start edge of it: the left, or the right
-            // under RTL, in a header's dropdown as in a menu in a layer of its own and in a select (RFC-162 A-2; RFC-133 had left the
-            // header's at the left).
-            let btn_content = StartPinned::new(
-                btn_content,
-                match direction {
-                    LayoutDirection::Ltr => Horizontal::Left,
-                    LayoutDirection::Rtl => Horizontal::Right,
-                },
-            );
-
-            let msg = on_action(MenuAction::MenuItemPressed {
-                menu_id: item.menu_id.clone(),
-                menu_item_id: item.id.clone(),
-            });
-
-            // The items are snora's own, and an application cannot name one: the debug warning never
-            // asks for an id (RFC-149).
-            items.push(
-                snora_interaction::unwarned(
-                    control(
-                        btn_content,
-                        geometry.row.style(),
-                        geometry.control,
-                        geometry.label_size,
-                        page_background,
-                    )
-                    .padding(BUTTON_DEFAULT_PADDING)
-                    .on_press(msg),
-                )
-                .into(),
-            );
-        }
-    }
+    let items = if is_active {
+        item_rows(menu.items, on_action, &geometry)
+    } else {
+        Vec::new()
+    };
 
     match geometry.anchored {
         None => {
@@ -246,33 +202,205 @@ where
             container(stack).into()
         }
         Some(end_aligned) => {
-            // A menu with no items opens nothing: there is no empty card. The items are in
-            // a `scrollable`, which is what lets a dropdown taller than the window
-            // scroll (RFC-124); it is always there, so the tree does not change shape
-            // with the item count.
-            //
-            // **The items are inset by the ring's reach inside the scrollable**, because a
-            // scrollable clips what it holds: an item's focus ring is drawn outside it,
-            // and without the inset the ring would lose its left and right sides, and its
-            // top on the first item and bottom on the last.
-            let reach = geometry.control.ring_offset;
-            let dropdown = (!items.is_empty()).then(|| {
-                container(
-                    // `spacing`: when the list overflows, the scrollbar is beside the items, not over the end side of their
-                    // rings; a list that fits is laid out as before.
-                    scrollable(container(WholeRows::new(items)).padding(reach))
-                        .spacing(0)
-                        .style(scrollbar_style),
-                )
-                .style(dropdown_card)
-                .into()
-            });
+            let dropdown = anchored_card(items, geometry.control.ring_offset);
             // A press outside the open menu and Escape ask the application to close it, where it set no `on_close_menus` (RFC-164 F-4).
             MenuAnchor::new(trigger, dropdown, end_aligned, geometry.control.ring_offset)
                 .asks_with(move || on_action(MenuAction::MenuCloseRequested(close_id.clone())))
                 .into()
         }
     }
+}
+
+/// The rows of a menu's items: each one a control that publishes what `on_action` makes of the item's own ids.
+fn item_rows<'a, Message, MenuId, MenuItemId, F>(
+    items: Vec<MenuItem<MenuId, MenuItemId>>,
+    on_action: &'a F,
+    geometry: &MenuGeometry,
+) -> Vec<Element<'a, Message>>
+where
+    Message: Clone + 'a,
+    MenuId: Clone + Debug + PartialEq + 'a,
+    MenuItemId: Clone + Debug + 'a,
+    F: Fn(MenuAction<MenuId, MenuItemId>) -> Message + 'a,
+{
+    // The icon-and-label rows are logical rows (RFC-132).
+    let direction = geometry.direction;
+    let mut rows: Vec<Element<'a, Message>> = Vec::new();
+    for item in items {
+        let mut btn_content = LogicalRow::new(direction)
+            .spacing(geometry.gap)
+            .align_y(Center);
+        if let Some(ref ic) = item.icon {
+            btn_content = btn_content.push(icon_beside_label(ic, geometry.label_size));
+        }
+        let mut item_label = text(item.label).wrapping(iced::widget::text::Wrapping::WordOrGlyph);
+        if let Some(size) = geometry.label_size {
+            item_label = item_label.size(size);
+        }
+        btn_content = btn_content.push(item_label);
+        // The row is as wide as the card (RFC-162 R-1), and the label stands against the start edge of it: the left, or the right
+        // under RTL, in a header's dropdown as in a menu in a layer of its own and in a select (RFC-162 A-2; RFC-133 had left the
+        // header's at the left).
+        let btn_content = StartPinned::new(
+            btn_content,
+            match direction {
+                LayoutDirection::Ltr => Horizontal::Left,
+                LayoutDirection::Rtl => Horizontal::Right,
+            },
+        );
+
+        let msg = on_action(MenuAction::MenuItemPressed {
+            menu_id: item.menu_id.clone(),
+            menu_item_id: item.id.clone(),
+        });
+
+        // The items are snora's own, and an application cannot name one: the debug warning never
+        // asks for an id (RFC-149).
+        rows.push(
+            snora_interaction::unwarned(
+                control(
+                    btn_content,
+                    geometry.row.style(),
+                    geometry.control,
+                    geometry.label_size,
+                    page_background,
+                )
+                .padding(BUTTON_DEFAULT_PADDING)
+                .on_press(msg),
+            )
+            .into(),
+        );
+    }
+    rows
+}
+
+/// The card a dropdown floats in, or `None` for a menu with no items.
+///
+/// A menu with no items opens nothing: there is no empty card. The items are in a `scrollable`, which is what lets a dropdown taller
+/// than the window scroll (RFC-124); it is always there, so the tree does not change shape with the item count.
+///
+/// **The items are inset by the ring's reach inside the scrollable**, because a scrollable clips what it holds: an item's focus ring
+/// is drawn outside it, and without the inset the ring would lose its left and right sides, and its top on the first item and bottom
+/// on the last.
+fn anchored_card<'a, Message: 'a>(
+    items: Vec<Element<'a, Message>>,
+    reach: f32,
+) -> Option<Element<'a, Message>> {
+    (!items.is_empty()).then(|| {
+        container(
+            // `spacing`: when the list overflows, the scrollbar is beside the items, not over the end side of their
+            // rings; a list that fits is laid out as before.
+            scrollable(container(WholeRows::new(items)).padding(reach))
+                .spacing(0)
+                .style(scrollbar_style),
+        )
+        .style(dropdown_card)
+        .into()
+    })
+}
+
+/// Give `content` a context menu (RFC-167): a right-click on it, and Shift+F10 or the Menu key with focus in it, ask for `menu` to be
+/// shown, as a select asks for its list. Where a press asked for it, the card opens beside that press; where a key did, beside the
+/// content. It is placed whole in the window, by the rule of a header's menu, and scrolls where it fits on neither side.
+///
+/// The state is said once, in `menu`: `None` is closed and `Some(items)` is open. **`on_action` is the handler of a header's menu**,
+/// so that one function serves every row:
+///
+/// | The reader | `on_action` is called with |
+/// |---|---|
+/// | right-clicks the content, or presses Shift+F10 or the Menu key in it | [`MenuAction::MenuPressed`]`(id)`: open the menu |
+/// | presses outside the open menu, or Escape | [`MenuAction::MenuCloseRequested`]`(id)`: close it |
+/// | chooses an item | [`MenuAction::MenuItemPressed`]`{ menu_id: id, menu_item_id }`: do it, and close the menu |
+///
+/// **`id` is always the `menu_id` that is published.** The `menu_id` of an item is not read here: give the same `id`.
+///
+/// # Keyboard
+///
+/// Shift+F10 and the Menu key ask from wherever focus is in `content`, so that the keyboard has the way in that the pointer has. **A
+/// right-click asks only where the keyboard can:** with nothing in `content` that can take focus (plain text, or a control that is
+/// disabled), it asks for nothing. Once open, ↓, ↑, Home, End, Enter, Space and Escape work as in a header's menu.
+///
+/// # Where a press is remembered
+///
+/// The press belongs to one `id` and to one menu. It is forgotten by any act of the reader on `content` (a press, a touch, a key that
+/// `content` takes), when the menu it asked for has closed, and when this place in the tree is given another `id`: a row removed
+/// above, or two rows swapped, do not leave a press behind. A wheel, a pointer move, an act elsewhere, and an answer that comes late
+/// keep it.
+///
+/// # Limits
+///
+/// - **A finger has no right-click, and iced reports no long press.** Give `content` a button ("…") that asks for the menu too, as
+///   [`MenuAction::MenuPressed`]`(id)` does for the header's title.
+/// - **On macOS a Control-click is not a right-click:** the window library reports a left one. A two-finger click is a right-click.
+/// - With a list or another context menu open, the first right-click closes it, as a left click elsewhere does, and the second opens.
+///
+/// For content of the application's own that is not a list of items (a color picker in a panel), see
+/// [`AppLayout::context_menu`](snora_core::AppLayout::context_menu).
+pub fn context_menu<'a, Message, Id, ItemId, F>(
+    content: impl Into<Element<'a, Message>>,
+    id: Id,
+    menu: Option<Vec<MenuItem<Id, ItemId>>>,
+    on_action: &'a F,
+    direction: LayoutDirection,
+) -> Element<'a, Message>
+where
+    Message: Clone + 'a,
+    Id: Clone + Debug + PartialEq + 'static,
+    ItemId: Clone + Debug + 'a,
+    F: Fn(MenuAction<Id, ItemId>) -> Message + 'a,
+{
+    build_context_menu(
+        content.into(),
+        id,
+        menu,
+        on_action,
+        MenuGeometry {
+            direction,
+            ..MenuGeometry::unstyled()
+        },
+    )
+}
+
+pub(crate) fn build_context_menu<'a, Message, Id, ItemId, F>(
+    content: Element<'a, Message>,
+    id: Id,
+    menu: Option<Vec<MenuItem<Id, ItemId>>>,
+    on_action: &'a F,
+    geometry: MenuGeometry,
+) -> Element<'a, Message>
+where
+    Message: Clone + 'a,
+    Id: Clone + Debug + PartialEq + 'static,
+    ItemId: Clone + Debug + 'a,
+    F: Fn(MenuAction<Id, ItemId>) -> Message + 'a,
+{
+    // What is published is always the `id` that was given here (R-7): an item's own `menu_id` is not read.
+    let items = menu
+        .map(|items| {
+            let items = items
+                .into_iter()
+                .map(|item| MenuItem {
+                    menu_id: id.clone(),
+                    ..item
+                })
+                .collect();
+            item_rows(items, on_action, &geometry)
+        })
+        .unwrap_or_default();
+    let dropdown = anchored_card(items, geometry.control.ring_offset);
+    let (ask_id, close_id) = (id.clone(), id.clone());
+    MenuAnchor::new(
+        content,
+        dropdown,
+        geometry.direction == LayoutDirection::Rtl,
+        geometry.control.ring_offset,
+    )
+    // A press outside the open menu and Escape ask the application to close it (RFC-164), and the content asks for it to be opened.
+    .asks_with(move || on_action(MenuAction::MenuCloseRequested(close_id.clone())))
+    .context_menu(id, move || {
+        on_action(MenuAction::MenuPressed(ask_id.clone()))
+    })
+    .into()
 }
 
 /// The dropdown's own surface: it floats over the page, so it has a fill of its own

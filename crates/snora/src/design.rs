@@ -142,6 +142,7 @@ pub mod widget {
     pub use snora_widgets::SideBarLabels;
     pub use snora_widgets::design::widget::{
         app_breadcrumb, app_footer, app_header, app_side_bar, app_side_bar_with, app_tab_bar,
+        context_menu,
     };
 }
 

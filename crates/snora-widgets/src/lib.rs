@@ -81,7 +81,7 @@ pub use form::{
 };
 pub use header::app_header;
 pub use icon::{icon_element, icon_element_sized};
-pub use menu::render_menu;
+pub use menu::{context_menu, render_menu};
 pub use sidebar::{SideBarLabels, app_side_bar, app_side_bar_with};
 pub use tab::app_tab_bar;
 

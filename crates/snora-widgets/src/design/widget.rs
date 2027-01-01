@@ -132,7 +132,8 @@
 
 use iced::{Element, Padding};
 use snora_core::{
-    BreadcrumbAction, Crumb, LayoutDirection, Menu, MenuAction, SideBar, TabAction, TabBar,
+    BreadcrumbAction, Crumb, LayoutDirection, Menu, MenuAction, MenuItem, SideBar, TabAction,
+    TabBar,
 };
 use snora_design::{Palette, Tokens};
 use std::fmt::Debug;
@@ -141,6 +142,7 @@ use std::rc::Rc;
 use crate::crumb::{CrumbGeometry, SEPARATOR_SHARE, build_breadcrumb};
 use crate::footer::{FooterGeometry, build_footer};
 use crate::header::{HeaderGeometry, build_header};
+use crate::menu::{MenuGeometry, build_context_menu};
 use crate::sidebar::{SideBarGeometry, SideBarLabels, TooltipBody, build_side_bar};
 use crate::style::ControlGeometry;
 use crate::tab::{TabGeometry, TabStyle, build_tab_bar};
@@ -188,6 +190,43 @@ fn header_geometry(tokens: &Tokens) -> HeaderGeometry {
         menu_label_size: Some(snora_style::text::label_size(tokens).0),
         control: ControlGeometry::from_tokens(tokens),
         menu_row: crate::row_look::RowLook::of_tokens(tokens),
+    }
+}
+
+/// Token-derived styled variant of [`crate::context_menu`]: the card and its rows are drawn as a header's dropdown is, from the same
+/// tokens, and the rows stand at the start edge of `direction`.
+pub fn context_menu<'a, Message, Id, ItemId, F>(
+    tokens: &Tokens,
+    content: impl Into<Element<'a, Message>>,
+    id: Id,
+    menu: Option<Vec<MenuItem<Id, ItemId>>>,
+    on_action: &'a F,
+    direction: LayoutDirection,
+) -> Element<'a, Message>
+where
+    Message: Clone + 'a,
+    Id: Clone + Debug + PartialEq + 'static,
+    ItemId: Clone + Debug + 'a,
+    F: Fn(MenuAction<Id, ItemId>) -> Message + 'a,
+{
+    build_context_menu(
+        content.into(),
+        id,
+        menu,
+        on_action,
+        menu_geometry(tokens, direction),
+    )
+}
+
+fn menu_geometry(tokens: &Tokens, direction: LayoutDirection) -> MenuGeometry {
+    let header = header_geometry(tokens);
+    MenuGeometry {
+        gap: header.menu_gap,
+        label_size: header.menu_label_size,
+        control: header.control,
+        anchored: None,
+        direction,
+        row: header.menu_row,
     }
 }
 
