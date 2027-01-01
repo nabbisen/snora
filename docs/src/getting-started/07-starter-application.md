@@ -11,7 +11,7 @@ don't.
 |---|---|
 | `AppLayout` assembly | `view()` — assembles header, sidebar, body, footer |
 | Header menu that closes on an outside click or Escape | `menu_open` state + the message `header_menu` takes with the menu |
-| Dialog with Escape close | `show_dialog` state + `on_close_modals`: Escape closes it with nothing to wire |
+| Dialog with Escape close | `show_dialog` state + `Closes::OutsideOrEscape`: Escape closes it with nothing to wire |
 | Keyboard: Tab between controls | nothing to wire: `render` answers Tab and Shift+Tab |
 | Transient toast | `toasts: Vec<Toast<Message>>`, removed on its dismiss message; snora keeps its time ([toasts](04-toasts.md)) |
 | LTR/RTL toggle | `direction: LayoutDirection` + `ToggleDirection` message |

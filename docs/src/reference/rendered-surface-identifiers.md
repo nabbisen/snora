@@ -205,13 +205,13 @@ surfaces listed above carry a stable identifier.
 ## Why the two dim variants share a name
 
 `render.rs` has two functions that paint the modal dim: `dim_backdrop`
-(click-capturing, used when the application supplied `on_close_modals`)
-and `dim_without_capture` (used when it did not — the dim still paints,
+(click-capturing, used with `Closes::OutsideOrEscape`)
+and `dim_without_capture` (used with the other two, and under a covered sheet — the dim still paints,
 to signal "this is modal", but does not capture clicks). Both carry
 `snora-modal-dim`, deliberately the same name: an identifier names *the
 surface*, not its interactive behavior. A test looking for "the dim"
-wants either variant regardless of whether a close handler happens to be
-wired; the two variants are the same visual surface with a different
+wants either variant regardless of whether a click on it closes
+anything; the two variants are the same visual surface with a different
 click sink attached, not two different surfaces.
 
 The same holds when a dialog is over a sheet: there are two dims, each the window's size, and both have the name. A test that looks for

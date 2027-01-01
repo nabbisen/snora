@@ -6,8 +6,8 @@ a `select`'s list are not among them: each opens from its own control and closes
 
 | Surface | Modal? | Default dismiss | Layer |
 |---|---|---|---|
-| `Dialog` | yes | click backdrop or close button you provide | above a sheet, with a dim of its own |
-| `Sheet` | yes | click backdrop or close button you provide | above modal dim |
+| `Dialog` | yes | what its `Closes` says, or a button you provide | above a sheet, with a dim of its own |
+| `Sheet` | yes | what its `Closes` says, or a button you provide | above modal dim |
 | `context_menu` slot | no (light overlay) | click anywhere outside | below modal dim |
 | `header_menu` slot | no (light overlay) | click anywhere outside | below modal dim |
 
@@ -17,15 +17,21 @@ a `select`'s list are not among them: each opens from its own control and closes
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_close}}
 ```
 
-**There is one message for the two modal slots,** and a `Dialog` or `Sheet` value carries none of its own. **Each menu slot takes its
-message with the menu,** so it cannot be left out.
+**Each overlay says how it closes in the call that shows it,** so it cannot be left out. A menu takes the message: a press outside (a
+click or a tap) and Escape publish it. A dialog and a sheet take one of three:
 
-**A press outside (a click or a tap) and Escape publish it. A wheel does not:** a scroll that strays off a dialog's card does
-nothing, and the page beneath a dialog or an open menu shows no hover and does not scroll. To close on Escape but not on a
-click outside, use [`AppLayout::escape`](keyboard.md#escape).
+| `Closes::` | A press outside | Escape | For |
+|---|---|---|---|
+| `OutsideOrEscape(message)` | publishes it | publishes it | most dialogs and sheets |
+| `EscapeOnly(message)` | nothing | publishes it | a question that a stray click must not answer |
+| `FromInside` | nothing | nothing | a dialog that must be answered, or that is open while something is saved. **Put a control in it that closes it** |
 
-**Without `on_close_modals`, a dialog or a sheet is still drawn.** It keeps its dim, and the page stays out of reach. A click outside
-and Escape do nothing, so give it a close button.
+**With a dialog over a sheet, the dialog answers alone,** or nothing does where it is `FromInside`. The sheet's turn comes when you have
+closed the dialog. You may change a dialog's `Closes` while it is open: it keeps its focus and scroll position.
+
+**A wheel closes nothing:** a scroll that strays off a dialog's card does
+nothing, and the page beneath a dialog or an open menu shows no hover and does not scroll. With each of
+the three the dim is drawn and the page stays out of reach.
 
 ## Where focus starts in a dialog
 
@@ -182,11 +188,9 @@ that had it ([Where focus goes](focus.md)). There are no screen-reader semantics
 
 ```text
 [ ] A visible close/cancel button exists inside the overlay content.
-[ ] `on_close_modals` is set when outside-click dismissal is intended.
-    Escape then closes the overlay too, with nothing to wire (Law 7).
-[ ] With no `on_close_modals`: the visible close button above is the only
-    way out, for pointer and keyboard alike. If Escape should close it,
-    set AppLayout::escape(Escape { modal, .. }).
+[ ] `Closes` fits it: EscapeOnly where a stray click must not answer.
+[ ] With FromInside, the visible button above is the only way out, for
+    pointer and keyboard alike, and it is never disabled for good.
 [ ] Destructive actions have explicit labels; they are not triggered
     by backdrop click alone.
 [ ] If initial keyboard focus inside the dialog matters, give the control

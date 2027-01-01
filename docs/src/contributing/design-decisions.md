@@ -70,24 +70,21 @@ fields on `AppLayout`. Reasoning:
 - Independent slot types are recoverable any time without API
   breakage by changing `Node` to `Box<dyn Trait>` if needed.
 
-## Why one close sink per channel, not per overlay
+## Why each overlay says how it closes, where it is shown
 
-`Dialog` and `Sheet` could each carry an `on_outside_click:
-Option<Message>`. We considered that and rejected it.
+Until 0.78 the dialog and the sheet shared one message, `on_close_modals`, set apart from both, and `escape` could change what Escape
+did. We had rejected a message for each, because one message that resets everything modal seemed the common case. RFC-166 reversed it:
 
-- Two overlays can be present together (a dialog over a sheet).
-  With per-overlay sinks, two outside-clicks are needed to close
-  both, which is unintuitive — usually the user wants the dim
-  area to dismiss everything modal at once.
-- The 99% case is "one CloseModals message that resets all modal
-  state". Moving that into `AppLayout::on_close_modals` puts the
-  user in the pit of success.
-- Per-overlay sinks would also have to interact with z-order rules,
-  which is engine business.
+- **A question over a sheet is a common case too.** "Discard your changes?" is answered alone, and the sheet stays. One shared message
+  cannot say which of the two to close.
+- **A setting apart can be forgotten, and nothing says so.** An argument cannot be left out.
+- **Three names are easier to read than two optional messages.** `OutsideOrEscape`, `EscapeOnly` and `FromInside` are the ways that an
+  overlay closes, and a dialog that only a mouse can leave is not among them.
 
-The design loses flexibility (you cannot close the dialog and keep
-the sheet open via outside-click) but gains a one-place wiring rule
-that is hard to misuse. Net: positive.
+What was given up: Escape and a click outside can no longer publish different messages. No example did it, and no application team had told us that it
+did.
+
+`Dialog` and `Sheet` still carry no message of their own. It is the call that shows them that does.
 
 ## Why one `Sheet` type, not `BottomSheet` / `TopSheet` / `SideSheet`
 

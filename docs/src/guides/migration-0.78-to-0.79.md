@@ -2,6 +2,7 @@
 
 > **`context_menu` and `header_menu` take the message that closes the menu** (§1). **If you put an empty `Space` in `header_menu` while a
 > menu is open, delete that line:** it now hides the menu (§2). `on_close_menus` is deprecated (§3). **A dialog is now above a sheet** (§4).
+> **`dialog` and `sheet` say how they close,** and `on_close_modals` and `escape` are gone (§5).
 
 ## Who is affected
 
@@ -13,6 +14,8 @@
 | The fields `context_menu` or `header_menu` | Each is `Option<(Node, Message)>` | Read the first part for the menu |
 | `on_close_menus` | Deprecated: the compiler warns (§3) | See §3 |
 | A dialog and a sheet open together | **The dialog is above the sheet, and covers it.** It was the other way round (§4) | If a dialog's button opens a sheet, close the dialog first |
+| **`AppLayout::dialog` or `sheet`** | **It does not compile:** each takes a second argument (§5) | **Say how it closes** |
+| **`on_close_modals` or `escape`** | **Removed** (§5) | Move the message into that argument |
 | `app_header`'s menus or a `select` only | Nothing | Nothing |
 
 ## 1. The slot takes the message
@@ -29,7 +32,7 @@ Before, a menu in one of these slots closed on a click outside only if you had s
 .context_menu(menu, Message::CloseMenus)
 ```
 
-A click outside the menu publishes the message, and so does Escape, or your `AppLayout::escape` message for menus if you set one.
+A click outside the menu publishes the message, and so does Escape.
 
 **What a filled slot does now:**
 
@@ -64,6 +67,31 @@ it the larger the text was, and Tab and Enter still answered it (RFC-166).
 - **A test that looks for `snora-modal-dim`** finds two with both open, each the window's size.
 
 A dialog alone and a sheet alone are drawn as before.
+
+## 5. A dialog and a sheet say how they close
+
+<!-- not compiled: the same lines before and after; the 0.78 ones no longer compile -->
+```rust,ignore
+// 0.78
+.dialog(Dialog::new(card))
+.on_close_modals(Message::CloseDialog)
+
+// 0.79
+.dialog(Dialog::new(card), Closes::OutsideOrEscape(Message::CloseDialog))
+```
+
+| You had | Write |
+|---|---|
+| `on_close_modals(m)` | `Closes::OutsideOrEscape(m)` |
+| `escape(Escape { modal: Some(m), .. })` alone | `Closes::EscapeOnly(m)` |
+| neither | `Closes::FromInside`. Look once whether it was on purpose: **only a control inside closes it** |
+| both, with different messages | Choose one message. They can no longer differ |
+| `escape(Escape { menu: Some(m), .. })` | Delete it: Escape publishes the message given with the menu (§1) |
+
+- **One message for both used to close both.** With a dialog over a sheet, the dialog's message is the only one published. Give each its
+  own, so that the sheet stays when the question goes.
+- **The fields** are `Option<(Dialog, Closes)>` and `Option<(Sheet, Closes)>`.
+- **`snora_interaction::Inert::beneath_menus`,** if you build a layer of your own with it, takes the close message only.
 
 ## Fixed
 

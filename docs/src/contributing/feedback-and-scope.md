@@ -9,10 +9,10 @@ Snora's value is in these areas:
 
 - **Skeleton layout** — header, sidebar, body, footer, and their
   `LayoutDirection`-aware composition.
-- **Overlay stacking** — deterministic z-stack (menus, modal dim, dialog,
-  sheet, toasts), close sinks, and graceful degradation.
-- **Close behavior** — the message a menu slot takes, `on_close_modals`, and
-  `AppLayout::escape`.
+- **Overlay stacking** — deterministic z-stack (menus, modal dim, sheet,
+  dialog, toasts), close sinks, and graceful degradation.
+- **Close behavior** — the message a menu slot takes, and the `Closes` a
+  dialog or a sheet takes.
 - **Layout direction (ABDD)** — logical `Edge::Start`/`End`, `LayoutDirection`,
   and automatic mirroring for sidebars, sheets, and toast anchors.
 - **Operational quality** — reading-time toasts, render-semantics

@@ -34,7 +34,7 @@ snora installs no subscription. **The shortcuts are yours to ask for,** from the
 
 <!-- not compiled: a fragment of an application's `view`, with its own bars -->
 ```rust,ignore
-use snora::keyboard::{Digits, Escape, Shortcuts};
+use snora::keyboard::{Digits, Shortcuts};
 
 let shortcuts = Shortcuts::new()
     .side_bar(&side_bar)
@@ -43,8 +43,7 @@ let shortcuts = Shortcuts::new()
     .digits(Digits::Tabs); // the digit keys go to tabs, or to `Digits::SideBar`; one, never both
 
 let layout = snora::AppLayout::new(body)
-    .shortcuts(shortcuts)
-    .escape(Escape { modal: Some(Message::CloseDialog), menu: None });
+    .shortcuts(shortcuts);
 ```
 
 A route you leave out answers nothing. Without `.digits(…)`, no digit key does anything.
@@ -55,7 +54,7 @@ A route you leave out answers nothing. Without `.digits(…)`, no digit key does
 |---|---|---|---|
 | `Tab` / `Shift+Tab` | the same | Moves focus to the next / previous control. **Goes round:** after the last comes the first, and before the first the last | nothing; [one line](#tab) in a window that holds more than `render` |
 | `Enter`, `Space` | the same | Presses the focused control, publishing exactly what a click publishes. **Held, it presses once.** With Ctrl, Alt or the logo key (`Cmd` on macOS) held it is not a press, and reaches your shortcuts; Shift does not count | nothing |
-| `Escape` (with or without modifiers) | the same | Closes the open overlay: a dialog, a sheet, then a menu or a select | a close message, for a dialog, a sheet or a menu slot; nothing, for a header menu or a select ([below](#escape)) |
+| `Escape` (with or without modifiers) | the same | Closes the open overlay: a dialog, a sheet, then a menu or a select | the message you give with the dialog, the sheet or the menu; nothing, for a header menu or a select ([below](#escape)) |
 | `F6` / `Shift+F6` | the same | Moves focus to the first control of the next / previous **zone** (header, sidebar, body, footer) | `cycle_zones` and `focus_zone` ([below](#f6-moves-between-zones)) |
 | `↓` / `↑`, `Home` / `End` | the same | **Inside an open snora menu:** the next / previous item (wrapping), the first / last. With nothing focused, ↓ is the first item and ↑ the last ([Menus](menus.md#the-keyboard-inside-an-open-menu)) | nothing |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`, and `Ctrl+PgDn` / `Ctrl+PgUp` | `Control+Tab` / `Control+Shift+Tab`, and `Shift+Cmd+]` / `Shift+Cmd+[` | Next / previous **tab**. **Wraps** from the last to the first, as browsers do | `.tabs(…)` |
@@ -101,16 +100,16 @@ iced gives it, and every arrow key.
 
 | Your overlay has | Escape |
 |---|---|
-| an escape message (`.escape(Escape { modal, menu })`) | publishes it |
-| no escape message, but a click-outside close message (`on_close_modals`, or a menu slot's own) | publishes the close message |
-| neither, and it is an open header menu or select | asks for it to be closed: `MenuCloseRequested`, `on_open_change(false)` |
-| neither, and it is anything else | does nothing: the overlay's own close button is the way out |
+| a dialog or a sheet with `Closes::OutsideOrEscape(message)` or `Closes::EscapeOnly(message)` | publishes the message |
+| a dialog or a sheet with `Closes::FromInside` | does nothing: a control inside it is the only way out |
+| a menu in `header_menu` or `context_menu` | publishes the message given with the menu |
+| an open header menu or select | asks for it to be closed: `MenuCloseRequested`, `on_open_change(false)` |
 
-**`escape.menu` is for the two menu slots.** An `app_header` menu and a select ask for themselves; only the deprecated `on_close_menus`
-changes that, until it is removed in 0.82.0.
+**With several open, the upper one answers alone:** a dialog before a sheet, and either before a menu. A list that is open inside one is
+closed first. The deprecated `on_close_menus` is published instead for a list in the page, until it is removed in 0.82.0.
 
-An escape message lets an overlay close on Escape but **not** on a stray click outside, which is right for a destructive
-confirmation. A focused text field in a dialog takes the first Escape itself; the second closes the dialog.
+`EscapeOnly` is right for a question that a stray click must not answer
+([which to choose](overlays.md#closing-an-overlay)). A focused text field in a dialog takes the first Escape itself; the second closes the dialog.
 
 For an overlay of your own outside `AppLayout`, match the key yourself:
 

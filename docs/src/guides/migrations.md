@@ -33,7 +33,7 @@ the guides of 0.71, 0.72, 0.74, 0.76 and 0.78 as well: each removes or closes so
 | [0.73](migration-0.72-to-0.73.md) | `on_toast_attention`, `ToastAttention`, `snora::toast::subscription`, `Holds`, `Toast::with_created_at`, `Toast::is_expired` removed |
 | [0.74](migration-0.73-to-0.74.md) | `design::button`'s four `_maybe` variants, `design::chip::filter`, `snora::control` and `snora::design::control` take a required last `direction` |
 | [0.78](migration-0.77-to-0.78.md) | `MenuAction` has a third variant: a `match` without a wildcard; `FocusTokens::ring_color` and `FocusTokens::new` removed |
-| [0.79](migration-0.78-to-0.79.md) | `AppLayout::context_menu` and `header_menu` take a second argument, and the two fields hold a pair |
+| [0.79](migration-0.78-to-0.79.md) | `AppLayout::context_menu`, `header_menu`, `dialog` and `sheet` take a second argument, and the four fields hold a pair; `on_close_modals`, `escape` and the type `Escape` removed |
 
 **0.41 changes no code, but it changes behaviour you may rely on:** overlays contain the pointer,
 so a flow that relied on a click passing through an overlay changes.
@@ -54,7 +54,7 @@ and **0.74** (where a long word is cut, and the threat model's "no IPC").
 
 Each guide below is a record of its own release: it says what was true then, and is not rewritten to match later releases. A correction to a guide is a note beneath its sentence.
 
-- [0.78 → 0.79](migration-0.78-to-0.79.md) — **`context_menu` and `header_menu` take the message that closes the menu.** A filled slot
+- [0.78 → 0.79](migration-0.78-to-0.79.md) — **`context_menu` and `header_menu` take the message that closes the menu, and `dialog` and `sheet` say how they close.** A filled slot
   covers the page. `on_close_menus` is deprecated.
 - [0.77 → 0.78](migration-0.77-to-0.78.md) — **an open menu or select asks to be closed: a `match` on `MenuAction` needs one more
   arm.** Tab goes round. A list's rows are as wide as the list. `FocusTokens::ring_color` and `FocusTokens::new` are removed.

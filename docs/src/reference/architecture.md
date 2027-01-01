@@ -196,8 +196,8 @@ The `render` function composes layers in this order, bottom to top:
 Every layer has its place whether or not its `AppLayout` field is populated: iced keeps a widget's state by its place, so a layer that
 came and went would take the focus and the scroll position of the layers above it. One that is not populated is an empty element: it
 draws nothing and takes no input. A click on the
-dim publishes `on_close_modals`; if that is `None`, the dim still renders,
-without click-outside dismissal. A menu backdrop publishes the message its slot was given with the menu. A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
+dim publishes the message of `Closes::OutsideOrEscape`; with `EscapeOnly` and `FromInside` the dim still renders,
+and a click on it publishes nothing. A menu backdrop publishes the message its slot was given with the menu. A dropdown of `app_header` and a select's list are not layers of this stack: they float from the page, cover
 it while they are open, and ask to be closed themselves.
 
 Both paths dim at 44 %. See [Token-derived engine

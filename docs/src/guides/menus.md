@@ -60,7 +60,7 @@ select's list follows the same rule.
 - **If you do not close it,** the page is live again from the next view, so nobody is locked in. Escape goes on asking.
 
 **`AppLayout::on_close_menus` is deprecated,** and removed in 0.82.0. Until then, where you set it, it is published instead, for a
-click outside and for Escape (or your `AppLayout::escape` message for Escape, if you set both). Answer `MenuCloseRequested` and delete it.
+click outside and for Escape. Answer `MenuCloseRequested` and delete it.
 
 ## Handling the actions
 
@@ -86,8 +86,7 @@ and draws its menu itself. `app_header`'s own dropdown does not use the slot.
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_context_menu}}
 ```
 
-- **A click outside, and Escape,** publish that message. Close the menu when it comes. If you set `AppLayout::escape`'s message for
-  menus, Escape publishes that one.
+- **A click outside, and Escape,** publish that message. Close the menu when it comes.
 - **While the slot is filled, the page is covered,** as it is under a dialog, but not dimmed. A dropdown or a select that is open in the page is not drawn,
   and is drawn again when the slot is emptied.
 - **Fill the slot only while the menu is open.** An element in it covers the page even if it draws nothing, and hides an open

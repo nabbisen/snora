@@ -20,7 +20,7 @@ Before writing code, ask:
 1. **Is this really a new overlay, or could it be a `Dialog` with
    different inner content?** A command palette is often best built
    as a `Dialog` whose `content` is your search input + result list.
-   You get the dim layer and the `on_close_modals` plumbing for
+   You get the dim layer and the three ways to close (`Closes`) for
    free, and there is no new vocabulary.
 2. **Is this a `Sheet` at a non-default edge?** If so, just use
    `Sheet::new(...).at(SheetEdge::Top)` (or `Start`/`End`). No new
@@ -63,9 +63,9 @@ impl<Node, Message> CommandPalette<Node, Message> {
 
 Notes:
 
-- No `on_close` field — outside-click dismissal is wired via
-  `AppLayout::on_close_modals` (modal), or by a message that the slot's
-  setter takes with the content (transient, as `context_menu` does). Keep the rule consistent across overlay kinds.
+- No `on_close` field — how it closes is an argument of the
+  `AppLayout` setter that shows it: a `Closes` (modal, as `dialog` does), or the
+  message itself (transient, as `context_menu` does). It cannot be left out. Keep the rule consistent across overlay kinds.
 - The `_marker: PhantomData<Message>` keeps the `Message` type
   parameter available for future expansion (animations, lifecycle
   hooks) without being a breaking change.
@@ -174,7 +174,7 @@ directory once, in its Quick start, and needs no entry per example.
   `snora-core`.** That breaks ABDD. Always use logical edges and
   resolve to physical sides in the engine renderer.
 - **Do not let the new overlay's value carry its own close hook.** Outside-
-  click is wired at `AppLayout` level, by the slot's setter or by `on_close_modals`. Per-overlay close
+  click is wired at `AppLayout` level, by the setter that shows the overlay. Close
   buttons inside the content are fine; outside-click sinks are not.
 - **Do not change the dim layer's behavior.** If your overlay needs
   no dim, classify it as a *menu* (a transparent backdrop that publishes

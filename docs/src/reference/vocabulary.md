@@ -49,7 +49,10 @@ Helpers:
 
 - `SheetSize::DEFAULT`, `as_ratio()`, `as_pixels()`.
 - `SheetEdge::is_vertical()` / `is_horizontal()` — partition helpers.
-- `Closes::OutsideOrEscape(m)` / `EscapeOnly(m)` / `FromInside` — how a dialog or a sheet closes: a press outside and Escape, Escape only, or only from a control inside.
+## Closing a dialog or a sheet
+
+`Closes::OutsideOrEscape(message)` / `EscapeOnly(message)` / `FromInside`: a press outside and Escape, Escape only, or only a control
+inside. It is the second argument of `dialog` and `sheet` ([Overlays](../guides/overlays.md#closing-an-overlay)).
 
 ## Icons
 

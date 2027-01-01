@@ -102,9 +102,10 @@ the sidebar's rendered geometry is measured in
 the engine's contract tests. Among them:
 
 - skeleton body is reachable (layer 0 renders and handles clicks);
-- outside-click on a modal emits `on_close_modals` (layer 5 backdrop);
+- a press outside a dialog or a sheet publishes what its `Closes` says
+  (layer 5, or layer 7 with both open);
 - dialog interactive content is reachable above the dim (layer 8);
-- without an `on_close_modals` sink the content still renders, and the dim
+- with `Closes::FromInside` the content still renders, and the dim
   still paints and still blocks the pointer; it only publishes no dismiss
   message (Law 5);
 - toast dismiss button fires above a modal (layer 9 above layers 5–8);

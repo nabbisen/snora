@@ -9,7 +9,7 @@
 //! press returns the event's `Status`, the testable stand-in for "an application's
 //! `keyboard::listen()` never receives it" (`listen()` passes only `Ignored`). The
 //! scenes are the **engine's own** (`snora::render` with `AppLayout::shortcuts`
-//! and `AppLayout::escape`), so the router is placed where the engine places it.
+//! and an overlay's `Closes`), so the router is placed where the engine places it.
 //!
 //! Unit 0's prototype measurements (`rfc116-r2-unit0`) are the reference the
 //! production router must still meet; each is a test here.

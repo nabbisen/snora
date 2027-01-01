@@ -52,7 +52,7 @@ a widget reference would couple Snora to iced's layout phase in fragile ways.
 
 Yes — a new `on_close_popovers: Option<Message>` field on `AppLayout`.
 Popover dismiss semantics are distinct from menus (each slot takes its own
-message) and modals (`on_close_modals`). A popover may coexist with an open
+message) and modals (each takes a `Closes`). A popover may coexist with an open
 menu; the menu backdrop must not dismiss it. If it is built, compare this
 with a message that the setter takes, as `context_menu(menu, on_close)`
 does: that one cannot be left out.
@@ -95,13 +95,14 @@ transparent backdrop. If implemented, the full z-stack becomes:
 4. context_menu
 5. popover backdrop       (on_close_popovers, transparent)
 6. popover content
-7. modal dim              (on_close_modals)
-8. dialog
-9. sheet
-10. toasts
+7. modal dim              (the sheet's or the dialog's `Closes`)
+8. sheet
+9. dialog's dim            (if both are present)
+10. dialog
+11. toasts
 ```
 
-Modal state (layers 5–8) still dominates popover state.
+Modal state (layers 7–10) still dominates popover state.
 
 ## Proposed vocabulary (for reference, not adopted)
 
