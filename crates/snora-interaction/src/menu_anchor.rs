@@ -54,6 +54,7 @@
 //!
 //! Public because the widgets crate builds it; not for applications.
 
+use std::any::Any;
 use std::rc::Rc;
 
 use iced::keyboard::{self, key};
@@ -130,6 +131,13 @@ struct AnchorState {
     /// The list asked and was still open in the next view: **the page is no longer covered for it**, until it has closed. Escape goes on
     /// asking (RFC-164 F-2).
     released: bool,
+    /// A context menu (RFC-167): where the reader's last right-click was, from this widget's corner, and whose it is. `None` after a key,
+    /// or when the press has been forgotten.
+    press: Option<Vector>,
+    /// The menu that the press asked for has been open in some view since.
+    shown: bool,
+    /// The identity the press belongs to, as of the last view.
+    owner: Option<Rc<dyn Any>>,
 }
 
 /// What the survey of the layer found out about the application's messages for the lists in it.
@@ -187,6 +195,23 @@ pub struct MenuAnchor<'a, Message> {
     /// What the list says when it is left, by a press outside it or by Escape, where the application set no message for that
     /// (RFC-164 F-1). `None`: the list never asks.
     ask: Option<Rc<dyn Fn() -> Message + 'a>>,
+    /// The content is given a context menu (RFC-167).
+    context: Option<ContextAsk<'a, Message>>,
+}
+
+/// What a context menu needs of its area: what it says when it is asked for, and whose it is.
+struct ContextAsk<'a, Message> {
+    /// Published by a right-click, Shift+F10 and the Menu key on the content.
+    ask: Rc<dyn Fn() -> Message + 'a>,
+    /// The content's identity, kept with the press.
+    owner: Rc<dyn Any>,
+    /// Whether two identities are the same one.
+    same: fn(&dyn Any, &dyn Any) -> bool,
+}
+
+/// Whether two identities of type `Id` are equal.
+fn same_owner<Id: PartialEq + 'static>(a: &dyn Any, b: &dyn Any) -> bool {
+    matches!((a.downcast_ref::<Id>(), b.downcast_ref::<Id>()), (Some(a), Some(b)) if a == b)
 }
 
 impl<'a, Message> MenuAnchor<'a, Message> {
@@ -208,6 +233,7 @@ impl<'a, Message> MenuAnchor<'a, Message> {
             end_aligned,
             gap,
             ask: None,
+            context: None,
         }
     }
 
@@ -221,6 +247,37 @@ impl<'a, Message> MenuAnchor<'a, Message> {
         self.ask = Some(Rc::new(ask));
         self
     }
+
+    /// The trigger is **content that has a context menu** (RFC-167), and `id` is its identity. A right-click on it, Shift+F10 and the
+    /// Menu key with focus in it publish `ask()` and nothing more; the application answers by giving the dropdown.
+    ///
+    /// - **Where:** the dropdown is placed at the press (beside the content for a key), by the one rule of every dropdown. The widget
+    ///   keeps the press, so that an answer that comes late is still placed where the reader asked.
+    /// - **A press belongs to one content and to one menu** (R-4). It is forgotten by any act of the reader on the content (a press, a
+    ///   touch, a key that the content takes), when the menu it asked for has closed, and when this place in the tree is given another
+    ///   `id`. A wheel, a pointer move, an act elsewhere and a late answer keep it.
+    /// - **The pointer asks only where the keyboard can** (R-5): with nothing in the content that can take focus, a right-click asks for
+    ///   nothing.
+    #[must_use]
+    pub fn context_menu<Id: PartialEq + 'static>(
+        mut self,
+        id: Id,
+        ask: impl Fn() -> Message + 'a,
+    ) -> Self {
+        self.context = Some(ContextAsk {
+            ask: Rc::new(ask),
+            owner: Rc::new(id),
+            same: same_owner::<Id>,
+        });
+        self
+    }
+}
+
+/// The rectangle a dropdown is anchored to: the whole trigger, or the press that asked for it.
+fn anchor_at(bounds: Rectangle, press: Option<Vector>) -> Rectangle {
+    press.map_or(bounds, |press| {
+        Rectangle::new(bounds.position() + press, Size::ZERO)
+    })
 }
 
 /// Reads where the focused item is in the dropdown's content, and how the dropdown is
@@ -576,6 +633,26 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
         }
         state.asked = false;
         state.press_now = false;
+        if let Some(context) = &self.context {
+            // **A press belongs to one content and to one menu** (RFC-167 R-4): it is forgotten when this place is given another `id`,
+            // and when the menu that it asked for has closed.
+            // (A place never seen before has no owner yet, and a press made before its first `diff` is its own.)
+            let same = state
+                .owner
+                .as_ref()
+                .is_none_or(|owner| (context.same)(&**owner, &*context.owner));
+            if !same {
+                state.press = None;
+                state.shown = false;
+            }
+            state.owner = Some(context.owner.clone());
+            if self.elements.len() > 1 {
+                state.shown = true;
+            } else if state.shown {
+                state.press = None;
+                state.shown = false;
+            }
+        }
         tree.diff_children(&self.elements);
     }
 
@@ -661,6 +738,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             shell,
             viewport,
         );
+        if self.context.is_some() {
+            self.update_context(tree, event, layout, cursor, renderer, shell);
+        }
         // The layer handed over a press it did not take: the list is left, and asks (RFC-164 F-1).
         let state = tree.state.downcast_mut::<AnchorState>();
         if state.press_now && is_a_press(event) {
@@ -733,9 +813,10 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
         ));
         let anchor_state = state.downcast_mut::<AnchorState>();
         let asks_on_escape = self.ask.clone().filter(|_| !anchor_state.told.app_press);
+        let press = anchor_state.press;
         let AnchorState { placed, asked, .. } = anchor_state;
         if let Some(content) = rest.first_mut() {
-            let b = layout.bounds();
+            let b = anchor_at(layout.bounds(), press);
             found.push(overlay::Element::new(Box::new(Dropdown {
                 content,
                 tree: &mut rest_trees[0],
@@ -762,6 +843,85 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
 }
 
 impl<Message> MenuAnchor<'_, Message> {
+    /// What the reader does on the content of a context menu (RFC-167): an act on it forgets the press, and the asks are heard.
+    fn update_context(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &iced::Renderer,
+        shell: &mut Shell<'_, Message>,
+    ) {
+        let Some(ask) = self.context.as_ref().map(|context| context.ask.clone()) else {
+            return;
+        };
+        let bounds = layout.bounds();
+        // **An act of the reader on the content forgets the press** (R-4): a press or a touch on it, and a key that it took. A wheel, a
+        // pointer move and an act elsewhere do not.
+        let act = match event {
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+                cursor.is_over(bounds)
+            }
+            Event::Touch(touch::Event::FingerPressed { position, .. }) => {
+                bounds.contains(*position)
+            }
+            Event::Keyboard(keyboard::Event::KeyPressed { .. }) => shell.is_event_captured(),
+            _ => false,
+        };
+        if act {
+            tree.state.downcast_mut::<AnchorState>().press = None;
+        }
+        if shell.is_event_captured() {
+            return;
+        }
+        match event {
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)) => {
+                // **The pointer asks only where the keyboard can** (R-5).
+                if let Some(at) = cursor.position_over(bounds)
+                    && !self.targets(tree, layout, renderer).is_empty()
+                {
+                    tree.state.downcast_mut::<AnchorState>().press = Some(at - bounds.position());
+                    shell.publish(ask());
+                    shell.capture_event();
+                }
+            }
+            Event::Keyboard(keyboard::Event::KeyPressed {
+                key: keyboard::Key::Named(named),
+                modifiers,
+                repeat: false,
+                ..
+            }) if *named == key::Named::ContextMenu
+                || (*named == key::Named::F10 && modifiers.shift()) =>
+            {
+                // By a key: beside the content, where the focus is in it.
+                if self.targets(tree, layout, renderer).contains(&true) {
+                    tree.state.downcast_mut::<AnchorState>().press = None;
+                    shell.publish(ask());
+                    shell.capture_event();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The content's focus targets, each as "has focus".
+    fn targets(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+    ) -> Vec<bool> {
+        let mut collect = Collect::default();
+        self.elements[0].as_widget_mut().operate(
+            &mut tree.children[0],
+            layout,
+            renderer,
+            &mut collect,
+        );
+        collect.0
+    }
+
     /// Offers the dropdown to the operation passing, which only the arrows' walk takes up.
     fn reach(
         &mut self,
@@ -782,6 +942,7 @@ impl<Message> MenuAnchor<'_, Message> {
         let Some(placed) = state.downcast_ref::<AnchorState>().placed else {
             return;
         };
+        let anchor = anchor_at(bounds, state.downcast_ref::<AnchorState>().press);
         let content = &mut self.elements[1];
         // Placed as the overlay is, from the trigger as it is now.
         let node = place(
@@ -789,9 +950,9 @@ impl<Message> MenuAnchor<'_, Message> {
             &mut children[1],
             renderer,
             Rectangle {
-                x: bounds.x + placed.translation.x,
-                y: bounds.y + placed.translation.y,
-                ..bounds
+                x: anchor.x + placed.translation.x,
+                y: anchor.y + placed.translation.y,
+                ..anchor
             },
             placed.window,
             self.end_aligned,
