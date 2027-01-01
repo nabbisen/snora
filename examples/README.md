@@ -22,7 +22,7 @@ It is the runnable set. The other crates here are infrastructure, compiled in CI
 | **`snora-example-starter`** | **Recommended starting point** | Header menu, dialog, toast, LTR/RTL toggle — minimal but complete |
 | `snora-example-skeleton` | Full skeleton | Prefab `app_header`, `app_side_bar`, `app_footer`; slot injection |
 | `snora-example-header-menu` | Header menus | `Menu` + `MenuItem` through `app_header`; the dropdown asks to be closed (`MenuCloseRequested`) |
-| `snora-example-context-menu` | Context menus | `context_menu` slot; transparent backdrop; Shift+F10 and the Menu key |
+| `snora-example-context-menu` | Context menus | `snora::widget::context_menu`: a right-click, Shift+F10 and the Menu key ask for the menu; a "…" button for touch |
 | `snora-example-dialog` | Dialog overlay | `Dialog`; modal dim; outside-click and button close |
 | `snora-example-sheet` | Sheet overlay | `Sheet` at all four `SheetEdge` values; `SheetSize` variants |
 | `snora-example-toast` | Toast lifecycle | All five `ToastIntent` values; all six `ToastPosition` anchors; nothing to wire for the time |

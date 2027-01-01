@@ -46,13 +46,17 @@ use crate::icon::Icon;
 pub enum MenuAction<MenuId, MenuItemId> {
     /// The menu header (not an item) was pressed. Convention: toggle open /
     /// closed, or switch the currently-open menu.
+    ///
+    /// **For a control's context menu** (`snora::widget::context_menu`) this is the ask: a right-click on the control, Shift+F10 or the
+    /// Menu key with focus in it. Open the menu.
     MenuPressed(MenuId),
 
     /// The reader left the open menu, by a press outside it or by Escape. The application decides: close it. It can arrive more than
     /// once. It is not sent where `on_close_menus` is set.
     ///
-    /// It comes from a header's menu (`app_header`). **A menu in a layer of its own** (`render_menu` in `AppLayout::header_menu` or
-    /// `context_menu`) does not send it: it closes with the message its slot was given (`context_menu(menu, on_close)`).
+    /// It comes from a header's menu (`app_header`) and from a control's context menu (`snora::widget::context_menu`). **A menu in a
+    /// layer of its own** (`render_menu` in `AppLayout::header_menu` or `context_menu`) does not send it: it closes with the message its
+    /// slot was given (`context_menu(menu, on_close)`).
     MenuCloseRequested(MenuId),
 
     /// An item within a menu was chosen.
@@ -90,6 +94,8 @@ where
 {
     /// The id of the parent menu. Stored on each item so that
     /// [`MenuAction::MenuItemPressed`] can carry it without a second lookup.
+    ///
+    /// **A control's context menu does not read it:** what it publishes is always the `id` given to `snora::widget::context_menu`.
     pub menu_id: MenuId,
     /// Application-defined identity of this item.
     pub id: MenuItemId,

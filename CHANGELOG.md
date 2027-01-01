@@ -27,7 +27,19 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **`snora::widget::context_menu` and `snora::design::widget::context_menu` (RFC-167): a control has its context menu, as a select has
+  its list.** `context_menu(content, id, menu, &Message::Menu, direction)`: a right-click on `content`, and Shift+F10 or the Menu key with
+  focus in it, publish `MenuAction::MenuPressed(id)`; the application answers by giving `menu` (`Some(items)` is open, `None` is closed);
+  a press outside and Escape publish `MenuAction::MenuCloseRequested(id)`; an item publishes `MenuItemPressed` with the `id` given here.
+  snora draws the card, **places it whole in the window** beside the press (beside the content for a key), by the rule of a header's menu,
+  and scrolls it where it fits on neither side. **The keyboard has its way in with nothing to write:** there is no key to listen for, no
+  `operation::is_focused` to ask and no point to place the menu at. **A right-click asks only where a key can:** content with nothing that
+  can take focus (plain text, a disabled control) asks for nothing. A press is forgotten by any act on the content, when its menu has
+  closed, and when the place is given another `id`, so a late answer never opens at a stale press. A finger has no right-click: give
+  touch readers a "…" button that publishes `MenuPressed(id)` too. The `context_menu` example and the workbench use it.
+
 
 ## [0.79.0] — 2027-01-01
 

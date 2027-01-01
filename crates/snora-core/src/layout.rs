@@ -268,8 +268,12 @@ where
         self
     }
 
-    /// Set the floating context menu, while it is open, and `on_close`, the message a press anywhere outside it publishes, and Escape
-    /// too. Pass a positioned element. Where [`Self::header_menu`] is filled
+    /// Set a panel of the application's own as the floating context menu, while it is open, and `on_close`, the message a press anywhere
+    /// outside it publishes, and Escape too. Pass a positioned element.
+    ///
+    /// **A menu of items does not need this:** give the control its menu with `snora::widget::context_menu`, which is asked for by a
+    /// right-click, Shift+F10 and the Menu key, draws the card and places it whole in the window. This slot is for content that is not
+    /// a list of items (a color picker), which the application places itself. Where [`Self::header_menu`] is filled
     /// too, this is the upper one: a press outside it publishes `on_close` and nothing else, and the other menu is covered by it.
     #[must_use]
     pub fn context_menu(mut self, menu: Node, on_close: Message) -> Self {

@@ -50,8 +50,8 @@ pub mod focus;
 pub mod icon;
 /// The application skeleton ([`AppLayout`]).
 pub mod layout;
-/// The header's menus ([`Menu`], [`MenuItem`], [`MenuAction`]). A context menu is an
-/// element of the application's own ([`AppLayout::context_menu`]) and uses none of them.
+/// A menu's vocabulary ([`Menu`], [`MenuItem`], [`MenuAction`]): the header's menus, and a control's context menu
+/// (`snora::widget::context_menu`). A panel of the application's own in [`AppLayout::context_menu`] uses none of them.
 pub mod menu;
 /// Modal overlay surfaces — [`Dialog`], [`Sheet`].
 pub mod overlay;
