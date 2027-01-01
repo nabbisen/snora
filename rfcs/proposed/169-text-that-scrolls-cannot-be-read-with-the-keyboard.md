@@ -1,0 +1,88 @@
+# RFC-169 — Text that scrolls cannot be read with the keyboard
+
+**Status.** Proposed 2027-01-01 (architect). Nothing is handed over before the owner accepts it.
+
+**Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
+
+**Release target.** 0.80 if it is ready. **It does not hold the cut.**
+
+---
+
+## The finding
+
+**iced 0.14's `scrollable` answers the wheel and the pointer, and no key.** snora scrolls its own dialogs, sheets, side bar, menus and toasts from the keyboard, and does nothing for a scroll area of the application's own. Tab brings
+**controls** into view, and the text between them only by luck.
+
+The share of the text that is ever on the screen, by Tab, Page Up, Page Down, Home, End and the arrows from every control. The wheel shows 100 % in each. Design path; the engine path is within 1 point.
+
+| Scene | 800 × 600, 100 % text | 480 × 640, 200 % text |
+|---|---|---|
+| a dialog as the book advised until today: the text in a `scrollable`, then "Agree" and "Cancel" | 26 % | 6.5 % |
+| a page of text | 56 % | 8 % |
+| a help page: five links, 200 words after each | 82 % | 30 % |
+
+WCAG 2.1.1 is not met there, and the reader who needs large text is the worst off. The book has said so since 2027-01-01.
+
+## Proposal
+
+> **R-1. Page Up, Page Down, Home and End scroll what the reader is in, in every window that snora draws, with nothing to wire.** An iced `scrollable` works as it is. No name and no setting is added.
+
+**R-2. What the reader is in,** in this order:
+1. the innermost area that scrolls around the control that has focus;
+2. otherwise, the area that scrolls, **if there is only one** (one inside another does not count);
+3. otherwise nothing moves, and Tab goes to one.
+
+**R-3. A scroll area that has more to show, and no control in it, is a Tab stop.** It has the focus ring, and the four keys scroll it. Enter and Space do nothing on it. An area with a control in it is not a stop: Tab is in it already. One whose
+text fits is not a stop either. snora's own surfaces do not change.
+
+**R-4. Only what the pointer can reach.** With a dialog, a sheet or a menu open, nothing beneath it scrolls (law 8 of the overlays).
+
+**R-5. The keys have one meaning.** While R-2 names an area, they are its own, **at its end too,** so that the same key does not reach the application at one scroll position and not at another. Where R-2 names none, they are the application's,
+as today. A control that uses a key keeps it: a slider all four, a text field Home and End. With any modifier they are not these keys.
+
+**R-6. Where snora answers Tab, it answers these,** and nowhere else: when `render` is the whole window, and in `answer_tab`.
+
+## Tried before it was proposed (2027-01-01)
+
+`.git-exclude/tasks/architect/rfc169-evidence/`. The rules were run from a test, over plain iced scroll areas: **not a prototype in `render`**, and no ring was drawn. Design path, tiny-skia, left to right. The lower figure of the two windows:
+
+| Scene | Without R-3 | With R-3 | Tab stops |
+|---|---|---|---|
+| a page of text | 100 % | 100 % | 1 → 2 |
+| five links with text between | 100 % | 100 % | 6 → 6 |
+| a dialog with the text in an area | 100 % | 100 % | 2 → 3 |
+| a dialog that scrolls as a whole, and holds an area | **6 %** of the inner text | 100 % | 1 → 2 |
+| a list of 40, and a text beside it | **5 %** of the text | 100 % | 41 → 42 |
+| two texts side by side | **4 %** and 5 % | 100 % | 1 → 3 |
+| a page that scrolls, with a box of text in it that scrolls | **6 %** of the box | 100 % | 3 → 4 |
+
+**What the trial corrected in the accepted scope:**
+- **R-3 is needed.** The scope hoped for one rule without it. A list with a text beside it is an ordinary window, and its text stayed out of reach. Moving "the area with the most left to show" reached everything, but no reader could say which would move.
+- **R-4 is work, not a given.** An operation from the root still meets the scroll area of a page that a dialog, a sheet or a menu covers, in 8 of 8 cases: only the focus targets are hidden today. Built without care, Page Down would scroll the page beneath the dialog.
+- **R-5 replaces "only when there is something to scroll".** That would have given one key two meanings. snora's own sheet does it today, at its end, and is brought into line.
+
+## Units
+
+**Unit 0, a prototype and its measurement. Nothing lands before it is reviewed.** It stops and reports if one of these has no clean answer:
+1. R-3's stop: its ring, whole and at 3:1, in an area that is partly out of view; Shift+Tab; a click and then Tab; F6; focus given back when a dialog closes; an area that stops or starts scrolling while it has focus.
+2. R-4 under every cover, and a list or a menu that is open.
+3. R-5 with an application's own listener: `keyboard::listen()` and `event::listen_with`.
+4. A focused control scrolled out of view: what Enter does then, against what it does after the wheel today.
+5. Both renderers, both directions, Japanese, the five text steps, and the time per key and per frame with a list of 3,000 rows.
+6. **A wide table, sideways.** Only measured: what is out of reach. Nothing is built for it here.
+
+**Unit 1,** the build, the book (the withdrawn advice may come back), the migration guide.
+
+## Checked against the owner's principles
+
+- **Keyboard access is required, and accessible by default:** every text that the wheel can show, the keyboard can. No line to write in an application.
+- **No opt-in trap:** a scroll area of snora's own, which an author must remember to use, is not proposed.
+- **Nobody can misunderstand it:** the keys move what the reader is in, and a ring shows what that is. Some browsers do the same.
+- **Predictable:** R-2's third case does nothing, where a guess would move something else.
+- **Safe:** nothing beneath a cover moves, and "Agree" is no longer the only part of a dialog in reach.
+- **Less is more:** no new name, no setting.
+- **What speaks against:** one more press of Tab on a page that holds such a text, and a Tab stop that is not a control, which snora has not had. An application that answers these keys by itself no longer hears them where R-2 names an area; the migration guide says so.
+
+## Question for the owner
+
+- **Q-1.** Is this accepted, with R-3 (a text that scrolls is a Tab stop), and with Unit 0 as its gate? *Suggested: yes.* Without R-3, a text beside a list stays out of the keyboard's reach.

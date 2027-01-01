@@ -229,6 +229,7 @@ state.
 
 | ID | Title | Target |
 |----|-------|--------|
+| 169 | [Text that scrolls cannot be read with the keyboard](./proposed/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md) | 0.80 if ready — Page Up, Page Down, Home and End scroll what the reader is in, and a text that scrolls is a Tab stop |
 
 ## Archive
 
