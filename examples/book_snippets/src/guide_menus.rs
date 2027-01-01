@@ -76,3 +76,23 @@ match action {
 }
 // ANCHOR_END: menus_update
 }
+
+#[derive(Debug, Clone)]
+enum RowMessage {
+    Menu(snora::MenuAction<u64, MyMenuItemId>),
+}
+
+struct Rows {
+    open: Option<u64>,
+}
+
+#[rustfmt::skip]
+fn context_menu_row<'a>(state: &Rows, row: iced::Element<'a, RowMessage>, id: u64, items: Vec<snora::MenuItem<u64, MyMenuItemId>>) -> iced::Element<'a, RowMessage> {
+// ANCHOR: menus_context
+use snora::{LayoutDirection, widget::context_menu};
+
+// `Some` while it is open. The same `match` as above answers it: one handler for every row.
+let menu = (state.open == Some(id)).then_some(items);
+context_menu(row, id, menu, &RowMessage::Menu, LayoutDirection::Ltr)
+// ANCHOR_END: menus_context
+}

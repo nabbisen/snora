@@ -1,6 +1,6 @@
 # RFC-169 — Text that scrolls cannot be read with the keyboard
 
-**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`.
+**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 wait for the owner.**
 
 **Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
 
@@ -86,3 +86,24 @@ as today. A control that uses a key keeps it: a slider all four, a text field Ho
 ## Question for the owner
 
 - **Q-1.** Is this accepted, with R-3 (a text that scrolls is a Tab stop), and with Unit 0 as its gate? *Suggested: yes.* Without R-3, a text beside a list stays out of the keyboard's reach. *Answered yes, 2027-01-01.*
+
+## Rulings after Unit 0 (architect, 2027-01-02)
+
+Evidence: `.git-exclude/review-request/rfc169-unit0/` and `.git-exclude/reviewed/rfc169-unit0/`. **Every text in the eight scenes is in reach, 100 %,** at the five text steps, on both paths and both renderers, and nothing beneath a cover moves.
+
+- **R-7. Focus on an area never goes to another area.** The prototype knew an area by the address of iced's state, and an address is given again: **after Tab onto a text, a change of page left the focus and the ring on the new page's text, in 4 of 5
+  kinds of change.** An area is the same one only if its address is the same **and** it is at the same place in the tree, under the same kinds of widget. Otherwise the focus is let go. Tried on the prototype: 0 of 5, and no
+  row of the team's table changes.
+- **One text replaced by another at the same place keeps the focus.** It is the pane that the reader chose, and iced keeps its scroll position too.
+- **R-5 for a sheet, a dialog and a toast:** in Unit 1, as a commit of its own. The toast is measured first.
+- **Sideways:** nothing is built. The book says that a table wider than its area is not in the keyboard's reach.
+- **Enter on a focused control that is scrolled out of view presses it,** as after the wheel today. Not changed here.
+- **The cost is accepted,** and nothing is cached. A window with no such area pays only for its Tab and page keys.
+- **`TabKeys::ring` stays.** It is in `snora-interaction`, which is not for applications. `snora` gains no name.
+
+## Questions for the owner (2027-01-02)
+
+- **Q-2. The ring's look.** Pictures: `.git-exclude/review-request/rfc169-unit0/evidence/ring-pictures.png`. *Suggested: as drawn:* the color and the width of every other ring, just inside the area's edge. Outside the edge it would be cut off
+  wherever a text fills the window or its pane. The cost: where an author gave the text no padding, the ring touches the first letters.
+- **Q-3. A click in a text.** Today it does nothing for the keyboard: with two texts side by side, Page Down after a click in one scrolls neither, and Tab starts from the top. *Suggested:* the book's rule for controls holds for texts too. **The
+  latest click is where the reader is:** the four keys scroll the area that was clicked in, and Tab goes on from there. A click draws no ring; the first key does, so the reader sees what it moves.

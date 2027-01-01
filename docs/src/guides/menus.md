@@ -5,8 +5,8 @@ snora has two menu shapes:
 - **Header menu** — drop-down attached to the header bar (File / Edit /
   View). Opened by a labeled button. Its items float below the button, over the
   page, and take no room.
-- **Context menu** — floating menu, typically right-click. Renders at a
-  caller-chosen point. See [overlays](overlays.md#context-menu).
+- **Context menu** — the menu of one control, such as a row of a list. Opened by a
+  right-click on it, and by Shift+F10 or the Menu key. [Below](#a-controls-context-menu).
 
 Both share the `Menu` / `MenuItem` / `MenuAction` vocabulary from
 `snora-core`.
@@ -52,7 +52,7 @@ select's list follows the same rule.
   in view.
 - **While it is open,** the page beneath it, the header included, is covered for the
   pointer and the keyboard: no click, no key, no hover, no wheel. The same holds
-  for a menu in the `context_menu` or `header_menu` slot.
+  for an element in the `context_menu` or `header_menu` slot.
 - **Its own title stays in the keyboard's reach:** it keeps its focus and its ring, and Enter on it
   closes the menu.
 - **A click outside, on any title too, or Escape** sends `MenuCloseRequested`, and presses nothing.
@@ -74,13 +74,40 @@ The "click the button to toggle, click an item to close" pattern is the
 most common; you are free to use a different model (e.g. hover-to-open)
 since snora only emits the events.
 
+## A control's context menu
+
+Wrap the control, and say whether its menu is open, as you do for a select's list:
+
+```rust,ignore
+{{#include ../../../examples/book_snippets/src/guide_menus.rs:menus_context}}
+```
+
+- **A right-click on the control, and Shift+F10 or the Menu key with focus in it,** send `MenuPressed(id)`. There is no key to
+  listen for. Answer by giving the items.
+- **snora places the menu:** beside the press, or beside the control for a key, whole and in the window, by the rule of a header's menu.
+- **It closes as a header's menu does:** a click outside or Escape sends `MenuCloseRequested(id)`. Focus is then on the control it
+  was on.
+- **While it is open, the control is beneath it,** with the rest of the page: Enter does not press it. ↓ is the first item.
+- **An item sends `MenuItemPressed` with the `id` you gave here.** `MenuItem::menu_id` is not read.
+- **A right-click asks only where a key can.** Where nothing in the content takes focus (plain text, a disabled control), it asks for
+  nothing.
+
+**Give a "…" button too,** which sends the same `MenuPressed(id)`. A finger has no right-click, and iced reports no long press. On macOS,
+Control+click is a left click here; a two-finger click is a right one.
+
+**With another menu or list open, the first right-click closes it and the second opens yours,** as with a left click.
+
+With design tokens, call `snora::design::widget::context_menu`. The
+[`context_menu` example](https://github.com/nabbisen/snora/tree/main/examples/context_menu) has a whole list.
+
 ## What `header_menu` is for
 
 `AppLayout::header_menu` holds **menu content of your own** in its own layer above the
 page, as the `starter` example does: the starter passes `app_header` an empty `items` list,
 and draws its menu itself. `app_header`'s own dropdown does not use the slot.
 
-**The slot takes the message that closes it,** and so does `context_menu`:
+**The slot takes the message that closes it,** and so does `AppLayout::context_menu`, the slot for
+[a floating panel of your own](overlays.md#context-menu):
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_context_menu}}
@@ -92,12 +119,12 @@ and draws its menu itself. `app_header`'s own dropdown does not use the slot.
 - **Fill the slot only while the menu is open.** An element in it covers the page even if it draws nothing, and hides an open
   dropdown of `app_header`.
 - **A select open inside the slot closes first.** The next click outside, or Escape, is the slot's.
-- **With both slots filled, the context menu is the upper one,** and is closed first.
+- **With both slots filled, `context_menu` is the upper one,** and is closed first.
 
 ## The keyboard inside an open menu
 
-snora's own menus, `app_header`'s dropdown and a `render_menu` context menu, answer the keys
-every desktop menu answers:
+snora's own menus (`app_header`'s dropdown, a control's context menu, and a `render_menu` in a slot) answer the
+keys every desktop menu answers:
 
 | Key | What it does |
 |---|---|
@@ -117,7 +144,7 @@ the header is gone, nothing is focused.
 
 **The rules a reader can rely on:**
 - **Opening a menu never moves focus,** however it was opened: by the pointer, by Enter on the
-  trigger, or by your application for a context menu. So from a focused trigger, **Enter then
+  trigger, or by Shift+F10 for a context menu. So from a focused trigger, **Enter then
   ↓** reaches the first item. A mouse user never sees a ring they did not ask for.
 - **The arrows are the menu's only while focus is on its trigger or one of its items, or
   nowhere.** A focused text field keeps its arrows, as does a toast's ×. Then the key goes on as if no menu were open.
@@ -133,11 +160,6 @@ the header is gone, nothing is focused.
 - **The arrows are not mirrored under RTL:** a menu is a vertical list. Home and End are first and
   last in reading order.
 - **Under a dialog, an open menu answers nothing,** as it answers no click.
-
-**Opening a context menu from the keyboard is yours:** Shift+F10 and the Menu key, at the control
-that has focus. snora cannot know what opened a context menu, so it binds neither. The
-`context_menu` example shows it: give each such control an id, ask iced which has focus
-(`iced::widget::operation::is_focused`), and open the menu there. Then ↓ is the first item.
 
 **What it needs:** nothing to wire. The arrows come with `snora::render` (or
 `snora::design::render`), as Escape does. **A `render_menu` you draw outside `snora::render`

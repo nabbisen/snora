@@ -139,20 +139,17 @@ less one target. A top or bottom sheet also grows to its content. What still doe
 
 ## Context menu
 
-A floating menu (right-click style). Give it the message that closes it: a click outside and Escape publish it. While the menu is
-open the page beneath is covered.
+**For a menu of items, do not use this slot.** Give the control [its own context menu](menus.md#a-controls-context-menu): snora opens it by
+pointer and by key, and places it.
+
+`AppLayout::context_menu` holds **a floating panel of your own,** such as a color picker. Give it the message that closes it: a click
+outside and Escape publish it. While the panel is open the page beneath is covered.
 
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_overlays.rs:overlays_context_menu}}
 ```
 
-iced 0.14 does not surface the click coordinate alongside a button
-press, so `Point`-based positioning of a context menu currently
-requires either a `mouse_area` subscription or the iced advanced
-widget API. The
-[`examples/context_menu`](https://github.com/nabbisen/snora/tree/main/examples/context_menu)
-demo uses fixed positions for clarity; treat it as a starting point
-rather than a complete recipe.
+Where the panel is drawn is yours, as is the way to open it from the keyboard.
 
 ## Header menu
 

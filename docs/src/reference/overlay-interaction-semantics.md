@@ -15,7 +15,7 @@ framework contract; it must not change without an RFC.
 1. menu backdrop  — transparent click sink (if header_menu is filled)
 2. header_menu    — menu content of your own, under the header
 3. menu backdrop  — transparent click sink (if context_menu is filled)
-4. context_menu   — floating menu at click point
+4. context_menu   — a floating panel of your own
 5. modal dim      — dim click sink (if a modal is present), 44% on
                      both paths
 6. sheet          — edge-anchored panel
@@ -142,6 +142,7 @@ a filled menu slot, and an open `app_header` menu or select. Screen-reader seman
 | the `header_menu` slot | the skeleton |
 | the `context_menu` slot | the skeleton and the `header_menu` slot |
 | an `app_header` menu or a select | the page, the header included. **Its own title or trigger stays in the keyboard's reach,** and Enter on it closes the list |
+| a control's [context menu](../guides/menus.md#a-controls-context-menu) | the page, and the control itself: Enter on it would press it, which the pointer cannot |
 
 Toasts stay reachable over everything (Law 6).
 
@@ -172,7 +173,7 @@ arrows), `f6_zones.rs` (F6) and `overlay_laws.rs` (the dim as drawn, in
 | Combination | Supported? | Recommended? | Notes |
 |---|:--:|:--:|---|
 | header menu only | ✓ | ✓ | Normal menu use. |
-| context menu only | ✓ | ✓ | Normal right-click menu use. |
+| context menu only | ✓ | ✓ | A panel of your own. |
 | header + context menu | ✓ | rare | The context menu is the upper one, and closes first. |
 | dialog only | ✓ | ✓ | Normal modal use. |
 | sheet only | ✓ | ✓ | Normal workflow panel use. |
@@ -201,7 +202,7 @@ message, or else its click-outside close message.
 |---|---|
 | a dialog or sheet, and a menu beneath | the modal's message (the top layer first) |
 | a menu in a slot | the slot's message; the context menu's first, if both are filled |
-| an `app_header` menu or a select, in the page or in an overlay | its own, before the overlay's: `MenuCloseRequested`, `on_open_change(false)` |
+| an `app_header` menu, a control's context menu or a select, in the page or in an overlay | its own, before the overlay's: `MenuCloseRequested`, `on_open_change(false)` |
 | a dialog or sheet with neither message | nothing |
 | nothing | nothing |
 

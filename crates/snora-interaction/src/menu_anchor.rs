@@ -256,6 +256,8 @@ impl<'a, Message> MenuAnchor<'a, Message> {
     /// - **A press belongs to one content and to one menu** (R-4). It is forgotten by any act of the reader on the content (a press, a
     ///   touch, a key that the content takes), when the menu it asked for has closed, and when this place in the tree is given another
     ///   `id`. A wheel, a pointer move, an act elsewhere and a late answer keep it.
+    /// - **While the dropdown is open the content is beneath it**, unlike the trigger of a header menu: it is the application's own, and
+    ///   Enter on it would press it. It has its focus back when the dropdown closes.
     /// - **The pointer asks only where the keyboard can** (R-5): with nothing in the content that can take focus, a right-click asks for
     ///   nothing.
     #[must_use]
@@ -698,8 +700,9 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             state.press_now |= mark.press_now;
         }
         // While the list is open its trigger is marked as such: a layer that the list covers lets that one focus target through
-        // (RFC-164 F-6).
-        let open = self.elements.len() > 1;
+        // (RFC-164 F-6). **Not the content of a context menu** (RFC-167): it is the application's own, and Enter on it presses it, which the
+        // pointer cannot do beneath an open menu. It is covered as the rest of the page is, and has its focus back when the menu closes.
+        let open = self.elements.len() > 1 && self.context.is_none();
         let trigger = &mut self.elements[0];
         marked(
             Part::Trigger,
@@ -728,6 +731,8 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
+        // A key that something before this widget took is an act elsewhere (RFC-167 R-4).
+        let taken_before = shell.is_event_captured();
         self.elements[0].as_widget_mut().update(
             &mut tree.children[0],
             event,
@@ -738,7 +743,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
             shell,
             viewport,
         );
-        if self.context.is_some() {
+        if self.context.is_some() && !taken_before {
             self.update_context(tree, event, layout, cursor, renderer, shell);
         }
         // The layer handed over a press it did not take: the list is left, and asks (RFC-164 F-1).
@@ -843,7 +848,8 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for MenuAnchor<'_, Message>
 }
 
 impl<Message> MenuAnchor<'_, Message> {
-    /// What the reader does on the content of a context menu (RFC-167): an act on it forgets the press, and the asks are heard.
+    /// What the reader does on the content of a context menu (RFC-167): an act on it forgets the press, and the asks are heard. Called
+    /// only with an event that nothing before this widget took, so a key that is captured by now was taken by the content.
     fn update_context(
         &mut self,
         tree: &mut Tree,
@@ -860,12 +866,9 @@ impl<Message> MenuAnchor<'_, Message> {
         // **An act of the reader on the content forgets the press** (R-4): a press or a touch on it, and a key that it took. A wheel, a
         // pointer move and an act elsewhere do not.
         let act = match event {
-            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
-                cursor.is_over(bounds)
-            }
-            Event::Touch(touch::Event::FingerPressed { position, .. }) => {
-                bounds.contains(*position)
-            }
+            // (A finger moves the cursor too. Its own `position` is the window's, which is not where a scrolled row is laid out.)
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left))
+            | Event::Touch(touch::Event::FingerPressed { .. }) => cursor.is_over(bounds),
             Event::Keyboard(keyboard::Event::KeyPressed { .. }) => shell.is_event_captured(),
             _ => false,
         };
@@ -891,8 +894,8 @@ impl<Message> MenuAnchor<'_, Message> {
                 modifiers,
                 repeat: false,
                 ..
-            }) if *named == key::Named::ContextMenu
-                || (*named == key::Named::F10 && modifiers.shift()) =>
+            }) if (*named == key::Named::ContextMenu && modifiers.is_empty())
+                || (*named == key::Named::F10 && *modifiers == keyboard::Modifiers::SHIFT) =>
             {
                 // By a key: beside the content, where the focus is in it.
                 if self.targets(tree, layout, renderer).contains(&true) {

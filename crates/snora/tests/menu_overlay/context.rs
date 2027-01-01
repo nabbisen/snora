@@ -658,11 +658,21 @@ fn a_menu_opens_at_the_start_edge_and_mirrors_under_rtl() {
     for design in both_paths() {
         let mut seen = Vec::new();
         for direction in [LTR, snora::LayoutDirection::Rtl] {
-            let content: El = snora::control(text("row"), direction)
-                .id("row")
-                .width(200)
-                .on_press(Msg::Row(0))
-                .into();
+            let row = || -> El {
+                snora::control(text("row"), direction)
+                    .id("row")
+                    .width(200)
+                    .on_press(Msg::Row(0))
+                    .into()
+            };
+            // Where the row is, from a page with no menu: an open menu covers it, and a covered control is no target.
+            let mut rig = Rig::sized(
+                snora::render(AppLayout::new(row()).direction(direction)),
+                WINDOW,
+            );
+            rig.redraw();
+            let place = rig.targets()[0].bounds;
+            let content = row();
             let menu = Some(App::items());
             let area: El = {
                 #[cfg(feature = "design")]
@@ -691,13 +701,12 @@ fn a_menu_opens_at_the_start_edge_and_mirrors_under_rtl() {
                 WINDOW,
             );
             rig.redraw();
-            let row = rig.targets()[0].bounds;
             let card = rig
                 .scrollable_viewports()
                 .last()
                 .copied()
                 .expect("the open menu's card");
-            seen.push((row, card));
+            seen.push((place, card));
         }
         // Premise: both are drawn, the content is where it is, and LTR starts at the content's start edge.
         assert!(
@@ -996,9 +1005,8 @@ fn a_press_is_not_given_to_another_row() {
                 app.open = Some(*opens);
             });
             let card = run.card().expect("the late menu");
-            // The row that was opened, by its own place in the frame: find its control's left edge.
-            let row_x = run.targets()[0].x;
-            let x = card.x - row_x;
+            // Every row starts where row 0 did (the open menu covers them now, and a covered control is no target).
+            let x = card.x - t[0].x;
             // The only row that may keep the press is row 3 itself, and only where its state follows it (a keyed list).
             let may_keep = *opens == 3 && keyed;
             if may_keep {
@@ -1366,4 +1374,160 @@ fn the_open_state_is_said_once() {
         run.rig().scrollable_viewports().is_empty(),
         "the view with no menu has no card"
     );
+}
+
+// ---------------------------------------------------------------------------
+// R-4 in a page with more in it, and the keys as they are named (the review, 2027-01-02).
+// ---------------------------------------------------------------------------
+
+/// A text field above, and 40 rows in a scrollable beneath it: row `open`'s menu is given.
+fn field_and_scrolled_rows(open: Option<u8>) -> El {
+    let app = App::new(40);
+    let rows = (0..40u8).fold(column![], |rows, id| {
+        rows.push(snora::widget::context_menu(
+            app.content_of(id),
+            id,
+            (open == Some(id)).then(App::items),
+            &ON_MENU,
+            LTR,
+        ))
+    });
+    let field = snora::text_input("words", LTR).on_input(Msg::Typed);
+    snora::render(AppLayout::new(column![field, scrollable(rows)].into()))
+}
+
+/// Scrolls the rows, right-clicks one 250 px in, does `between`, and gives that row's menu late: how far its card is from the row's start.
+fn late_menu_in_scrolled_rows(between: impl FnOnce(&mut Rig<Msg>, Point)) -> f32 {
+    let mut rig = Rig::new(field_and_scrolled_rows(None));
+    rig.redraw();
+    let _ = rig.wheel(Point::new(300.0, 300.0), 8);
+    rig.redraw();
+    let at = Point::new(250.0, 300.0);
+    rig.set_cursor(at);
+    rig.batch(&[
+        Event::Mouse(mouse::Event::CursorMoved { position: at }),
+        Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)),
+        Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Right)),
+    ]);
+    let ids = asked(&rig.messages);
+    assert_eq!(ids.len(), 1, "premise: one row was asked for");
+    assert!(
+        ids[0] >= 15,
+        "premise: the rows were scrolled: row {}",
+        ids[0]
+    );
+    between(&mut rig, at);
+    let mut rig = rig.rebuilt(field_and_scrolled_rows(Some(ids[0])));
+    rig.redraw();
+    let card = rig.scrollable_viewports().last().copied().expect("a card");
+    card.x
+}
+
+/// **In a scrolled list a touch on the row forgets the press, as it does at the top** (R-4 (a)): a finger's position is the window's,
+/// and a row's place is the scrolled content's, so the two are compared through the cursor.
+#[test]
+fn a_touch_on_a_scrolled_row_forgets_the_press() {
+    let kept = late_menu_in_scrolled_rows(|_, _| {});
+    assert!(
+        (kept - 250.0).abs() <= 1.5,
+        "premise: with no act the late menu is at the press: {kept}"
+    );
+    let at = late_menu_in_scrolled_rows(|rig, position| {
+        let id = touch::Finger(1);
+        rig.batch(&[
+            Event::Touch(touch::Event::FingerPressed { id, position }),
+            Event::Touch(touch::Event::FingerLifted { id, position }),
+        ]);
+    });
+    assert!(
+        at.abs() <= 1.5,
+        "after a touch on the row the menu is at {at}"
+    );
+}
+
+/// **A key that a control elsewhere takes keeps the press** (R-4), whichever of the two comes first in the page: here a field above
+/// the rows.
+#[test]
+fn a_key_taken_by_a_field_above_keeps_the_press() {
+    let at = late_menu_in_scrolled_rows(|rig, _| {
+        rig.focus_at(0);
+        let status = rig.named(Named::ArrowRight, false);
+        assert_eq!(
+            status,
+            iced_runtime::core::event::Status::Captured,
+            "premise: the field takes the key"
+        );
+    });
+    assert!(
+        (at - 250.0).abs() <= 1.5,
+        "typing in a field elsewhere moved the late menu to {at}"
+    );
+}
+
+/// **The two keys are Shift+F10 and the Menu key, and no other chord is taken from the application.**
+#[test]
+fn a_chord_that_is_not_shift_f10_is_left_to_the_application() {
+    let cases = [
+        (Named::F10, Modifiers::SHIFT, true),
+        (Named::ContextMenu, Modifiers::empty(), true),
+        (Named::F10, Modifiers::empty(), false),
+        (Named::F10, Modifiers::SHIFT | Modifiers::CTRL, false),
+        (Named::F10, Modifiers::SHIFT | Modifiers::ALT, false),
+        (Named::F10, Modifiers::SHIFT | Modifiers::LOGO, false),
+        (Named::ContextMenu, Modifiers::CTRL, false),
+        (Named::ContextMenu, Modifiers::ALT, false),
+        (Named::ContextMenu, Modifiers::LOGO, false),
+    ];
+    for (key, modifiers, asks) in cases {
+        let mut run = Run::new(App::new(1));
+        run.rig().focus_at(0);
+        let ms = run.key(key, modifiers);
+        assert_eq!(
+            asked(&ms).len(),
+            usize::from(asks),
+            "{key:?} with {modifiers:?}"
+        );
+    }
+}
+
+/// **Beneath its open menu a control cannot be pressed from the keyboard, as it cannot by the pointer** (law 8): Enter and Space after
+/// Shift+F10 press nothing, Tab goes round the menu's items and never to the content, the first ↓ is the first item, and the control
+/// that asked has focus again when the menu closes.
+#[test]
+fn what_has_a_menu_is_covered_by_it_and_has_its_focus_back() {
+    for (name, at) in [("the row", 0usize), ("the … button", 1)] {
+        let mut run = Run::new(App::new(3));
+        run.rig().focus_at(at);
+        let closed = run.targets();
+        run.key(Named::F10, Modifiers::SHIFT);
+        assert_eq!(run.app.open, Some(0), "premise: {name}: the menu is open");
+        for key in [Named::Enter, Named::Space] {
+            assert_eq!(run.named(key), vec![], "{name}: {key:?} beneath the menu");
+        }
+        assert_eq!(
+            run.targets().len(),
+            3,
+            "{name}: Tab reaches the three items"
+        );
+        // ↓ and Enter choose the first item, and focus is where it was.
+        run.named(Named::ArrowDown);
+        run.named(Named::Enter);
+        assert_eq!(run.app.picked, vec![(0, 0)], "{name}: the first item");
+        let now = run.rig().targets().into_iter().find(|t| t.focused);
+        assert_eq!(
+            now.map(|t| t.bounds),
+            Some(closed[at]),
+            "{name}: after an item"
+        );
+        // And by Escape.
+        run.key(Named::F10, Modifiers::SHIFT);
+        run.named(Named::Escape);
+        assert_eq!(run.app.open, None, "premise: {name}: closed");
+        let now = run.rig().targets().into_iter().find(|t| t.focused);
+        assert_eq!(
+            now.map(|t| t.bounds),
+            Some(closed[at]),
+            "{name}: after Escape"
+        );
+    }
 }

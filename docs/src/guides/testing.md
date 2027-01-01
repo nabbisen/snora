@@ -42,9 +42,8 @@ Three things to notice:
 
 ## What is not currently testable this way
 
-- **Click coordinates** for context menus. snora does not surface mouse
-  events; you would need to test through iced's own `mouse_area` /
-  subscription primitives.
+- **Where a control's context menu is drawn.** snora places it, and your `update` is told only which one was asked for. Test
+  the `MenuAction` messages, as for a header's menu.
 - **Layout measurements.** Whether two columns fit, whether a sheet
   reaches the top of the screen, etc. These are renderer-side concerns.
 

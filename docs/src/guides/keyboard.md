@@ -108,8 +108,8 @@ iced gives it, and every arrow key.
 |---|---|
 | a dialog or a sheet with `Closes::OutsideOrEscape(message)` or `Closes::EscapeOnly(message)` | publishes the message |
 | a dialog or a sheet with `Closes::FromInside` | does nothing: a control inside it is the only way out |
-| a menu in `header_menu` or `context_menu` | publishes the message given with the menu |
-| an open header menu or select | asks for it to be closed: `MenuCloseRequested`, `on_open_change(false)` |
+| an element in the `header_menu` or `context_menu` slot | publishes the message given with it |
+| an open header menu, control's context menu or select | asks for it to be closed: `MenuCloseRequested`, `on_open_change(false)` |
 
 **With several open, the upper one answers alone:** a dialog before a sheet, and either before a menu. A list that is open inside one is
 closed first. The deprecated `on_close_menus` is published instead for a list in the page, until it is removed in 0.82.0.
@@ -122,6 +122,11 @@ For an overlay of your own outside `AppLayout`, match the key yourself:
 ```rust,ignore
 {{#include ../../../examples/book_snippets/src/guide_keyboard.rs:keyboard_escape}}
 ```
+
+## Shift+F10 and the Menu key
+
+With focus in a control that has [a context menu](menus.md#a-controls-context-menu), they ask for it, and it opens beside the control.
+Nothing to wire. With another modifier they are not these keys, and where the control has no such menu they are your application's.
 
 ## F6 moves between zones
 
@@ -136,7 +141,7 @@ The zones are the frame's parts: the header, the sidebar, the body and the foote
   when you press the key.** After a Tab, a click or a disabled control in the sidebar, F6 goes to the body.
 - **A zone with nothing to focus is skipped.** The order wraps, and it does not mirror under right-to-left: the sidebar
   follows the header in either direction.
-- **With focus in no zone** (nothing focused, a toast, a context menu), F6 goes to the first zone and Shift+F6 to the last.
+- **With focus in no zone** (nothing focused, or a toast), F6 goes to the first zone and Shift+F6 to the last.
 - **F6 lands only on a zone's own controls, never inside an open menu.**
 - **While the page is covered, F6 does nothing:** the zones are beneath the cover (rule 4).
 - **F6 never presses anything.** Held, it keeps moving, one zone per repeat, as Tab does.

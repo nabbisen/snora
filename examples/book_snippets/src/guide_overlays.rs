@@ -17,7 +17,7 @@ fn my_drawer_content() -> Element<'static, Message> {
     iced::widget::space().into()
 }
 
-fn my_floating_menu(point: iced::Point) -> Element<'static, Message> {
+fn my_color_picker(point: iced::Point) -> Element<'static, Message> {
     iced::widget::space().into()
 }
 
@@ -28,7 +28,7 @@ let layout = AppLayout::new(body)
     // a dialog and a sheet say how they close in the call that shows them
     .dialog(snora::Dialog::new(my_card_element()), snora::Closes::OutsideOrEscape(Message::CloseModals))
     // a context or header menu is given its close message with it
-    .context_menu(my_floating_menu(iced::Point::ORIGIN), Message::CloseMenus);
+    .context_menu(my_color_picker(iced::Point::ORIGIN), Message::CloseMenus);
 // ANCHOR_END: overlays_close
 snora::render(layout)
 }
@@ -63,7 +63,7 @@ snora::render(layout)
 fn context_menu(body: Element<'static, Message>, point: iced::Point) -> Element<'static, Message> {
 // ANCHOR: overlays_context_menu
 let layout = AppLayout::new(body)
-    .context_menu(my_floating_menu(point), Message::CloseMenus);
+    .context_menu(my_color_picker(point), Message::CloseMenus);
 // ANCHOR_END: overlays_context_menu
 snora::render(layout)
 }

@@ -1,6 +1,6 @@
 # RFC-167 — A context menu near the window's edge is squeezed into what is left
 
-**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. Revised 2027-01-01 (architect), and the revision accepted the same day (owner): "Yes. Agreed."** See "The revised proposal". Unit 1: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit1-handoff.md`. **Its gate is passed, 2027-01-01: see "Rulings after the gate". The build can start.**
+**Status.** Accepted 2026-12-31 (owner): "Yes. Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit0-handoff.md`. **Unit 0 is done, 2026-12-31. Revised 2027-01-01 (architect), and the revision accepted the same day (owner): "Yes. Agreed."** See "The revised proposal". Unit 1: `rfcs/handoffs/167-a-context-menu-near-the-edge-is-squeezed/unit1-handoff.md`. **Its gate is passed, 2027-01-01: see "Rulings after the gate". Built, and on `main` for 0.80, 2027-01-02.**
 
 **Raised.** By 0.79's scoping (2026-12-31), accepted by the owner the same day: "Accepted as recommended."
 
@@ -146,3 +146,13 @@ Evidence: `.git-exclude/review-request/rfc167-unit1/`. R-3 and R-5 held in all t
 - **R-9. No warning for content that nothing can focus.** It cannot be told from a control that is disabled on purpose.
 - **R-10. With a menu or a list open, the first right-click closes it and the second opens.** It is what a left click does (RFC-164), on every list. Accepted as a cost.
 - **Limits that the rustdoc and the book state:** touch has no right-click and no long press, so give a "…" button. On macOS, Control+click is not a right-click: the window library reports a left one (read in winit 0.30's source, not run). A two-finger click is one.
+
+## Found at the review of the build (architect, 2027-01-02)
+
+Four faults, each shown by a test that failed on the build, and mended before it landed:
+
+- **R-11. While its menu is open, the content is beneath it.** RFC-164's F-6 lets the trigger of a header's menu keep its focus, because Enter on it closes the menu. Content that has a context menu is the application's own: after Shift+F10, **Enter
+  pressed the row under its own menu**. It is now covered as the rest of the page is, the first ↓ is still the first item, and the focus is back when the menu closes.
+- **R-4 in a scrolled list:** a touch on the row did not forget the press. A finger's position is the window's, and the row's place is the scrolled content's.
+- **R-4 and a field above:** a key typed in a text field that comes before the control in the page forgot the control's press. It is an act elsewhere.
+- **The keys are Shift+F10 and the Menu key alone.** Ctrl+Shift+F10 and Ctrl+Menu were taken from the application too.

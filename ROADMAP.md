@@ -32,15 +32,15 @@ These constrain what *can* be on the roadmap:
 
 ## Now: 0.80
 
-- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. Measured, and its build can start.
+- **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. **Built, and on `main`.**
 
-- **[RFC-169](rfcs/accepted/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md)**: a text that scrolls can be read with the keyboard. Its prototype can start. In 0.80 if it is ready; it does not hold the cut.
+- **[RFC-169](rfcs/accepted/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md)**: a text that scrolls can be read with the keyboard. Its prototype reaches every text; two questions are with the owner before the build. In 0.80 if it is ready; it does not hold the cut.
 
 With the removal below, that is the whole scope (owner, 2027-01-01).
 
 ## Next
 
-- **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77).
+- **0.80:** `snora::keyboard::traverse` is removed (deprecated in 0.77). [Handoff](rfcs/handoffs/161-the-keyboard-works-only-if-the-application-wires-tab/removal-0.80-handoff.md).
 - **0.82:** `AppLayout::on_close_menus` is removed (deprecated in 0.79).
 - **A deprecated item is removed in the third minor after the one that deprecated it,** and its note names that
   version ([versioning policy](docs/src/contributing/versioning-policy.md)).

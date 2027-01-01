@@ -113,8 +113,8 @@ them. Direct calls are for non-header menus.
 
 Gives a control its context menu: a right-click on it, and Shift+F10 or the Menu key with focus in it, ask for the menu
 (`MenuAction::MenuPressed(id)`), and the application answers by giving `menu`, `Some(items)` while it is open. A press outside
-and Escape ask to close it (`MenuCloseRequested(id)`); an item publishes `MenuItemPressed` with that `id`. The rustdoc of
-`snora::widget::context_menu` has the messages and the limits.
+and Escape ask to close it (`MenuCloseRequested(id)`); an item publishes `MenuItemPressed` with that `id`.
+[How to use it, and its limits](../guides/menus.md#a-controls-context-menu).
 
 ### `icon_element` / `icon_element_sized`
 

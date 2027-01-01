@@ -38,8 +38,8 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   `operation::is_focused` to ask and no point to place the menu at. **A right-click asks only where a key can:** content with nothing that
   can take focus (plain text, a disabled control) asks for nothing. A press is forgotten by any act on the content, when its menu has
   closed, and when the place is given another `id`, so a late answer never opens at a stale press. A finger has no right-click: give
-  touch readers a "…" button that publishes `MenuPressed(id)` too. The `context_menu` example and the workbench use it.
-
+  touch readers a "…" button that publishes `MenuPressed(id)` too. **While the menu is open, the control is beneath it:** Enter does not press
+  it, and focus is on it again when the menu closes. The `context_menu` example and the workbench use it.
 
 ## [0.79.0] — 2027-01-01
 
