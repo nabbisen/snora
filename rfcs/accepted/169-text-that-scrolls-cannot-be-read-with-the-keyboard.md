@@ -1,6 +1,6 @@
 # RFC-169 — Text that scrolls cannot be read with the keyboard
 
-**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 wait for the owner.**
+**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`. **The build can start.**
 
 **Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
 
@@ -107,3 +107,23 @@ Evidence: `.git-exclude/review-request/rfc169-unit0/` and `.git-exclude/reviewed
   wherever a text fills the window or its pane. The cost: where an author gave the text no padding, the ring touches the first letters.
 - **Q-3. A click in a text.** Today it does nothing for the keyboard: with two texts side by side, Page Down after a click in one scrolls neither, and Tab starts from the top. *Suggested:* the book's rule for controls holds for texts too. **The
   latest click is where the reader is:** the four keys scroll the area that was clicked in, and Tab goes on from there. A click draws no ring; the first key does, so the reader sees what it moves.
+
+*Both answered yes, 2027-01-02.*
+
+## The two answers as rules, and checked against the owner's principles (architect, 2027-01-02)
+
+- **R-8. The ring is that of every control:** its color, its width, just inside the visible part of the area, above the content.
+  - *Nobody can misunderstand it:* one look means "the keyboard is here", for a button and for a text.
+  - *Accessible by default:* it is whole in every window tried, where a ring outside the edge would be cut off. At 5.84:1 or more in all rows but one: the engine path's dark dialog, 2.77:1, which the ring of a button there has too. **That is a
+    fault of its own, not accepted here.**
+  - *What speaks against:* it can touch the first letters. The book's example will give the text padding inside the `scrollable`.
+- **R-9. The latest press is where the reader is.** After a click or a touch in an area that scrolls, and on no control:
+  - the four keys scroll **the innermost area that scrolls around the press**. It comes before R-2's second case;
+  - **Tab goes on from that area:** to the first control in it, or to the next stop after it if there is none. Shift+Tab goes to the stop before it;
+  - **no ring is drawn by the press.** If the area is a Tab stop, the first of the four keys gives it the focus, and the ring. In an area with controls, which is no stop, the text that moves is what shows it;
+  - a press outside every area, or on a control, ends it. A press on a control goes on as today, and the keys scroll the area around that control.
+  - *Nobody can misunderstand it:* **there is never a ring in one place and the keys in another.** A press in a text already takes the focus from a control or a field: tried on 2027-01-02, 6 of 6.
+  - *Predictable:* it is rule 5 of the keyboard map, for texts too. No second rule.
+  - *Safe:* a press beneath a cover reaches nothing, so it chooses nothing (R-4). The place is kept and let go as R-7 says.
+  - *Less is more:* no name and no setting.
+  - *What speaks against:* after a click there is no sign of which area the keys would move, until one is pressed. It is the area that the reader has just clicked in.

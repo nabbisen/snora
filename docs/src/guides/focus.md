@@ -14,7 +14,7 @@ declare, and the limits. The keys themselves are in the [Keyboard map](keyboard.
 | rows arrive, leave or move with no press, and the focused control has **an id that stays the same**, or the rows are a **`snora::list`** | **it keeps focus**, wherever its row went. Without either: [where iced leaves it](#rows-that-arrive) |
 | a toast elsewhere expires | stays where it was |
 | a shortcut | taken away; Tab carries on from the shortcut's target |
-| a click | unchanged by the click; Tab carries on from the clicked control |
+| a click | taken away, unless the click is on the control that has it; no control gets it. Tab carries on from the clicked control, or from the top if the click was on none |
 
 **Your own focus wins.** If your `update` moves focus itself, snora leaves it there.
 
