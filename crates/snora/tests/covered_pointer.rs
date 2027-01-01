@@ -1193,3 +1193,7 @@ fn a_toast_over_a_sheet_and_a_dialog_takes_the_click() {
 #[cfg(feature = "design")]
 #[path = "covered_pointer/dialog_over_sheet.rs"]
 mod dialog_over_sheet;
+
+// RFC-166 R-3: the three names a dialog and a sheet close by, and the upper one answers alone.
+#[path = "covered_pointer/closes.rs"]
+mod closes;
