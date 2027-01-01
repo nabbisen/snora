@@ -49,6 +49,7 @@ Helpers:
 
 - `SheetSize::DEFAULT`, `as_ratio()`, `as_pixels()`.
 - `SheetEdge::is_vertical()` / `is_horizontal()` — partition helpers.
+- `Closes::OutsideOrEscape(m)` / `EscapeOnly(m)` / `FromInside` — how a dialog or a sheet closes: a press outside and Escape, Escape only, or only from a control inside.
 
 ## Icons
 
