@@ -2266,7 +2266,7 @@ fn snora_widgets_design_has_no_style_or_theme() {
 ///
 /// 1. **every public type of `snora-core` is exposed by `snora`** (the walk above, which follows every `pub use`);
 /// 2. **`snora::widget` makes visible exactly** `SideBarLabels`, `app_breadcrumb`, `app_footer`, `app_header`,
-///    `app_side_bar`, `app_side_bar_with`, `app_tab_bar`, `icon` (a module of `icon_element` and `icon_element_sized`),
+///    `app_side_bar`, `app_side_bar_with`, `app_tab_bar`, `context_menu`, `icon` (a module of `icon_element` and `icon_element_sized`),
 ///    `icon_element`, `icon_element_sized` and `render_menu`, written out: an addition fails too, so a data table or a
 ///    chart cannot arrive without a decision;
 /// 3. **`snora`'s root re-exports from `snora-widgets` exactly** `direction`, `style`, `lucide`, and `Checkbox`,
@@ -2325,6 +2325,7 @@ fn snora_re_exports_exactly_these() {
             "app_side_bar",
             "app_side_bar_with",
             "app_tab_bar",
+            "context_menu",
             "icon",
             "icon_element",
             "icon_element_sized",

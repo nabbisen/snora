@@ -673,8 +673,8 @@ fn a_planted_design_widget_with_no_tokens_is_found() {
 /// `assert_mirrored`, and then never calls it on that widget, passes. What the table stops is a widget with a
 /// signature and **no test at all**, and a test that is renamed, moved or emptied of its law. That the law is
 /// *applied to the widget* is what the planted-defect rows of each widget's own commit showed.
-/// `(function, "file::test", call)`: thirty-seven rows.
-type MirrorTable = [(&'static str, &'static str, &'static str); 37];
+/// `(function, "file::test", call)`: thirty-nine rows.
+type MirrorTable = [(&'static str, &'static str, &'static str); 39];
 
 const MIRROR_TESTS: MirrorTable = [
     // snora-widgets/src/crumb.rs
@@ -799,6 +799,11 @@ const MIRROR_TESTS: MirrorTable = [
         "mirrored_layout.rs::the_tab_bar_is_a_mirror_image_and_so_is_each_tab",
         "dw::app_tab_bar(",
     ),
+    (
+        "design/widget.rs::context_menu",
+        "menu_overlay/context.rs::a_menu_opens_at_the_start_edge_and_mirrors_under_rtl",
+        "snora::design::widget::context_menu(",
+    ),
     // snora-widgets/src/direction.rs
     (
         "direction.rs::row_dir",
@@ -855,6 +860,11 @@ const MIRROR_TESTS: MirrorTable = [
         "snora::widget::app_header(",
     ),
     // snora-widgets/src/menu.rs
+    (
+        "menu.rs::context_menu",
+        "menu_overlay/context.rs::a_menu_opens_at_the_start_edge_and_mirrors_under_rtl",
+        "snora::widget::context_menu(",
+    ),
     (
         "menu.rs::render_menu",
         "five_widgets_mirrored.rs::a_bare_render_menu_lays_out_its_icon_and_label_for_the_direction",
@@ -1062,11 +1072,11 @@ fn every_direction_taking_widget_function_has_a_mirror_test() {
     // make an empty or short table pass.
     assert_eq!(
         taking.len(),
-        37,
-        "the parser lists {} direction-taking widget functions, and the table was written for 37: {taking:?}",
+        39,
+        "the parser lists {} direction-taking widget functions, and the table was written for 39: {taking:?}",
         taking.len()
     );
-    assert_eq!(MIRROR_TESTS.len(), 37);
+    assert_eq!(MIRROR_TESTS.len(), 39);
     let problems = mirror_table_problems(&MIRROR_TESTS, &taking, &test_source);
     assert!(problems.is_empty(), "\n  {}\n", problems.join("\n  "));
 }

@@ -8,7 +8,7 @@
 //!
 //! # How it is built
 //!
-//! The exports are read from `crates/snora/src/widget.rs` (every `pub use` leaf, comments out), and compared with **the ten written
+//! The exports are read from `crates/snora/src/widget.rs` (every `pub use` leaf, comments out), and compared with **the eleven written
 //! out below**. The page is read as mdBook shows it (its `{{#include}}` lines expanded, as `vocabulary_guard.rs` does), and each
 //! export must occur on it as a whole word. The headings under "Inventory" are the other direction: each backticked name there is an
 //! export.
@@ -154,7 +154,7 @@ fn the_readers_read_use_leaves_includes_and_headings() {
 }
 
 /// **C1-W01: the prefab builders are "plain functions, available under `snora::widget`"**, and the page's Inventory is their list.
-/// The ten names `snora::widget` exports, **written out here** (the module also has `icon`, whose two names are among them), each
+/// The eleven names `snora::widget` exports, **written out here** (the module also has `icon`, whose two names are among them), each
 /// occur on the page as mdBook shows it; and each backticked name on an Inventory heading is one of them.
 ///
 /// **What it would not catch:** that the page says anything right about a name (a name in a passing sentence satisfies it), and an
@@ -167,7 +167,7 @@ fn the_widgets_page_names_every_export_of_snora_widget_and_only_exports_have_hea
     let mut exports = pub_use_leaves(&widget);
     exports.sort();
     exports.dedup();
-    let ten = [
+    let eleven = [
         "SideBarLabels",
         "app_breadcrumb",
         "app_footer",
@@ -175,19 +175,20 @@ fn the_widgets_page_names_every_export_of_snora_widget_and_only_exports_have_hea
         "app_side_bar",
         "app_side_bar_with",
         "app_tab_bar",
+        "context_menu",
         "icon_element",
         "icon_element_sized",
         "render_menu",
     ];
     assert_eq!(
-        exports, ten,
-        "`snora::widget` exports something other than the ten this guard names: the page and this list are what to update"
+        exports, eleven,
+        "`snora::widget` exports something other than the eleven this guard names: the page and this list are what to update"
     );
 
     let page_path = root.join("docs/src/reference/widgets.md");
     let page = std::fs::read_to_string(&page_path).expect("widgets.md");
     let shown = expand_includes(&page, page_path.parent().unwrap());
-    let unnamed: Vec<&str> = ten
+    let unnamed: Vec<&str> = eleven
         .iter()
         .copied()
         .filter(|n| !has_word(&shown, n))
@@ -205,7 +206,7 @@ fn the_widgets_page_names_every_export_of_snora_widget_and_only_exports_have_hea
     );
     let stale: Vec<&String> = headings
         .iter()
-        .filter(|h| !ten.contains(&h.as_str()))
+        .filter(|h| !eleven.contains(&h.as_str()))
         .collect();
     assert!(
         stale.is_empty(),

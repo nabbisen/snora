@@ -251,6 +251,24 @@ pub fn scenes() -> Vec<Scene> {
         }),
     });
     v.push(Scene {
+        name: "a control's context menu, open",
+        covers: &["context_menu"],
+        own_page: true,
+        directional: true,
+        states: true,
+        runs: &[
+            ("Row", Word),
+            ("Item item 0", Word),
+            ("Item item 1", Word),
+            ("@", Glyph("icon")),
+        ],
+        make: Box::new(|t, dir| {
+            let row: Element<'static, Msg> = button::ghost(t, "Row", Msg::Go).into();
+            let area = dw::context_menu(t, row, 0u8, Some(menu(0, "Item", 2).items), &ON_MENU, dir);
+            snora::design::render(AppLayout::new(area).direction(dir), t)
+        }),
+    });
+    v.push(Scene {
         name: "footer",
         covers: &["app_footer"],
         own_page: false,

@@ -265,7 +265,8 @@ fn each_prefab_chrome_widget_has_a_tokens_first_twin() {
     }
     let functions: BTreeSet<String> = styled
         .iter()
-        .filter(|n| n.starts_with("app_"))
+        // every twin that is a function: `app_*` and `context_menu` (RFC-167); a type starts with a capital
+        .filter(|n| n.starts_with(char::is_lowercase))
         .cloned()
         .collect();
     assert_eq!(
