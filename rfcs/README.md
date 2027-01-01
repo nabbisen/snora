@@ -224,12 +224,12 @@ state.
 | ID | Title | Target |
 |----|-------|--------|
 | 167 | [A context menu near the window's edge is squeezed into what is left](./accepted/167-a-context-menu-near-the-edge-is-squeezed.md) | 0.80 — snora places a context menu whole in the window, for the pointer and the keyboard alike — **accepted 2026-12-31**, revised 2027-01-01 |
+| 169 | [Text that scrolls cannot be read with the keyboard](./accepted/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md) | 0.80 if ready — Page Up, Page Down, Home and End scroll what the reader is in, and a text that scrolls is a Tab stop — **accepted 2027-01-01** |
 
 ## Proposed
 
 | ID | Title | Target |
 |----|-------|--------|
-| 169 | [Text that scrolls cannot be read with the keyboard](./proposed/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md) | 0.80 if ready — Page Up, Page Down, Home and End scroll what the reader is in, and a text that scrolls is a Tab stop |
 
 ## Archive
 

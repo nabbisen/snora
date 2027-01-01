@@ -1,6 +1,6 @@
 # RFC-169 — Text that scrolls cannot be read with the keyboard
 
-**Status.** Proposed 2027-01-01 (architect). Nothing is handed over before the owner accepts it.
+**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`.
 
 **Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
 
@@ -85,4 +85,4 @@ as today. A control that uses a key keeps it: a slider all four, a text field Ho
 
 ## Question for the owner
 
-- **Q-1.** Is this accepted, with R-3 (a text that scrolls is a Tab stop), and with Unit 0 as its gate? *Suggested: yes.* Without R-3, a text beside a list stays out of the keyboard's reach.
+- **Q-1.** Is this accepted, with R-3 (a text that scrolls is a Tab stop), and with Unit 0 as its gate? *Suggested: yes.* Without R-3, a text beside a list stays out of the keyboard's reach. *Answered yes, 2027-01-01.*
