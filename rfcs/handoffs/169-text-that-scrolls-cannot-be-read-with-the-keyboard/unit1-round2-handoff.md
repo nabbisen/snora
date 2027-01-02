@@ -2,7 +2,7 @@
 
 **Governing RFC.** [RFC-169](../../accepted/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md), "Rulings at the review of the build".
 **Scheduled.** 0.80 if it is ready. It does not hold the cut.
-**You can start now.** Only point 7 waits for the owner's answer to Q-4.
+**You can start now, on all of it.** The owner answered Q-4 yes on 2027-01-02, so point 7 is open too.
 
 **Read first:** `.git-exclude/reviewed/rfc169-unit1/review-result.md`, and its `evidence/`: `probes.rs` prints each fault on your tip, and `one-rule-trial.patch` is my trial of points 1, 2 and 4 on `852c4cb3`. **A trial, not a design:** take what is right.
 
@@ -16,7 +16,7 @@ Rebase your commits on `main` first. `traverse` is gone there; `CHANGELOG.md` co
 4. **The sequence of areas** counts only what the pointer can reach, and not snora's own. A held area that is covered is kept and not compared.
 5. **A press on a control** is one where the control is **seen**: cut by every area around it.
 6. **A press on a toast** chooses nothing beneath it.
-7. **After the owner's yes to Q-4:** a dialog or a sheet that scrolls and has no control in it is a Tab stop, by `Area::stop` with no exception. `snoras_own_scroll_areas_are_no_tab_stops` then asserts the menu and the select only, and the two surfaces' new stop has a
+7. **Q-4, accepted:** a dialog or a sheet that scrolls and has no control in it is a Tab stop, by `Area::stop` with no exception. `snoras_own_scroll_areas_are_no_tab_stops` then asserts the menu and the select only, and the two surfaces' new stop has a
    test of its own.
 
 ## Tests

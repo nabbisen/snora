@@ -1,6 +1,6 @@
 # RFC-169 — Text that scrolls cannot be read with the keyboard
 
-**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`. **Built, 2027-01-02, and not landed: see "Rulings at the review of the build". Round 2: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-round2-handoff.md`. Q-4 waits for the owner.**
+**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`. **Built, 2027-01-02, and not landed: see "Rulings at the review of the build". Round 2: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-round2-handoff.md`. Q-4 answered yes the same day (owner).**
 
 **Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
 
@@ -145,8 +145,8 @@ The dev team stopped at R-5, rightly. A dialog's own scroller hears the four key
 - **R-9, what is a press on a control.** A control counts only where it is seen: a row scrolled out of a list is still laid out beneath it, and a press in a text there chose nothing.
 - **R-9, a press on a toast** is a press on the toast, and chooses no text beneath it.
 
-## Question for the owner (2027-01-02)
+## Question for the owner, Q-4 (2027-01-02)
 
 - **Q-4.** R-3 says that snora's own surfaces get no Tab stop. May **a dialog or a sheet that scrolls and has no control in it** be one, by R-3's own rule for every text? *Suggested: yes.* Without it, a dialog of words with a smaller scrolling text in it has
   that text as its only stop: after Tab, the dialog's own words below are out of reach. A dialog with a button in it, which is nearly every dialog, does not change. What speaks against: a dialog of words alone draws a ring once Tab is pressed,
-  where today Tab does nothing.
+  where today Tab does nothing. *Answered yes, 2027-01-02: "Yes. Accepted."* R-3's "snora's own surfaces do not change" holds for a menu's and a select's list, the side bar and a toast.
