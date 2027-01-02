@@ -4,7 +4,7 @@
 //! # The gap this closes
 //!
 //! Unit 0 asserted "Tab reaches the item" as two halves — the rail
-//! registers focus targets, and `keyboard::traverse` maps Tab to
+//! registers focus targets, and `render` maps Tab to
 //! `focus_next` — and named the **composition** as untested: that
 //! running `focus_next` against the rail actually moves focus from one
 //! item to the next. Its stated reason was that `iced_test::Simulator`
@@ -15,7 +15,7 @@
 //! `Operation`, so a test can build the same interface the window loop
 //! builds and run the same operations against it. This does, and the
 //! only thing it does not cover is the key-to-operation mapping, which
-//! `keyboard::traverse`'s own unit test already does.
+//! the tests of `TabKeys` (`crates/snora-interaction/src/tab_keys/tests.rs`) already do.
 //!
 //! # Two-pass operations, run to completion
 //!

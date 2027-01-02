@@ -259,7 +259,7 @@ impl Cell {
         self.rig.redraw();
     }
 
-    /// The keyboard reaching the field: **Tab**, through `snora::keyboard::traverse`, as a reader who does not use a pointer does
+    /// The keyboard reaching the field: **Tab**, answered by `render`, as a reader who does not use a pointer does
     /// (RFC-153 T-3; [`focus`](Self::focus) is the application's own focus task).
     pub fn tab(&mut self) {
         self.rig.tab(false);

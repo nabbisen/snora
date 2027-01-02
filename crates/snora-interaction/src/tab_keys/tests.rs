@@ -1,6 +1,6 @@
 //! What [`TabKeys`] takes, what it leaves, and what a debug build says (RFC-161).
 //!
-//! The behaviour of the move itself (the same stops in the same order as `traverse`, through menus and lists) is held end to end by
+//! The behaviour of the move itself (the same stops through menus and lists, in the order of the operation) is held end to end by
 //! `crates/snora/tests/tab_answered.rs`, which has a whole window to draw. This file holds what only this crate can read: the plain-Tab
 //! rule, the per-thread depth, and the debug note (`follow::warn::LOG`, which exists in this crate's own tests).
 //!

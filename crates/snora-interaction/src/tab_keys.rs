@@ -1,6 +1,6 @@
 //! [`TabKeys`]: Tab and Shift+Tab, answered at the root of a window (RFC-161).
 //!
-//! The move is the one `snora::keyboard::traverse` made, unchanged: the operation [`sequential_focus`](crate::sequential_focus), run from a
+//! The move is the operation [`sequential_focus`](crate::sequential_focus), run from a
 //! widget's `update` over the content and then over the overlay the content returns, which is the order iced's
 //! `UserInterface::operate` walks (the header's menu and a select's list are in that overlay, so a widget that walked only its content
 //! would never meet them). It is run to completion, as the window loop does, and the press asks for the next frame, so that the ring and
@@ -30,7 +30,7 @@ use iced_core::{Clipboard, Event, Shell, Widget, mouse, overlay, renderer};
 
 /// Whether `event` is a plain Tab or Shift+Tab, and which way it goes: `Some(forward)`.
 ///
-/// Ctrl, Alt and the logo key make it not Tab (RFC-116 R-2), as in `traverse`.
+/// Ctrl, Alt and the logo key make it not Tab (RFC-116 R-2).
 pub(crate) fn plain_tab(event: &Event) -> Option<bool> {
     let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
         return None;

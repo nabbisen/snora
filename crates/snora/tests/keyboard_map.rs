@@ -19,7 +19,7 @@
 //!
 //! Two normalisations, each stated in the book's own table:
 //! - **Shift does not count for a press** (`Enter` and `Space`, row 2): `Shift+Enter` presses, and the table lists `Enter`.
-//! - **`traverse` and `cycle_zones` are asked with no modifier and with Shift only.** `Ctrl+F6` is also "next zone"
+//! - **`cycle_zones` is asked with no modifier and with Shift only.** `Ctrl+F6` is also "next zone"
 //!   (`other_modifiers_alongside_f6_do_not_change_direction`) and the table lists the key, so the other modifiers are not
 //!   claimed.
 //!

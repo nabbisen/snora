@@ -285,12 +285,12 @@ fn focus_moved_without_the_pointer_is_scrolled_into_view() {
             rig.tab(false);
             rig.redraw();
         }
-        check("snora traverse", shown(&mut rig, reach));
+        check("snora Tab", shown(&mut rig, reach));
         for _ in 0..20 {
             rig.tab(true);
             rig.redraw();
         }
-        check("snora traverse, backwards", shown(&mut rig, reach));
+        check("snora Tab, backwards", shown(&mut rig, reach));
 
         let mut rig = Rig::new(page(kind, 0));
         rig.click_at(Point::new(30.0, 20.0));

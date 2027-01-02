@@ -272,7 +272,7 @@ fn target(survey: &Survey) -> Option<usize> {
 /// clicked** when nothing has focus (RFC-121 R-2). Run it where `focus_next`
 /// and `focus_previous` would be: `render`'s Tab answer does.
 ///
-/// **Not for applications:** public because `snora::keyboard::answer_tab` and `snora::keyboard::traverse` (deprecated) run it.
+/// **Not for applications:** public because `TabKeys` (inside `render` and `snora::keyboard::answer_tab`) runs it.
 pub fn sequential_focus<T>(forward: bool) -> impl Operation<T>
 where
     T: Send + 'static,

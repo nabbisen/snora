@@ -2,7 +2,7 @@
 //! (RFC-121).
 //!
 //! > **Clicking presses a control. It does not focus it. Focus moves only by
-//! > the keyboard (Tab, through `traverse`) or by the application.**
+//! > the keyboard (Tab, answered by `render`) or by the application.**
 //! >
 //! > **A key press activates a control once. Holding the key does not repeat
 //! > it.**

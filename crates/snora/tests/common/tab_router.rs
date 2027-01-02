@@ -1,10 +1,10 @@
 //! A wrapper that does what an application's Tab routing does, for tests that
 //! drive an `iced_test::Simulator` (RFC-121).
 //!
-//! The simulator has no runtime, so it cannot run `snora::keyboard::traverse`'s
-//! task. Before RFC-121 these tests gave a control focus by clicking it. A click
+//! The simulator has no runtime, so it cannot run the task that moves focus.
+//! Before RFC-121 these tests gave a control focus by clicking it. A click
 //! no longer focuses, so they focus by Tab, and this is what turns a Tab key
-//! event into the operation `traverse` runs: `snora_interaction::sequential_focus`,
+//! event into the operation `render` runs: `snora_interaction::sequential_focus`,
 //! the same one, run over the content.
 //!
 //! `iced_test::Simulator::tap_key(Named::Tab)` on `tab_router(view)` is then
