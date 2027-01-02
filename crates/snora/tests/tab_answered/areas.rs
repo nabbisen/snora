@@ -1943,23 +1943,40 @@ mod r7 {
         );
     }
 
-    /// One text replaced by another at the same place keeps the focus (the pane the reader chose), in a responsive too.
+    /// One text replaced by another at the same place keeps the focus (the pane the reader chose), in a `responsive` too. **A second area
+    /// beside it**, so that the keys are its own only if the focus was kept: with one area alone the keys would name it anyway (R-2), and
+    /// this test could not fail (replaced from the first draft, which had one area: plant J did not fail it).
     #[test]
     fn a_text_replaced_at_its_own_place_keeps_the_focus() {
         for wrap in [true, false] {
-            let mk = |l: &'static str| -> El {
+            let mk = |first: &'static str| -> El {
+                let page = move || -> El { column![t("a"), a(first), a("SIDE"), t("c")].into() };
                 if wrap {
-                    match l {
-                        "OLD" => resp(|| column![t("a"), a("OLD"), t("c")].into()),
-                        _ => resp(|| column![t("a"), a("NEW"), t("c")].into()),
+                    match first {
+                        "OLD" => resp(|| column![t("a"), a("OLD"), a("SIDE"), t("c")].into()),
+                        _ => resp(|| column![t("a"), a("NEW"), a("SIDE"), t("c")].into()),
                     }
                 } else {
-                    plain(column![t("a"), a(l), t("c")].into())
+                    plain(page())
                 }
             };
             let mut rig = Rig::sized(mk("OLD"), Size::new(800.0, 600.0));
             rig.redraw();
             tab(&mut rig, false);
+            // premise: the first area is the stop Tab chose (the page key moves it, not SIDE)
+            let mut probe = Rig::sized(mk("OLD"), Size::new(800.0, 600.0));
+            probe.redraw();
+            tab(&mut probe, false);
+            assert_eq!(
+                probe.named(Named::PageDown, false),
+                Status::Captured,
+                "premise (responsive {wrap})"
+            );
+            probe.redraw();
+            assert!(
+                off(&mut probe, "OLD") > 100.0 && off(&mut probe, "SIDE").abs() < 1.0,
+                "premise: Tab chose the first area (responsive {wrap})"
+            );
             let mut rig = rig.rebuilt(mk("NEW"));
             rig.redraw();
             assert_eq!(
@@ -1969,8 +1986,8 @@ mod r7 {
             );
             rig.redraw();
             assert!(
-                off(&mut rig, "NEW") > 100.0,
-                "the replaced text scrolls (responsive {wrap})"
+                off(&mut rig, "NEW") > 100.0 && off(&mut rig, "SIDE").abs() < 1.0,
+                "the replaced text is the one that scrolls (responsive {wrap})"
             );
         }
     }
