@@ -42,6 +42,26 @@ impl RingConfig {
     }
 }
 
+/// The ring of an area with the focus (RFC-169 R-3): the same width, offset and color rule as a control's.
+pub(crate) fn page_ring(
+    width: f32,
+    offset: f32,
+    preferred: Option<Color>,
+    behind: Option<Color>,
+) -> Ring<'static> {
+    let config = RingConfig {
+        width,
+        offset,
+        preferred,
+        behind,
+    };
+    Ring {
+        color: Box::new(move |theme: &Theme| config.color(theme)),
+        width,
+        offset,
+    }
+}
+
 /// **Your own content, as a control the keyboard can reach** (RFC-122).
 ///
 /// iced 0.14's `button` handles the mouse and touch and registers no focus target,

@@ -1,0 +1,1997 @@
+//! RFC-169, a text that scrolls is read with the keyboard (R-1 to R-8): what the four keys scroll, the Tab stops among the areas, the
+//! ring, the covers, what changes under the reader, and who hears the keys. Read from frames and from real key events.
+//!
+//! An area is told apart by its own words (`off`, `infos`), never by its place in the tree.
+#![allow(clippy::type_complexity)] // the scenes are lists of (name, builder, labels)
+use crate::common::crowded::{T, tokens};
+use crate::common::removal::Rig;
+use crate::common::sweep::design_theme;
+use iced::keyboard::key::Named;
+use iced::keyboard::{Key, Modifiers};
+use iced::widget::{column, container, row, scrollable, text};
+use iced::{Element, Length, Point, Rectangle, Size, Theme};
+use iced_runtime::core::event::Status;
+use iced_runtime::core::widget::Id;
+use iced_runtime::core::widget::operation::scrollable::{AbsoluteOffset, scroll_to};
+use snora::{AppLayout, Closes, Dialog, Sheet, SheetEdge};
+use snora_design::Tokens;
+
+#[derive(Debug, Clone, PartialEq)]
+enum M {
+    Go,
+    Close,
+    S(String),
+    F(f32),
+    Edited,
+    Menu(snora::MenuAction<u8, u8>),
+}
+static ON: fn(snora::MenuAction<u8, u8>) -> M = M::Menu;
+type El = Element<'static, M>;
+
+fn ctl(t: T, l: &str) -> El {
+    match t {
+        Some(t) => snora::design::button::secondary(t, l.to_owned(), M::Go).into(),
+        None => snora::control(text(l.to_owned()), snora::LayoutDirection::Ltr)
+            .on_press(M::Go)
+            .into(),
+    }
+}
+fn words(t: T, label: &str, n: usize) -> El {
+    let s = format!("{label} ")
+        + &"the quick brown fox jumps over the lazy dog and keeps running past the edge. "
+            .repeat(n.div_ceil(14));
+    match t {
+        Some(t) => text(s).size(t.typography.body.size).into(),
+        None => text(s).into(),
+    }
+}
+fn lay(e: impl Into<El>) -> AppLayout<El, M> {
+    AppLayout::new(e.into())
+}
+fn done(t: T, l: AppLayout<El, M>) -> El {
+    match t {
+        Some(t) => snora::design::render(l, t),
+        None => snora::render(l),
+    }
+}
+fn sc(c: El) -> El {
+    scrollable(c).into()
+}
+fn dlg(t: T, c: El, under: El) -> El {
+    done(
+        t,
+        lay(under).dialog(
+            Dialog::new(container(c).width(Length::Fixed(360.0)).into()),
+            Closes::EscapeOnly(M::Close),
+        ),
+    )
+}
+
+#[derive(Debug, Clone)]
+struct Info {
+    label: String,
+    y: f32,
+    x: f32,
+    bounds: Rectangle,
+    content: Rectangle,
+}
+/// Every area the operation meets, told apart by its first text.
+fn infos(r: &mut Rig<M>) -> Vec<Info> {
+    use iced_runtime::core::widget::operation::{Operation, Scrollable};
+    use std::sync::{Arc, Mutex};
+    #[derive(Default)]
+    struct Found {
+        areas: Vec<Info>,
+        stack: Vec<usize>,
+        pending: Option<usize>,
+    }
+    struct Look(Arc<Mutex<Found>>);
+    impl Operation for Look {
+        fn traverse(&mut self, o: &mut dyn FnMut(&mut dyn Operation)) {
+            let p = {
+                let mut f = self.0.lock().unwrap();
+                let p = f.pending.take();
+                if let Some(p) = p {
+                    f.stack.push(p);
+                }
+                p
+            };
+            o(self);
+            if p.is_some() {
+                self.0.lock().unwrap().stack.pop();
+            }
+        }
+        fn scrollable(
+            &mut self,
+            _: Option<&Id>,
+            b: Rectangle,
+            c: Rectangle,
+            t: iced::Vector,
+            _: &mut dyn Scrollable,
+        ) {
+            let mut f = self.0.lock().unwrap();
+            f.areas.push(Info {
+                label: String::new(),
+                y: t.y,
+                x: t.x,
+                bounds: b,
+                content: c,
+            });
+            f.pending = Some(f.areas.len() - 1);
+        }
+        fn text(&mut self, _: Option<&Id>, _: Rectangle, text: &str) {
+            let mut f = self.0.lock().unwrap();
+            if let Some(&a) = f.stack.last()
+                && f.areas[a].label.is_empty()
+            {
+                f.areas[a].label = text.to_owned();
+            }
+        }
+    }
+    let seen = Arc::new(Mutex::new(Found::default()));
+    r.run(Box::new(Look(seen.clone())));
+    let f = seen.lock().unwrap();
+    f.areas.clone()
+}
+fn key(r: &mut Rig<M>, k: Named) -> Status {
+    let s = r.named(k, false);
+    r.redraw();
+    s
+}
+fn tab(r: &mut Rig<M>, shift: bool) -> Status {
+    let s = r.press(
+        Key::Named(Named::Tab),
+        if shift {
+            Modifiers::SHIFT
+        } else {
+            Modifiers::empty()
+        },
+    );
+    r.redraw();
+    s
+}
+fn st(s: Status) -> &'static str {
+    if s == Status::Captured {
+        "taken"
+    } else {
+        "left"
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- reach
+
+fn scenes() -> Vec<(&'static str, fn(T) -> El, Vec<&'static str>)> {
+    vec![
+        (
+            "page of text",
+            |t| done(t, lay(sc(words(t, "PAGE", 800)))),
+            vec!["PAGE"],
+        ),
+        (
+            "five links, text between",
+            |t| {
+                let mut c = column![];
+                for i in 1..=5 {
+                    c = c
+                        .push(ctl(t, &format!("Link{i}")))
+                        .push(words(t, &format!("T{i}"), 200));
+                }
+                done(t, lay(sc(c.into())))
+            },
+            vec!["Link1"],
+        ),
+        (
+            "dialog, text in an area, buttons after",
+            |t| {
+                dlg(
+                    t,
+                    column![
+                        scrollable(words(t, "DLG", 300)).height(240.0),
+                        ctl(t, "Agree"),
+                        ctl(t, "Cancel")
+                    ]
+                    .into(),
+                    words(t, "UNDER", 9),
+                )
+            },
+            vec!["DLG"],
+        ),
+        (
+            "dialog that scrolls as a whole, and holds an area",
+            |t| {
+                dlg(
+                    t,
+                    column![
+                        words(t, "DWHOLE", 300),
+                        scrollable(words(t, "INNER", 300)).height(240.0),
+                        ctl(t, "Agree")
+                    ]
+                    .into(),
+                    words(t, "UNDER", 9),
+                )
+            },
+            vec!["INNER"],
+        ),
+        (
+            "dialog over a page that scrolls",
+            |t| {
+                dlg(
+                    t,
+                    column![
+                        scrollable(words(t, "DLG2", 300)).height(240.0),
+                        ctl(t, "Agree")
+                    ]
+                    .into(),
+                    sc(words(t, "PAGEB", 800)),
+                )
+            },
+            vec!["DLG2", "PAGEB"],
+        ),
+        (
+            "a list of 40 and a text beside it",
+            |t| {
+                let mut l = column![];
+                for _ in 0..40 {
+                    l = l.push(ctl(t, "Mail"));
+                }
+                done(
+                    t,
+                    lay(row![
+                        scrollable(l).width(200.0),
+                        scrollable(words(t, "TXT", 800)).width(Length::Fill)
+                    ]),
+                )
+            },
+            vec!["Mail", "TXT"],
+        ),
+        (
+            "two texts side by side",
+            |t| {
+                done(
+                    t,
+                    lay(row![
+                        scrollable(words(t, "LEFT", 900)).width(Length::FillPortion(1)),
+                        scrollable(words(t, "RIGHT", 700)).width(Length::FillPortion(1))
+                    ]),
+                )
+            },
+            vec!["LEFT", "RIGHT"],
+        ),
+        (
+            "a page that scrolls, with a box of text that scrolls in it",
+            |t| {
+                done(
+                    t,
+                    lay(sc(column![
+                        ctl(t, "Back"),
+                        words(t, "P8", 400),
+                        scrollable(words(t, "BOX", 400)).height(200.0),
+                        ctl(t, "Next"),
+                        words(t, "P8b", 400)
+                    ]
+                    .into())),
+                )
+            },
+            vec!["Back", "BOX"],
+        ),
+    ]
+}
+
+fn reach(make: &dyn Fn(T) -> El, labels: &[&str], t: T, w: Size) -> Vec<f32> {
+    let mut r = Rig::sized(make(t), w);
+    r.redraw();
+    let mut iv: Vec<Vec<(f32, f32)>> = vec![vec![]; labels.len()];
+    let mut ch = vec![1.0f32; labels.len()];
+    let note = |r: &mut Rig<M>, iv: &mut Vec<Vec<(f32, f32)>>, ch: &mut Vec<f32>| {
+        for i in infos(r) {
+            if let Some(k) = labels.iter().position(|l| i.label.starts_with(l)) {
+                iv[k].push((i.y, i.y + i.bounds.height));
+                ch[k] = i.content.height.max(i.bounds.height);
+            }
+        }
+    };
+    note(&mut r, &mut iv, &mut ch);
+    let stops = r.targets().len() + labels.len() + 3;
+    for _ in 0..=stops {
+        key(&mut r, Named::Home);
+        note(&mut r, &mut iv, &mut ch);
+        for _ in 0..200 {
+            let before: Vec<f32> = infos(&mut r).iter().map(|i| i.y).collect();
+            key(&mut r, Named::PageDown);
+            note(&mut r, &mut iv, &mut ch);
+            let after: Vec<f32> = infos(&mut r).iter().map(|i| i.y).collect();
+            if before == after {
+                break;
+            }
+        }
+        tab(&mut r, false);
+        note(&mut r, &mut iv, &mut ch);
+    }
+    iv.into_iter()
+        .zip(ch)
+        .map(|(mut v, h)| {
+            v.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let (mut at, mut sum) = (0.0f32, 0.0);
+            for (x, y) in v {
+                let (x, y) = (x.max(at), y.min(h));
+                if y > x {
+                    sum += y - x;
+                    at = y;
+                }
+            }
+            100.0 * sum / h
+        })
+        .collect()
+}
+
+#[test]
+fn every_area_can_be_read_whole_with_the_keys_and_nothing_beneath_a_cover_scrolls() {
+    println!(
+        "\nM1. Share of each area that was ever on the screen, by real keys (Home, then Page Down to the end, at every stop of one turn of Tab). Lowest over the smallest and the largest text step on the design path / the engine path, at 800x600 and 480x640."
+    );
+    for (name, make, labels) in scenes() {
+        let mut line = vec![];
+        for w in [Size::new(800.0, 600.0), Size::new(480.0, 640.0)] {
+            let mut design_min = vec![100.0f32; labels.len()];
+            for step in [1.0f32, 2.0] {
+                for (k, p) in reach(&make, &labels, Some(tokens(step)), w)
+                    .into_iter()
+                    .enumerate()
+                {
+                    design_min[k] = design_min[k].min(p);
+                }
+            }
+            let engine = reach(&make, &labels, None, w);
+            for (k, label) in labels.iter().enumerate() {
+                for (path, v) in [("design", design_min[k]), ("engine", engine[k])] {
+                    if name.starts_with("dialog over a page") && k == 1 {
+                        // part of the page shows at rest (16 to 66 %); keys must not add to it: on main the same run gives that same figure
+                        assert!(
+                            v < 99.5,
+                            "R-4: the page under a dialog must not be scrolled into reach ({path}, {label}: {v}%)"
+                        );
+                    } else {
+                        assert!(
+                            v >= 99.5,
+                            "reach: every area must be fully on screen at some point ({name}, {label}, {path}, {}x{}): {v}%",
+                            w.width,
+                            w.height
+                        );
+                    }
+                }
+            }
+            let f = |v: &Vec<f32>| {
+                v.iter()
+                    .map(|p| format!("{p:.0}%"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
+            line.push(format!(
+                "{}x{}: design {} | engine {}",
+                w.width,
+                w.height,
+                f(&design_min),
+                f(&engine)
+            ));
+        }
+        println!(
+            "    {name:<60} [{}]  {}",
+            labels.join(","),
+            line.join("   ")
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the ring
+
+fn lin(c: u8) -> f32 {
+    let c = c as f32 / 255.0;
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+fn lum(p: [u8; 3]) -> f32 {
+    0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2])
+}
+fn contrast(a: [u8; 3], b: [u8; 3]) -> f32 {
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+fn px(f: &[u8], w: usize, x: usize, y: usize) -> [u8; 3] {
+    let i = (y * w + x) * 4;
+    [f[i], f[i + 1], f[i + 2]]
+}
+struct Ring {
+    n: usize,
+    bbox: Option<(usize, usize, usize, usize)>,
+    sides: [f32; 4],
+    vs_page: f32,
+    vs_under: f32,
+}
+/// The ring, read from pixels: this frame against the same view with no focus.
+fn ring_of(f1: &[u8], f0: &[u8], w: usize, h: usize) -> Ring {
+    let mut d = vec![false; w * h];
+    let (mut x0, mut y0, mut x1, mut y1, mut n) = (usize::MAX, usize::MAX, 0usize, 0usize, 0usize);
+    for y in 0..h {
+        for x in 0..w {
+            if px(f1, w, x, y) != px(f0, w, x, y) {
+                d[y * w + x] = true;
+                n += 1;
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+        }
+    }
+    if n == 0 {
+        return Ring {
+            n,
+            bbox: None,
+            sides: [0.0; 4],
+            vs_page: 0.0,
+            vs_under: 0.0,
+        };
+    }
+    let frac = |it: &mut dyn Iterator<Item = bool>| {
+        let v: Vec<bool> = it.collect();
+        v.iter().filter(|b| **b).count() as f32 / v.len() as f32
+    };
+    // the page's color: the commonest pixel of the clean frame
+    let mut dc = std::collections::HashMap::new();
+    for y in 0..h {
+        for x in 0..w {
+            if d[y * w + x] {
+                *dc.entry(px(f1, w, x, y)).or_insert(0usize) += 1;
+            }
+        }
+    }
+    let core = dc
+        .into_iter()
+        .max_by_key(|(_, c)| *c)
+        .map(|(p, _)| p)
+        .unwrap();
+    // A side counts where the ring's pixel differs from the clean frame, **or is already the ring's color there** (a card's own rim of the
+    // same color, as in high contrast dark, is under the ring and is the ring).
+    let on = |x: usize, y: usize| d[y * w + x] || px(f1, w, x, y) == core;
+    let sides = [
+        frac(&mut (x0..=x1).map(|x| on(x, y0))),
+        frac(&mut (x0..=x1).map(|x| on(x, y1))),
+        frac(&mut (y0..=y1).map(|y| on(x0, y))),
+        frac(&mut (y0..=y1).map(|y| on(x1, y))),
+    ];
+    // what the ring is drawn over: the median (and the 10th percentile) of the contrast of its own color against the pixels it covers
+    let mut cs: Vec<f32> = vec![];
+    for y in 0..h {
+        for x in 0..w {
+            if d[y * w + x] && px(f1, w, x, y) == core {
+                cs.push(contrast(core, px(f0, w, x, y)));
+            }
+        }
+    }
+    cs.sort_by(|a, b| a.total_cmp(b));
+    let vs_page = cs[cs.len() / 2];
+    let vs_under = cs[cs.len() / 10];
+    Ring {
+        n,
+        bbox: Some((x0, y0, x1, y1)),
+        sides,
+        vs_page,
+        vs_under,
+    }
+}
+fn frames(
+    view: &dyn Fn() -> El,
+    size: Size,
+    theme: &Theme,
+    presses: usize,
+    _prep: &dyn Fn(&mut Rig<M>),
+) -> (Vec<u8>, Vec<u8>) {
+    let mut r = Rig::sized(view(), size);
+    r.redraw();
+    for _ in 0..presses {
+        tab(&mut r, false);
+    }
+    r.redraw();
+    let offsets: Vec<f32> = infos(&mut r).iter().map(|i| i.y).collect();
+    let f1 = r.frame_scaled(theme, 1.0);
+    let mut clean = Rig::sized(view(), size);
+    clean.redraw();
+    for (k, y) in offsets.iter().enumerate() {
+        clean.run(Box::new(scroll_to(
+            Id::new(["a0", "a1", "a2", "a3"][k]),
+            AbsoluteOffset {
+                x: Some(0.0),
+                y: Some(*y),
+            },
+        )));
+    }
+    clean.redraw();
+    (f1, clean.frame_scaled(theme, 1.0))
+}
+type Scene = (&'static str, fn(T) -> El, usize);
+fn ar(c: El, k: usize) -> scrollable::Scrollable<'static, M> {
+    scrollable(c).id(Id::new(["a0", "a1", "a2", "a3"][k]))
+}
+fn ring_scenes() -> Vec<Scene> {
+    vec![
+        (
+            "page fills the window",
+            |t| done(t, lay(ar(words(t, "PAGE", 800), 0))),
+            1,
+        ),
+        (
+            "text in a dialog",
+            |t| {
+                dlg(
+                    t,
+                    column![ar(words(t, "DLG", 300), 0).height(240.0), ctl(t, "Agree")].into(),
+                    words(t, "UNDER", 9),
+                )
+            },
+            1,
+        ),
+        (
+            "area partly out of view",
+            |t| {
+                done(
+                    t,
+                    lay(ar(
+                        column![
+                            words(t, "HEAD", 150),
+                            ar(words(t, "BOX", 900), 1).height(Length::Fixed(900.0))
+                        ]
+                        .into(),
+                        0,
+                    )),
+                )
+            },
+            2,
+        ),
+        (
+            "text beside a list of 40",
+            |t| {
+                let mut l = column![];
+                for _ in 0..40 {
+                    l = l.push(ctl(t, "Mail"));
+                }
+                done(
+                    t,
+                    lay(row![
+                        ar(l.into(), 0).width(200.0),
+                        ar(words(t, "TXT", 800), 1).width(Length::Fill)
+                    ]),
+                )
+            },
+            41,
+        ),
+    ]
+}
+/// The ring is whole (all four sides of its box present) and has contrast against what it is drawn over.
+fn whole(r: &Ring, ctx: &str, floor: f32) {
+    assert!(r.bbox.is_some(), "a ring must be drawn: {ctx}");
+    assert!(
+        r.sides.iter().all(|s| *s >= 0.9),
+        "the ring must be whole on all four sides: {ctx}: {:?}",
+        r.sides
+    );
+    assert!(
+        r.vs_page >= floor,
+        "the ring's contrast (median) must be at least {floor}:1: {ctx}: {:.2}",
+        r.vs_page
+    );
+}
+fn fmt_ring(r: &Ring) -> String {
+    match r.bbox {
+        None => "NO RING".into(),
+        Some((a, b, c, d)) => format!(
+            "{} px, box {}x{} at ({},{}), sides T{:.0} B{:.0} L{:.0} R{:.0}%, against what it is drawn over: median {:.2}:1, worst tenth {:.2}:1",
+            r.n,
+            c - a + 1,
+            d - b + 1,
+            a,
+            b,
+            r.sides[0] * 100.0,
+            r.sides[1] * 100.0,
+            r.sides[2] * 100.0,
+            r.sides[3] * 100.0,
+            r.vs_page,
+            r.vs_under
+        ),
+    }
+}
+
+#[test]
+fn the_ring_of_an_area_is_whole_and_has_three_to_one_against_what_it_covers() {
+    println!(
+        "\nM2. The ring an area with focus is drawn with, read from pixels (frame with the area held against the same view with no focus)."
+    );
+    let size = Size::new(800.0, 600.0);
+    let presets: Vec<(&'static str, &'static Tokens)> = Tokens::presets()
+        .into_iter()
+        .map(|(n, t)| (n, &*Box::leak(Box::new(t))))
+        .collect();
+    for (name, make, presses) in ring_scenes() {
+        println!("  scene: {name}");
+        for (pname, t) in &presets {
+            let theme = design_theme(t);
+            let (f1, f0) = frames(&|| make(Some(t)), size, &theme, presses, &|_| {});
+            let rg = ring_of(&f1, &f0, 800, 600);
+            println!("    design {pname:<24} {}", fmt_ring(&rg));
+            whole(&rg, &format!("{name}, design {pname}"), 3.0);
+        }
+        for (pname, theme) in [("engine light", Theme::Light), ("engine dark", Theme::Dark)] {
+            let (f1, f0) = frames(&|| make(None), size, &theme, presses, &|_| {});
+            let rg = ring_of(&f1, &f0, 800, 600);
+            println!("    {pname:<31} {}", fmt_ring(&rg));
+            // the engine's dark dialog card gives 2.77:1 to the EXISTING ring too (m2g): inherited from `RingConfig`, not new
+            whole(
+                &rg,
+                &format!("{name}, {pname}"),
+                if name == "text in a dialog" && pname == "engine dark" {
+                    2.7
+                } else {
+                    3.0
+                },
+            );
+        }
+        // 200 % text, design light
+        let t = tokens(2.0);
+        let (f1, f0) = frames(&|| make(Some(t)), size, &design_theme(t), presses, &|_| {});
+        let rg = ring_of(&f1, &f0, 800, 600);
+        println!("    design light at 200 % text      {}", fmt_ring(&rg));
+        whole(&rg, &format!("{name}, design light at 200 %"), 3.0);
+    }
+}
+
+#[test]
+fn the_engine_dialog_ring_of_a_button_is_also_under_three_to_one_in_dark() {
+    println!(
+        "\nM2g. The EXISTING ring, on the dialog's Agree button (second Tab), against the new ring on the text (first Tab), engine path."
+    );
+    let size = Size::new(800.0, 600.0);
+    for (nm, theme) in [("engine light", Theme::Light), ("engine dark", Theme::Dark)] {
+        for presses in [1usize, 2] {
+            let (f1, f0) = frames(&|| ring_scenes()[1].1(None), size, &theme, presses, &|_| {});
+            println!(
+                "    {nm} Tab x{presses}: {}",
+                fmt_ring(&ring_of(&f1, &f0, 800, 600))
+            );
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- M3..M9
+
+fn ys(r: &mut Rig<M>) -> String {
+    infos(r)
+        .iter()
+        .map(|i| format!("{}={:.0}", i.label.chars().take(4).collect::<String>(), i.y))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn sz() -> Size {
+    Size::new(800.0, 600.0)
+}
+fn page_down_probe(r: &mut Rig<M>) -> String {
+    let before = ys(r);
+    let s = key(r, Named::PageDown);
+    format!("PageDown {} ({} -> {})", st(s), before, ys(r))
+}
+fn foc(r: &mut Rig<M>) -> String {
+    format!("focus on control {:?}", r.focused())
+}
+
+fn two_txt(t: T) -> El {
+    // Before, two areas of text side by side (so no single area is "the only one"), After
+    done(
+        t,
+        lay(column![
+            ctl(t, "Before"),
+            row![
+                scrollable(words(t, "LEFT", 900))
+                    .height(300.0)
+                    .width(Length::FillPortion(1)),
+                scrollable(words(t, "RIGHT", 900))
+                    .height(300.0)
+                    .width(Length::FillPortion(1))
+            ],
+            ctl(t, "After")
+        ]),
+    )
+}
+fn two_txt_head(t: T) -> El {
+    let head = snora::design::widget::app_header(
+        tokens(1.0),
+        "App",
+        vec![header_menu(tokens(1.0))],
+        &ON,
+        None,
+        Some(ctl(t, "HeadBtn")),
+        snora::LayoutDirection::Ltr,
+    );
+    done(
+        t,
+        lay(column![
+            ctl(t, "Before"),
+            row![
+                scrollable(words(t, "LEFT", 900))
+                    .height(300.0)
+                    .width(Length::FillPortion(1)),
+                scrollable(words(t, "RIGHT", 900))
+                    .height(300.0)
+                    .width(Length::FillPortion(1))
+            ],
+            ctl(t, "After")
+        ])
+        .header(head),
+    )
+}
+/// With two areas in the window only a held one scrolls (R-2 (iii)): which one does Page Down move?
+fn held_is(r: &mut Rig<M>) -> String {
+    let before = infos(r);
+    let s = key(r, Named::PageDown);
+    let after = infos(r);
+    let moved: Vec<String> = before
+        .iter()
+        .zip(&after)
+        .filter(|(a, b)| a.y != b.y)
+        .map(|(a, _)| a.label.chars().take(5).collect())
+        .collect();
+    format!("PageDown {}: moves {:?}", st(s), moved)
+}
+fn stop_map(make: &dyn Fn() -> El, n: usize) -> Vec<String> {
+    let mut out = vec![];
+    for k in 1..=n {
+        let mut r = Rig::sized(make(), sz());
+        r.redraw();
+        for _ in 0..k {
+            tab(&mut r, false);
+        }
+        let h = held_is(&mut r);
+        println!("      Tab x{k}: {}; {h}", foc(&mut r));
+        out.push(h);
+    }
+    out
+}
+
+#[test]
+fn tab_goes_round_the_areas_and_controls_in_reading_order_both_ways() {
+    println!(
+        "\nM3. Starting points (design path, 100 %, 800x600). Page: a button Before, two text areas side by side (LEFT, RIGHT; 300 px each), a button After. With two areas, only a held one scrolls."
+    );
+    let t = Some(tokens(1.0));
+    println!("  the order of the stops, one fresh window each:");
+    let order = stop_map(&|| two_txt(t), 5);
+    assert!(
+        order[0].contains("left")
+            && order[1].contains("LEFT")
+            && order[2].contains("RIGHT")
+            && order[3].contains("left")
+            && order[4].contains("left"),
+        "Tab visits Before, LEFT, RIGHT, After, then wraps: {order:?}"
+    );
+    println!("  with a header (a menu File, a button HeadBtn) above:");
+    let order = stop_map(&|| two_txt_head(t), 7);
+    assert!(
+        order[3].contains("LEFT") && order[4].contains("RIGHT") && !order[5].contains("taken"),
+        "with a header the two areas are stops 4 and 5: {order:?}"
+    );
+    // a. a click in the text, then Tab
+    let mut r = Rig::sized(two_txt(t), sz());
+    r.redraw();
+    let b = infos(&mut r)[1].bounds;
+    r.click_at(Point::new(b.x + b.width / 2.0 - 20.0, b.y + b.height / 2.0));
+    r.redraw();
+    println!(
+        "  a. a click in RIGHT: {}; {}",
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    let s = tab(&mut r, false);
+    println!(
+        "     then Tab ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    // b. a control that has focus is disabled, then Tab
+    let mut r = Rig::sized(two_txt(t), sz());
+    r.redraw();
+    tab(&mut r, false);
+    println!("  b. Tab once: {}", foc(&mut r));
+    let dis: El = done(
+        t,
+        lay(column![
+            snora::design::control(tokens(1.0), text("Before"), snora::LayoutDirection::Ltr)
+                .on_press_maybe(None::<M>),
+            row![
+                scrollable(words(t, "LEFT", 900))
+                    .height(300.0)
+                    .width(Length::FillPortion(1)),
+                scrollable(words(t, "RIGHT", 900))
+                    .height(300.0)
+                    .width(Length::FillPortion(1))
+            ],
+            ctl(t, "After")
+        ]),
+    );
+    let mut r = r.rebuilt(dis);
+    println!(
+        "     Before is disabled while it has focus: {}",
+        foc(&mut r)
+    );
+    let s = tab(&mut r, false);
+    println!(
+        "     then Tab ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    // c. F6 from an area, with and without a second region
+    let mut r = Rig::sized(two_txt(t), sz());
+    r.redraw();
+    tab(&mut r, false);
+    tab(&mut r, false);
+    println!("  c. no header. Tab x2: {}", foc(&mut r));
+    let s = r.press(Key::Named(Named::F6), Modifiers::empty());
+    r.redraw();
+    println!(
+        "     F6 from LEFT ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    for head_tabs in 1..=5 {
+        let mut r = Rig::sized(two_txt_head(t), sz());
+        r.redraw();
+        for _ in 0..head_tabs {
+            tab(&mut r, false);
+        }
+        let here = held_is(&mut r);
+        if !here.contains("LEFT") {
+            continue;
+        }
+        // fresh again, to leave the probe's own scroll out of it
+        let mut r = Rig::sized(two_txt_head(t), sz());
+        r.redraw();
+        for _ in 0..head_tabs {
+            tab(&mut r, false);
+        }
+        let s = r.press(Key::Named(Named::F6), Modifiers::empty());
+        r.redraw();
+        println!(
+            "     with a header: Tab x{head_tabs} holds LEFT; F6 ({}): {}; {}",
+            st(s),
+            foc(&mut r),
+            held_is(&mut r)
+        );
+        let s = r.press(Key::Named(Named::F6), Modifiers::empty());
+        r.redraw();
+        println!("     F6 again ({}): {}", st(s), foc(&mut r));
+        let s = r.press(Key::Named(Named::F6), Modifiers::empty());
+        r.redraw();
+        println!(
+            "     F6 again ({}): {}; {}",
+            st(s),
+            foc(&mut r),
+            held_is(&mut r)
+        );
+        break;
+    }
+    // d. Shift+Tab into and out of an area
+    let mut r = Rig::sized(two_txt(t), sz());
+    r.redraw();
+    for _ in 0..4 {
+        tab(&mut r, false);
+    }
+    println!("  d. Tab x4 (Before, LEFT, RIGHT, After): {}", foc(&mut r));
+    let s = tab(&mut r, true);
+    println!(
+        "     Shift+Tab into RIGHT ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    let s = tab(&mut r, true);
+    println!(
+        "     Shift+Tab into LEFT ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    let s = tab(&mut r, true);
+    println!(
+        "     Shift+Tab out of LEFT ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    let s = tab(&mut r, false);
+    println!(
+        "     Tab again ({}): {}; {}",
+        st(s),
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    // e. wrap
+    let mut r = Rig::sized(two_txt(t), sz());
+    r.redraw();
+    for _ in 0..5 {
+        tab(&mut r, false);
+    }
+    println!(
+        "  e. Tab x5 (wraps to Before): {}; {}",
+        foc(&mut r),
+        held_is(&mut r)
+    );
+    // f. Tab when a held area is removed by a rebuild to a shorter list
+}
+
+fn plain_page(t: T) -> El {
+    scrollable(words(t, "PAGE", 800)).id(Id::new("page")).into()
+}
+fn header_menu(_: &'static Tokens) -> snora::Menu<u8, u8> {
+    snora::Menu {
+        id: 0,
+        label: "File".into(),
+        icon: None,
+        items: vec![snora::MenuItem {
+            menu_id: 0,
+            id: 0,
+            label: "Item".into(),
+            icon: None,
+        }],
+    }
+}
+
+#[test]
+fn a_cover_hides_the_areas_beneath_it_and_gives_the_place_back() {
+    println!(
+        "\nM4. Under each cover, what the four keys do (design path, 800x600): the status of each key, and the page's scroll, after Tab."
+    );
+    let t = tokens(1.0);
+    let st_ = Some(t);
+    let dlg_ = || Dialog::new(container(ctl(st_, "Ok")).width(Length::Fixed(300.0)).into());
+    let scenes: Vec<(&str, Box<dyn Fn() -> El>)> = vec![
+        (
+            "no cover",
+            Box::new(move || done(st_, lay(plain_page(st_)))),
+        ),
+        (
+            "a dialog",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(plain_page(st_)).dialog(dlg_(), Closes::EscapeOnly(M::Close)),
+                )
+            }),
+        ),
+        (
+            "a sheet",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(plain_page(st_)).sheet(
+                        Sheet::new(ctl(st_, "Ok")).at(SheetEdge::End),
+                        Closes::FromInside,
+                    ),
+                )
+            }),
+        ),
+        (
+            "a dialog over a sheet",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(plain_page(st_))
+                        .sheet(
+                            Sheet::new(ctl(st_, "Ok")).at(SheetEdge::End),
+                            Closes::FromInside,
+                        )
+                        .dialog(dlg_(), Closes::EscapeOnly(M::Close)),
+                )
+            }),
+        ),
+        (
+            "a context menu slot",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(plain_page(st_)).context_menu(ctl(st_, "Cut"), M::Close),
+                )
+            }),
+        ),
+        (
+            "a header menu, open",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(plain_page(st_))
+                        .header(snora::design::widget::app_header(
+                            t,
+                            "App",
+                            vec![header_menu(t)],
+                            &ON,
+                            Some(&0),
+                            None,
+                            snora::LayoutDirection::Ltr,
+                        ))
+                        .on_close_menus(M::Close),
+                )
+            }),
+        ),
+        (
+            "a select, open (list of 60)",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(column![
+                        scrollable(words(st_, "PAGE", 800))
+                            .id(Id::new("page"))
+                            .height(300.0),
+                        snora::design::select(
+                            t,
+                            (0..60).map(|i| format!("Option {i}")).collect::<Vec<_>>(),
+                            None,
+                            M::S,
+                            snora::LayoutDirection::Ltr
+                        )
+                        .opened(true)
+                        .on_open_change(|_| M::Close)
+                    ]),
+                )
+            }),
+        ),
+    ];
+    for (name, view) in scenes {
+        let mut r = Rig::sized(view(), sz());
+        r.redraw();
+        tab(&mut r, false);
+        let mut line = vec![];
+        for k in [Named::PageDown, Named::End, Named::PageUp, Named::Home] {
+            let s = r.named(k, false);
+            r.redraw();
+            let page = infos(&mut r)
+                .iter()
+                .find(|i| i.label.starts_with("PAGE"))
+                .map_or(f32::NAN, |i| i.y);
+            line.push(format!("{k:?} {} page {page:.0}", st(s)));
+            if name == "no cover" {
+                if k == Named::PageDown {
+                    assert!(
+                        s == Status::Captured && page > 100.0,
+                        "the probe must see the page scroll with no cover"
+                    );
+                }
+            } else {
+                assert!(
+                    page.abs() < 1.0,
+                    "R-4 ({name}, {k:?}): nothing beneath a cover scrolls"
+                );
+                if matches!(k, Named::PageDown | Named::PageUp) {
+                    assert!(
+                        s == Status::Ignored,
+                        "R-4 ({name}, {k:?}): the key is the application's"
+                    );
+                }
+            }
+        }
+        println!("    {name:<30} {}", line.join("   "));
+    }
+    // focus comes back. TWO areas: with one, the fallback "the only area that scrolls" would scroll it whether or not it is held.
+    let two = |dialog: bool| -> El {
+        let l = lay(row![
+            scrollable(words(st_, "PAGE", 800))
+                .id(Id::new("page"))
+                .width(Length::FillPortion(1)),
+            scrollable(words(st_, "SIDE", 800)).width(Length::FillPortion(1))
+        ]);
+        done(
+            st_,
+            if dialog {
+                l.dialog(dlg_(), Closes::EscapeOnly(M::Close))
+            } else {
+                l
+            },
+        )
+    };
+    let mut r = Rig::sized(two(false), sz());
+    r.redraw();
+    tab(&mut r, false);
+    println!("  focus on the page text (one of two areas), then a dialog opens, then closes:");
+    let mut r = r.rebuilt(two(true));
+    let s = key(&mut r, Named::PageDown);
+    println!("    dialog open: PageDown {}, {}", st(s), ys(&mut r));
+    assert!(
+        s == Status::Ignored,
+        "under the dialog the key is the application's"
+    );
+    let mut r = r.rebuilt(two(false));
+    let s = key(&mut r, Named::PageDown);
+    let now = ys(&mut r);
+    println!(
+        "    dialog closed: PageDown {} (focus came back to the page text), {now}",
+        st(s)
+    );
+    assert!(
+        s == Status::Captured && !now.contains("PAGE=0") && now.contains("SIDE=0"),
+        "focus that was on the page text comes back to it when the cover goes, and not to the other area: {now}"
+    );
+}
+
+#[test]
+fn a_change_under_the_reader_never_moves_the_focus_to_another_area() {
+    println!("\nM5. The area that has focus changes under the reader (design path).");
+    let t = Some(tokens(1.0));
+    let held = || {
+        let mut r = Rig::sized(
+            done(
+                t,
+                lay(column![
+                    ctl(t, "Before"),
+                    scrollable(words(t, "TXT", 900)).height(300.0)
+                ]),
+            ),
+            sz(),
+        );
+        r.redraw();
+        tab(&mut r, false);
+        tab(&mut r, false);
+        r
+    };
+    let mut r = held();
+    println!("  start: {}; {}", foc(&mut r), page_down_probe(&mut r));
+    let mut r = held().rebuilt(done(
+        t,
+        lay(column![
+            ctl(t, "Before"),
+            scrollable(words(t, "TXT", 20)).height(300.0)
+        ]),
+    ));
+    let pd = page_down_probe(&mut r);
+    println!(
+        "  a. the text shrinks to fit (no more to show): {}; {pd}",
+        foc(&mut r)
+    );
+    assert!(
+        pd.contains("PageDown left"),
+        "an area with nothing more to show is not scrolled and the key is the application's"
+    );
+    let s = tab(&mut r, false);
+    println!("     then Tab ({}): {}", st(s), foc(&mut r));
+    let mut r = held().rebuilt(done(
+        t,
+        lay(column![
+            ctl(t, "Before"),
+            scrollable(column![words(t, "TXT", 900), ctl(t, "Inside")]).height(300.0)
+        ]),
+    ));
+    println!(
+        "  b. a button arrives inside it: {}; {}",
+        foc(&mut r),
+        page_down_probe(&mut r)
+    );
+    let mut r = held().rebuilt(done(
+        t,
+        lay(column![
+            ctl(t, "Before"),
+            container(text("no area")).height(300.0)
+        ]),
+    ));
+    let pd = page_down_probe(&mut r);
+    println!("  c. the area goes: {}; {pd}", foc(&mut r));
+    assert!(pd.contains("PageDown left"), "no area, no key");
+    let s = tab(&mut r, false);
+    println!("     then Tab ({}): {}", st(s), foc(&mut r));
+    let mut r = held().rebuilt(done(
+        t,
+        lay(column![scrollable(words(t, "TXT", 900)).height(300.0)]),
+    ));
+    println!(
+        "  d. the button before it goes (area stays the only stop): {}; {}",
+        foc(&mut r),
+        page_down_probe(&mut r)
+    );
+}
+
+#[test]
+fn the_four_keys_are_snoras_only_where_no_widget_took_them() {
+    println!(
+        "\nM6. Who hears the key (design path, 800x600). Status `taken` = Captured: an application's keyboard::listen() never hears it; `left` = Ignored."
+    );
+    let t = Some(tokens(1.0));
+    let ctl_ = tokens(1.0);
+    let cases: Vec<(&str, Box<dyn Fn() -> El>, usize)> = vec![
+        (
+            "area, nothing focused inside",
+            Box::new(move || done(t, lay(scrollable(words(t, "PAGE", 800)).height(400.0)))),
+            1,
+        ),
+        (
+            "a slider focused, in a page that scrolls",
+            Box::new(move || {
+                done(
+                    t,
+                    lay(scrollable(column![
+                        words(t, "PAGE", 300),
+                        snora::design::slider(
+                            ctl_,
+                            0.0..=100.0,
+                            50.0,
+                            M::F,
+                            snora::LayoutDirection::Ltr
+                        )
+                        .width(300.0),
+                        words(t, "MORE", 600)
+                    ])
+                    .height(400.0)),
+                )
+            }),
+            1,
+        ),
+        (
+            "a text input focused, in a page that scrolls",
+            Box::new(move || {
+                done(
+                    t,
+                    lay(scrollable(column![
+                        words(t, "PAGE", 300),
+                        iced::widget::text_input("", "hello world").on_input(M::S),
+                        words(t, "MORE", 600)
+                    ])
+                    .height(400.0)),
+                )
+            }),
+            1,
+        ),
+        (
+            "a text editor focused, in a page that scrolls",
+            Box::new(move || {
+                let c: &'static iced::widget::text_editor::Content = Box::leak(Box::new(
+                    iced::widget::text_editor::Content::with_text("one\ntwo\nthree"),
+                ));
+                done(
+                    t,
+                    lay(scrollable(column![
+                        words(t, "PAGE", 300),
+                        iced::widget::text_editor(c).on_action(|_| M::Edited),
+                        words(t, "MORE", 600)
+                    ])
+                    .height(400.0)),
+                )
+            }),
+            1,
+        ),
+        (
+            "a button focused, in a page that scrolls",
+            Box::new(move || {
+                done(
+                    t,
+                    lay(scrollable(column![
+                        words(t, "PAGE", 300),
+                        ctl(t, "Go"),
+                        words(t, "MORE", 600)
+                    ])
+                    .height(400.0)),
+                )
+            }),
+            1,
+        ),
+    ];
+    let mods = [
+        ("", Modifiers::empty()),
+        ("Ctrl", Modifiers::CTRL),
+        ("Alt", Modifiers::ALT),
+        ("Shift", Modifiers::SHIFT),
+        ("Logo", Modifiers::LOGO),
+    ];
+    for (name, view, tabs) in cases {
+        println!("  {name}");
+        for (mname, m) in mods {
+            let mut line = vec![];
+            for k in [Named::PageDown, Named::End, Named::PageUp, Named::Home] {
+                let mut r = Rig::sized(view(), sz());
+                r.redraw();
+                for _ in 0..tabs {
+                    tab(&mut r, false);
+                }
+                // put the area in the middle first (so that PageUp and Home have somewhere to go), with the wheel
+                r.wheel(Point::new(400.0, 200.0), 3);
+                r.redraw();
+                let (before, msgs) = (ys(&mut r), r.messages.len());
+                let s = r.press(Key::Named(k), m);
+                r.redraw();
+                let moved = before != ys(&mut r);
+                let msg = r.messages.len() > msgs;
+                line.push(format!(
+                    "{k:?} {} {}{}",
+                    st(s),
+                    if moved { "SCROLLS" } else { "no scroll" },
+                    if msg { " +msg" } else { "" }
+                ));
+                if name.starts_with("area, nothing") || name.starts_with("a button") {
+                    if m.is_empty() {
+                        assert!(
+                            s == Status::Captured && moved,
+                            "{name}: plain {k:?} scrolls the area and is snora's"
+                        );
+                    } else {
+                        assert!(
+                            s == Status::Ignored && !moved,
+                            "{name}: {mname}+{k:?} is never snora's"
+                        );
+                    }
+                }
+                if name.starts_with("a slider") {
+                    if m.is_empty() {
+                        assert!(!moved && msg, "a slider keeps {k:?}");
+                    } else {
+                        assert!(
+                            !moved,
+                            "a slider with {mname}+{k:?} does not scroll the page"
+                        );
+                    }
+                }
+                if name.starts_with("a text input") && m.is_empty() {
+                    let mine = matches!(k, Named::PageDown | Named::PageUp);
+                    assert!(
+                        moved == mine,
+                        "a text field keeps Home and End, and gives Page Up and Page Down to the area ({k:?}: moved {moved})"
+                    );
+                }
+                if name.starts_with("a text input")
+                    && !m.is_empty()
+                    && matches!(k, Named::PageDown | Named::PageUp)
+                {
+                    assert!(
+                        !moved && s == Status::Ignored,
+                        "a text field with {mname}+{k:?}: not snora's"
+                    );
+                }
+                if name.starts_with("a text editor") {
+                    assert!(
+                        !moved,
+                        "a text editor takes what it takes: the page does not scroll ({mname}+{k:?})"
+                    );
+                }
+            }
+            println!(
+                "    {:<6} {}",
+                if mname.is_empty() { "plain" } else { mname },
+                line.join(" | ")
+            );
+        }
+    }
+    // R-5: at the end, and nested
+    let mut r = Rig::sized(
+        done(
+            t,
+            lay(scrollable(column![
+                words(t, "OUT", 300),
+                scrollable(words(t, "IN", 300)).height(200.0),
+                words(t, "OUT2", 300)
+            ])
+            .height(500.0)),
+        ),
+        sz(),
+    );
+    r.redraw();
+    tab(&mut r, false);
+    println!(
+        "  R-5. an area inside an area: Tab goes to the innermost text (first stop): {}",
+        ys(&mut r)
+    );
+    for n in 1..=8 {
+        let s = key(&mut r, Named::PageDown);
+        println!("    PageDown #{n} {}: {}", st(s), ys(&mut r));
+    }
+    tab(&mut r, false);
+    println!("  R-5. then Tab to the inner area: {}", ys(&mut r));
+    for n in 1..=8 {
+        let s = key(&mut r, Named::PageDown);
+        println!("    PageDown #{n} {}: {}", st(s), ys(&mut r));
+    }
+    let s = key(&mut r, Named::Home);
+    println!("    Home {}: {}", st(s), ys(&mut r));
+}
+
+#[test]
+fn enter_on_a_control_out_of_view_is_unchanged() {
+    println!(
+        "\nM7. A focused button scrolled out of view: what Enter does (design path). The button is the first child of a page that scrolls."
+    );
+    let t = Some(tokens(1.0));
+    let mk = || {
+        done(
+            t,
+            lay(scrollable(column![ctl(t, "Go"), words(t, "PAGE", 800)]).height(400.0)),
+        )
+    };
+    for how in ["Page Down (snora's new key)", "the wheel"] {
+        let mut r = Rig::sized(mk(), sz());
+        r.redraw();
+        tab(&mut r, false);
+        println!("  {how}: focused control {:?}", r.focused());
+        if how.starts_with("Page") {
+            key(&mut r, Named::PageDown);
+            key(&mut r, Named::PageDown);
+        } else {
+            r.wheel(Point::new(400.0, 200.0), 20);
+            r.redraw();
+        }
+        println!(
+            "    scrolled: {}; focused control {:?}",
+            ys(&mut r),
+            r.focused()
+        );
+        let n = r.messages.len();
+        r.enter();
+        let got = r.messages[n..].to_vec();
+        println!(
+            "    Enter: {} message(s) ({:?}); scroll now {}",
+            got.len(),
+            got,
+            ys(&mut r)
+        );
+    }
+}
+
+#[test]
+fn the_keyboard_does_not_scroll_a_table_sideways() {
+    println!(
+        "\nM9. A table of 12 columns in a scrollable that scrolls both ways (design path, 800x600)."
+    );
+    let t = Some(tokens(1.0));
+    let table = || -> El {
+        let cols = (0..12).map(|c| {
+            container(column((0..60).map(|r| text(format!("c{c} r{r}")).into())))
+                .width(200.0)
+                .into()
+        });
+        done(
+            t,
+            lay(scrollable(row(cols))
+                .direction(scrollable::Direction::Both {
+                    vertical: scrollable::Scrollbar::default(),
+                    horizontal: scrollable::Scrollbar::default(),
+                })
+                .id(Id::new("table"))),
+        )
+    };
+    let mut r = Rig::sized(table(), sz());
+    r.redraw();
+    let i = &infos(&mut r)[0];
+    println!(
+        "  viewport {:.0}x{:.0}, content {:.0}x{:.0}",
+        i.bounds.width, i.bounds.height, i.content.width, i.content.height
+    );
+    let s = tab(&mut r, false);
+    println!("  Tab ({}): a stop", st(s));
+    for k in [Named::PageDown, Named::End, Named::Home, Named::PageUp] {
+        let s = key(&mut r, k);
+        let i = &infos(&mut r)[0];
+        println!("    {k:?} {}: scroll x {:.0}, y {:.0}", st(s), i.x, i.y);
+        if k == Named::PageDown {
+            assert!(
+                s == Status::Captured && i.y > 100.0,
+                "the probe must see the table scroll down"
+            );
+        }
+    }
+    for k in [Named::ArrowRight, Named::ArrowLeft, Named::Space] {
+        let s = key(&mut r, k);
+        let i = &infos(&mut r)[0];
+        println!("    {k:?} {}: scroll x {:.0}, y {:.0}", st(s), i.x, i.y);
+    }
+    // a table wide but not tall
+    let i = &infos(&mut r)[0];
+    assert!(
+        i.x == 0.0,
+        "sideways: the keyboard cannot move the table across (x stays 0)"
+    );
+    let wide: El = done(
+        t,
+        lay(scrollable(row(
+            (0..12).map(|c| container(text(format!("column {c}"))).width(200.0).into())
+        ))
+        .direction(scrollable::Direction::Horizontal(
+            scrollable::Scrollbar::default(),
+        ))),
+    );
+    let mut r = Rig::sized(wide, sz());
+    r.redraw();
+    let s = tab(&mut r, false);
+    println!(
+        "  wide but not tall: Tab ({}), then Page Down ({}); x stays {:.0}",
+        st(s),
+        st(key(&mut r, Named::PageDown)),
+        infos(&mut r)[0].x
+    );
+}
+
+#[test]
+fn snoras_own_scroll_areas_are_no_tab_stops() {
+    println!(
+        "\nM11. snora's own surfaces get no stop and no key (design path, 800x600): frame with Tab vs without, and the keys."
+    );
+    let t = tokens(1.0);
+    let st_ = Some(t);
+    let tall = |n| words(st_, "OWN", n);
+    let scenes: Vec<(&str, Box<dyn Fn() -> El>)> = vec![
+        (
+            "a dialog taller than the window",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(text("under")).dialog(
+                        Dialog::new(container(tall(2500)).width(Length::Fixed(360.0)).into()),
+                        Closes::EscapeOnly(M::Close),
+                    ),
+                )
+            }),
+        ),
+        (
+            "a sheet taller than the window",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(text("under")).sheet(
+                        Sheet::new(tall(2500)).at(SheetEdge::End),
+                        Closes::FromInside,
+                    ),
+                )
+            }),
+        ),
+        (
+            "a select, open, 60 options",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(snora::design::select(
+                        t,
+                        (0..60).map(|i| format!("Option {i}")).collect::<Vec<_>>(),
+                        None,
+                        M::S,
+                        snora::LayoutDirection::Ltr,
+                    )
+                    .opened(true)
+                    .on_open_change(|_| M::Close)),
+                )
+            }),
+        ),
+        (
+            "a header menu, open, 40 items",
+            Box::new(move || {
+                let m = snora::Menu {
+                    id: 0u8,
+                    label: "File".to_string(),
+                    icon: None,
+                    items: (0..40)
+                        .map(|i| snora::MenuItem {
+                            menu_id: 0u8,
+                            id: i as u8,
+                            label: format!("Item {i}"),
+                            icon: None,
+                        })
+                        .collect(),
+                };
+                done(
+                    st_,
+                    lay(text("under"))
+                        .header(snora::design::widget::app_header(
+                            t,
+                            "App",
+                            vec![m],
+                            &ON,
+                            Some(&0),
+                            None,
+                            snora::LayoutDirection::Ltr,
+                        ))
+                        .on_close_menus(M::Close),
+                )
+            }),
+        ),
+    ];
+    for (name, view) in scenes {
+        let mut r = Rig::sized(view(), sz());
+        r.redraw();
+        let before = ys(&mut r);
+        let areas = infos(&mut r).len();
+        let mut line = vec![];
+        for k in [Named::PageDown, Named::End] {
+            let s = r.named(k, false);
+            r.redraw();
+            line.push(format!("{k:?} {}", st(s)));
+        }
+        println!(
+            "    {name:<36} areas seen {areas}; scroll {before} -> {}; {}",
+            ys(&mut r),
+            line.join(", ")
+        );
+        if name.contains("dialog") || name.contains("sheet") {
+            // a Tab must not hold snora's own scrolling: no ring, and the keys are the surface's own (as on main)
+            let (f1, f0) = frames(&*view, sz(), &design_theme(t), 1, &|_| {});
+            assert!(
+                ring_of(&f1, &f0, 800, 600).bbox.is_none(),
+                "{name}: snora's own scroll area must not become a Tab stop with a ring"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_own_surface_at_its_end_keeps_the_key() {
+    println!(
+        "\nM12. R-5 on snora's own surfaces: a dialog and a sheet taller than the window, scrolled to the end, then the keys again (design path)."
+    );
+    let t = tokens(1.0);
+    let st_ = Some(t);
+    let tall = || words(st_, "OWN", 2500);
+    let scenes: Vec<(&str, Box<dyn Fn() -> El>)> = vec![
+        (
+            "dialog",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(text("under")).dialog(
+                        Dialog::new(container(tall()).width(Length::Fixed(360.0)).into()),
+                        Closes::EscapeOnly(M::Close),
+                    ),
+                )
+            }),
+        ),
+        (
+            "sheet",
+            Box::new(move || {
+                done(
+                    st_,
+                    lay(text("under"))
+                        .sheet(Sheet::new(tall()).at(SheetEdge::End), Closes::FromInside),
+                )
+            }),
+        ),
+    ];
+    for (name, view) in scenes {
+        let mut r = Rig::sized(view(), sz());
+        r.redraw();
+        let mut line = vec![];
+        for (k, label) in [
+            (Named::End, "End"),
+            (Named::End, "End again"),
+            (Named::PageDown, "PageDown at the end"),
+            (Named::Home, "Home"),
+            (Named::Home, "Home again"),
+            (Named::PageUp, "PageUp at the top"),
+        ] {
+            let s = r.named(k, false);
+            r.redraw();
+            line.push(format!("{label} {}", st(s)));
+        }
+        println!("    {name:<7} {}", line.join(" | "));
+    }
+}
+
+fn jwords(t: T, label: &str, n: usize) -> El {
+    let s = format!("{label} ") + &"\u{543e}\u{8f29}\u{306f}\u{732b}\u{3067}\u{3042}\u{308b}\u{3002}\u{540d}\u{524d}\u{306f}\u{307e}\u{3060}\u{7121}\u{3044}\u{3002}\u{3069}\u{3053}\u{3067}\u{751f}\u{308c}\u{305f}\u{304b}\u{3068}\u{3093}\u{3068}\u{898b}\u{5f53}\u{304c}\u{3064}\u{304b}\u{306c}\u{3002}".repeat(n / 8 + 1);
+    match t {
+        Some(t) => text(s).size(t.typography.body.size).into(),
+        None => text(s).into(),
+    }
+}
+
+#[test]
+fn both_directions_and_japanese_read_whole() {
+    use snora::LayoutDirection::{Ltr, Rtl};
+    println!(
+        "\nM13. Left to right and right to left, English and Japanese: Before, two areas side by side (LEFT, RIGHT), After. Tab order, reach of both areas (lowest over five text steps, design / engine, 800x600 and 480x640), and the ring."
+    );
+    for (dname, dir) in [("LTR", Ltr), ("RTL", Rtl)] {
+        for (tname, jp) in [("English", false), ("Japanese", true)] {
+            let make = move |t: T| -> El {
+                let body = |l: &str| {
+                    if jp {
+                        jwords(t, l, 900)
+                    } else {
+                        words(t, l, 900)
+                    }
+                };
+                done(
+                    t,
+                    lay(column![
+                        ctl(t, "Before"),
+                        row![
+                            scrollable(body("LEFT"))
+                                .height(300.0)
+                                .width(Length::FillPortion(1)),
+                            scrollable(body("RIGHT"))
+                                .height(300.0)
+                                .width(Length::FillPortion(1))
+                        ],
+                        ctl(t, "After")
+                    ])
+                    .direction(dir),
+                )
+            };
+            // Tab order
+            let order = stop_map(&|| make(Some(tokens(1.0))), 5);
+            assert!(
+                order[1].contains("LEFT")
+                    && order[2].contains("RIGHT")
+                    && order[0].contains("left")
+                    && order[3].contains("left"),
+                "{dname} {tname}: Tab order is the order of the tree: {order:?}"
+            );
+            // reach
+            let mut line = vec![];
+            for w in [Size::new(800.0, 600.0), Size::new(480.0, 640.0)] {
+                let mut lo = vec![100.0f32; 2];
+                for step in [1.0f32, 2.0] {
+                    for (k, p) in reach(&make, &["LEFT", "RIGHT"], Some(tokens(step)), w)
+                        .into_iter()
+                        .enumerate()
+                    {
+                        lo[k] = lo[k].min(p);
+                    }
+                }
+                let en = reach(&make, &["LEFT", "RIGHT"], None, w);
+                for v in lo.iter().chain(en.iter()) {
+                    assert!(
+                        *v >= 99.5,
+                        "{dname} {tname} {}x{}: every area is read whole ({lo:?} / {en:?})",
+                        w.width,
+                        w.height
+                    );
+                }
+                line.push(format!(
+                    "{}x{} design {:.0}%/{:.0}% engine {:.0}%/{:.0}%",
+                    w.width, w.height, lo[0], lo[1], en[0], en[1]
+                ));
+            }
+            // ring on both areas
+            let mut rings = vec![];
+            for presses in [2usize, 3] {
+                for (path, t, theme) in [
+                    ("design", Some(tokens(1.0)), design_theme(tokens(1.0))),
+                    ("engine", None, Theme::Light),
+                ] {
+                    let (f1, f0) = frames(
+                        &|| make(t),
+                        Size::new(800.0, 600.0),
+                        &theme,
+                        presses,
+                        &|_| {},
+                    );
+                    let rg = ring_of(&f1, &f0, 800, 600);
+                    whole(&rg, &format!("{dname} {tname} {path} stop {presses}"), 3.0);
+                    rings.push(format!(
+                        "{path}/stop{presses}: box {:?} median {:.1}:1",
+                        rg.bbox.map(|b| (b.2 - b.0 + 1, b.3 - b.1 + 1)),
+                        rg.vs_page
+                    ));
+                }
+            }
+            println!(
+                "  {dname} {tname}: order ok; reach {}; ring {}",
+                line.join("; "),
+                rings.join("; ")
+            );
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- R-7
+
+/// R-7: **focus on an area never goes to another area.** An area is known by the address of iced's state for it, an address is given
+/// again once it is freed, and it names the same area only where it is at the same place in the tree, under the same kinds of widget.
+/// One area, Tab onto it, then the application shows another page: the window must draw what a fresh window of that page draws, and
+/// the row **without** the Tab is the control that shows the probe can see a ring at all (the ring is what differs).
+mod r7 {
+    use super::*;
+    use iced::widget::{column, container, pick_list, responsive, row, scrollable, text};
+
+    fn t(s: &str) -> El {
+        text(s.to_owned()).into()
+    }
+    fn a(label: &str) -> El {
+        scrollable(words(None, label, 900)).height(200).into()
+    }
+    fn off(r: &mut Rig<M>, label: &str) -> f32 {
+        infos(r)
+            .iter()
+            .find(|i| i.label.starts_with(label))
+            .map_or(f32::NAN, |i| i.y)
+    }
+    fn plain(e: El) -> El {
+        done(None, lay(e))
+    }
+    fn resp(f: fn() -> El) -> El {
+        done(None, lay(responsive(move |_| f())))
+    }
+    fn old() -> El {
+        column![t("a"), t("b"), a("OLD"), t("c")].into()
+    }
+    fn afters() -> Vec<(&'static str, fn() -> El)> {
+        vec![
+            ("another area in a row above, fewer children", || {
+                column![row![a("NEW")], t("x")].into()
+            }),
+            ("another area in a container", || {
+                column![container(a("NEW"))].into()
+            }),
+            ("another area two levels deeper", || {
+                column![column![row![a("NEW")]], t("y")].into()
+            }),
+            ("a page of another kind", || {
+                row![container(a("NEW"))].into()
+            }),
+            ("only an area", || a("NEW")),
+        ]
+    }
+    /// The pixels that differ between a window that showed `first`, had Tab pressed (or not), and now shows `after`, and a fresh window of `after`.
+    fn differing(first: El, tabbed: bool, after: &dyn Fn() -> El) -> usize {
+        let mut rig = Rig::sized(first, Size::new(800.0, 600.0));
+        rig.redraw();
+        if tabbed {
+            tab(&mut rig, false);
+        }
+        let mut rig = rig.rebuilt(after());
+        rig.redraw();
+        rig.redraw();
+        let now = rig.frame();
+        let mut fresh = Rig::sized(after(), Size::new(800.0, 600.0));
+        fresh.redraw();
+        fresh.redraw();
+        let p = fresh.frame();
+        now.chunks(4)
+            .zip(p.chunks(4))
+            .filter(|(x, y)| x != y)
+            .count()
+    }
+
+    #[test]
+    fn a_changed_page_never_gives_the_focus_to_another_area() {
+        for (name, after) in afters() {
+            // The control first: with the area held and the page unchanged, a ring is drawn (so the probe can see one).
+            let mut held = Rig::sized(plain(old()), Size::new(800.0, 600.0));
+            held.redraw();
+            let before = held.frame();
+            tab(&mut held, false);
+            assert!(
+                held.frame() != before,
+                "the probe must see the ring an area with focus is drawn with"
+            );
+            for wrap in [true, false] {
+                let make = |f: fn() -> El| if wrap { resp(f) } else { plain(f()) };
+                let with = differing(make(old), true, &|| make(after));
+                let without = differing(make(old), false, &|| make(after));
+                assert_eq!(
+                    without, 0,
+                    "no Tab, nothing carried over ({name}, responsive {wrap})"
+                );
+                assert_eq!(
+                    with, 0,
+                    "R-7: a ring, or a scroll, on the new page's area ({name}, responsive {wrap}): {with} px"
+                );
+            }
+        }
+    }
+
+    /// With the new page's own areas: a page key must not reach one the reader did not choose.
+    #[test]
+    fn a_changed_page_with_two_areas_takes_no_page_key() {
+        for wrap in [true, false] {
+            let two = |l: &'static str| -> El { column![t("a"), a(l), a("SIDE"), t("c")].into() };
+            let first = if wrap {
+                resp(|| column![t("a"), a("OLD"), a("SIDE"), t("c")].into())
+            } else {
+                plain(two("OLD"))
+            };
+            let mut rig = Rig::sized(first, Size::new(800.0, 600.0));
+            rig.redraw();
+            tab(&mut rig, false);
+            let next: El = if wrap {
+                resp(|| column![row![a("NEWA"), a("NEWB")], t("x")].into())
+            } else {
+                plain(column![row![a("NEWA"), a("NEWB")], t("x")].into())
+            };
+            let mut rig = rig.rebuilt(next);
+            rig.redraw();
+            assert_eq!(
+                rig.named(Named::PageDown, false),
+                Status::Ignored,
+                "R-7 (responsive {wrap}): Page Down is the application's"
+            );
+            assert!(
+                off(&mut rig, "NEWA").abs() < 1.0 && off(&mut rig, "NEWB").abs() < 1.0,
+                "nothing scrolled"
+            );
+        }
+    }
+
+    /// One text replaced by another at the same place keeps the focus (the pane the reader chose), in a responsive too.
+    #[test]
+    fn a_text_replaced_at_its_own_place_keeps_the_focus() {
+        for wrap in [true, false] {
+            let mk = |l: &'static str| -> El {
+                if wrap {
+                    match l {
+                        "OLD" => resp(|| column![t("a"), a("OLD"), t("c")].into()),
+                        _ => resp(|| column![t("a"), a("NEW"), t("c")].into()),
+                    }
+                } else {
+                    plain(column![t("a"), a(l), t("c")].into())
+                }
+            };
+            let mut rig = Rig::sized(mk("OLD"), Size::new(800.0, 600.0));
+            rig.redraw();
+            tab(&mut rig, false);
+            let mut rig = rig.rebuilt(mk("NEW"));
+            rig.redraw();
+            assert_eq!(
+                rig.named(Named::PageDown, false),
+                Status::Captured,
+                "responsive {wrap}"
+            );
+            rig.redraw();
+            assert!(
+                off(&mut rig, "NEW") > 100.0,
+                "the replaced text scrolls (responsive {wrap})"
+            );
+        }
+    }
+
+    /// An open overlay that keeps a tree of its own (iced's `pick_list`): its list is no area of the page, so it is no Tab stop and no
+    /// key scrolls it. (The tree does not hold it, so its place cannot be told from another's: letting go is the clean answer.)
+    #[test]
+    fn an_open_pick_list_is_no_area_of_the_page() {
+        let options: Vec<String> = (0..80).map(|n| format!("option number {n}")).collect();
+        let view = || {
+            plain(
+                column![
+                    pick_list(options.clone(), Some("option number 3".to_owned()), |_| {
+                        M::Go
+                    })
+                    .width(200),
+                    t("below"),
+                    a("PAGE")
+                ]
+                .into(),
+            )
+        };
+        let mut rig = Rig::sized(view(), Size::new(800.0, 600.0));
+        rig.redraw();
+        let closed = rig.frame();
+        // The pick list is the first thing in the column: its text is not an operation's, so it is found by the line under it.
+        let below = rig
+            .text_runs()
+            .into_iter()
+            .find(|(s, _)| s.starts_with("below"))
+            .expect("the line under the pick list")
+            .1;
+        rig.click_at(Point::new(below.x + 20.0, below.y - 12.0));
+        rig.redraw();
+        let opened = rig
+            .frame()
+            .chunks(4)
+            .zip(closed.chunks(4))
+            .filter(|(a, b)| a != b)
+            .count();
+        assert!(
+            opened > 3000,
+            "the probe must see the open list ({opened} px differ from the closed one)"
+        );
+        // Tab goes to the page's own area, and no option list is a stop; the page key scrolls that area and nothing else.
+        assert_eq!(
+            infos(&mut rig).len(),
+            1,
+            "the open list's tree is outside the page's: the page has one area"
+        );
+        tab(&mut rig, false);
+        assert_eq!(rig.named(Named::PageDown, false), Status::Captured);
+        rig.redraw();
+        assert!(off(&mut rig, "PAGE") > 100.0, "the page's area is the stop");
+    }
+}

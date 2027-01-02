@@ -177,6 +177,12 @@ fn chrome_style(tokens: &Tokens) -> ChromeStyle {
             min_target: crate::sound::length(tokens.targets.min),
             ring_reach: crate::sound::length(tokens.focus.ring_offset),
         },
+        page_ring: (
+            crate::sound::length(tokens.focus.ring_width),
+            crate::sound::length(tokens.focus.ring_offset),
+            Some(snora_style::color::to_iced_color(tokens.palette.focus)),
+            Some(snora_style::color::to_iced_color(tokens.palette.background)),
+        ),
     }
 }
 

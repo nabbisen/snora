@@ -136,6 +136,7 @@ pub fn sheet_layer<'a, Message: 'a>(
         fitted,
         scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
     )
+    .id(iced::widget::Id::new(crate::tab_keys::OWN))
     .style(scrollbar_style)
     .width(Length::Fill)
     .height(Length::Fill);
@@ -232,6 +233,7 @@ fn scrolling<'a, Message: 'a>(
         fitted,
         scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
     )
+    .id(iced::widget::Id::new(crate::tab_keys::OWN))
     .style(move |theme: &Theme, status| match &bar {
         Some(bar) => bar(theme, status),
         None => scrollbar_style(theme, status),
@@ -697,6 +699,12 @@ impl Operation for FocusInside {
     }
 }
 
+/// How far a page key moves an area of `height`: the height less `overlap`, which stays on the screen from one page to the next, and never less
+/// than half. **One rule for snora's own sheet and for an application's area** (RFC-169), so that a key moves the same distance in both.
+pub(crate) fn page_of(height: f32, overlap: f32) -> f32 {
+    (height - overlap).max(height / 2.0)
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Motion {
     PageUp,
@@ -750,7 +758,7 @@ impl Operation for Move {
         }
         self.met = true;
         let end = (content_bounds.height - bounds.height).max(0.0);
-        let page = (bounds.height - self.overlap).max(bounds.height / 2.0);
+        let page = page_of(bounds.height, self.overlap);
         let from = translation.y.clamp(0.0, end);
         let to = match self.motion {
             Motion::PageUp => from - page,

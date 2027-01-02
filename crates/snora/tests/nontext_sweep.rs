@@ -1469,6 +1469,49 @@ fn changed_box(
     (x1 >= x0 && y1 >= y0).then_some((x0, y0, x1, y1))
 }
 
+/// The focus ring as a cell: the ring is what changes between `rest` and `hot`, read against what it covers.
+fn ring_cell(
+    preset: &'static str,
+    name: &str,
+    surface: &'static str,
+    rest: &[u8],
+    hot: &[u8],
+) -> Cell {
+    let (x0, y0, x1, y1) = changed_box(rest, hot, None).unwrap_or_else(|| {
+        panic!("{preset} / {name} / {surface}: focusing the control drew no ring")
+    });
+    let mut counts: std::collections::HashMap<([u8; 3], [u8; 3]), usize> =
+        std::collections::HashMap::new();
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let i = (y * 800 * EDGE + x) * 4;
+            if rest[i..i + 3] != hot[i..i + 3] {
+                *counts
+                    .entry((
+                        [hot[i], hot[i + 1], hot[i + 2]],
+                        [rest[i], rest[i + 1], rest[i + 2]],
+                    ))
+                    .or_default() += 1;
+            }
+        }
+    }
+    let (ringc, under_) = counts
+        .iter()
+        .max_by_key(|(k, n)| (**n, k.0))
+        .map(|(k, _)| *k)
+        .unwrap();
+    cell(
+        preset,
+        &format!("focus ring vs what it covers ({name})"),
+        "10/11",
+        surface,
+        "focused",
+        ratio(ringc, under_),
+        ringc,
+        under_,
+    )
+}
+
 /// **The focus ring** (rows 10, 11): twelve controls, three surfaces: the ring is what changes when the control takes
 /// focus, and it covers what the unfocused frame showed there.
 fn ring_cells(out: &mut Vec<Cell>) {
@@ -1505,41 +1548,33 @@ fn ring_cells(out: &mut Vec<Cell>) {
                 rig.focus_at(idx);
                 rig.redraw();
                 let hot = rig.frame_scaled(&theme, EDGE as f32);
-                let Some((x0, y0, x1, y1)) = changed_box(&rest, &hot, None) else {
-                    panic!("{preset} / {name} / {surface}: focusing the control drew no ring");
-                };
-                let mut counts: std::collections::HashMap<([u8; 3], [u8; 3]), usize> =
-                    std::collections::HashMap::new();
-                for y in y0..=y1 {
-                    for x in x0..=x1 {
-                        let i = (y * 800 * EDGE + x) * 4;
-                        if rest[i..i + 3] != hot[i..i + 3] {
-                            *counts
-                                .entry((
-                                    [hot[i], hot[i + 1], hot[i + 2]],
-                                    [rest[i], rest[i + 1], rest[i + 2]],
-                                ))
-                                .or_default() += 1;
-                        }
-                    }
-                }
-                let (ringc, under_) = counts
-                    .iter()
-                    .max_by_key(|(k, n)| (**n, k.0))
-                    .map(|(k, _)| *k)
-                    .unwrap();
-                part.push(cell(
-                    preset,
-                    &format!("focus ring vs what it covers ({name})"),
-                    "10/11",
-                    surface,
-                    "focused",
-                    ratio(ringc, under_),
-                    ringc,
-                    under_,
-                ));
+                part.push(ring_cell(preset, name, surface, &rest, &hot));
             }
         }
+        // RFC-169: a text that scrolls is a Tab stop, drawn with the ring of a control: Tab gives it, and it is read like the others.
+        let page = || -> Element<'static, Msg> {
+            snora::design::render(
+                AppLayout::new(
+                    iced::widget::scrollable(text(
+                        "the quick brown fox jumps over the lazy dog and keeps running past the edge. ".repeat(120),
+                    ))
+                    .into(),
+                ),
+                t,
+            )
+        };
+        let mut rig = Rig::new(page());
+        let rest = rig.frame_scaled(&theme, EDGE as f32);
+        rig.tab(false);
+        rig.redraw();
+        let hot = rig.frame_scaled(&theme, EDGE as f32);
+        part.push(ring_cell(
+            preset,
+            "text that scrolls",
+            "(own page)",
+            &rest,
+            &hot,
+        ));
         part
     });
     out.extend(parts.into_iter().flatten());
@@ -2289,12 +2324,13 @@ fn the_exceptions_are_written_down_and_each_is_still_needed() {
 // ---- tripwire 4 -----------------------------------------------------------------------------------------------------------------
 
 /// The custom drawers of non-text elements: a file that calls `fill_quad(` itself draws something no `container` reports.
-/// Today: the focus ring (`control.rs`), the link's underline (`underlined.rs`) and the slider's bar
+/// Today: the focus ring (`control.rs`), the ring of a text that scrolls (`tab_keys.rs`, RFC-169: `ring_cells`' "text that scrolls"), the link's underline (`underlined.rs`) and the slider's bar
 /// (`slider_bar.rs`, RFC-134) and the status mark (`mark.rs`, RFC-143), each with its finder above (`ring_cells`,
 /// `link_cells`, and the slider's three subjects, which read the track, the fill and the thumb the bar reports as
 /// containers; and the mark's nine, which read the slot it reports as a container, `status_slot`).
-const QUAD_DRAWERS: [&str; 4] = [
+const QUAD_DRAWERS: [&str; 5] = [
     "snora-interaction/src/control.rs",
+    "snora-interaction/src/tab_keys.rs",
     "snora-interaction/src/mark.rs",
     "snora-interaction/src/slider_bar.rs",
     "snora-interaction/src/underlined.rs",

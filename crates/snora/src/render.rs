@@ -86,6 +86,8 @@ pub(crate) struct ChromeStyle {
     /// What a sheet's size is measured in (RFC-144 step 2): the body text,
     /// the smallest target and the focus ring's reach.
     pub(crate) sheet: snora_interaction::SheetMeasure,
+    /// The ring of a scroll area that has the focus (RFC-169 R-3): width, offset, and the two colors of a control's ring.
+    pub(crate) page_ring: (f32, f32, Option<Color>, Option<Color>),
 }
 
 /// Alpha for the unstyled modal dim.
@@ -185,6 +187,7 @@ impl ChromeStyle {
                 min_target: 0.0,
                 ring_reach: UNSTYLED_RING_REACH,
             },
+            page_ring: (2.0, 4.0, None, None),
         }
     }
 }
@@ -440,7 +443,12 @@ where
     // takes Tab keeps it, and the move is over the page and then the overlay, so a header menu's items and a select's list
     // are reached. A `render` answers only when it is the whole window; `keyboard::answer_tab` is for a window that holds more.
     snora_interaction::ChordText::new(snora_interaction::MenuKeys::new(
-        snora_interaction::TabKeys::new(layers),
+        snora_interaction::TabKeys::new(layers).ring(crate::control::page_ring(
+            style.page_ring.0,
+            style.page_ring.1,
+            style.page_ring.2,
+            style.page_ring.3,
+        )),
     ))
     .into()
 }

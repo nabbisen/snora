@@ -297,8 +297,9 @@ fn type_x(rig: &mut Rig<Msg>) -> Option<(u32, String)> {
 /// The row the reader chose, focused by Tab, with its caret (or selection) set by keys, its scrollable scrolled and its toggle open.
 fn chosen(how: How, selection: bool) -> Rig<Msg> {
     let mut rig = Rig::new(answered(page(how, None)));
-    // The first Tab target of each row is its input: rows 0..=CHOSEN.
-    for _ in 0..=CHOSEN {
+    // Tab stops, in order, of each row: its input, then its scrollable (a text that scrolls is a stop since RFC-169). The chosen row's
+    // input is the stop after CHOSEN whole rows.
+    for _ in 0..=(CHOSEN * 2) {
         rig.tab(false);
         rig.redraw();
     }
@@ -443,7 +444,8 @@ type Typed = Option<(u32, String)>;
 
 fn dup_case(before: &[u32], keys_after: &[u32], at: usize) -> (Typed, Typed) {
     let mut rig = Rig::new(answered(dup_page(before)));
-    for _ in 0..=at {
+    // (each row is two stops: its input, and its scrollable, which scrolls)
+    for _ in 0..=(at * 2) {
         rig.tab(false);
         rig.redraw();
     }

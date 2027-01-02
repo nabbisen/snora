@@ -730,8 +730,18 @@ fn a_toast_the_reader_is_on_does_not_expire_while_it_scrolls() {
                 r.wheel(b.center(), 3);
             }
             2 => {
-                r.tab(false);
-                r.redraw_at(at(100));
+                // A toast that scrolls is a Tab stop of its own since RFC-169 (it is the stop before its close control): Tab on to the control.
+                for _ in 0..3 {
+                    if !r.focused().is_empty() {
+                        break;
+                    }
+                    r.tab(false);
+                    r.redraw_at(at(100));
+                }
+                assert!(
+                    !r.focused().is_empty(),
+                    "premise: Tab reached the close control"
+                );
                 r.key(Named::End);
             }
             _ => {}

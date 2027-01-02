@@ -1621,6 +1621,7 @@ where
                 // `spacing` puts the scrollbar **beside** the items when the list overflows (iced draws it over them otherwise, over
                 // the end side of an item's ring); a list that fits is laid out as before.
                 scrollable(container(WholeRows::new(items)).padding(reach))
+                    .id(Id::new("snora-own-scroll-area"))
                     .spacing(0)
                     .style(scrollbar_style),
             )

@@ -1066,3 +1066,8 @@ mod two_windows {
         );
     }
 }
+
+/// RFC-169: a text that scrolls is read with the keyboard.
+#[cfg(feature = "design")]
+#[path = "tab_answered/areas.rs"]
+mod areas;

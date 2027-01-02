@@ -291,6 +291,7 @@ fn anchored_card<'a, Message: 'a>(
             // `spacing`: when the list overflows, the scrollbar is beside the items, not over the end side of their
             // rings; a list that fits is laid out as before.
             scrollable(container(WholeRows::new(items)).padding(reach))
+                .id(iced::widget::Id::new("snora-own-scroll-area"))
                 .spacing(0)
                 .style(scrollbar_style),
         )

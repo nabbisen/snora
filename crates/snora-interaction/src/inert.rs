@@ -450,6 +450,18 @@ impl Operation for Hide<'_> {
         translation: Vector,
         state: &mut dyn iced_core::widget::operation::Scrollable,
     ) {
+        // RFC-169 R-4: an operation that asks is not given the areas of a covered layer, and is told that they are there.
+        // Any other (an application's own `scroll_to`, the scroll that brings a focused control into view) is given them as before.
+        let mut ask = crate::tab_keys::HidesCovered(false);
+        self.0.custom(None, bounds, &mut ask);
+        if ask.0 {
+            if !crate::tab_keys::own(id) {
+                let ptr = crate::tab_keys::address(state);
+                self.0
+                    .custom(None, bounds, &mut crate::tab_keys::Covered(ptr));
+            }
+            return;
+        }
         self.0
             .scrollable(id, bounds, content_bounds, translation, state);
     }
