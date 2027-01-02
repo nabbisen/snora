@@ -1911,6 +1911,38 @@ mod r7 {
         }
     }
 
+    /// The sequence of areas is part of what "the same area" is: one that appears beside the held one lets it go, though its own address and
+    /// place are unchanged (the first area is the same widget at the same place, and the page key is then the application's: two areas, none named).
+    #[test]
+    fn an_area_that_appears_beside_the_held_one_lets_it_go() {
+        let one = || plain(column![t("a"), a("OLD")].into());
+        let two = || plain(column![t("a"), a("OLD"), a("EXTRA")].into());
+        // premise: with the page unchanged, the held area takes the key
+        let mut rig = Rig::sized(one(), Size::new(800.0, 600.0));
+        rig.redraw();
+        tab(&mut rig, false);
+        assert_eq!(
+            rig.named(Named::PageDown, false),
+            Status::Captured,
+            "premise: the held area takes the key"
+        );
+        // the same, with a second area added below
+        let mut rig = Rig::sized(one(), Size::new(800.0, 600.0));
+        rig.redraw();
+        tab(&mut rig, false);
+        let mut rig = rig.rebuilt(two());
+        rig.redraw();
+        assert_eq!(
+            rig.named(Named::PageDown, false),
+            Status::Ignored,
+            "two areas, none chosen: the key is the application's"
+        );
+        assert!(
+            off(&mut rig, "OLD").abs() < 1.0 && off(&mut rig, "EXTRA").abs() < 1.0,
+            "nothing scrolled"
+        );
+    }
+
     /// One text replaced by another at the same place keeps the focus (the pane the reader chose), in a responsive too.
     #[test]
     fn a_text_replaced_at_its_own_place_keeps_the_focus() {
