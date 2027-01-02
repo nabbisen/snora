@@ -38,7 +38,7 @@ const USES_FLOOR: usize = 30;
 
 /// A public item that neither `snora` nor `snora-widgets` imports, **with the reason**. Each entry is live: the item is
 /// public, and still unused; the day a crate uses it, or it goes, its entry fails and is removed. (`lib.rs`'s page lists them: no crate will use these two.)
-const ALLOWED_UNUSED: [(&str, &str); 2] = [
+const ALLOWED_UNUSED: [(&str, &str); 3] = [
     (
         "contrast::AA_TEXT",
         "read by `readable_text` inside its own module; neither crate names it (snora's CI checks that it agrees with the other copies of the number)",
@@ -46,6 +46,10 @@ const ALLOWED_UNUSED: [(&str, &str); 2] = [
     (
         "contrast::relative_luminance",
         "read by `contrast_ratio` inside its own module; neither crate names it",
+    ),
+    (
+        "sequential_focus",
+        "run by `TabKeys` inside its own crate; neither crate's shipping code names it, and snora's tests run it as the oracle of `render`'s Tab",
     ),
 ];
 
