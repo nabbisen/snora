@@ -50,8 +50,9 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   `scrollable` with more to show and no control in it is a **Tab stop**, drawn with the ring of a control, in the order of the page; one
   with a control in it is not. A click or a touch in such an area, on no control, chooses it for the four keys and for where Tab goes on
   from; the press draws no ring, the first key does. Nothing beneath a dialog, a sheet or a menu scrolls. **A dialog or a sheet that scrolls is an
-  area like the others** (read by the keys, and a Tab stop when it holds no control); a menu, a select's list, a side bar and a toast scroll as
-  they did. A page with no such `scrollable` is answered exactly as before.
+  area like the others** (read by the keys, and a Tab stop when it holds no control); a menu and a select's list scroll as
+  they did, and so do a side bar and a toast, except that **at its end each keeps the key** and no longer hands it to the page. Page Down in a
+  toast shows a line again at larger text sizes too. A page with no such `scrollable` is answered exactly as before.
 
 ### Removed
 

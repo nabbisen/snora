@@ -87,9 +87,9 @@ separates only by a shadow can vanish: the high-contrast presets draw none. Give
 **A dialog that does not fit scrolls,** on both paths. It is never taller than the window, and Tab brings each
 control into view. Page Up, Page Down, Home and End scroll it when nothing in it uses those keys.
 
-**Let snora do the scrolling where the dialog holds a long text.** A `scrollable` of your own around the text keeps the buttons in
-view, but **the keyboard cannot scroll it,** so a reader without a pointer reaches "Agree" and cannot read the rest
-([why](accessibility.md#what-snora-does-not-provide)).
+**Where the dialog holds a long text, either way is read from the keyboard.** Let the dialog scroll, and you write nothing; or put a
+`scrollable` of your own around the text, and the buttons stay in view. Tab then stops at the text, before "Agree", and Page Down reads it
+([Scrolling](keyboard.md#scrolling)).
 
 ## Sheet
 

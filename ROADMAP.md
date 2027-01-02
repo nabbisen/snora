@@ -34,7 +34,7 @@ These constrain what *can* be on the roadmap:
 
 - **[RFC-167](rfcs/accepted/167-a-context-menu-near-the-edge-is-squeezed.md)**: a control has its context menu as a select has its list, by right-click, Shift+F10 and the Menu key, whole and in the window. **Built, and on `main`.**
 
-- **[RFC-169](rfcs/accepted/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md)**: a text that scrolls can be read with the keyboard. Built, and in a second round: five faults to mend, and dialogs and sheets to come under the same rule. In 0.80 if it is ready; it does not hold the cut.
+- **[RFC-169](rfcs/accepted/169-text-that-scrolls-cannot-be-read-with-the-keyboard.md)**: a text that scrolls can be read with the keyboard. **Done, and on `main`.**
 
 With the removal below, that is the whole scope (owner, 2027-01-01).
 

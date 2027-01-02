@@ -23,6 +23,8 @@ with a key binding for it, keeps the key.
 | your controls beside `render`, or padding around it | snora leaves the key to your application; a debug build says so once |
 | no `render` | nothing answers Tab |
 
+The same wrapper answers the keys that [scroll](#scrolling).
+
 To use Tab for something else, take it in the widget that has focus, and give the reader another way out of that widget. An
 `iced::keyboard::listen()` in your application does not hear a Tab that snora took. There is no setting to turn it off.
 
@@ -30,9 +32,23 @@ To use Tab for something else, take it in the widget that has focus, and give th
 
 ## Scrolling
 
-Page Up, Page Down, Home and End scroll snora's own surfaces. **They do not scroll a `scrollable` of your own:** iced 0.14's answers no
-key. Text in one that has no control near it cannot be read from the keyboard
-([what to do](accessibility.md#what-snora-does-not-provide)).
+**Page Up, Page Down, Home and End scroll the text the reader is in,** a `scrollable` of your own as well as snora's dialogs, sheets and
+lists. You write nothing for it, wherever Tab works ([Tab](#tab)).
+
+| What is in your page | What the keys scroll |
+|---|---|
+| one `scrollable` with more to show | that one, wherever focus is |
+| several | the one around the focused control, or the one the reader chose with Tab, a click or a touch. Before any choice, none |
+| one inside another | the inner one. Tab to a control outside it, or a click there, gives the keys to the outer one |
+| a dialog or a sheet is open | what is in it, and nothing beneath |
+
+- **Text that scrolls and has no control in it is a Tab stop,** with a focus ring, so a reader can choose it. So is a dialog or a sheet of
+  words alone. Text that fits is not a stop.
+- **A key stays with its text at the end of it:** End pressed twice does not go on to scroll something else.
+- **A widget that uses a key keeps it:** a text field's Home and End, a slider's Page Up.
+- **Your `iced::keyboard::listen()` does not hear these keys where a text takes them.** Where nothing scrolls, it does.
+- **Keep the words off the edge:** the ring is drawn inside the edge of the `scrollable`, so give its content a padding of 4 px or more.
+- They go up and down only. [Nothing scrolls sideways from the keyboard](accessibility.md#what-snora-does-not-provide).
 
 ## Shortcuts
 
@@ -59,6 +75,7 @@ A route you leave out answers nothing. Without `.digits(…)`, no digit key does
 | Keys (Windows, Linux) | Keys (macOS) | What it does | Needs |
 |---|---|---|---|
 | `Tab` / `Shift+Tab` | the same | Moves focus to the next / previous control. **Goes round:** after the last comes the first, and before the first the last | nothing; [one line](#tab) in a window that holds more than `render` |
+| `PgUp` / `PgDn`, `Home` / `End` | the same | Scrolls the text the reader is in, by a page or to its ends ([above](#scrolling)) | the same as Tab |
 | `Enter`, `Space` | the same | Presses the focused control, publishing exactly what a click publishes. **Held, it presses once.** With Ctrl, Alt or the logo key (`Cmd` on macOS) held it is not a press, and reaches your shortcuts; Shift does not count | nothing |
 | `Escape` (with or without modifiers) | the same | Closes the open overlay: a dialog, a sheet, then a menu or a select | the message you give with the dialog, the sheet or the menu; nothing, for a header menu or a select ([below](#escape)) |
 | `F6` / `Shift+F6` | the same | Moves focus to the first control of the next / previous **zone** (header, sidebar, body, footer) | `cycle_zones` and `focus_zone` ([below](#f6-moves-between-zones)) |

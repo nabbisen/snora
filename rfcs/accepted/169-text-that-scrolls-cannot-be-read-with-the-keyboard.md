@@ -1,6 +1,6 @@
 # RFC-169 — Text that scrolls cannot be read with the keyboard
 
-**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`. **Built, 2027-01-02, and not landed: see "Rulings at the review of the build". Round 2: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-round2-handoff.md`. Q-4 answered yes the same day (owner).**
+**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`.** **Built in two rounds, and on `main` since 2027-01-02. Q-4 answered yes the same day (owner).**
 
 **Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
 
@@ -150,3 +150,12 @@ The dev team stopped at R-5, rightly. A dialog's own scroller hears the four key
 - **Q-4.** R-3 says that snora's own surfaces get no Tab stop. May **a dialog or a sheet that scrolls and has no control in it** be one, by R-3's own rule for every text? *Suggested: yes.* Without it, a dialog of words with a smaller scrolling text in it has
   that text as its only stop: after Tab, the dialog's own words below are out of reach. A dialog with a button in it, which is nearly every dialog, does not change. What speaks against: a dialog of words alone draws a ring once Tab is pressed,
   where today Tab does nothing. *Answered yes, 2027-01-02: "Yes. Accepted."* R-3's "snora's own surfaces do not change" holds for a menu's and a select's list, the side bar and a toast.
+
+## Landed (architect, 2027-01-02)
+
+Round 2 mended the five faults. Three more were found at its review, and mended on landing:
+
+- **How much of a page is shown again grows with the text, in every area.** R-10 had moved dialogs and sheets to a fixed 24 px, where 0.79 kept 48 at 200 %: a line cut by the edge was then never seen whole. It is 1.5 times the largest text known there, at least 24 px, for a page's text, a
+  dialog, a sheet and a toast alike.
+- **Under `answer_tab`, a text that is in no `render` has the ring too,** in the theme's colors, as `render` with no tokens draws it.
+- **Two `render`s in one window:** only the one that holds the text draws the ring.
