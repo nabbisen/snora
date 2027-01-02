@@ -136,7 +136,7 @@ pub fn sheet_layer<'a, Message: 'a>(
         fitted,
         scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
     )
-    .id(iced::widget::Id::new(crate::tab_keys::OWN))
+    .id(iced::widget::Id::new(crate::tab_keys::SURFACE))
     .style(scrollbar_style)
     .width(Length::Fill)
     .height(Length::Fill);
@@ -233,7 +233,10 @@ fn scrolling<'a, Message: 'a>(
         fitted,
         scrollable::Direction::Vertical(Scrollbar::new().spacing(0)),
     )
-    .id(iced::widget::Id::new(crate::tab_keys::OWN))
+    .id(iced::widget::Id::new(match keys {
+        ScrollKeys::Always => crate::tab_keys::SURFACE,
+        ScrollKeys::WhenFocusInside => crate::tab_keys::OWN,
+    }))
     .style(move |theme: &Theme, status| match &bar {
         Some(bar) => bar(theme, status),
         None => scrollbar_style(theme, status),
@@ -736,6 +739,9 @@ pub(crate) struct Move {
     pub(crate) overlap: f32,
     pub(crate) met: bool,
     pub(crate) moved: bool,
+    /// The area has more to show than it does (RFC-169 R-5): the key is then its own **at its end too**, so that one key never means two
+    /// things. An area that fits names no area, and leaves the key to the page.
+    pub(crate) scrolls: bool,
 }
 
 impl Operation for Move {
@@ -758,6 +764,7 @@ impl Operation for Move {
         }
         self.met = true;
         let end = (content_bounds.height - bounds.height).max(0.0);
+        self.scrolls = end > SLACK;
         let page = page_of(bounds.height, self.overlap);
         let from = translation.y.clamp(0.0, end);
         let to = match self.motion {
@@ -915,6 +922,10 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
         if shell.is_event_captured() {
             return;
         }
+        // `TabKeys` answers for a dialog and a sheet, as for every area: it knows which one the reader is in.
+        if self.keys == ScrollKeys::Always && crate::tab_keys::answers() {
+            return;
+        }
         if let Some(motion) = motion(event) {
             if self.keys == ScrollKeys::WhenFocusInside {
                 let mut within = FocusInside(false);
@@ -933,6 +944,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
                 overlap: self.measure.target(renderer),
                 met: false,
                 moved: false,
+                scrolls: false,
             };
             self.area.as_widget_mut().operate(
                 &mut tree.children[0],
@@ -940,8 +952,11 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Scroller<'_, Message> {
                 renderer,
                 &mut act,
             );
-            if act.moved {
+            // Taken when it moved, and at its end too when there is more to show (R-5): never the application's at one end and its own at the other.
+            if act.moved || act.scrolls {
                 shell.capture_event();
+            }
+            if act.moved {
                 shell.request_redraw();
             }
         }

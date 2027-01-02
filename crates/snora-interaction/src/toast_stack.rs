@@ -90,7 +90,7 @@ use crate::inert::Refocus;
 use crate::keyed::{Flags, belongs_on};
 
 /// How much of a page of a toast's text is shown again after Page Down or Page Up, so that a reader keeps their place.
-const PAGE_OVERLAP: f32 = 24.0;
+const PAGE_OVERLAP: f32 = crate::control::MIN_TARGET;
 
 #[derive(Default)]
 struct State {
@@ -391,6 +391,7 @@ impl<'a, Message> ToastStack<'a, Message> {
             overlap: PAGE_OVERLAP,
             met: false,
             moved: false,
+            scrolls: false,
         };
         self.children[at].as_widget_mut().operate(
             &mut tree.children[at],
@@ -398,8 +399,11 @@ impl<'a, Message> ToastStack<'a, Message> {
             renderer,
             &mut act,
         );
-        if act.moved {
+        // Taken when it moved, and at its end too when the toast has more to show (R-5); a toast whose text fits leaves the key to the page.
+        if act.moved || act.scrolls {
             shell.capture_event();
+        }
+        if act.moved {
             shell.request_redraw();
         }
     }
@@ -774,6 +778,8 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for ToastStack<'_, M
                 .enumerate()
             {
                 if shown.get(i) == Some(&true) {
+                    // The card takes the pointer: a press on it chooses no text beneath it (RFC-169 R-9).
+                    operation.custom(None, layout.bounds(), &mut crate::tab_keys::PressCover);
                     child
                         .as_widget_mut()
                         .operate(tree, layout, renderer, operation);

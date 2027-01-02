@@ -19,6 +19,12 @@ use iced_core::widget::operation::{
 /// The id snora's own scrollables carry (a dialog's or sheet's own scrolling, a menu's or a select's list): they are not the
 /// application's areas, get no stop, and scroll as before.
 pub(crate) const OWN: &str = "snora-own-scroll-area";
+/// The id of a dialog's and a sheet's own scrolling: an area like any other.
+pub(crate) const SURFACE: &str = "snora-surface-scroll-area";
+
+/// Said by a layer above the page that takes the pointer where it is (a toast's card), with its bounds: a press there is that layer's, and
+/// chooses no area beneath it (RFC-169 R-9).
+pub(crate) struct PressCover;
 
 /// Asked of an operation by a layer that is covered: does it want the areas of what is covered withheld (`true`), and told of each one
 /// by [`Covered`] instead? Only an operation that answers is given less than before; an application's own `scroll_to` is not asked.
@@ -43,6 +49,10 @@ pub(crate) struct Area {
     pub controls: usize,
     pub holds_focus: bool,
     pub reachable: bool,
+    /// A list, a rail or a toast of snora's: it scrolls by itself, and is here only for where its content is.
+    pub own: bool,
+    /// A dialog's or a sheet's own scrolling.
+    pub surface: bool,
     /// Its place in the tree, where the tree holds it. **An area that the tree does not hold is not a Tab stop**: its identity could not be
     /// told from another's (R-7).
     pub place: Option<Place>,
@@ -51,7 +61,7 @@ pub(crate) struct Area {
 impl Area {
     /// It has more to show, down the page.
     pub fn over(&self) -> bool {
-        self.content.height > self.bounds.height + 1.0
+        !self.own && self.content.height > self.bounds.height + 1.0
     }
     /// It is a Tab stop (R-3): it has more to show, no control in it, and room: an area a layout left no room for (0 px) is not.
     pub fn stop(&self) -> bool {
@@ -76,6 +86,8 @@ pub(crate) enum At {
 pub(crate) struct Seen {
     /// Where every control is on the screen (a press on one is a press on a control).
     pub control_rects: Vec<Rectangle>,
+    /// What a layer above took the pointer with (a toast's card): a press there chooses nothing beneath it (R-9).
+    pub covers: Vec<Rectangle>,
     /// Every starting point a control reports (a click on it, or a disabled one that had focus), with when it was made.
     pub marks: Vec<(u64, At)>,
     /// Every area the layers hold, in order, reachable or not.
@@ -110,7 +122,11 @@ impl Seen {
             .count()
     }
     pub fn signature(&self) -> Vec<usize> {
-        self.areas.iter().map(|a| a.ptr).collect()
+        self.areas
+            .iter()
+            .filter(|a| !a.own && !a.surface && a.reachable)
+            .map(|a| a.ptr)
+            .collect()
     }
     pub fn find(&self, ptr: usize) -> Option<usize> {
         self.areas.iter().position(|a| a.ptr == ptr)
@@ -144,7 +160,9 @@ impl Seen {
     }
     /// R-9: the innermost area that scrolls around the press at `p`, if the press is on no control. It has to be one the pointer can reach.
     pub fn pressed(&self, p: iced::Point, window: Rectangle) -> Option<usize> {
-        if self.control_rects.iter().any(|r| r.contains(p)) {
+        if self.covers.iter().any(|r| r.contains(p))
+            || self.control_rects.iter().any(|r| r.contains(p))
+        {
             return None;
         }
         (0..self.areas.len())
@@ -192,9 +210,7 @@ impl Operation for Survey<'_> {
         t: Vector,
         state: &mut dyn Scrollable,
     ) {
-        if own(id) {
-            return;
-        }
+        let own = own(id);
         let s = &mut *self.0;
         let i = s.areas.len();
         let parents = s.stack.clone();
@@ -218,6 +234,8 @@ impl Operation for Survey<'_> {
             controls: 0,
             holds_focus: false,
             reachable: true,
+            own,
+            surface: id.is_some_and(|id| *id == Id::new(SURFACE)),
             place: None,
         });
         s.order.push(Stop::Area(i));
@@ -232,11 +250,16 @@ impl Operation for Survey<'_> {
         let (sx, sy) = s.stack.iter().fold((0.0, 0.0), |(x, y), p| {
             (x + s.areas[*p].x, y + s.areas[*p].y)
         });
-        s.control_rects.push(Rectangle {
-            x: bounds.x - sx,
-            y: bounds.y - sy,
-            ..bounds
-        });
+        // And only the part of it that the areas around it show: a row scrolled out of a list is not where a press can be.
+        let shown = s.stack.iter().try_fold(
+            Rectangle {
+                x: bounds.x - sx,
+                y: bounds.y - sy,
+                ..bounds
+            },
+            |r, p| r.intersection(&s.areas[*p].bounds),
+        );
+        s.control_rects.extend(shown);
         for a in s.stack.clone() {
             s.areas[a].controls += 1;
             s.areas[a].holds_focus |= f.is_focused();
@@ -255,6 +278,8 @@ impl Operation for Survey<'_> {
                 At::On(s.order.len().saturating_sub(1))
             };
             s.marks.push((start.tick, at));
+        } else if state.downcast_ref::<PressCover>().is_some() {
+            self.0.covers.push(bounds);
         } else if let Some(ask) = state.downcast_mut::<HidesCovered>() {
             ask.0 = true;
             self.0.asked = true;
@@ -271,6 +296,8 @@ impl Operation for Survey<'_> {
                 controls: 0,
                 holds_focus: false,
                 reachable: false,
+                own: false,
+                surface: false,
                 place: None,
             });
             s.order.push(Stop::Area(i));
@@ -291,13 +318,13 @@ impl Operation for Move {
     }
     fn scrollable(
         &mut self,
-        id: Option<&Id>,
+        _: Option<&Id>,
         b: Rectangle,
         c: Rectangle,
         _: Vector,
         s: &mut dyn Scrollable,
     ) {
-        if own(id) || address(s) != self.ptr {
+        if address(s) != self.ptr {
             return;
         }
         if let Some(dy) = self.by {
@@ -350,7 +377,7 @@ impl Operation for Reveal {
     }
     fn scrollable(
         &mut self,
-        id: Option<&Id>,
+        _: Option<&Id>,
         b: Rectangle,
         c: Rectangle,
         _: Vector,
@@ -360,7 +387,7 @@ impl Operation for Reveal {
         let Some(&(_, b_real)) = self.ancestors.iter().find(|(p, _)| *p == me) else {
             return;
         };
-        if own(id) || self.done {
+        if self.done {
             return;
         }
         let b_raw = b;

@@ -51,7 +51,7 @@ use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Renderer as _, Shell, Widget, mouse, overlay, renderer};
 mod areas;
 use areas::{At, FocusOrdinal, Move, Place, Reveal, Seen, Stop, Survey};
-pub(crate) use areas::{Covered, HidesCovered, OWN, address, own};
+pub(crate) use areas::{Covered, HidesCovered, OWN, PressCover, SURFACE, address, own};
 /// Whether `event` is a plain Tab or Shift+Tab, and which way it goes: `Some(forward)`.
 ///
 /// Ctrl, Alt and the logo key make it not Tab (RFC-116 R-2).
@@ -93,7 +93,17 @@ fn page_key(event: &Event) -> Option<Page> {
 thread_local! {
     /// How many `TabKeys` are above the one now updating its content: only the outermost acts.
     static DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// The outermost `TabKeys` answers the page keys for everything in it: a dialog's or a sheet's own scroller leaves them to it.
+    /// Where the outermost `TabKeys` that draws no ring of its own (`answer_tab`) has the held area on the screen: the `render` inside it draws
+    /// the ring there, with its own color and width (RFC-169 point 3).
+    static HANDED: std::cell::Cell<Option<Rectangle>> = const { std::cell::Cell::new(None) };
+    static ANSWERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
+/// Whether a `TabKeys` above the widget now being updated answers the page keys.
+pub(crate) fn answers() -> bool {
+    ANSWERS.with(std::cell::Cell::get)
+}
+
 /// Held while a `TabKeys` updates its content; gives the depth back when dropped, so that a panic in the content cannot leave the
 /// next window believing it is nested.
 struct Inside;
@@ -107,6 +117,9 @@ impl Inside {
 impl Drop for Inside {
     fn drop(&mut self) {
         DEPTH.with(|d| d.set(d.get() - 1));
+        if DEPTH.with(std::cell::Cell::get) == 0 {
+            ANSWERS.with(|a| a.set(false));
+        }
     }
 }
 /// Whether the widget fills the window it is in: `viewport` is the window's at the root of the interface, and the widget's bounds
@@ -266,9 +279,10 @@ impl<Message: Clone> TabKeys<'_, Message> {
         let state = tree.state.downcast_mut::<State>();
         let press = state.held.as_ref().and_then(|h| h.press);
         let kept = state.held.as_ref().and_then(|h| {
-            let i = (h.signature == seen.signature())
-                .then(|| seen.find(h.ptr))
-                .flatten()?;
+            let i = seen.find(h.ptr)?;
+            if seen.areas[i].reachable && h.signature != seen.signature() {
+                return None;
+            }
             (seen.areas[i].place.as_ref() == Some(&h.place)).then_some(i)
         });
         match kept {
@@ -463,13 +477,12 @@ impl<Message: Clone> TabKeys<'_, Message> {
         renderer: &iced::Renderer,
         viewport: &Rectangle,
     ) {
-        if self.ring.is_none()
-            || !tree
-                .state
-                .downcast_ref::<State>()
-                .held
-                .as_ref()
-                .is_some_and(|h| h.ring)
+        if !tree
+            .state
+            .downcast_ref::<State>()
+            .held
+            .as_ref()
+            .is_some_and(|h| h.ring)
         {
             tree.state.downcast_ref::<State>().ring_at.set(None);
             return;
@@ -537,6 +550,9 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
         // The content first: a widget that takes Tab (an editor that indents) keeps it.
         let nested = {
             let (_inside, nested) = Inside::enter();
+            if !nested {
+                ANSWERS.with(|a| a.set(self.acts == Acts::Anywhere || fills(&layout, viewport)));
+            }
             self.content.as_widget_mut().update(
                 &mut tree.children[0],
                 event,
@@ -659,6 +675,9 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
         cursor: mouse::Cursor,
         viewport: &Rectangle,
     ) {
+        let mine = tree.state.downcast_ref::<State>().ring_at.get();
+        // With no ring of its own (`answer_tab`) it hands the place to the `render` inside it, which draws the ring; it is not drawn twice.
+        let previous = HANDED.with(|h| h.replace(if self.ring.is_none() { mine } else { h.get() }));
         self.content.as_widget().draw(
             &tree.children[0],
             renderer,
@@ -668,9 +687,8 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
             cursor,
             viewport,
         );
-        if let (Some(ring), Some(at)) =
-            (&self.ring, tree.state.downcast_ref::<State>().ring_at.get())
-        {
+        HANDED.with(|h| h.set(previous));
+        if let (Some(ring), Some(at)) = (&self.ring, mine.or(previous)) {
             // In a layer of its own, drawn after the content: a dialog's card is a layer above the page, and a quad left in the page's own layer is under it.
             renderer.with_layer(*viewport, |renderer| {
                 renderer.fill_quad(

@@ -210,7 +210,63 @@ fn scenes() -> Vec<(&'static str, fn(T) -> El, Vec<&'static str>)> {
                     words(t, "UNDER", 9),
                 )
             },
-            vec!["INNER"],
+            vec!["DWHOLE", "INNER"],
+        ),
+        (
+            "dialog that scrolls as a whole, a text in it, no button",
+            |t| {
+                dlg(
+                    t,
+                    column![
+                        words(t, "DWHOLE", 300),
+                        scrollable(words(t, "INNER", 300)).height(240.0)
+                    ]
+                    .into(),
+                    words(t, "UNDER", 9),
+                )
+            },
+            vec!["DWHOLE", "INNER"],
+        ),
+        (
+            "sheet that scrolls as a whole, a text in it, a button",
+            |t| {
+                done(
+                    t,
+                    lay(words(t, "UNDER", 9)).sheet(
+                        Sheet::new(
+                            column![
+                                words(t, "SWHOLE", 300),
+                                scrollable(words(t, "INNER", 300)).height(240.0),
+                                ctl(t, "Agree")
+                            ]
+                            .into(),
+                        )
+                        .at(SheetEdge::End),
+                        Closes::FromInside,
+                    ),
+                )
+            },
+            vec!["SWHOLE", "INNER"],
+        ),
+        (
+            "sheet that scrolls as a whole, a text in it, no button",
+            |t| {
+                done(
+                    t,
+                    lay(words(t, "UNDER", 9)).sheet(
+                        Sheet::new(
+                            column![
+                                words(t, "SWHOLE", 300),
+                                scrollable(words(t, "INNER", 300)).height(240.0)
+                            ]
+                            .into(),
+                        )
+                        .at(SheetEdge::End),
+                        Closes::FromInside,
+                    ),
+                )
+            },
+            vec!["SWHOLE", "INNER"],
         ),
         (
             "dialog over a page that scrolls",
@@ -1515,36 +1571,11 @@ fn the_keyboard_does_not_scroll_a_table_sideways() {
 #[test]
 fn snoras_own_scroll_areas_are_no_tab_stops() {
     println!(
-        "\nM11. snora's own surfaces get no stop and no key (design path, 800x600): frame with Tab vs without, and the keys."
+        "\nM11. a menu and a select's list get no stop and no key (design path, 800x600): frame with Tab vs without, and the keys."
     );
     let t = tokens(1.0);
     let st_ = Some(t);
-    let tall = |n| words(st_, "OWN", n);
     let scenes: Vec<(&str, Box<dyn Fn() -> El>)> = vec![
-        (
-            "a dialog taller than the window",
-            Box::new(move || {
-                done(
-                    st_,
-                    lay(text("under")).dialog(
-                        Dialog::new(container(tall(2500)).width(Length::Fixed(360.0)).into()),
-                        Closes::EscapeOnly(M::Close),
-                    ),
-                )
-            }),
-        ),
-        (
-            "a sheet taller than the window",
-            Box::new(move || {
-                done(
-                    st_,
-                    lay(text("under")).sheet(
-                        Sheet::new(tall(2500)).at(SheetEdge::End),
-                        Closes::FromInside,
-                    ),
-                )
-            }),
-        ),
         (
             "a select, open, 60 options",
             Box::new(move || {
@@ -2476,5 +2507,769 @@ mod r9 {
             "after the dialog nothing is chosen, and the key is the application's"
         );
         assert!(off(&mut r, "RIGHT").abs() < 1.0 && off(&mut r, "LEFT").abs() < 1.0);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- R-5
+
+/// R-5: **while an area takes these keys, they are its own at its end too**, so that one key never means two things. snora's own dialog,
+/// sheet and toast are brought into line; one that has nothing more to show names no area, and the keys are the application's.
+mod r5 {
+    use super::*;
+    use iced::widget::{container, text};
+    use snora::{Toast, ToastIntent, ToastPosition};
+
+    fn tall() -> El {
+        words(None, "OWN", 2500)
+    }
+    fn short() -> El {
+        text("a few words").into()
+    }
+    fn surfaces(body: fn() -> El) -> Vec<(&'static str, El)> {
+        vec![
+            (
+                "dialog",
+                done(
+                    None,
+                    lay(text("under")).dialog(
+                        Dialog::new(container(body()).width(Length::Fixed(360.0)).into()),
+                        Closes::EscapeOnly(M::Close),
+                    ),
+                ),
+            ),
+            (
+                "sheet",
+                done(
+                    None,
+                    lay(text("under"))
+                        .sheet(Sheet::new(body()).at(SheetEdge::End), Closes::FromInside),
+                ),
+            ),
+        ]
+    }
+    fn toast(text_of: String) -> El {
+        done(
+            None,
+            lay(text("page"))
+                .toasts(vec![Toast::new(
+                    0,
+                    ToastIntent::Info,
+                    "Saved",
+                    text_of,
+                    M::Go,
+                )])
+                .toast_position(ToastPosition::TopEnd),
+        )
+    }
+    /// Tab on until a control has focus (the toast's close control), then the keys.
+    fn on_the_toast(r: &mut Rig<M>) {
+        for _ in 0..4 {
+            if !r.focused().is_empty() {
+                break;
+            }
+            tab(r, false);
+        }
+    }
+
+    #[test]
+    fn a_dialog_and_a_sheet_keep_the_keys_at_their_end() {
+        for (name, view) in surfaces(tall) {
+            let mut r = Rig::sized(view, sz());
+            r.redraw();
+            for (k, label) in [
+                (Named::End, "End"),
+                (Named::End, "End again, at the end"),
+                (Named::PageDown, "Page Down at the end"),
+                (Named::Home, "Home"),
+                (Named::Home, "Home again, at the top"),
+                (Named::PageUp, "Page Up at the top"),
+            ] {
+                assert_eq!(
+                    key(&mut r, k),
+                    Status::Captured,
+                    "{name}: {label} is the {name}'s, at its end too"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_dialog_and_a_sheet_with_nothing_to_scroll_leave_the_keys_to_the_application() {
+        for (name, view) in surfaces(short) {
+            let mut r = Rig::sized(view, sz());
+            r.redraw();
+            for k in [Named::PageDown, Named::End, Named::Home, Named::PageUp] {
+                assert_eq!(
+                    key(&mut r, k),
+                    Status::Ignored,
+                    "{name}: a surface that fits names no area ({k:?})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_toast_keeps_the_keys_at_its_end_and_one_that_fits_leaves_them() {
+        let mut r = Rig::sized(toast("word ".repeat(400)), sz());
+        r.redraw();
+        on_the_toast(&mut r);
+        assert!(
+            !r.focused().is_empty(),
+            "premise: a control of the toast has focus"
+        );
+        for (k, label) in [
+            (Named::End, "End"),
+            (Named::End, "End again"),
+            (Named::Home, "Home"),
+            (Named::Home, "Home again"),
+        ] {
+            assert_eq!(
+                key(&mut r, k),
+                Status::Captured,
+                "{label}: the toast's, at its end too"
+            );
+        }
+        let mut r = Rig::sized(toast("saved".to_owned()), sz());
+        r.redraw();
+        on_the_toast(&mut r);
+        assert_eq!(
+            key(&mut r, Named::End),
+            Status::Ignored,
+            "a toast that fits names no area"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- round 2
+
+/// Round 2 (RFC-169 R-10 and the seven points): **a place is read from the screen**, not from a state. Where an area is, where its ring is
+/// drawn, and where a press lands are read from frames and from the layout less what every scroller around has scrolled.
+mod round2 {
+    use super::*;
+    use iced::widget::{column, container, row, scrollable, stack, text};
+    use snora::{Toast, ToastIntent};
+
+    const WIN: Size = Size::new(800.0, 600.0);
+
+    fn rig(e: El) -> Rig<M> {
+        let mut r = Rig::sized(e, WIN);
+        r.redraw();
+        r
+    }
+    fn area(label: &str, h: f32) -> El {
+        scrollable(words(None, label, 300))
+            .height(h)
+            .width(Length::Fill)
+            .into()
+    }
+    fn render_of(l: AppLayout<El, M>, design: bool) -> El {
+        if design {
+            snora::design::render(l, tokens(1.0))
+        } else {
+            snora::render(l)
+        }
+    }
+    /// Each area: its first word, its offset, and where it **really is on the screen** (its layout less what the scrollers around it have scrolled).
+    fn real(r: &mut Rig<M>) -> Vec<(String, f32, Rectangle)> {
+        use iced_runtime::core::widget::operation::{Operation, Scrollable};
+        use std::sync::{Arc, Mutex};
+        #[derive(Default)]
+        struct F {
+            a: Vec<(String, f32, Rectangle)>,
+            stack: Vec<usize>,
+            pend: Option<usize>,
+        }
+        struct Look(Arc<Mutex<F>>);
+        impl Operation for Look {
+            fn traverse(&mut self, o: &mut dyn FnMut(&mut dyn Operation)) {
+                let p = {
+                    let mut f = self.0.lock().unwrap();
+                    let p = f.pend.take();
+                    if let Some(p) = p {
+                        f.stack.push(p);
+                    }
+                    p
+                };
+                o(self);
+                if p.is_some() {
+                    self.0.lock().unwrap().stack.pop();
+                }
+            }
+            fn scrollable(
+                &mut self,
+                _: Option<&Id>,
+                b: Rectangle,
+                _: Rectangle,
+                t: iced::Vector,
+                _: &mut dyn Scrollable,
+            ) {
+                let mut f = self.0.lock().unwrap();
+                let up: f32 = f.stack.iter().map(|i| f.a[*i].1).sum();
+                f.a.push((String::new(), t.y, Rectangle { y: b.y - up, ..b }));
+                f.pend = Some(f.a.len() - 1);
+            }
+            fn text(&mut self, _: Option<&Id>, _: Rectangle, t: &str) {
+                let mut f = self.0.lock().unwrap();
+                if let Some(&i) = f.stack.last()
+                    && f.a[i].0.is_empty()
+                {
+                    f.a[i].0 = t.split(' ').next().unwrap().to_owned();
+                }
+            }
+        }
+        let f = Arc::new(Mutex::new(F::default()));
+        r.run(Box::new(Look(f.clone())));
+        f.lock().unwrap().a.clone()
+    }
+    fn at_of(r: &mut Rig<M>, label: &str) -> (f32, Rectangle) {
+        real(r)
+            .into_iter()
+            .find(|a| a.0 == label)
+            .map(|a| (a.1, a.2))
+            .unwrap_or_else(|| panic!("no area {label}"))
+    }
+    fn offs(r: &mut Rig<M>) -> Vec<(String, i32)> {
+        real(r)
+            .into_iter()
+            .map(|a| (a.0, a.1.round() as i32))
+            .collect()
+    }
+    /// The box of what changes when the focus goes (a press at the window's corner): where the ring is drawn.
+    fn ring_box(r: &mut Rig<M>) -> Option<Rectangle> {
+        r.redraw();
+        let a = r.frame();
+        r.click_at(Point::new(1.0, 599.0));
+        r.redraw();
+        let b = r.frame();
+        let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0usize, 0usize);
+        for (i, (p, q)) in a.chunks(4).zip(b.chunks(4)).enumerate() {
+            if p != q {
+                let (x, y) = (i % 800, i / 800);
+                x0 = x0.min(x);
+                x1 = x1.max(x);
+                y0 = y0.min(y);
+                y1 = y1.max(y);
+            }
+        }
+        (x0 != usize::MAX).then(|| Rectangle {
+            x: x0 as f32,
+            y: y0 as f32,
+            width: (x1 + 1 - x0) as f32,
+            height: (y1 + 1 - y0) as f32,
+        })
+    }
+    /// The ring is drawn **at** `want` (the area as it is on the screen): its box is within a few pixels of it, and whole.
+    fn ring_is_at(ring: Option<Rectangle>, want: Rectangle, ctx: &str) {
+        let r = ring.unwrap_or_else(|| panic!("{ctx}: no ring is drawn"));
+        let clipped = Rectangle {
+            y: want.y.max(0.0),
+            height: (want.y + want.height).min(600.0) - want.y.max(0.0),
+            ..want
+        };
+        assert!(
+            (r.x - clipped.x).abs() <= 8.0
+                && (r.y - clipped.y).abs() <= 8.0
+                && (r.width - clipped.width).abs() <= 16.0
+                && (r.height - clipped.height).abs() <= 16.0,
+            "{ctx}: the ring is at {r:?}, the text is at {clipped:?}"
+        );
+    }
+    fn toast(n: usize) -> Toast<M> {
+        Toast::new(
+            1,
+            ToastIntent::Info,
+            "Saved",
+            "a long toast that has much to say ".repeat(n),
+            M::Go,
+        )
+    }
+
+    // ---- points 1 and 2: a dialog or a sheet is an area; a place is where the layout is less what is scrolled
+
+    fn dialog_with_text(design: bool, control: bool, sheet: bool) -> El {
+        let mut c = column![
+            ctl(None, "TOP"),
+            words(None, "DWHOLE", 900),
+            scrollable(words(None, "INNER", 300)).height(240.0),
+            words(None, "TAIL", 60)
+        ];
+        if control {
+            c = c.push(ctl(None, "Agree"));
+        }
+        let under = words(None, "UNDER", 2);
+        let l = if sheet {
+            lay(under).sheet(
+                Sheet::new(container(c).width(360.0).into()).at(SheetEdge::End),
+                Closes::FromInside,
+            )
+        } else {
+            lay(under).dialog(
+                Dialog::new(container(c).width(360.0).into()),
+                Closes::EscapeOnly(M::Close),
+            )
+        };
+        render_of(l, design)
+    }
+
+    #[test]
+    fn tab_onto_a_text_far_down_a_dialog_or_a_sheet_brings_it_into_view_and_the_ring_is_on_it() {
+        for design in [false, true] {
+            for sheet in [false, true] {
+                let ctx = format!("design {design}, sheet {sheet}");
+                let mut r = rig(dialog_with_text(design, true, sheet));
+                assert!(
+                    at_of(&mut r, "INNER").1.y > 600.0,
+                    "premise ({ctx}): the text is below the window to begin with"
+                );
+                tab(&mut r, false); // TOP
+                tab(&mut r, false); // INNER
+                let (_, rect) = at_of(&mut r, "INNER");
+                assert!(
+                    rect.y >= 0.0 && rect.y + rect.height <= 600.5,
+                    "{ctx}: the text is shown ({rect:?})"
+                );
+                ring_is_at(ring_box(&mut r), rect, &ctx);
+                // after the dialog has been scrolled by hand, and Tab goes on to it again
+                let mut r = rig(dialog_with_text(design, true, sheet));
+                key(&mut r, Named::End);
+                tab(&mut r, false);
+                tab(&mut r, false);
+                let (_, rect) = at_of(&mut r, "INNER");
+                ring_is_at(ring_box(&mut r), rect, &format!("{ctx}, scrolled first"));
+            }
+        }
+    }
+
+    #[test]
+    fn a_dialog_or_a_sheet_that_scrolls_is_read_and_end_twice_is_taken_and_moves_nothing_else() {
+        for design in [false, true] {
+            for sheet in [false, true] {
+                for control in [true, false] {
+                    let ctx = format!("design {design}, sheet {sheet}, control {control}");
+                    let mut r = rig(dialog_with_text(design, control, sheet));
+                    assert_eq!(key(&mut r, Named::End), Status::Captured, "{ctx}");
+                    let end = offs(&mut r);
+                    assert_eq!(
+                        key(&mut r, Named::End),
+                        Status::Captured,
+                        "{ctx}: End again, at the end, is still taken"
+                    );
+                    assert_eq!(offs(&mut r), end, "{ctx}: and nothing else moves");
+                    let dialog = end.iter().find(|a| a.0 == "TOP" || a.0 == "DWHOLE");
+                    assert!(
+                        dialog.is_some_and(|a| a.1 > 100),
+                        "{ctx}: the dialog's own area was read to its end ({end:?})"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_dialog_that_fits_leaves_the_keys_to_the_application() {
+        let mut r = rig(done(
+            None,
+            lay(text("under")).dialog(
+                Dialog::new(container(ctl(None, "Agree")).width(300.0).into()),
+                Closes::EscapeOnly(M::Close),
+            ),
+        ));
+        for k in [Named::PageDown, Named::End, Named::Home, Named::PageUp] {
+            assert_eq!(key(&mut r, k), Status::Ignored, "{k:?}");
+        }
+    }
+
+    #[test]
+    fn a_dialog_in_a_render_that_is_not_the_whole_window_still_scrolls_by_the_keys() {
+        let dialog = done(
+            None,
+            lay(text("under")).dialog(
+                Dialog::new(container(words(None, "LONG", 900)).width(300.0).into()),
+                Closes::EscapeOnly(M::Close),
+            ),
+        );
+        let mut r = rig(row![
+            container(dialog).width(Length::FillPortion(3)),
+            ctl(None, "Beside")
+        ]
+        .into());
+        assert_eq!(
+            key(&mut r, Named::PageDown),
+            Status::Captured,
+            "the dialog's own scroller answers where no TabKeys does"
+        );
+        assert!(real(&mut r).iter().any(|a| a.1 > 50.0), "and it scrolled");
+    }
+
+    // ---- point 3: the ring under answer_tab is the one render would draw
+
+    fn ring_pixels(view: &dyn Fn() -> El) -> (Option<Rectangle>, Vec<u8>) {
+        let mut r = rig(view());
+        tab(&mut r, false);
+        tab(&mut r, false);
+        key(&mut r, Named::PageDown);
+        let f = r.frame();
+        let b = ring_box(&mut r);
+        (b, f)
+    }
+
+    #[test]
+    fn under_answer_tab_the_ring_is_the_one_render_draws_on_both_paths_and_every_preset() {
+        let page = |design: bool, t: Option<&'static Tokens>| -> El {
+            let l = AppLayout::new(column![ctl(t, "A"), area("TXT", 300.0)].into());
+            match (design, t) {
+                (true, Some(t)) => snora::design::render(l, t),
+                _ => snora::render(l),
+            }
+        };
+        let mut views: Vec<(String, Option<&'static Tokens>)> = vec![("engine".into(), None)];
+        for (name, t) in Tokens::presets() {
+            views.push((name.to_owned(), Some(&*Box::leak(Box::new(t)))));
+        }
+        for (name, t) in views {
+            let plain = || page(t.is_some(), t);
+            let wrapped = || {
+                let layer = container(text("a layer of the application's own"))
+                    .width(Length::Fill)
+                    .height(Length::Fill);
+                snora::keyboard::answer_tab(stack![page(t.is_some(), t), layer])
+            };
+            // the layer is empty of pixels that matter: compare the ring, its box and its color, not the whole frame
+            let (pb, _) = ring_pixels(&plain);
+            let (wb, _) = ring_pixels(&wrapped);
+            let pb = pb.unwrap_or_else(|| panic!("{name}: render draws a ring"));
+            let wb = wb.unwrap_or_else(|| panic!("{name}: under answer_tab no ring is drawn"));
+            assert_eq!(
+                (pb.x, pb.y, pb.width, pb.height),
+                (wb.x, wb.y, wb.width, wb.height),
+                "{name}: the same ring box, the same width"
+            );
+            // the color: the most common differing pixel of each
+            let color = |view: &dyn Fn() -> El| {
+                let mut r = rig(view());
+                tab(&mut r, false);
+                tab(&mut r, false);
+                key(&mut r, Named::PageDown);
+                let hot = r.frame();
+                r.click_at(Point::new(1.0, 599.0));
+                r.redraw();
+                let rest = r.frame();
+                let mut counts = std::collections::HashMap::new();
+                for (h, c) in hot.chunks(4).zip(rest.chunks(4)) {
+                    if h != c {
+                        *counts.entry([h[0], h[1], h[2]]).or_insert(0usize) += 1;
+                    }
+                }
+                counts.into_iter().max_by_key(|(_, n)| *n).map(|(c, _)| c)
+            };
+            assert_eq!(
+                color(&plain),
+                color(&wrapped),
+                "{name}: the same color (the focus color of the tokens, not the theme's)"
+            );
+        }
+    }
+
+    // ---- point 4: a dialog that opens and closes does not take the reader's place in the page away
+
+    #[test]
+    fn a_place_in_the_page_is_kept_when_a_dialog_with_text_opens_and_closes_by_tab_and_by_press() {
+        for (name, kind) in [
+            ("a short dialog", 0),
+            ("a dialog with a text that scrolls in it", 1),
+            ("a dialog that scrolls as a whole", 2),
+        ] {
+            let mk = |open: bool| -> El {
+                let l = AppLayout::new(row![area("LEFT", 500.0), area("RIGHT", 500.0)].into());
+                let l = if open {
+                    let body: El = match kind {
+                        0 => ctl(None, "Agree"),
+                        1 => container(column![area("TERMS", 200.0), ctl(None, "Agree")])
+                            .width(360.0)
+                            .into(),
+                        _ => container(column![words(None, "LONG", 200), ctl(None, "Agree")])
+                            .width(360.0)
+                            .into(),
+                    };
+                    l.dialog(Dialog::new(body), Closes::EscapeOnly(M::Close))
+                } else {
+                    l
+                };
+                snora::render(l)
+            };
+            for by_press in [false, true] {
+                let mut r = rig(mk(false));
+                if by_press {
+                    r.click_at(Point::new(600.0, 200.0));
+                    r.redraw();
+                } else {
+                    tab(&mut r, false);
+                    tab(&mut r, false);
+                }
+                let mut r = r.rebuilt(mk(true));
+                r.redraw();
+                r.redraw();
+                let mut r = r.rebuilt(mk(false));
+                r.redraw();
+                assert_eq!(
+                    key(&mut r, Named::PageDown),
+                    Status::Captured,
+                    "{name}, by press {by_press}: the place is kept"
+                );
+                let now = offs(&mut r);
+                assert!(
+                    now.iter()
+                        .find(|a| a.0 == "RIGHT")
+                        .is_some_and(|a| a.1 > 100)
+                        && now.iter().find(|a| a.0 == "LEFT").is_some_and(|a| a.1 == 0),
+                    "{name}, by press {by_press}: RIGHT is the one: {now:?}"
+                );
+            }
+        }
+    }
+
+    // ---- point 5: a press is on a control where the control is seen
+
+    #[test]
+    fn a_press_in_a_text_below_a_list_of_sixty_chooses_the_text() {
+        let list = || -> El {
+            scrollable(column((0..60).map(|_| {
+                snora::control(text("Mail"), snora::LayoutDirection::Ltr)
+                    .width(Length::Fill)
+                    .on_press(M::Go)
+                    .into()
+            })))
+            .height(250.0)
+            .width(Length::Fill)
+            .into()
+        };
+        let mut r = rig(snora::render(AppLayout::new(
+            column![list(), area("TXT", 300.0)].into(),
+        )));
+        r.click_at(Point::new(300.0, 400.0));
+        r.redraw();
+        assert_eq!(
+            key(&mut r, Named::PageDown),
+            Status::Captured,
+            "the rows scrolled out of the list are not where the text is"
+        );
+        assert!(offs(&mut r).iter().any(|a| a.0 == "TXT" && a.1 > 50));
+    }
+
+    #[test]
+    fn a_press_between_two_links_on_a_page_of_links_with_text_between_them() {
+        let mut c = column![];
+        for i in 1..=5 {
+            c = c
+                .push(ctl(None, &format!("Link{i}")))
+                .push(area(&format!("T{i}"), 120.0));
+        }
+        let mut r = rig(done(None, lay(c)));
+        let (_, t2) = at_of(&mut r, "T2");
+        r.click_at(Point::new(t2.x + 100.0, t2.y + 60.0));
+        r.redraw();
+        assert_eq!(key(&mut r, Named::PageDown), Status::Captured);
+        let now = offs(&mut r);
+        assert!(
+            now.iter().find(|a| a.0 == "T2").is_some_and(|a| a.1 > 50)
+                && now.iter().filter(|a| a.0 != "T2").all(|a| a.1 == 0),
+            "{now:?}"
+        );
+    }
+
+    // ---- point 6: a press on a toast chooses nothing beneath it
+
+    #[test]
+    fn a_press_on_a_toasts_words_chooses_no_text_beneath_it_a_short_toast_and_one_that_scrolls() {
+        for n in [1usize, 120] {
+            let page = || {
+                snora::render(
+                    AppLayout::new(
+                        column![
+                            ctl(None, "A"),
+                            row![area("LEFT", 300.0), area("RIGHT", 300.0)]
+                        ]
+                        .into(),
+                    )
+                    .toasts(vec![toast(n)]),
+                )
+            };
+            let mut r = rig(page());
+            let run = r
+                .text_runs()
+                .into_iter()
+                .find(|(s, _)| s.starts_with("a long toast"))
+                .expect("the toast's words")
+                .1;
+            // premise: a press on the words is over a text (the toast covers part of one of the two)
+            let p = Point::new(run.x + 20.0, run.y + 8.0);
+            let under = real(&mut r)
+                .into_iter()
+                .filter(|a| a.0 == "LEFT" || a.0 == "RIGHT")
+                .any(|a| a.2.contains(p));
+            assert!(under, "premise (toast of {n}): the press is over a text");
+            r.click_at(p);
+            r.redraw();
+            assert_eq!(
+                key(&mut r, Named::PageDown),
+                Status::Ignored,
+                "toast of {n}: nothing beneath it is chosen; two texts, none named"
+            );
+            assert!(
+                offs(&mut r)
+                    .iter()
+                    .filter(|a| a.0 == "LEFT" || a.0 == "RIGHT")
+                    .all(|a| a.1 == 0)
+            );
+        }
+    }
+
+    #[test]
+    fn a_toast_that_scrolls_appearing_beside_the_held_text_does_not_take_the_place() {
+        // snora's own scroll areas are not counted in the sequence of areas: a toast that appears (and scrolls) beside the text the
+        // reader is in leaves the reader where they were.
+        for n in [1usize, 120] {
+            let mk = |toasts: Vec<_>| {
+                snora::render(
+                    AppLayout::new(row![area("LEFT", 500.0), area("RIGHT", 500.0)].into())
+                        .toasts(toasts),
+                )
+            };
+            let mut r = rig(mk(vec![]));
+            r.click_at(Point::new(100.0, 200.0));
+            r.redraw();
+            let mut r = r.rebuilt(mk(vec![toast(n)]));
+            r.redraw();
+            r.redraw();
+            assert_eq!(
+                key(&mut r, Named::PageDown),
+                Status::Captured,
+                "toast of {n}: the text the reader is in is still theirs"
+            );
+            let o = offs(&mut r);
+            assert!(
+                o.iter().any(|a| a.0 == "LEFT" && a.1 > 0),
+                "toast of {n}: LEFT moved: {o:?}"
+            );
+            assert!(
+                o.iter().all(|a| a.0 != "RIGHT" || a.1 == 0),
+                "toast of {n}: RIGHT stayed"
+            );
+        }
+    }
+
+    // ---- point 7: a dialog or a sheet that scrolls and holds no control is a Tab stop
+
+    #[test]
+    fn a_dialog_or_a_sheet_that_scrolls_and_holds_no_control_is_a_tab_stop_with_a_ring_where_it_is()
+    {
+        for design in [false, true] {
+            for sheet in [false, true] {
+                let ctx = format!("design {design}, sheet {sheet}");
+                let under = words(None, "UNDER", 2);
+                let body = || words(None, "SOLO", 900);
+                let l = if sheet {
+                    lay(under).sheet(Sheet::new(body()).at(SheetEdge::End), Closes::FromInside)
+                } else {
+                    lay(under).dialog(
+                        Dialog::new(container(body()).width(360.0).into()),
+                        Closes::EscapeOnly(M::Close),
+                    )
+                };
+                let mut r = rig(render_of(l, design));
+                assert!(
+                    r.targets().is_empty(),
+                    "premise ({ctx}): no control anywhere"
+                );
+                tab(&mut r, false);
+                let (_, rect) = at_of(&mut r, "SOLO");
+                ring_is_at(ring_box(&mut r), rect, &ctx);
+                // and the keys are its own
+                let mut r = rig(render_of(
+                    if sheet {
+                        lay(words(None, "UNDER", 2))
+                            .sheet(Sheet::new(body()).at(SheetEdge::End), Closes::FromInside)
+                    } else {
+                        lay(words(None, "UNDER", 2)).dialog(
+                            Dialog::new(container(body()).width(360.0).into()),
+                            Closes::EscapeOnly(M::Close),
+                        )
+                    },
+                    design,
+                ));
+                tab(&mut r, false);
+                assert_eq!(key(&mut r, Named::PageDown), Status::Captured, "{ctx}");
+                assert!(at_of(&mut r, "SOLO").0 > 100.0, "{ctx}: it scrolled");
+            }
+        }
+    }
+
+    // ---- from round 1: a disabled control as the starting point
+
+    #[test]
+    fn tab_goes_on_from_a_control_that_was_disabled_while_it_had_focus() {
+        let view = |disabled: bool| -> El {
+            let b: El = snora::control(text("B"), snora::LayoutDirection::Ltr)
+                .on_press_maybe((!disabled).then_some(M::Go))
+                .into();
+            done(
+                None,
+                lay(column![
+                    ctl(None, "A"),
+                    b,
+                    area("TXT", 200.0),
+                    ctl(None, "C")
+                ]),
+            )
+        };
+        let mut r = rig(view(false));
+        tab(&mut r, false); // A
+        tab(&mut r, false); // B
+        let mut r = r.rebuilt(view(true));
+        r.redraw();
+        tab(&mut r, false);
+        assert!(
+            r.focused().is_empty(),
+            "the stop after the gap where B was is the text, not a control"
+        );
+        key(&mut r, Named::PageDown);
+        assert!(
+            offs(&mut r).iter().any(|a| a.0 == "TXT" && a.1 > 50),
+            "Tab went on from where B was, to the text"
+        );
+    }
+
+    // ---- the toast, measured
+
+    #[test]
+    fn a_toast_pages_by_its_height_less_the_overlap_measured() {
+        let mut r = rig(snora::render(
+            AppLayout::new(text("page").into()).toasts(vec![toast(400)]),
+        ));
+        for _ in 0..4 {
+            if !r.focused().is_empty() {
+                break;
+            }
+            tab(&mut r, false);
+        }
+        assert!(
+            !r.focused().is_empty(),
+            "premise: the toast's close control has focus"
+        );
+        let before = real(&mut r);
+        assert_eq!(key(&mut r, Named::PageDown), Status::Captured);
+        let after = real(&mut r);
+        let (b, a) = (before.last().unwrap(), after.last().unwrap());
+        let height = b.2.height;
+        let moved = a.1 - b.1;
+        // the sheet's rule at the default text size: the height less `target_floor(16)` = 24, and never less than half
+        assert!(
+            (moved - (height - 24.0).max(height / 2.0)).abs() < 1.0,
+            "a toast moved {moved} px of {height}"
+        );
+        println!(
+            "MEASURED toast: height {height:.1}, Page Down moved {moved:.1} (= height - 24 = {:.1})",
+            height - 24.0
+        );
     }
 }

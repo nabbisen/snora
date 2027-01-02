@@ -581,8 +581,9 @@ fn page_up_page_down_home_and_end_scroll_a_sheet() {
             );
             assert_eq!(rig.named(Named::End, false), Status::Captured);
             assert!(near(offset(&mut rig).0, far), "{name}: the end");
-            // There is nowhere further: the key goes on to the application.
-            assert_eq!(rig.named(Named::PageDown, false), Status::Ignored);
+            // There is nowhere further, and the key is still the sheet's (RFC-169 R-5: one key never means two things, so it is not the
+            // application's at the end and the sheet's elsewhere).
+            assert_eq!(rig.named(Named::PageDown, false), Status::Captured);
             assert_eq!(rig.named(Named::PageUp, false), Status::Captured);
             assert!(near(offset(&mut rig).0, far - page), "{name}");
             assert_eq!(rig.named(Named::Home, false), Status::Captured);
