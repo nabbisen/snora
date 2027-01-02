@@ -97,7 +97,7 @@ impl SheetMeasure {
         self.body.unwrap_or_else(|| renderer.default_size())
     }
 
-    fn target(self, renderer: &iced::Renderer) -> f32 {
+    pub(crate) fn target(self, renderer: &iced::Renderer) -> f32 {
         target_floor(self.body_of(renderer), self.min_target)
     }
 }

@@ -8,6 +8,7 @@
 //! | the shortcuts router (`Shortcuts::routes()` and its keys), both platforms | the engine's own router, through the runtime's interface: **every key in a wide candidate grid, with every one of the 16 modifier combinations**, is pressed; a key is bound if it publishes a route |
 //! | `↓ ↑ Home End` in an open menu (`MenuKeys`) | the same grid, on an open `app_header` dropdown: a key is bound if the menu captures it |
 //! | `Tab`, `Shift+Tab` (`render`'s own answer, RFC-161) | the same grid with every modifier combination, on a rendered page with two controls: a key is bound if it is taken and focus moves |
+//! | `PgUp`, `PgDn`, `Home`, `End` (`render`'s own answer, RFC-169) | the same grid with every modifier combination, on a page that is one text which scrolls: a key is bound if it is taken |
 //! | `F6`, `Shift+F6` (`snora::keyboard::cycle_zones`) | the public function, over the grid, with no modifier and with Shift |
 //! | `Enter`, `Space` (a press) | the same grid with a `snora::control` focused: a key is bound if the control publishes its message |
 //! | `Escape` | the same grid with a dialog open and an escape message: a key is bound if it publishes it |
@@ -355,6 +356,26 @@ fn tab_keys() -> BTreeSet<String> {
     found
 }
 
+/// What is taken on a page that is one text which scrolls (RFC-169). Tab is taken there too: the text is a stop.
+fn page_keys() -> BTreeSet<String> {
+    let view = || {
+        let long = text("a line of a long text\n".repeat(200));
+        snora::render(AppLayout::new(Element::<'static, Msg>::from(
+            iced::widget::scrollable(long).height(300),
+        )))
+    };
+    let mut rig = Rig::new(view());
+    let mut found = BTreeSet::new();
+    for cand in grid() {
+        for modifiers in combos() {
+            if press(&mut rig, cand, modifiers) == Status::Captured {
+                found.insert(chord(modifiers, &key_name(cand)));
+            }
+        }
+    }
+    found
+}
+
 /// What presses a focused `snora::control`, with Shift left out (it does not count).
 fn press_keys() -> BTreeSet<String> {
     let body: Element<'static, Msg> = snora::control(text("Go"), snora::LayoutDirection::Ltr)
@@ -399,6 +420,7 @@ fn the_code_binds(platform: Platform) -> BTreeSet<String> {
     all.extend(menu_keys());
     all.extend(function_keys());
     all.extend(tab_keys());
+    all.extend(page_keys());
     all.extend(press_keys());
     all.extend(escape_keys());
     all

@@ -90,6 +90,10 @@ pub(crate) struct ChromeStyle {
     pub(crate) page_ring: (f32, f32, Option<Color>, Option<Color>),
 }
 
+/// The ring of a scroll area on the path with no tokens: width, offset, and the theme's own two colors.
+pub(crate) const UNSTYLED_PAGE_RING: (f32, f32, Option<Color>, Option<Color>) =
+    (2.0, 4.0, None, None);
+
 /// Alpha for the unstyled modal dim.
 ///
 /// The same number as [`snora_design::surfaces::DIM_ALPHA`], which the
@@ -187,7 +191,7 @@ impl ChromeStyle {
                 min_target: 0.0,
                 ring_reach: UNSTYLED_RING_REACH,
             },
-            page_ring: (2.0, 4.0, None, None),
+            page_ring: UNSTYLED_PAGE_RING,
         }
     }
 }
@@ -460,12 +464,14 @@ where
     // takes Tab keeps it, and the move is over the page and then the overlay, so a header menu's items and a select's list
     // are reached. A `render` answers only when it is the whole window; `keyboard::answer_tab` is for a window that holds more.
     snora_interaction::ChordText::new(snora_interaction::MenuKeys::new(
-        snora_interaction::TabKeys::new(layers).ring(crate::control::page_ring(
-            style.page_ring.0,
-            style.page_ring.1,
-            style.page_ring.2,
-            style.page_ring.3,
-        )),
+        snora_interaction::TabKeys::new(layers)
+            .ring(crate::control::page_ring(
+                style.page_ring.0,
+                style.page_ring.1,
+                style.page_ring.2,
+                style.page_ring.3,
+            ))
+            .measure(style.sheet),
     ))
     .into()
 }

@@ -50,7 +50,7 @@ use iced_core::widget::operation::Outcome;
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Renderer as _, Shell, Widget, mouse, overlay, renderer};
 mod areas;
-use areas::{At, FocusOrdinal, Move, Place, Reveal, Seen, Stop, Survey};
+use areas::{At, FocusOrdinal, Line, Move, Place, Reveal, Seen, Stop, Survey};
 pub(crate) use areas::{Covered, HidesCovered, OWN, PressCover, SURFACE, address, own};
 /// Whether `event` is a plain Tab or Shift+Tab, and which way it goes: `Some(forward)`.
 ///
@@ -93,10 +93,10 @@ fn page_key(event: &Event) -> Option<Page> {
 thread_local! {
     /// How many `TabKeys` are above the one now updating its content: only the outermost acts.
     static DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// The outermost `TabKeys` answers the page keys for everything in it: a dialog's or a sheet's own scroller leaves them to it.
-    /// Where the outermost `TabKeys` that draws no ring of its own (`answer_tab`) has the held area on the screen: the `render` inside it draws
-    /// the ring there, with its own color and width (RFC-169 point 3).
+    /// Where `answer_tab`'s `TabKeys` has the held area on the screen. The `render` inside it that the area is in takes this and draws the
+    /// ring, with its own color and width; what no `render` took, `answer_tab` draws itself (RFC-169 R-8).
     static HANDED: std::cell::Cell<Option<Rectangle>> = const { std::cell::Cell::new(None) };
+    /// The outermost `TabKeys` answers the page keys for everything in it: a dialog's or a sheet's own scroller leaves them to it.
     static ANSWERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 /// Whether a `TabKeys` above the widget now being updated answers the page keys.
@@ -187,6 +187,8 @@ pub struct TabKeys<'a, Message> {
     content: Element<'a, Message>,
     acts: Acts,
     ring: Option<crate::control::Ring<'a>>,
+    /// What the text inside is measured in, where the `render` that made this knows.
+    measure: Option<crate::SheetMeasure>,
 }
 
 impl<'a, Message> TabKeys<'a, Message> {
@@ -196,6 +198,7 @@ impl<'a, Message> TabKeys<'a, Message> {
             content: content.into(),
             acts: Acts::WhenWholeWindow,
             ring: None,
+            measure: None,
         }
     }
 
@@ -205,12 +208,19 @@ impl<'a, Message> TabKeys<'a, Message> {
         self
     }
 
+    /// What the text inside is measured in: how much of a page Page Down shows again grows with it (RFC-169 R-5).
+    pub fn measure(mut self, measure: crate::SheetMeasure) -> Self {
+        self.measure = Some(measure);
+        self
+    }
+
     /// `content`, which the application has said is the window's whole view: it answers Tab wherever it is.
     pub fn whole_view(content: impl Into<Element<'a, Message>>) -> Self {
         Self {
             content: content.into(),
             acts: Acts::Anywhere,
             ring: None,
+            measure: None,
         }
     }
 }
@@ -450,11 +460,12 @@ impl<Message: Clone> TabKeys<'_, Message> {
         {
             h.ring = true; // the first key after a press gives the focus, and shows what it moves
         }
-        // One rule with snora's own sheet: the height less a line's target, and never less than half.
-        let page = crate::sheet::page_of(
-            a.bounds.height,
-            crate::control::target_floor(renderer.default_size(), 0.0),
-        );
+        // One rule for every area: the height less a line's target, and never less than half. The line is the largest that is known here
+        // (the host's text, this `render`'s, one inside `answer_tab`): with less shown again, a line cut by the edge is never seen whole.
+        let line = crate::control::target_floor(renderer.default_size(), 0.0)
+            .max(self.measure.map_or(0.0, |m| m.target(renderer)))
+            .max(seen.line);
+        let page = crate::sheet::page_of(a.bounds.height, line);
         let mut op = Move {
             ptr: a.ptr,
             by: None,
@@ -531,6 +542,10 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
         renderer: &iced::Renderer,
         operation: &mut dyn Operation,
     ) {
+        if let Some(measure) = self.measure {
+            let mut line = Line(measure.target(renderer));
+            operation.custom(None, layout.bounds(), &mut line);
+        }
         self.content
             .as_widget_mut()
             .operate(&mut tree.children[0], layout, renderer, operation);
@@ -676,8 +691,11 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
         viewport: &Rectangle,
     ) {
         let mine = tree.state.downcast_ref::<State>().ring_at.get();
-        // With no ring of its own (`answer_tab`) it hands the place to the `render` inside it, which draws the ring; it is not drawn twice.
-        let previous = HANDED.with(|h| h.replace(if self.ring.is_none() { mine } else { h.get() }));
+        // `answer_tab` hands the place to the `render` inside it, whose ring it is.
+        let hands = self.acts == Acts::Anywhere && mine.is_some();
+        if hands {
+            HANDED.with(|h| h.set(mine));
+        }
         self.content.as_widget().draw(
             &tree.children[0],
             renderer,
@@ -687,8 +705,18 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
             cursor,
             viewport,
         );
-        HANDED.with(|h| h.set(previous));
-        if let (Some(ring), Some(at)) = (&self.ring, mine.or(previous)) {
+        // Taken once, by the one the area is in: two `render`s side by side do not both draw it, and an area in none is still shown.
+        let handed = HANDED.with(|h| {
+            let here = h
+                .get()
+                .filter(|at| layout.bounds().contains(at.center()) || hands);
+            if here.is_some() {
+                h.set(None);
+            }
+            here
+        });
+        let at = if hands { handed } else { mine.or(handed) };
+        if let (Some(ring), Some(at)) = (&self.ring, at) {
             // In a layer of its own, drawn after the content: a dialog's card is a layer above the page, and a quad left in the page's own layer is under it.
             renderer.with_layer(*viewport, |renderer| {
                 renderer.fill_quad(

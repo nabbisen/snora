@@ -200,7 +200,7 @@ fn then_redraw<Message: 'static>(
 ///   reaches your application when no route has it.
 /// - **Only when nothing else took the key.** A widget that takes Tab (an iced `text_editor` with a key binding for it) keeps it.
 /// - **Page Up, Page Down, Home and End for text that scrolls, as `render` answers them** (RFC-169): the innermost `scrollable` around the
-///   focused control, else the only one with more to show; such an area with no control in it is a Tab stop. An application that answers
+///   focused control, else the only one with more to show; such an area with no control in it is a Tab stop, with the ring. An application that answers
 ///   these four keys itself hears them only where no area takes them.
 /// - **Around a window that is only `render` it changes nothing**, and so does a second one inside it: only the outermost answers.
 /// - **The ring and the scroll into view come with the press,** with no other event after it.
@@ -215,7 +215,11 @@ fn then_redraw<Message: 'static>(
 pub fn answer_tab<'a, Message: Clone + 'a>(
     view: impl Into<iced::Element<'a, Message>>,
 ) -> iced::Element<'a, Message> {
-    snora_interaction::TabKeys::whole_view(view).into()
+    // A `render` inside draws the ring of a text in it, with its own tokens; this one is for a text that is in none.
+    let (width, offset, preferred, behind) = crate::render::UNSTYLED_PAGE_RING;
+    snora_interaction::TabKeys::whole_view(view)
+        .ring(crate::control::page_ring(width, offset, preferred, behind))
+        .into()
 }
 
 #[cfg(test)]

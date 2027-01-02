@@ -26,6 +26,9 @@ pub(crate) const SURFACE: &str = "snora-surface-scroll-area";
 /// chooses no area beneath it (RFC-169 R-9).
 pub(crate) struct PressCover;
 
+/// Said by a `render` with how tall a line's target is in its text, so that `answer_tab` around it turns a page as it does.
+pub(crate) struct Line(pub f32);
+
 /// Asked of an operation by a layer that is covered: does it want the areas of what is covered withheld (`true`), and told of each one
 /// by [`Covered`] instead? Only an operation that answers is given less than before; an application's own `scroll_to` is not asked.
 pub(crate) struct HidesCovered(pub bool);
@@ -88,6 +91,8 @@ pub(crate) struct Seen {
     pub control_rects: Vec<Rectangle>,
     /// What a layer above took the pointer with (a toast's card): a press there chooses nothing beneath it (R-9).
     pub covers: Vec<Rectangle>,
+    /// The tallest [`Line`] a `render` inside reports.
+    pub line: f32,
     /// Every starting point a control reports (a click on it, or a disabled one that had focus), with when it was made.
     pub marks: Vec<(u64, At)>,
     /// Every area the layers hold, in order, reachable or not.
@@ -280,6 +285,8 @@ impl Operation for Survey<'_> {
             s.marks.push((start.tick, at));
         } else if state.downcast_ref::<PressCover>().is_some() {
             self.0.covers.push(bounds);
+        } else if let Some(line) = state.downcast_ref::<Line>() {
+            self.0.line = self.0.line.max(line.0);
         } else if let Some(ask) = state.downcast_mut::<HidesCovered>() {
             ask.0 = true;
             self.0.asked = true;

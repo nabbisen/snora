@@ -89,9 +89,6 @@ use crate::aside::ControlSeen;
 use crate::inert::Refocus;
 use crate::keyed::{Flags, belongs_on};
 
-/// How much of a page of a toast's text is shown again after Page Down or Page Up, so that a reader keeps their place.
-const PAGE_OVERLAP: f32 = crate::control::MIN_TARGET;
-
 #[derive(Default)]
 struct State {
     /// The keys the child trees are in the order of.
@@ -388,7 +385,13 @@ impl<'a, Message> ToastStack<'a, Message> {
         };
         let mut act = crate::sheet::Move {
             motion,
-            overlap: PAGE_OVERLAP,
+            // A line's target, as every area keeps: it grows with the toast's text.
+            overlap: crate::control::target_floor(
+                self.grows
+                    .and_then(|(_, body)| body)
+                    .unwrap_or_else(|| iced_core::text::Renderer::default_size(renderer)),
+                0.0,
+            ),
             met: false,
             moved: false,
             scrolls: false,

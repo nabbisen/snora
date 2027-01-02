@@ -3239,6 +3239,106 @@ mod round2 {
         );
     }
 
+    // ---- found at the review of round 2
+
+    /// `answer_tab` is for a window with "no `render` at all" too: what Tab lands on there is shown.
+    #[test]
+    fn a_text_that_is_in_no_render_has_a_ring_under_answer_tab() {
+        let alone = || snora::keyboard::answer_tab(column![area("ALONE", 200.0), ctl(None, "x")]);
+        let beside = || {
+            snora::keyboard::answer_tab(column![
+                area("BARE", 200.0),
+                container(snora::render(AppLayout::new(ctl(None, "x")))).height(200)
+            ])
+        };
+        for (name, view) in [
+            ("no render", &alone as &dyn Fn() -> El),
+            ("beside one", &beside),
+        ] {
+            let mut r = rig(view());
+            tab(&mut r, false);
+            let (_, at) = real(&mut r).first().map(|a| (a.1, a.2)).unwrap();
+            let ring = ring_box(&mut r).unwrap_or_else(|| panic!("{name}: no ring"));
+            assert!(
+                (ring.y - at.y).abs() < 2.0 && (ring.height - at.height).abs() < 3.0,
+                "{name}: the ring is at {ring:?}, and the text at {at:?}"
+            );
+        }
+    }
+
+    /// Two `render`s in one window: the ring is the one of the `render` the text is in, and is drawn once.
+    #[test]
+    fn of_two_renders_the_one_the_text_is_in_draws_the_ring() {
+        type Tk = &'static snora::design::Tokens;
+        let mut red = tokens(1.0).clone();
+        red.palette.focus = snora::design::Color::rgb(0.8, 0.0, 0.0);
+        let red: Tk = Box::leak(Box::new(red));
+        let view = |left: Tk, right: Tk| -> El {
+            let side = |label: &str, t: Tk| {
+                container(snora::design::render(AppLayout::new(area(label, 300.0)), t)).width(400)
+            };
+            snora::keyboard::answer_tab(row![side("ONE", left), side("TWO", right)])
+        };
+        let plain: Tk = tokens(1.0);
+        // The ring on ONE is ONE's, whatever TWO's color is; and the other way round.
+        for (tabs, mine, others) in [
+            (1, (plain, plain), (plain, red)),
+            (2, (plain, plain), (red, plain)),
+        ] {
+            let frame = |(l, r): (Tk, Tk)| {
+                let mut r = rig(view(l, r));
+                for _ in 0..tabs {
+                    tab(&mut r, false);
+                }
+                r.redraw();
+                r.frame()
+            };
+            assert!(
+                frame(mine) == frame(others),
+                "after {tabs} Tab: the other render's ring is drawn"
+            );
+            assert!(frame(mine) != frame((red, red)), "premise: the color shows");
+        }
+    }
+
+    /// Page Down shows a line's target again, and it grows with the text: a line that the edge cuts is seen whole on the next page.
+    #[test]
+    fn a_page_keeps_a_line_of_the_larger_text_in_every_kind_of_area() {
+        for wrapped in [false, true] {
+            for kind in ["dialog", "sheet", "page", "toast"] {
+                let t = tokens(2.0);
+                let c = || -> El { container(words(None, "W", 200)).width(360.0).into() };
+                let l = match kind {
+                    "dialog" => AppLayout::new(ctl(None, "x"))
+                        .dialog(snora::Dialog::new(c()), snora::Closes::EscapeOnly(M::Close)),
+                    "sheet" => AppLayout::new(ctl(None, "x")).sheet(
+                        snora::Sheet::new(c()).with_size(snora::SheetSize::Half),
+                        snora::Closes::EscapeOnly(M::Close),
+                    ),
+                    "toast" => AppLayout::new(text("page").into()).toasts(vec![toast(400)]),
+                    _ => AppLayout::new(area("PAGE", 200.0)),
+                };
+                let view: El = snora::design::render(l, t);
+                let mut r = rig(if wrapped {
+                    snora::keyboard::answer_tab(view)
+                } else {
+                    view
+                });
+                tab(&mut r, false);
+                let before = real(&mut r).last().unwrap().clone();
+                assert_eq!(key(&mut r, Named::PageDown), Status::Captured, "{kind}");
+                let moved = real(&mut r).last().unwrap().1 - before.1;
+                let again = before.2.height - moved;
+                // iced's line is 1.3 of the text's size.
+                let line = 1.3 * t.typography.body.size;
+                assert!(
+                    moved > 0.0 && again >= line,
+                    "{kind}, in answer_tab {wrapped}: {again} px are shown again, and a line is {line}"
+                );
+            }
+        }
+    }
+
     // ---- the toast, measured
 
     #[test]
