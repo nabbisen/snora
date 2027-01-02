@@ -209,8 +209,9 @@ impl ChromeStyle {
 ///   and going round. One with a control in it is not: Tab is in it already.
 /// - A click or a touch in such a `scrollable`, on no control, chooses it: the four keys move it and Tab goes on from it. The press draws no
 ///   ring; the first key does.
-/// - Only what the pointer can reach: nothing beneath a dialog, a sheet or a menu scrolls. snora's own surfaces (a dialog, a sheet, a menu,
-///   a select's list, a toast) scroll as they did.
+/// - Only what the pointer can reach: nothing beneath a dialog, a sheet or a menu scrolls.
+/// - **A dialog or a sheet that scrolls is an area like the others:** it is read by the keys, and it is a Tab stop when it holds no control.
+///   A menu, a select's list, a side bar and a toast scroll as they did.
 /// - **A key that an area takes is not yours:** an application that answers these four keys itself, from `iced::keyboard::listen()`, hears
 ///   them only where no area takes them.
 pub fn render<'a, Message>(layout: AppLayout<Element<'a, Message>, Message>) -> Element<'a, Message>

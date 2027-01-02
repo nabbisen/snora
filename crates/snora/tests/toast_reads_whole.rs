@@ -730,7 +730,8 @@ fn a_toast_the_reader_is_on_does_not_expire_while_it_scrolls() {
                 r.wheel(b.center(), 3);
             }
             2 => {
-                // A toast that scrolls is a Tab stop of its own since RFC-169 (it is the stop before its close control): Tab on to the control.
+                // The first stop here is the page's text (`scrolling_page` scrolls, and has no control), not the toast: Tab on until a control
+                // has focus, which is the toast's close control.
                 for _ in 0..3 {
                     if !r.focused().is_empty() {
                         break;

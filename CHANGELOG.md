@@ -49,8 +49,9 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   application that answers these four keys itself (from `iced::keyboard::listen()`) no longer hears them where an area takes them.** A
   `scrollable` with more to show and no control in it is a **Tab stop**, drawn with the ring of a control, in the order of the page; one
   with a control in it is not. A click or a touch in such an area, on no control, chooses it for the four keys and for where Tab goes on
-  from; the press draws no ring, the first key does. Nothing beneath a dialog, a sheet or a menu scrolls. snora's own surfaces are as they
-  were. A page with no such `scrollable` is answered exactly as before.
+  from; the press draws no ring, the first key does. Nothing beneath a dialog, a sheet or a menu scrolls. **A dialog or a sheet that scrolls is an
+  area like the others** (read by the keys, and a Tab stop when it holds no control); a menu, a select's list, a side bar and a toast scroll as
+  they did. A page with no such `scrollable` is answered exactly as before.
 
 ### Removed
 
