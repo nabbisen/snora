@@ -1,6 +1,6 @@
 # RFC-169 — Text that scrolls cannot be read with the keyboard
 
-**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`. **The build can start.**
+**Status.** Accepted 2027-01-01 (owner): "Accepted." Proposed the same day (architect). Unit 0: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit0-handoff.md`. **Unit 0 is done, 2027-01-02: see "Rulings after Unit 0". Q-2 and Q-3 answered the same day (owner): "Accepted as recommended." Unit 1: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-handoff.md`. **Built, 2027-01-02, and not landed: see "Rulings at the review of the build". Round 2: `rfcs/handoffs/169-text-that-scrolls-cannot-be-read-with-the-keyboard/unit1-round2-handoff.md`. Q-4 waits for the owner.**
 
 **Raised.** By 0.80's scoping (2027-01-01). The owner accepted the same day that it is in 0.80, measured first, and that snora may take the four keys when nothing else has: "Yes to both."
 
@@ -127,3 +127,26 @@ Evidence: `.git-exclude/review-request/rfc169-unit0/` and `.git-exclude/reviewed
   - *Safe:* a press beneath a cover reaches nothing, so it chooses nothing (R-4). The place is kept and let go as R-7 says.
   - *Less is more:* no name and no setting.
   - *What speaks against:* after a click there is no sign of which area the keys would move, until one is pressed. It is the area that the reader has just clicked in.
+
+## Rulings at the review of the build (architect, 2027-01-02)
+
+Evidence: `.git-exclude/reviewed/rfc169-unit1/evidence/`: `probes.rs`, and `one-rule-trial.patch`, a trial of R-10 on the build.
+
+The dev team stopped at R-5, rightly. A dialog's own scroller hears the four keys before `TabKeys` does, so a dialog that keeps them at its end never lets them reach a text inside it: 6 % of that text could be read.
+
+- **R-10. A dialog's and a sheet's own scrolling is an area like any other,** and one place answers the keys for all of them. Where `TabKeys` answers, the dialog's scroller leaves the keys to it, and R-2 chooses: the innermost area around the
+  reader. Where `TabKeys` does not answer (R-6), the scroller answers as today.
+  - R-2 and R-5 then hold together. Tried: a text in a dialog that scrolls is read whole, the dialog too, each keeps its keys at its end, and a dialog that fits leaves them to the application.
+  - **It mends a fault that the build has:** Tab onto a text far down a dialog that scrolls gave it the focus at y 1,944 of a 600 px window, out of sight, with no ring drawn.
+  - **A menu's and a select's list, the side bar and a toast keep their own keys.** No text of the application's scrolls inside them. R-5 holds for a side bar and a toast too: with focus in one that has more to show, the keys are its own at its end.
+- **R-7, the sequence of areas.** The rule that an area which appears lets the focus go stays, for a text that arrives above takes the first one's state in iced. **It counts only the areas that the pointer can reach, and not snora's own.** On the
+  build, a dialog with a text in it took the reader's place in the page away, and it did not come back.
+- **R-8 under `answer_tab`.** The ring is drawn there too, and is the one `render` would draw. The build drew none.
+- **R-9, what is a press on a control.** A control counts only where it is seen: a row scrolled out of a list is still laid out beneath it, and a press in a text there chose nothing.
+- **R-9, a press on a toast** is a press on the toast, and chooses no text beneath it.
+
+## Question for the owner (2027-01-02)
+
+- **Q-4.** R-3 says that snora's own surfaces get no Tab stop. May **a dialog or a sheet that scrolls and has no control in it** be one, by R-3's own rule for every text? *Suggested: yes.* Without it, a dialog of words with a smaller scrolling text in it has
+  that text as its only stop: after Tab, the dialog's own words below are out of reach. A dialog with a button in it, which is nearly every dialog, does not change. What speaks against: a dialog of words alone draws a ring once Tab is pressed,
+  where today Tab does nothing.

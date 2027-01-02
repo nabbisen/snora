@@ -6,7 +6,7 @@ full explanation.
 ## Tab does not reach a layer of my own, or moves twice
 
 `render` answers Tab, and cannot see a layer you stack over it: wrap the window's whole view in `snora::keyboard::answer_tab`. If focus
-moves twice for one press, delete your call of `traverse` or `focus_next`. See [Keyboard § Tab](keyboard.md#tab).
+moves twice for one press, delete your call that moves it, such as iced's `focus_next`. See [Keyboard § Tab](keyboard.md#tab).
 
 ## A control lost its Tab stop, and a debug build says it has no size
 
