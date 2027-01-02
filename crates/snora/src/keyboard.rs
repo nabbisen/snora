@@ -163,67 +163,6 @@ fn then_redraw<Message: 'static>(
         .chain(iced_runtime::task::effect(redraw))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const ESC: Key = Key::Named(Named::Escape);
-    const ENTER: Key = Key::Named(Named::Enter);
-
-    const F6: Key = Key::Named(Named::F6);
-
-    /// RFC-147: a focus task is its operation and then a redraw, so that a move made with no message
-    /// in front of it is drawn.
-    #[test]
-    #[allow(deprecated)]
-    fn a_focus_task_asks_for_a_redraw_after_its_operation() {
-        use iced::futures::StreamExt;
-        use iced_runtime::{Action, window};
-        let tab = traverse::<()>(Key::Named(Named::Tab), Modifiers::empty()).expect("claimed");
-        for (name, task) in [
-            ("traverse", tab),
-            ("focus_zone", focus_zone(Cycle::Forward)),
-        ] {
-            let stream = iced_runtime::task::into_stream(task).expect("work");
-            let actions: Vec<Action<()>> = iced::futures::executor::block_on(stream.collect());
-            assert!(
-                matches!(
-                    actions[..],
-                    [Action::Widget(_), Action::Window(window::Action::RedrawAll)]
-                ),
-                "{name}: {} action(s), the last not a redraw",
-                actions.len()
-            );
-        }
-    }
-
-    #[test]
-    fn f6_without_shift_cycles_forward() {
-        assert_eq!(cycle_zones(F6, Modifiers::empty()), Some(Cycle::Forward));
-    }
-
-    #[test]
-    fn shift_f6_cycles_backward() {
-        assert_eq!(cycle_zones(F6, Modifiers::SHIFT), Some(Cycle::Backward));
-    }
-
-    #[test]
-    fn non_f6_key_returns_none_even_with_shift() {
-        assert_eq!(cycle_zones(ESC, Modifiers::SHIFT), None);
-        assert_eq!(cycle_zones(ENTER, Modifiers::empty()), None);
-    }
-
-    #[test]
-    fn other_modifiers_alongside_f6_do_not_change_direction() {
-        // Ctrl+F6 (no Shift) is still forward; Ctrl+Shift+F6 is still backward.
-        assert_eq!(cycle_zones(F6, Modifiers::CTRL), Some(Cycle::Forward));
-        assert_eq!(
-            cycle_zones(F6, Modifiers::CTRL | Modifiers::SHIFT),
-            Some(Cycle::Backward)
-        );
-    }
-}
-
 // ---------------------------------------------------------------------
 // Tab for a window that holds more than `render` (RFC-161)
 // ---------------------------------------------------------------------
@@ -276,128 +215,57 @@ pub fn answer_tab<'a, Message: Clone + 'a>(
     snora_interaction::TabKeys::whole_view(view).into()
 }
 
-// ---------------------------------------------------------------------
-// Focus traversal (RFC-116 Unit 0)
-// ---------------------------------------------------------------------
-
-/// Moves focus with Tab and Shift+Tab, as the application's own `update` runs it.
-///
-/// **Deprecated since 0.77.0, and removed in 0.80.0: delete this call if `render` is the whole window; wrap the view in
-/// [`answer_tab`] if it holds more.** `render` now answers Tab and Shift+Tab itself. An application that calls this from
-/// `iced::keyboard::listen()` moves focus **once** per press: the key is taken before that listener hears it. **One that calls it from
-/// `iced::event::listen_with` and ignores the event's status moves focus twice; delete the call.** Where the key is not taken (a window
-/// that is not `render`), this still moves focus as it always did, until it is removed.
-///
-/// # What Tab reaches while an overlay is open (RFC-119)
-///
-/// **Only what the pointer can press.** Under an open dialog or sheet, and
-/// under a menu that has its outside-click backdrop, the page is out of
-/// reach: Tab moves between the overlay and the toasts (a dialog, or a sheet if
-/// there is no dialog; **a sheet beneath a dialog is covered by it**, so it is
-/// skipped), and nothing beneath takes focus or key presses. A menu with no
-/// backdrop leaves the page pressable, so Tab reaches it. Where focus starts
-/// when an overlay opens is still yours: give the control an id with
-/// [`Control::id`](crate::Control::id) and return iced's
-/// `iced::widget::operation::focus(id)` from the same `update` that opens it.
-///
-/// # What this was for
-///
-/// iced binds no Tab: focus moves only when something runs `iced::widget::operation::focus_next()` or `focus_previous()`. Until
-/// RFC-161 the application ran this function from `update` for every key; now `render` (and [`answer_tab`] around a larger window)
-/// does the same move itself, and the application wires nothing.
-///
-/// Returns `None` for anything that is not Tab.
-///
-/// # After a click, Tab carries on from the clicked control (RFC-121)
-///
-/// **A click presses a control and does not focus it**, so no ring appears and
-/// no key answers for a control the reader only clicked. But a pointer user who
-/// then reaches for the keyboard does not start again from the top: **the next
-/// Tab moves to the control after the one clicked, and Shift+Tab to the one
-/// before it.** After a press anywhere else, Tab starts from the top. Once
-/// anything has focus, Tab moves from that, as it always did, and **goes round** at the ends (below). This function runs
-/// that operation rather than iced's `focus_next` and `focus_previous`; it needs
-/// nothing from you.
-///
-/// # Tab goes round (RFC-163)
-///
-/// **Tab on the last focus target goes to the first, and Shift+Tab on the first goes to the last.** While anything in the window can
-/// take focus, a press leaves something focused: nothing is ever left with no ring and no control to press. It holds from a focused
-/// control, a clicked one, and one that was disabled while it had focus. With one control, it stays on it; with none, nothing moves.
-/// In an open dialog or a sheet it goes round within what covers the page, as Tab is already limited to that.
-///
-/// This is not iced's `focus_next`, which lets focus go at the ends. The move is over the whole window (`render` answers when it
-/// fills the window, and `snora::keyboard::answer_tab` wraps the view of any other), so nothing in the window is outside the circle
-/// and there is nowhere for focus to leave to. Leaving a dialog is Escape's work, and the window's own way out is the system's.
-///
-/// # What this does not do
-///
-/// It does not know about snora's zones ([`crate::focus::Cycle`], F6):
-/// that cycles between *regions*, this moves between *controls*. The
-/// two are different axes and RFC-116 Unit 0 does not join them.
-#[must_use]
-#[deprecated(
-    since = "0.77.0",
-    note = "`render` answers Tab and Shift+Tab itself: delete this call if `render` is the whole window; wrap the view in `snora::keyboard::answer_tab` if it holds more. Removed in 0.80.0."
-)]
-pub fn traverse<Message: 'static>(key: Key, modifiers: Modifiers) -> Option<iced::Task<Message>> {
-    // **Plain Tab and Shift+Tab only** (RFC-116 R-2). `Ctrl+Tab`, `Alt+Tab` and
-    // `Cmd+Tab` are not Tab: `Ctrl+Tab` is "next tab" in the shortcuts router, and
-    // when the router is silent (under an overlay, or with that route left out)
-    // it must not fall through and move focus.
-    if key != Key::Named(Named::Tab) || modifiers.control() || modifiers.alt() || modifiers.logo() {
-        return None;
-    }
-
-    // Not iced's `focus_next` / `focus_previous`: the same two passes, except
-    // that when nothing has focus they start from the control last clicked
-    // (RFC-121 R-2) and not from the top. With something focused they behave
-    // exactly as iced's do.
-    Some(then_redraw(snora_interaction::sequential_focus::<()>(
-        !modifiers.shift(),
-    )))
-}
-
 #[cfg(test)]
-#[allow(deprecated)]
-mod traverse_tests {
+mod tests {
     use super::*;
 
-    /// Tab and Shift+Tab are claimed; nothing else is: not with Ctrl, Alt or
-    /// Command either (RFC-116 R-2).
-    ///
-    /// **What this cannot assert**, and why there is a rendered test
-    /// for it instead: a `Task` is opaque, so this cannot tell
-    /// `focus_next` from `focus_previous`. It asserts only which keys
-    /// are claimed. That the two directions actually differ is shown in
-    /// `crates/snora/tests/sidebar_keyboard.rs`, by focusing through a
-    /// rail and reading which item answers.
+    const ESC: Key = Key::Named(Named::Escape);
+    const ENTER: Key = Key::Named(Named::Enter);
+
+    const F6: Key = Key::Named(Named::F6);
+
+    /// RFC-147: a focus task is its operation and then a redraw, so that a move made with no message
+    /// in front of it is drawn.
     #[test]
-    fn only_tab_is_claimed() {
-        assert!(traverse::<()>(Key::Named(Named::Tab), Modifiers::empty()).is_some());
-        assert!(traverse::<()>(Key::Named(Named::Tab), Modifiers::SHIFT).is_some());
-        assert!(traverse::<()>(Key::Named(Named::Enter), Modifiers::empty()).is_none());
-        assert!(traverse::<()>(Key::Named(Named::Escape), Modifiers::empty()).is_none());
-        assert!(traverse::<()>(Key::Character("a".into()), Modifiers::empty()).is_none());
+    fn a_focus_task_asks_for_a_redraw_after_its_operation() {
+        use iced::futures::StreamExt;
+        use iced_runtime::{Action, window};
+        let task = focus_zone::<()>(Cycle::Forward);
+        let stream = iced_runtime::task::into_stream(task).expect("work");
+        let actions: Vec<Action<()>> = iced::futures::executor::block_on(stream.collect());
+        assert!(
+            matches!(
+                actions[..],
+                [Action::Widget(_), Action::Window(window::Action::RedrawAll)]
+            ),
+            "focus_zone: {} action(s), the last not a redraw",
+            actions.len()
+        );
     }
 
-    /// **`Ctrl+Tab`, `Alt+Tab` and `Cmd+Tab` do not move focus**, with or without
-    /// Shift: they were Tab with a modifier, and `Ctrl+Tab` is "next tab".
     #[test]
-    fn tab_with_ctrl_alt_or_command_is_not_claimed() {
-        let tab = || Key::Named(Named::Tab);
-        for modifiers in [
-            Modifiers::CTRL,
-            Modifiers::ALT,
-            Modifiers::LOGO,
-            Modifiers::CTRL | Modifiers::SHIFT,
-            Modifiers::ALT | Modifiers::SHIFT,
-            Modifiers::LOGO | Modifiers::SHIFT,
-        ] {
-            assert!(
-                traverse::<()>(tab(), modifiers).is_none(),
-                "Tab with {modifiers:?} was claimed"
-            );
-        }
+    fn f6_without_shift_cycles_forward() {
+        assert_eq!(cycle_zones(F6, Modifiers::empty()), Some(Cycle::Forward));
+    }
+
+    #[test]
+    fn shift_f6_cycles_backward() {
+        assert_eq!(cycle_zones(F6, Modifiers::SHIFT), Some(Cycle::Backward));
+    }
+
+    #[test]
+    fn non_f6_key_returns_none_even_with_shift() {
+        assert_eq!(cycle_zones(ESC, Modifiers::SHIFT), None);
+        assert_eq!(cycle_zones(ENTER, Modifiers::empty()), None);
+    }
+
+    #[test]
+    fn other_modifiers_alongside_f6_do_not_change_direction() {
+        // Ctrl+F6 (no Shift) is still forward; Ctrl+Shift+F6 is still backward.
+        assert_eq!(cycle_zones(F6, Modifiers::CTRL), Some(Cycle::Forward));
+        assert_eq!(
+            cycle_zones(F6, Modifiers::CTRL | Modifiers::SHIFT),
+            Some(Cycle::Backward)
+        );
     }
 }

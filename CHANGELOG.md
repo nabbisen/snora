@@ -41,6 +41,13 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   touch readers a "…" button that publishes `MenuPressed(id)` too. **While the menu is open, the control is beneath it:** Enter does not press
   it, and focus is on it again when the menu closes. The `context_menu` example and the workbench use it.
 
+### Removed
+
+- **`snora::keyboard::traverse`,** deprecated in 0.77.0. `render` answers Tab and Shift+Tab itself, and `snora::keyboard::answer_tab` does
+  the same for a window that holds more than `render`. **If your `update` calls `traverse`:** delete the call if `render` is the whole
+  window; wrap the whole view in `snora::keyboard::answer_tab` if it holds more, and delete the subscription that fed `traverse`. Nothing
+  drawn changes, and neither does the move: `answer_tab`, `focus_zone` and `snora_interaction::sequential_focus` stay.
+
 ## [0.79.0] — 2027-01-01
 
 **Upgrading from 0.78:** read the [0.78 → 0.79 migration guide](docs/src/guides/migration-0.78-to-0.79.md).

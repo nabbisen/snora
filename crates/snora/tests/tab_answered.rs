@@ -3,11 +3,10 @@
 //!
 //! # How "the same as before" is read
 //!
-//! Each scene is built twice from one function. One interface is driven by **the operation `traverse` has always run**
+//! Each scene is built twice from one function. One interface is driven by **the operation that moves focus**
 //! (`snora_interaction::sequential_focus`, run over the whole interface as the window loop runs it: the root, then the overlay, which is
 //! where an open menu's items and a select's list are); the other by the key press alone. After every press the focus targets that hold
-//! focus are compared, in `UserInterface::operate`'s order. The oracle is the operation and not `traverse` itself, which is deprecated
-//! and goes: the one test that calls `traverse` is `an_application_that_still_calls_traverse_moves_once_per_press`.
+//! focus are compared, in `UserInterface::operate`'s order.
 //!
 //! # What each test shows
 //!
@@ -196,7 +195,7 @@ fn mods(shift: bool) -> Modifiers {
     }
 }
 
-/// **The oracle:** the move `traverse` has always made, as an operation run over the whole interface (the root, then the overlay).
+/// **The oracle:** the move as an operation, run over the whole interface (the root, then the overlay).
 fn by_operation(rig: &mut Rig<Msg>, shift: bool) {
     rig.run(Box::new(snora_interaction::sequential_focus::<()>(!shift)));
 }
@@ -340,7 +339,7 @@ fn five() -> Vec<(&'static str, Scene)> {
     ]
 }
 
-/// **With one `answer_tab` around the window's whole view, every control is reached, in `traverse`'s order**, forward and back, and one
+/// **With one `answer_tab` around the window's whole view, every control is reached, in the operation's order**, forward and back, and one
 /// press moves one stop. (Compare the unwrapped table below.)
 #[test]
 fn a_window_that_holds_more_than_render_is_answered_once_it_is_wrapped() {
@@ -779,48 +778,6 @@ fn a_listener_hears_only_what_nothing_took() {
     );
 }
 
-/// **The one test of the deprecated `traverse`, kept until it goes.** An application that still routes Tab with it (`keyboard::listen()`
-/// into `update`, which asks `traverse`): one press, and focus moves **once**. The same application on `listen_with` that ignores the
-/// status moves **twice**, which the migration guide says. The routing is the real one: what the listener heard decides whether
-/// `update` runs `traverse`, and its task is taken apart and run on the interface.
-#[test]
-#[allow(deprecated)]
-fn an_application_that_still_calls_traverse_moves_once_per_press() {
-    for (name, ignoring_status) in [
-        ("keyboard::listen()", false),
-        ("event::listen_with, status ignored", true),
-    ] {
-        let mut rig = Rig::new(select(false, false, false));
-        let before = rig.focused();
-        let event = tab_with(Modifiers::empty());
-        let status = rig.batch(std::slice::from_ref(&event))[0];
-        let events = vec![(event, status)];
-        let routed = if ignoring_status {
-            heard(
-                iced::event::listen_with(|event, _s, _w| match event {
-                    iced_runtime::core::Event::Keyboard(_) => Some(()),
-                    _ => None,
-                }),
-                events,
-            )
-            .len()
-        } else {
-            heard(iced::keyboard::listen().map(|_| ()), events).len()
-        };
-        for _ in 0..routed {
-            let task =
-                snora::keyboard::traverse::<Msg>(TAB, Modifiers::empty()).expect("Tab is claimed");
-            let _ = rig.task(task);
-        }
-        let after = rig.focused();
-        let moved = after.first().map_or(0, |a| a + 1) - before.first().map_or(0, |b| b + 1);
-        println!(
-            "{name}: listener heard {routed}, focus {before:?} -> {after:?} ({moved} stop(s))"
-        );
-        assert_eq!(moved, if ignoring_status { 2 } else { 1 }, "{name}");
-    }
-}
-
 /// **The widget that takes Tab keeps it.** A `text_editor` with its own binding for Tab inserts a tab and focus stays; one without
 /// lets focus move on and types nothing. iced's `text_input` and snora's: Tab moves on and types nothing.
 #[test]
@@ -894,7 +851,7 @@ fn a_widget_that_takes_tab_keeps_it() {
     }
 }
 
-/// **A `render` inside a `render`, and `responsive_render`**: focus moves once per press, in `traverse`'s order. The inner one fills the
+/// **A `render` inside a `render`, and `responsive_render`**: focus moves once per press, in the operation's order. The inner one fills the
 /// window in the second scene (the outer adds only a toast, a layer of the outer stack), so only the rule "the outermost answers" keeps
 /// the toast reachable.
 #[test]

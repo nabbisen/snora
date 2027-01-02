@@ -110,8 +110,7 @@ snora-widgets = { workspace = true, optional = true }
 # engine can use it for the toast's close button without depending on
 # `snora-widgets`, which stays optional so engine-only builds stay small.
 snora-interaction = { workspace = true }
-# `traverse` runs a widget operation as a task (RFC-121 R-2: Tab after a click
-# carries on from the clicked control). Already in the lockfile, under iced: an
+# `focus_zone` runs a widget operation as a task and asks for a redraw after it. Already in the lockfile, under iced: an
 # edge, not a package, and it needs no `advanced` feature.
 iced_runtime = "0.14"
 snora-design = { workspace = true, optional = true }
