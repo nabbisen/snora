@@ -199,6 +199,9 @@ fn then_redraw<Message: 'static>(
 /// - **Plain Tab and Shift+Tab only.** Ctrl, Alt or the logo key with Tab is not Tab: `Ctrl+Tab` is still the shortcut router's, and
 ///   reaches your application when no route has it.
 /// - **Only when nothing else took the key.** A widget that takes Tab (an iced `text_editor` with a key binding for it) keeps it.
+/// - **Page Up, Page Down, Home and End for text that scrolls, as `render` answers them** (RFC-169): the innermost `scrollable` around the
+///   focused control, else the only one with more to show; such an area with no control in it is a Tab stop. An application that answers
+///   these four keys itself hears them only where no area takes them.
 /// - **Around a window that is only `render` it changes nothing**, and so does a second one inside it: only the outermost answers.
 /// - **The ring and the scroll into view come with the press,** with no other event after it.
 /// - **In the window the key reached, and in no other.**

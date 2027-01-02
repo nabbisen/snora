@@ -41,6 +41,17 @@ per-version migration guides under [`docs/src/guides/`](docs/src/guides/).
   touch readers a "…" button that publishes `MenuPressed(id)` too. **While the menu is open, the control is beneath it:** Enter does not press
   it, and focus is on it again when the menu closes. The `context_menu` example and the workbench use it.
 
+### Changed
+
+- **Text that scrolls is read with the keyboard (RFC-169).** Where `render` (or `keyboard::answer_tab`) answers Tab it answers **Page Up,
+  Page Down, Home and End** for an application's own `scrollable`: they scroll the innermost one around the control that has focus, else the
+  only one on the page that has more to show; with several and none chosen they do nothing and the key is the application's. **An
+  application that answers these four keys itself (from `iced::keyboard::listen()`) no longer hears them where an area takes them.** A
+  `scrollable` with more to show and no control in it is a **Tab stop**, drawn with the ring of a control, in the order of the page; one
+  with a control in it is not. A click or a touch in such an area, on no control, chooses it for the four keys and for where Tab goes on
+  from; the press draws no ring, the first key does. Nothing beneath a dialog, a sheet or a menu scrolls. snora's own surfaces are as they
+  were. A page with no such `scrollable` is answered exactly as before.
+
 ### Removed
 
 - **`snora::keyboard::traverse`,** deprecated in 0.77.0. `render` answers Tab and Shift+Tab itself, and `snora::keyboard::answer_tab` does
