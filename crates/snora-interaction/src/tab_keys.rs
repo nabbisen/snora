@@ -34,10 +34,14 @@
 //! - **Only what the pointer can reach** (R-4): a layer that is covered hands its areas to no operation that asks for them
 //!   (`HidesCovered`), so nothing beneath a dialog, a sheet or a menu scrolls. Focus kept on an area that a cover hides comes back to it.
 //! - **Never another area** (R-7): an area is the same one only where its address, its place in the tree and the sequence of areas all are.
+//! - **The latest press is where the reader is** (R-9): a click or a touch in an area that scrolls, on no control, chooses the innermost one
+//!   for the four keys, and Tab goes on from it (to the first control in it, or to the next stop). The press draws no ring; the first key
+//!   does, where the area is a stop. A press outside every area, on a control, or on a cover ends it, and so does a later starting point
+//!   (a click on a control). The starting point is the latest of the presses and the marks of the controls (`sequence`): never two.
 //!
 //! snora's own scrollables (a dialog's, a sheet's, a menu's, a select's list) carry the id `OWN` and are none of this: they scroll as
 //! they did.
-use iced::{Border, Color, Element, Length, Rectangle, Size, Theme, Vector};
+use iced::{Border, Color, Element, Length, Point, Rectangle, Size, Theme, Vector};
 use iced_core::keyboard::{self, key::Named};
 use iced_core::layout::{self, Layout};
 use iced_core::renderer::Quad;
@@ -46,8 +50,8 @@ use iced_core::widget::operation::Outcome;
 use iced_core::widget::{Operation, Tree, tree};
 use iced_core::{Clipboard, Event, Renderer as _, Shell, Widget, mouse, overlay, renderer};
 mod areas;
+use areas::{At, FocusOrdinal, Move, Place, Reveal, Seen, Stop, Survey};
 pub(crate) use areas::{Covered, HidesCovered, OWN, address, own};
-use areas::{FocusOrdinal, Move, Place, Reveal, Seen, Stop, Survey};
 /// Whether `event` is a plain Tab or Shift+Tab, and which way it goes: `Some(forward)`.
 ///
 /// Ctrl, Alt and the logo key make it not Tab (RFC-116 R-2).
@@ -131,6 +135,10 @@ struct Held {
     /// Where the area was in the tree (R-7): an address is given again to another area, and is the same one only where it is at the same
     /// place, under the same kinds of widget.
     place: Place,
+    /// Whether the ring is drawn: a Tab gives it, and so does the first of the four keys after a press (R-9); a press alone does not.
+    ring: bool,
+    /// When the press that chose this area was made (R-9), if one did: the latest starting point wins, and a press is one.
+    press: Option<u64>,
 }
 
 /// Where the state at `ptr` is in `tree`: the index of each node among its siblings and its kind, from the node up to the root. `None` where
@@ -251,8 +259,12 @@ impl<Message: Clone> TabKeys<'_, Message> {
     }
     /// The held area's index in `seen`, if it is still the same one. **A different sequence of areas lets go of it.** While a cover has
     /// it out of reach it is kept, and not acted on.
+    ///
+    /// One chosen by Tab ends when it stops being a stop (it gets a control, or stops scrolling) or when a control has focus. One chosen by a
+    /// press (R-9) ends when it stops scrolling, when a control has focus, or when a later starting point is made (a click on a control).
     fn settle(tree: &mut Tree, seen: &Seen) -> Option<usize> {
         let state = tree.state.downcast_mut::<State>();
+        let press = state.held.as_ref().and_then(|h| h.press);
         let kept = state.held.as_ref().and_then(|h| {
             let i = (h.signature == seen.signature())
                 .then(|| seen.find(h.ptr))
@@ -262,7 +274,13 @@ impl<Message: Clone> TabKeys<'_, Message> {
         match kept {
             Some(i) => {
                 let a = &seen.areas[i];
-                if a.reachable && (!a.stop() || seen.focused.is_some()) {
+                let over = match press {
+                    None => !a.stop() || seen.focused.is_some(),
+                    Some(at) => {
+                        !a.over() || seen.focused.is_some() || seen.marks.iter().any(|m| m.0 > at)
+                    }
+                };
+                if a.reachable && over {
                     state.held = None;
                     None
                 } else {
@@ -275,6 +293,7 @@ impl<Message: Clone> TabKeys<'_, Message> {
             }
         }
     }
+
     fn tab_over_areas(
         &mut self,
         forward: bool,
@@ -290,19 +309,30 @@ impl<Message: Clone> TabKeys<'_, Message> {
             // No such area in this window: Tab is what it was.
             return false;
         }
-        let cur = match held {
-            Some(i) => Some(Stop::Area(i)),
-            None => seen.focused.map(Stop::Control),
+        let place = |s: Stop| seen.order.iter().position(|x| *x == s);
+        // Where Tab starts: the held area (chosen by Tab or by a press); else the control with focus; else the latest starting point a
+        // control reports; else the top (or, backwards, the bottom).
+        let from = match (held, seen.focused) {
+            (Some(i), _) => place(Stop::Area(i)).map(At::On),
+            (None, Some(c)) => place(Stop::Control(c)).map(At::On),
+            (None, None) => seen.marks.iter().max_by_key(|m| m.0).map(|m| m.1),
         };
-        let n = stops.len();
-        let at = match cur.and_then(|c| stops.iter().position(|x| *x == c)) {
-            Some(p) if forward => (p + 1) % n,
-            Some(p) => (p + n - 1) % n,
-            None if forward => 0,
-            None => n - 1,
-        };
-        let next = stops[at];
-        if matches!((cur, next), (Some(Stop::Control(_)), Stop::Control(_))) {
+        let stops: Vec<(usize, Stop)> = stops
+            .into_iter()
+            .filter_map(|s| place(s).map(|p| (p, s)))
+            .collect();
+        let next = match (from, forward) {
+            (Some(At::On(p)), true) => stops.iter().find(|(x, _)| *x > p),
+            (Some(At::Gap(g)), true) => stops.iter().find(|(x, _)| *x >= g),
+            (Some(At::On(p) | At::Gap(p)), false) => stops.iter().rev().find(|(x, _)| *x < p),
+            (None, true) => stops.first(),
+            (None, false) => stops.last(),
+        }
+        // Tab goes round (RFC-163): past the last stop comes the first, and before the first comes the last.
+        .or(if forward { stops.first() } else { stops.last() })
+        .map(|(_, s)| *s);
+        let Some(next) = next else { return false };
+        if held.is_none() && matches!(next, Stop::Control(_)) {
             return false; // control to control: the move of today, unchanged
         }
         match next {
@@ -326,6 +356,8 @@ impl<Message: Clone> TabKeys<'_, Message> {
                     ptr,
                     signature: seen.signature(),
                     place,
+                    ring: true,
+                    press: None,
                 });
                 for _ in 0..=seen.areas[i].parents.len() {
                     let now = self.look(tree, layout, renderer, viewport);
@@ -350,6 +382,36 @@ impl<Message: Clone> TabKeys<'_, Message> {
         true
     }
 
+    /// R-9: a press is where the reader is. In an area that scrolls, and on no control, it chooses that area (the innermost) for the four
+    /// keys and for where Tab goes on from; anywhere else it chooses nothing. **No ring is drawn by the press**: the first of the four keys
+    /// gives the focus (and the ring), so that the reader sees what it moves.
+    fn pressed(
+        &mut self,
+        at: Point,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &iced::Renderer,
+        viewport: &Rectangle,
+    ) {
+        let seen = self.look(tree, layout, renderer, viewport);
+        let Some(i) = seen.pressed(at, *viewport) else {
+            return;
+        };
+        let Some(place) = place_of(&tree.children[0], seen.areas[i].ptr) else {
+            return;
+        };
+        // A press in a text takes focus from a control or a field, as a press anywhere else does.
+        self.walk(tree, layout, renderer, viewport, &mut FocusOrdinal(None, 0));
+        let held = Held {
+            ptr: seen.areas[i].ptr,
+            signature: seen.signature(),
+            place,
+            ring: false,
+            press: Some(crate::sequence::next_tick()),
+        };
+        tree.state.downcast_mut::<State>().held = Some(held);
+    }
+
     fn page(
         &mut self,
         key: Page,
@@ -364,6 +426,16 @@ impl<Message: Clone> TabKeys<'_, Message> {
             return false; // R-2's third case: nothing moves, and the key is the application's
         };
         let a = &seen.areas[i];
+        if let Some(h) = tree
+            .state
+            .downcast_mut::<State>()
+            .held
+            .as_mut()
+            .filter(|h| h.ptr == a.ptr)
+            && a.stop()
+        {
+            h.ring = true; // the first key after a press gives the focus, and shows what it moves
+        }
         // One rule with snora's own sheet: the height less a line's target, and never less than half.
         let page = crate::sheet::page_of(
             a.bounds.height,
@@ -391,7 +463,14 @@ impl<Message: Clone> TabKeys<'_, Message> {
         renderer: &iced::Renderer,
         viewport: &Rectangle,
     ) {
-        if self.ring.is_none() || tree.state.downcast_ref::<State>().held.is_none() {
+        if self.ring.is_none()
+            || !tree
+                .state
+                .downcast_ref::<State>()
+                .held
+                .as_ref()
+                .is_some_and(|h| h.ring)
+        {
             tree.state.downcast_ref::<State>().ring_at.set(None);
             return;
         }
@@ -470,11 +549,28 @@ impl<Message: Clone> Widget<Message, Theme, iced::Renderer> for TabKeys<'_, Mess
             );
             nested
         };
-        // A press anywhere lets go of an area that had the focus: a click is a choice of its own.
-        if matches!(event, Event::Mouse(mouse::Event::ButtonPressed(_))) {
+        // A press is a choice of its own: it lets go of an area that had the focus, and in an area that scrolls it chooses that one (R-9).
+        let pressed = match event {
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => cursor.position(),
+            Event::Touch(iced_core::touch::Event::FingerPressed { position, .. }) => {
+                Some(*position)
+            }
+            _ => None,
+        };
+        if matches!(
+            event,
+            Event::Mouse(mouse::Event::ButtonPressed(_))
+                | Event::Touch(iced_core::touch::Event::FingerPressed { .. })
+        ) {
             let state = tree.state.downcast_mut::<State>();
             state.held = None;
             state.ring_at.set(None);
+            // Whether something took the press is not asked: an area that scrolls takes a touch to drag it. A press on a control is told by
+            // where the control is (`Seen::pressed`).
+            let whole = self.acts == Acts::Anywhere || fills(&layout, viewport);
+            if let Some(at) = pressed.filter(|_| !nested && whole) {
+                self.pressed(at, tree, layout, renderer, viewport);
+            }
         }
         if matches!(
             event,

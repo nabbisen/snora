@@ -7,6 +7,7 @@
 //! address is given again to another area once it is freed; it names the same one only where it is at the same place, under the same
 //! kinds of widget. When anything differs the focus is let go of, and never moved to another area.
 
+use crate::sequence::Start;
 use iced::Rectangle;
 use iced_core::Vector;
 use iced_core::widget::Id;
@@ -64,8 +65,19 @@ pub(crate) enum Stop {
     Area(usize),
 }
 
+/// Where a starting point of Tab is, in the order of the stops: on an item, or in the gap before it (a disabled control).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum At {
+    On(usize),
+    Gap(usize),
+}
+
 #[derive(Default, Debug)]
 pub(crate) struct Seen {
+    /// Where every control is on the screen (a press on one is a press on a control).
+    pub control_rects: Vec<Rectangle>,
+    /// Every starting point a control reports (a click on it, or a disabled one that had focus), with when it was made.
+    pub marks: Vec<(u64, At)>,
     /// Every area the layers hold, in order, reachable or not.
     pub areas: Vec<Area>,
     /// The Tab stops in reading order: every control, and every reachable area that has more to show and no control in it.
@@ -129,6 +141,16 @@ impl Seen {
                 .collect();
             (outer.len() == 1).then(|| outer[0])
         })
+    }
+    /// R-9: the innermost area that scrolls around the press at `p`, if the press is on no control. It has to be one the pointer can reach.
+    pub fn pressed(&self, p: iced::Point, window: Rectangle) -> Option<usize> {
+        if self.control_rects.iter().any(|r| r.contains(p)) {
+            return None;
+        }
+        (0..self.areas.len())
+            .filter(|i| self.areas[*i].reachable && self.areas[*i].over())
+            .filter(|i| self.visible(*i, window).is_some_and(|r| r.contains(p)))
+            .max_by_key(|i| self.areas[*i].parents.len())
     }
     /// The part of an area that is on the screen: its bounds, cut by every area around it and by the window.
     pub fn visible(&self, i: usize, window: Rectangle) -> Option<Rectangle> {
@@ -201,11 +223,20 @@ impl Operation for Survey<'_> {
         s.order.push(Stop::Area(i));
         s.pending = Some(i);
     }
-    fn focusable(&mut self, _: Option<&Id>, _: Rectangle, f: &mut dyn Focusable) {
+    fn focusable(&mut self, _: Option<&Id>, bounds: Rectangle, f: &mut dyn Focusable) {
         let s = &mut *self.0;
         let n = s.controls;
         s.controls += 1;
         s.order.push(Stop::Control(n));
+        // Where it really is: its layout, less what every area around it is scrolled (as for the areas).
+        let (sx, sy) = s.stack.iter().fold((0.0, 0.0), |(x, y), p| {
+            (x + s.areas[*p].x, y + s.areas[*p].y)
+        });
+        s.control_rects.push(Rectangle {
+            x: bounds.x - sx,
+            y: bounds.y - sy,
+            ..bounds
+        });
         for a in s.stack.clone() {
             s.areas[a].controls += 1;
             s.areas[a].holds_focus |= f.is_focused();
@@ -215,7 +246,16 @@ impl Operation for Survey<'_> {
         }
     }
     fn custom(&mut self, _: Option<&Id>, bounds: Rectangle, state: &mut dyn std::any::Any) {
-        if let Some(ask) = state.downcast_mut::<HidesCovered>() {
+        if let Some(start) = state.downcast_ref::<Start>().filter(|s| s.is_set()) {
+            // A click on a control, or a disabled control that had focus: reported right after its focus target, or in the gap before the next.
+            let s = &mut *self.0;
+            let at = if start.gap {
+                At::Gap(s.order.len())
+            } else {
+                At::On(s.order.len().saturating_sub(1))
+            };
+            s.marks.push((start.tick, at));
+        } else if let Some(ask) = state.downcast_mut::<HidesCovered>() {
             ask.0 = true;
             self.0.asked = true;
         } else if let Some(Covered(ptr)) = state.downcast_ref::<Covered>() {
@@ -286,6 +326,12 @@ impl Operation for FocusOrdinal {
             f.unfocus();
         }
         self.1 += 1;
+    }
+    fn custom(&mut self, _: Option<&Id>, _: Rectangle, state: &mut dyn std::any::Any) {
+        // The keyboard has taken over: every starting point is over (as `sequential_focus` does).
+        if let Some(start) = state.downcast_mut::<Start>() {
+            start.clear();
+        }
     }
 }
 

@@ -57,10 +57,15 @@ pub(crate) struct Start {
     pub(crate) gap: bool,
 }
 
+/// A tick later than every one made before: the time of a starting point (a click in a control, or in a text: RFC-169 R-9).
+pub(crate) fn next_tick() -> u64 {
+    TICKS.fetch_add(1, Ordering::Relaxed)
+}
+
 impl Start {
     /// Makes this the starting point, later than every one made before.
     pub(crate) fn set(&mut self) {
-        self.tick = TICKS.fetch_add(1, Ordering::Relaxed);
+        self.tick = next_tick();
     }
 
     pub(crate) fn clear(&mut self) {

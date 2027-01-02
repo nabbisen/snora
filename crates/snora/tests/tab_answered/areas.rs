@@ -1995,3 +1995,437 @@ mod r7 {
         assert!(off(&mut rig, "PAGE") > 100.0, "the page's area is the stop");
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------- R-9
+
+/// R-9: **the latest press is where the reader is.** A click or a touch in an area that scrolls, and on no control, chooses that area for the
+/// four keys and for where Tab goes on from. It draws no ring; the first of the four keys does, where the area is a Tab stop.
+mod r9 {
+    use super::*;
+    use iced::widget::text_input;
+    use iced::widget::{column, container, row, scrollable};
+    use iced_runtime::core::{Event, touch};
+
+    fn a(label: &str) -> scrollable::Scrollable<'static, M> {
+        scrollable(words(None, label, 900)).width(Length::Fill)
+    }
+    fn off(r: &mut Rig<M>, label: &str) -> f32 {
+        infos(r)
+            .iter()
+            .find(|i| i.label.starts_with(label))
+            .map_or(f32::NAN, |i| i.y)
+    }
+    fn centre(r: &mut Rig<M>, label: &str) -> Point {
+        let i = infos(r)
+            .into_iter()
+            .find(|i| i.label.starts_with(label))
+            .expect("the area is there");
+        Point::new(
+            i.bounds.x + i.bounds.width / 2.0,
+            i.bounds.y + i.bounds.height / 2.0,
+        )
+    }
+    fn two() -> El {
+        done(
+            None,
+            lay(column![
+                ctl(None, "Before"),
+                row![a("LEFT"), a("RIGHT")].height(300),
+                ctl(None, "After")
+            ]),
+        )
+    }
+    fn window(e: El) -> Rig<M> {
+        let mut r = Rig::sized(e, Size::new(800.0, 600.0));
+        r.redraw();
+        r
+    }
+    fn touch_at(r: &mut Rig<M>, at: Point) {
+        let id = touch::Finger(1);
+        r.asked(Event::Touch(touch::Event::FingerPressed {
+            id,
+            position: at,
+        }));
+        r.asked(Event::Touch(touch::Event::FingerLifted {
+            id,
+            position: at,
+        }));
+        r.redraw();
+    }
+    fn page_down(r: &mut Rig<M>) -> Status {
+        key(r, Named::PageDown)
+    }
+
+    #[test]
+    fn with_two_texts_and_no_press_the_keys_are_the_applications() {
+        let mut r = window(two());
+        assert_eq!(
+            page_down(&mut r),
+            Status::Ignored,
+            "R-2's third case: two areas, none chosen"
+        );
+    }
+
+    #[test]
+    fn a_click_in_a_text_chooses_it_and_a_touch_does_too() {
+        for by_touch in [false, true] {
+            let mut r = window(two());
+            let at = centre(&mut r, "RIGHT");
+            if by_touch {
+                touch_at(&mut r, at);
+            } else {
+                r.click_at(at);
+                r.redraw();
+            }
+            assert_eq!(page_down(&mut r), Status::Captured, "touch {by_touch}");
+            assert!(
+                off(&mut r, "RIGHT") > 100.0 && off(&mut r, "LEFT").abs() < 1.0,
+                "the clicked text moves and the other does not (touch {by_touch})"
+            );
+        }
+    }
+
+    #[test]
+    fn a_press_draws_no_ring_and_the_first_key_does() {
+        let view = || {
+            done(
+                None,
+                lay(column![
+                    ctl(None, "Before"),
+                    row![a("LEFT"), a("RIGHT").id(Id::new("right"))].height(300),
+                    ctl(None, "After")
+                ]),
+            )
+        };
+        let mut r = window(view());
+        let fresh = r.frame();
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        assert!(r.frame() == fresh, "a press draws no ring");
+        page_down(&mut r);
+        let moved = off(&mut r, "RIGHT");
+        assert!(moved > 100.0, "the first key moved it");
+        let with_ring = r.frame();
+        // the same scroll with nothing held: what differs is the ring
+        let mut clean = window(view());
+        clean.run(Box::new(scroll_to(
+            Id::new("right"),
+            AbsoluteOffset {
+                x: Some(0.0),
+                y: Some(moved),
+            },
+        )));
+        clean.redraw();
+        let ring = ring_of(&with_ring, &clean.frame(), 800, 600);
+        assert!(
+            ring.bbox.is_some(),
+            "the first key gives the focus, and the ring"
+        );
+        assert!(
+            ring.sides.iter().all(|s| *s >= 0.9),
+            "whole: {:?}",
+            ring.sides
+        );
+    }
+
+    #[test]
+    fn tab_goes_on_from_the_pressed_text_and_shift_tab_goes_back() {
+        // forward: the stop after RIGHT is the control After; back: the stop before it is LEFT
+        let mut r = window(two());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        tab(&mut r, false);
+        assert_eq!(
+            r.focused().len(),
+            1,
+            "Tab from the pressed text focuses a control: the one after it"
+        );
+        let n = r.targets().len();
+        assert_eq!(r.focused(), vec![n - 1], "it is After, the last control");
+        let mut r = window(two());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        tab(&mut r, true);
+        assert!(
+            r.focused().is_empty(),
+            "Shift+Tab from the pressed text goes to LEFT, which is an area"
+        );
+        page_down(&mut r);
+        assert!(
+            off(&mut r, "LEFT") > 100.0 && off(&mut r, "RIGHT").abs() < 1.0,
+            "LEFT is the one that moves"
+        );
+    }
+
+    #[test]
+    fn a_press_outside_every_area_ends_it() {
+        let mut r = window(two());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        r.click_at(Point::new(5.0, 590.0)); // the strip below the row: no area
+        r.redraw();
+        assert_eq!(
+            page_down(&mut r),
+            Status::Ignored,
+            "the press outside ended it"
+        );
+    }
+
+    #[test]
+    fn a_press_on_a_control_ends_it_and_it_is_the_controls_start() {
+        let mut r = window(two());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        let b = r.targets()[0].bounds; // Before
+        r.click_at(Point::new(b.x + b.width / 2.0, b.y + b.height / 2.0));
+        r.redraw();
+        assert_eq!(
+            page_down(&mut r),
+            Status::Ignored,
+            "a press on a control ends the press in the text"
+        );
+        // Tab goes on from the control that was pressed: to the stop after it, which is the text LEFT (from the top it would be Before itself)
+        tab(&mut r, false);
+        assert!(
+            r.focused().is_empty(),
+            "the stop after Before is an area, not a control"
+        );
+        page_down(&mut r);
+        assert!(
+            off(&mut r, "LEFT") > 100.0 && off(&mut r, "RIGHT").abs() < 1.0,
+            "LEFT is the stop after the pressed control"
+        );
+    }
+
+    #[test]
+    fn a_list_and_a_text_a_press_in_the_list_between_its_rows() {
+        let list = || {
+            let mut l = column![].spacing(12);
+            for i in 0..40 {
+                l = l.push(ctl(None, &format!("Mail{i}")));
+            }
+            scrollable(l).width(300)
+        };
+        let mut r = window(done(None, lay(row![list(), a("TXT")])));
+        let rows = r.targets();
+        let (up, down) = (rows[0].bounds, rows[1].bounds);
+        // the gap between two rows: the list's own space, on no control
+        r.click_at(Point::new(
+            up.x + up.width / 2.0,
+            (up.y + up.height + down.y) / 2.0,
+        ));
+        r.redraw();
+        assert_eq!(page_down(&mut r), Status::Captured);
+        assert!(
+            infos(&mut r)
+                .iter()
+                .filter(|i| !i.label.starts_with("TXT"))
+                .all(|i| i.y > 100.0)
+                && off(&mut r, "TXT").abs() < 1.0,
+            "the list moves, the text does not"
+        );
+        tab(&mut r, false);
+        assert_eq!(
+            r.focused().len(),
+            1,
+            "Tab goes to the first control in the pressed list"
+        );
+    }
+
+    #[test]
+    fn an_area_in_an_area_the_innermost_around_the_press() {
+        let inner = || a("BOX").height(150);
+        let page = || {
+            done(
+                None,
+                lay(scrollable(column![
+                    words(None, "HEAD", 300),
+                    inner(),
+                    words(None, "TAIL", 300)
+                ])),
+            )
+        };
+        let mut r = window(page());
+        let at = centre(&mut r, "BOX");
+        r.click_at(at);
+        r.redraw();
+        page_down(&mut r);
+        assert!(
+            off(&mut r, "BOX") > 50.0 && off(&mut r, "HEAD").abs() < 1.0,
+            "the innermost moves"
+        );
+    }
+
+    #[test]
+    fn a_press_in_a_page_that_has_been_scrolled_by_finger_or_mouse() {
+        let page = || {
+            done(
+                None,
+                lay(scrollable(column![
+                    words(None, "HEAD", 400),
+                    row![a("LEFT"), a("RIGHT")].height(250),
+                    words(None, "TAIL", 400)
+                ])),
+            )
+        };
+        for by_touch in [false, true] {
+            let mut r = window(page());
+            r.wheel(Point::new(400.0, 20.0), 3);
+            r.redraw();
+            let outer = infos(&mut r).into_iter().next().unwrap();
+            assert!(outer.y > 50.0, "the page is scrolled ({:.0})", outer.y);
+            let right = infos(&mut r)
+                .into_iter()
+                .find(|i| i.label.starts_with("RIGHT"))
+                .unwrap();
+            // where RIGHT really is: its layout, less what the page is scrolled
+            let at = Point::new(
+                right.bounds.x + right.bounds.width / 2.0,
+                right.bounds.y - outer.y + right.bounds.height / 2.0,
+            );
+            if by_touch {
+                touch_at(&mut r, at)
+            } else {
+                r.click_at(at);
+                r.redraw();
+            }
+            page_down(&mut r);
+            assert!(
+                off(&mut r, "RIGHT") > 50.0 && off(&mut r, "LEFT").abs() < 1.0,
+                "the press chose RIGHT, not the text beneath a position that ignores the scroll (touch {by_touch})"
+            );
+        }
+    }
+
+    #[test]
+    fn a_press_in_a_text_takes_focus_from_a_control_and_from_a_field() {
+        let view = || {
+            done(
+                None,
+                lay(column![
+                    text_input("", "").on_input(|_| M::Edited),
+                    ctl(None, "Go"),
+                    row![a("LEFT"), a("RIGHT")].height(300)
+                ]),
+            )
+        };
+        let mut r = window(view());
+        tab(&mut r, false);
+        assert_eq!(r.focused().len(), 1, "a control has focus");
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        assert!(r.focused().is_empty(), "the press took the focus from it");
+        assert_eq!(page_down(&mut r), Status::Captured);
+        assert!(off(&mut r, "RIGHT") > 100.0, "and the keys move that text");
+        // a text field with focus: a press in the text ends its focus, and Home is the text's again
+        let mut r = window(view());
+        r.click_at(Point::new(60.0, 14.0));
+        r.redraw();
+        let at = centre(&mut r, "LEFT");
+        r.click_at(at);
+        r.redraw();
+        assert_eq!(
+            key(&mut r, Named::End),
+            Status::Captured,
+            "End scrolls the pressed text: the field no longer has it"
+        );
+        assert!(off(&mut r, "LEFT") > 100.0);
+    }
+
+    #[test]
+    fn the_press_is_kept_with_the_same_area_and_let_go_of_otherwise() {
+        let mut r = window(two());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        // the view is rebuilt, same structure: still the same area
+        let mut r = r.rebuilt(two());
+        r.redraw();
+        assert_eq!(page_down(&mut r), Status::Captured);
+        assert!(off(&mut r, "RIGHT") > 100.0);
+        // another page, another kind of tree: let go
+        let mut r = window(two());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        let mut r = r.rebuilt(done(
+            None,
+            lay(column![
+                words(None, "X", 50),
+                // one line more above them: the same kinds of text, at another place in the column
+                words(None, "Y", 50),
+                row![
+                    scrollable(words(None, "NEWA", 900)).height(200),
+                    scrollable(words(None, "NEWB", 900)).height(200)
+                ]
+            ]),
+        ));
+        r.redraw();
+        let s = page_down(&mut r);
+        assert!(
+            off(&mut r, "NEWA").abs() < 1.0 && off(&mut r, "NEWB").abs() < 1.0,
+            "a changed page never gives the press to another area (key {s:?})"
+        );
+    }
+
+    #[test]
+    fn a_cover_keeps_a_press_and_nothing_beneath_it_moves() {
+        let dlg = || {
+            done(
+                None,
+                lay(column![
+                    ctl(None, "Open"),
+                    row![a("LEFT"), a("RIGHT")].height(300)
+                ]),
+            )
+        };
+        let with = || {
+            done(
+                None,
+                lay(column![
+                    ctl(None, "Open"),
+                    row![a("LEFT"), a("RIGHT")].height(300)
+                ])
+                .dialog(
+                    Dialog::new(
+                        container(ctl(None, "Ok"))
+                            .width(Length::Fixed(300.0))
+                            .into(),
+                    ),
+                    Closes::EscapeOnly(M::Close),
+                ),
+            )
+        };
+        let mut r = window(dlg());
+        let at = centre(&mut r, "RIGHT");
+        r.click_at(at);
+        r.redraw();
+        let mut r = r.rebuilt(with());
+        r.redraw();
+        assert_eq!(
+            page_down(&mut r),
+            Status::Ignored,
+            "R-4: under a dialog the keys move nothing"
+        );
+        assert!(off(&mut r, "RIGHT").abs() < 1.0);
+        // a press beneath the dialog reaches nothing, so it chooses nothing
+        let at2 = centre(&mut r, "LEFT");
+        r.click_at(at2);
+        r.redraw();
+        let mut r = r.rebuilt(dlg());
+        r.redraw();
+        // the press beneath the dialog was on no area that can be reached: it let go, and nothing is chosen (never LEFT)
+        assert_eq!(
+            page_down(&mut r),
+            Status::Ignored,
+            "after the dialog nothing is chosen, and the key is the application's"
+        );
+        assert!(off(&mut r, "RIGHT").abs() < 1.0 && off(&mut r, "LEFT").abs() < 1.0);
+    }
+}
